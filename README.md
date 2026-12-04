@@ -127,7 +127,9 @@ The ruleset text and randomizer settings strings follow the community's official
 - The randomizer's settings decoder was generated from the Randomizer ZX 4.6.1 sources (GPL-3.0); the sources
   themselves are not stored in this repo.
 
-## This project's own code
+## License
 
-Everything outside the third-party folders above is original work for this launcher. No license has been chosen
-yet, so all rights are reserved for now.
+This project's own code is released under the [MIT License](LICENSE). That covers everything except the
+third-party material credited above, which keeps its own license: the bundled tracker extensions in
+`modules/mods/bundled/` (MIT, each with its own `LICENSE`) and the license texts in
+`modules/packaging/payload/LICENSES/`.

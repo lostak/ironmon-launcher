@@ -89,7 +89,6 @@ class Gen3Catalog(unittest.TestCase):
                 self.assertEqual(len(written), 1)
                 self.assertEqual(read_bytes(written[0]), read_bytes(os.path.join(MODULES, "rulesets", final)))
 
-    @known_issue("#11", "without modules\\rulesets the catalog silently falls back to old tables that differ (Ruby/Sapphire 60% step)")
     def test_missing_manifest_is_not_silently_replaced(self):
         normal = {(r["game"], r["mode"]): catalog.ruleset(r["game"], r["mode"]) for r in GEN3["rulesets"]}
         with mock.patch.object(catalog, "MANIFEST", {}):
@@ -148,7 +147,6 @@ class AllRulesets(unittest.TestCase):
             states = {i["state"] for i in ready[rid]["items"]}
             self.assertIn("error", states, f"romtools treats {rid} as playable but the launcher doesn't offer it")
 
-    @known_issue("#11", "the catalog still hard-codes settings strings instead of reading the manifests")
     def test_catalog_has_no_hard_coded_settings_strings(self):
         with open(catalog.__file__, encoding="utf-8") as f:
             src = f.read()

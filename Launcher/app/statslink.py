@@ -8,6 +8,32 @@ _stats = None
 _overlay = None
 
 
+def _current_only(ironstats, path):
+    """ironstats' attempt-log reader, minus attempts archived by "Reset attempts": the dashboard and the
+    stream overlay count the current run of attempts, like the launcher's own log does."""
+    import json
+    from ironstats import logdata
+
+    class CurrentLog(logdata.AttemptLog):
+        def load(self):
+            try:
+                mtime = os.stat(self.path).st_mtime_ns
+            except OSError:
+                self._rows, self._mtime = [], None
+                return self._rows
+            if mtime != self._mtime:
+                try:
+                    with open(self.path, encoding="utf-8") as f:
+                        db = json.load(f)
+                except (OSError, ValueError):
+                    return self._rows
+                self._rows = [logdata.view(r) for r in (db.get("attempts") or {}).values()
+                              if isinstance(r, dict) and not r.get("archived")]
+                self._mtime = mtime
+            return self._rows
+    return CurrentLog(path)
+
+
 def stats():
     global _stats
     if _stats is None:
@@ -17,6 +43,7 @@ def stats():
                 sys.path.insert(0, path)
             import ironstats
             _stats = ironstats.Stats()
+            _stats.log = _current_only(ironstats, _stats.log.path)
         except Exception:
             _stats = False
     return _stats or None

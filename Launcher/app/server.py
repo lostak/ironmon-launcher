@@ -17,6 +17,37 @@ job_lock = threading.Lock()
 
 
 
+def mods_post(action, b):
+    """POST /api/mods/<action>: changes from the Mods tab. Returns (status, body)."""
+    lib = core.mods_lib()
+    if not lib:
+        return 404, {"error": "The mods module isn't installed (modules/mods)."}
+    import ironmods
+    try:
+        if action == "enable":
+            changes = {str(k): bool(v) for k, v in (b.get("changes") or {}).items()}
+            return 200, lib.set_enabled_many(changes)
+        if action == "order":
+            return 200, {"ok": True, "result": lib.set_order([str(i) for i in b.get("ids") or []])}
+        if action == "add":
+            import base64
+            data = base64.b64decode(b.get("data") or "", validate=True)
+            if not data or len(data) > 64 * 1024 * 1024:
+                return 400, {"error": "Pick a mod file up to 64 MB."}
+            return 200, lib.add_bytes(os.path.basename(str(b.get("name") or "mod")), data)
+        if action == "remove":
+            return 200, {"ok": True, "result": lib.remove(str(b.get("id")))}
+        if action == "target":
+            return 200, {"ok": True, "result": lib.set_target(str(b.get("id")), b.get("game"), b.get("version"))}
+        if action == "sync":
+            return 200, lib.sync_tracker()
+    except ironmods.ModsError as e:
+        return 400, {"error": str(e)}
+    except (ValueError, KeyError, TypeError) as e:
+        return 400, {"error": f"That didn't work: {e}"}
+    return 404, {"error": "unknown action"}
+
+
 DOCS_DIR = os.path.join(core.ROOT, "docs")
 
 
@@ -123,6 +154,14 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if u.path == "/api/log":
                 return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1"))
+            if u.path == "/api/mods":
+                lib = core.mods_lib()
+                if not lib:
+                    return self.send(404, {"error": "The mods module isn't installed (modules/mods)."})
+                game, mode = q.get("game") or "emerald", q.get("mode") or None
+                scan = lib.scan()
+                return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
+                                       "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/help":
                 path = os.path.join(DOCS_DIR, "index.json")
                 if not os.path.isfile(path):
@@ -202,6 +241,8 @@ class Handler(BaseHTTPRequestHandler):
                     import subprocess
                     subprocess.Popen(["explorer", "/select,", path])
                 return self.send(200, {"ok": True})
+            if u.path.startswith("/api/mods/"):
+                return self.send(*mods_post(u.path[len("/api/mods/"):], b))
             if u.path == "/api/attempt":
                 try:
                     return self.send(200, attempts.add_manual(b))

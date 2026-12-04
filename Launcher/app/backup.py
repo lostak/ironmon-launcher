@@ -16,7 +16,17 @@ import time
 from . import core
 
 ONEDRIVE = os.environ.get("OneDrive") or os.path.join(os.path.expanduser("~"), "OneDrive")
-DEST = os.path.join(ONEDRIVE, "Desktop", "Ironmon", "Attempt log backup")
+
+
+def _dest():
+    """OneDrive/Desktop/Ironmon/Attempt log backup when OneDrive is set up on this PC (so the copy is
+    off the machine); otherwise Launcher/data/backup, so a fresh install never writes somewhere odd."""
+    if os.path.isdir(os.path.join(ONEDRIVE, "Desktop")):
+        return os.path.join(ONEDRIVE, "Desktop", "Ironmon", "Attempt log backup")
+    return os.path.join(core.DATA, "backup")
+
+
+DEST = _dest()
 KEEP_DAILY = 30
 DELAY = 20  # seconds: batch bursts of changes into one copy
 

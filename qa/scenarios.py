@@ -59,6 +59,7 @@ def keys(*names):
         user32.keybd_event(VK[n], 0, 0, 0)
     for n in reversed(names):
         user32.keybd_event(VK[n], 0, KEYUP, 0)
+    time.sleep(0.2)
     _my_last[0] = last_input_tick()
 
 
@@ -76,6 +77,7 @@ def click(x, y):
     user32.SetCursorPos(int(x), int(y))
     user32.mouse_event(0x2, 0, 0, 0, 0)
     user32.mouse_event(0x4, 0, 0, 0, 0)
+    time.sleep(0.2)
     _my_last[0] = last_input_tick()
 
 
@@ -216,6 +218,8 @@ def main(argv):
                     run.results[-1]["fails"].append(f"focus after clicking the game: foreground '{probe.text(fg)}'")
     except UserActive:
         print("stopped: someone started using the PC")
+        run.save()
+        return 4
     finally:
         if was_max:
             user32.ShowWindow(host, SW_MAXIMIZE)

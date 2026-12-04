@@ -78,6 +78,9 @@ def save_state(s):
 
 
 def java_path():
+    portable = os.path.join(ROOT, "Java", "bin", "java.exe")  # the portable Java setup installs, if any
+    if os.path.exists(portable):
+        return portable
     j = shutil.which("java")
     if j:
         return j
@@ -153,6 +156,56 @@ def check_header(game_id, path):
 
 
 _romtools = None
+
+
+_mods = None
+
+
+def mods_lib():
+    """modules/mods (ironmods): the user's ROM patch mods and tracker extensions, or None. One Library per
+    process (it caches patch analysis)."""
+    global _mods
+    if _mods is None:
+        try:
+            path = os.path.join(ROOT, "modules", "mods")
+            if path not in sys.path:
+                sys.path.insert(0, path)
+            import ironmods
+            _mods = ironmods.Library()
+        except Exception:
+            _mods = False
+    return _mods or None
+
+
+def enabled_rom_mods(game_id):
+    """ROM patch mods switched on for this game ([] when there are none or the module isn't there)."""
+    lib = mods_lib()
+    if not lib:
+        return []
+    try:
+        return [m for m in lib.list(kind="rom_patch", game=game_id) if m.get("enabled")]
+    except Exception:
+        return []
+
+
+def _log(msg):
+    try:
+        with open(os.path.join(DATA, "launcher.log"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+def sync_mods():
+    """Installs/enables the tracker extensions switched on in the Mods tab (BizHawk is closed here)."""
+    lib = mods_lib()
+    if not lib:
+        return None
+    try:
+        return lib.sync_tracker()
+    except Exception as e:
+        _log(f"mods sync: {e!r}")
+        return None
 
 
 def romtools():
@@ -324,15 +377,27 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
         raise LaunchError(f"{rom['name']} doesn't look like Pokemon {g['name']}. Check the ROM in {game_folder(game_id)}")
     path = rom["path"]
     ext = os.path.splitext(path)[1].lower()
-    if not r["patches"] and not r["prereq"]:
+    mods = enabled_rom_mods(game_id)
+    if not r["patches"] and not r["prereq"] and not mods:
         return path
     data = open(path, "rb").read()
     label = g["name"]
     rt = romtools()
+    skip = set()
+    if mods:
+        if not rt:
+            raise LaunchError("ROM mods need the romtools module (modules/romtools), which isn't installed. Turn the mods off on the Mods tab to play without them.")
+        try:
+            skip = set(mods_lib().check(game_id, rs_id).get("skip_ruleset_patches") or [])
+        except Exception:
+            skip = set()
     if rt and r["patches"]:
         # romtools checks the patch fits this exact ROM revision, verifies checksums and writes atomically
         for kind in r["patches"]:
             want = _romtools_patch_id(game_id, kind)
+            if any(str(sk).startswith(want) for sk in skip):
+                progress(f"Skipping the {catalog.PATCHES[kind]['label']}: an enabled mod already includes it")
+                continue
             found = [c for c in rt.find_patches(game_folder(game_id), game_id) if c.get("ok") and
                      (c.get("patch_id") or "").startswith(want) and
                      any(t["game"] == game_id and t["version"] == rom["version"] for t in c.get("targets") or [])]
@@ -368,6 +433,20 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
                 raise LaunchError(f"Couldn't apply {os.path.basename(patch_path)}: {e}")
             write_atomic(out, patched)
         path, data, label = out, open(out, "rb").read(), f"{label} {kind}"
+    if mods:
+        # after the ruleset's patches, before the 60% prereq (modules/mods INTEGRATION.md)
+        import ironmods
+        progress("Applying mods")
+        try:
+            res = ironmods.build_rom(mods_lib(), game_id, rs_id, path, out_dir=os.path.join(CACHE, "mods"))
+        except ironmods.ModsError as e:
+            raise LaunchError(str(e))
+        if res.get("changed"):
+            progress("Applied mods: " + ", ".join(m["name"] for m in res.get("applied") or []))
+            path = res["rom"]
+            data, label = open(path, "rb").read(), f"{label} mods"
+        if r["prereq"] and res.get("skip_prereq"):
+            return path  # the mod already holds the 60% prereq output: running it again doubles the boost
     if r["prereq"]:
         key = file_key(data, r["prereq"])
         out = os.path.join(CACHE, f"{label} 60 Source {key}{ext}")
@@ -725,6 +804,7 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     if g["gen"] == 3:
         configure_tracker(game_id, rs_id, src)
         ensure_tracker_theme()
+        sync_mods()
         lua = TRACKER_LUA
     else:
         from . import gen12_link
