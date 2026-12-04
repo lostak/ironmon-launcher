@@ -77,8 +77,8 @@ Each folder keeps its original `LICENSE` file. Details and file hashes are in
 | [Favorites As Sources](https://github.com/UTDZac/FavoritesAsSources-IronmonExtension) | 1.0 | UTDZac (Zeke) | MIT |
 | [Pixel Font](https://github.com/Leopardly/PixelFontExtension) | 1.4 | Leopardly | MIT |
 
-The same folder also holds this project's own extensions (Lead Follower, Boss Level Check, Level Planner and
-Run Timeline), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
+The same folder also holds this project's own extensions (Lead Follower, Boss Level Check, Level Planner,
+Run Timeline and Coverage, plus the Lead Follower (Game Boy) BizHawk script in `modules/mods/bundled/bizhawk/`), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
 Ironmon Tracker's Walking Pals icons from your Tracker install. Those icons come from the
 [PMD Sprite Collab](https://sprites.pmdcollab.org/) and are credited in the Tracker.
 
@@ -96,6 +96,11 @@ Where no license is published, the files can't be redistributed, so they never a
 | [Gunk's Emerald](https://github.com/OnionGunk/pokemon-gunks-emerald) (following Pokémon) | OnionGunk | none published |
 | [Emerald Legacy Enhanced](https://github.com/Exclsior/Pokemon_Emerald_Legacy_Enhanced) (following Pokémon) | Exclsior | none published |
 | [Pokémon Emerald NB](https://github.com/voloved/pokeemerald_fork) (following Pokémon) | voloved | none published |
+| [Shin Pokémon Red/Blue](https://github.com/jojobear13/shinpokered) (full and LITE) | jojobear13 | none published |
+| [PureRed / PureBlue](https://github.com/vortyne/purergb) | Vortyne | none published |
+| [Pokémon Yellow Legacy](https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy), [Pokémon Crystal Legacy](https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy) | TheSmithPlays (cRz-Shadows) | none published |
+| [Polished Crystal](https://github.com/Rangi42/polishedcrystal) | Rangi42 | none published |
+| [Red Speedchoice](https://github.com/Dabomstew/pokered-speedchoice), [Crystal Speedchoice](https://github.com/Dabomstew/pokecrystal-speedchoice) | Dabomstew | none published |
 | [Emerald Smart AI](https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai) | CyanSMP64 | none published |
 | [FireRed Smart AI](https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2) | tom-overton | none published |
 | [Crystal Kaizo patches](https://www.stealmylyrics.com/kaizo/patch/) | stealmylyrics.com | none published |

@@ -17,7 +17,7 @@ import threading
 import time
 import tkinter as tk
 
-from . import skins, winutil as w
+from . import pixfont, skins, winutil as w
 
 BG, BAR, LINE, FG, MUTED, ACCENT = "#14161b", "#0f1115", "#2e333d", "#e9e9ec", "#959aa5", "#ff8a3d"
 TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
@@ -28,6 +28,8 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 TABS = (("play", "Play"), ("game", "Game"), ("console", "Console"), ("log", "Attempt log"), ("stats", "Stats"),
         ("mods", "Mods"), ("help", "Help"))
 PAGE_TABS = {"play", "log", "stats", "mods", "help"}
+MONO = "Consolas"  # becomes Cascadia Mono when Windows has it (checked once Tk is up)
+FRAME = 7  # the red shell frame round every tab, in px
 
 
 def dpi_aware():
@@ -47,12 +49,17 @@ def _lum(c):
 
 
 def chrome_colours(skin):
-    """Window chrome (tab bar, toolbar) colours derived from the Game tab palette."""
-    bar = skins.shade(skin["bg"], -0.35)
-    fg = skin["ink"] if _lum(skin["ink"]) - _lum(bar) > 0.35 else skins.shade(skin["panel"], 0.6)
-    muted = skin["mute"] if _lum(skin["mute"]) - _lum(bar) > 0.25 else skins.shade(fg, -0.35)
-    return {"bg": skin["bg"], "bar": bar, "line": skins.shade(skin["panel"], 0.12), "fg": fg, "muted": muted,
-            "accent": skin["accent"], "onaccent": skin["bg"] if _lum(skin["accent"]) > 0.45 else "#ffffff"}
+    """Window chrome (tab bar, toolbar) colours derived from the Game tab palette. Palettes with a 'shell'
+    colour (Dex, Capsule) paint the bars as the device body."""
+    shell = skin.get("shell")
+    bar = shell or skins.shade(skin["bg"], -0.35)
+    fg = skin.get("shellink") or (skin["ink"] if _lum(skin["ink"]) - _lum(bar) > 0.35 else skins.shade(skin["panel"], 0.6))
+    muted = skin.get("shellmute") or (skin["mute"] if _lum(skin["mute"]) - _lum(bar) > 0.25 else skins.shade(fg, -0.35))
+    line = skins.shade(bar, -0.45) if shell else skins.shade(skin["panel"], 0.12)
+    return {"bg": skin["bg"], "bar": bar, "line": line, "fg": fg, "muted": muted,
+            "accent": skin["accent"], "onaccent": skin["bg"] if _lum(skin["accent"]) > 0.45 else "#ffffff",
+            "alert": skin["accent"] if shell else "#ff6b6b",
+            "blue": skin.get("blue") or "#4d86f0", "shadow": skins.shade(bar, -0.7)}
 
 
 class Host:
@@ -82,8 +89,7 @@ class Host:
         self.C = chrome_colours(self.skin)
         try:
             from . import core
-            if core.ui_theme() is None:
-                core.save_ui_theme(self.skin)
+            core.save_ui_theme(self.skin, only_if_changed=True)
         except Exception:
             pass
         self.seam = None        # thin window covering the line between the game and the tracker panel
@@ -91,12 +97,19 @@ class Host:
         w.set_app_id("Ironmon.Launcher")
         dpi_aware()
         self.root = tk.Tk()
+        global MONO
+        try:
+            import tkinter.font as tkfont
+            if "Cascadia Mono" in tkfont.families(self.root):
+                MONO = "Cascadia Mono"
+        except Exception:
+            pass
         self.root.title(TITLE)
         try:
             self.root.iconbitmap(default=os.path.join(ASSETS, "icon.ico"))
         except Exception:
             pass
-        self.root.configure(bg=self.C["bg"])
+        self.root.configure(bg=self.C["bar"])
         # fit the usable screen (not under the taskbar): Tk's size is the inside, so leave room for the
         # title bar and borders (about 40 px at 100% scaling, more on high-DPI screens)
         l, t, r, b = w.work_area()
@@ -113,10 +126,12 @@ class Host:
             ctypes.windll.dwmapi.DwmSetWindowAttribute(self.top, 20, ctypes.byref(v), ctypes.sizeof(v))
         except Exception:
             pass
+        self.paint_caption()
 
         self.build_bar()
         self.body = tk.Frame(self.root, bg=self.C["bg"])
-        self.body.pack(side="top", fill="both", expand=True)
+        # a thin frame of the shell colour (the window's own background) round every tab's content
+        self.body.pack(side="top", fill="both", expand=True, padx=FRAME, pady=(0, FRAME))
         self.build_stage()
         from .luaconsole import ConsoleView
         try:
@@ -124,8 +139,8 @@ class Host:
             log = os.path.join(core.DATA, "lua_output.log")
         except Exception:
             log = None
-        self.console_view = ConsoleView(self.body, self.C, log, on_native=self.toggle_native_console)
-        self.placeholder = tk.Label(self.body, text="Opening the launcher...", bg=self.C["bg"], fg=self.C["muted"], font=("Segoe UI", 12), justify="center")
+        self.console_view = ConsoleView(self.body, self.console_colours(), log, on_native=self.toggle_native_console)
+        self.placeholder = tk.Label(self.body, text="Opening the launcher...", bg=self.C["bg"], fg=self.C["muted"], font=(MONO, 12), justify="center")
         self.placeholder.place(relx=0.5, rely=0.5, anchor="center")
         self.placeholder.bind("<Button-1>", lambda e: self.toggle_native_console(False) if self.tab == "console" and self.native_console else None)
         self.body.bind("<Configure>", lambda e: self.layout())
@@ -139,34 +154,36 @@ class Host:
 
     # ------------------------------------------------------------ chrome
     def build_bar(self):
-        bar = self.topbar = tk.Frame(self.root, bg=self.C["bar"], height=40)
+        bar = self.topbar = tk.Frame(self.root, bg=self.C["bar"], height=56)
         bar.pack(side="top", fill="x")
         bar.pack_propagate(False)
         self.topline = tk.Frame(self.root, bg=self.C["line"], height=1)
         self.topline.pack(side="top", fill="x")
-        try:
-            self.logo = tk.PhotoImage(file=os.path.join(ASSETS, "logo-24.png"))
-            tk.Label(bar, image=self.logo, bg=self.C["bar"]).pack(side="left", padx=(12, 4))
-        except Exception:
-            pass
+        # the device badge: a lens and three lights, then the name in the launcher's pixel font
+        self.badge = tk.Canvas(bar, width=44, height=48, bg=self.C["bar"], highlightthickness=0, bd=0)
+        self.badge.pack(side="left", padx=(8, 0))
+        self.wordmark = tk.Label(bar, bg=self.C["bar"], bd=0)
+        self.wordmark.pack(side="left", padx=(2, 14))
+        self.paint_badge()
         self.tabs = {}
         for key, label in TABS:
             f = tk.Frame(bar, bg=self.C["bar"])
-            f.pack(side="left", fill="y", padx=(6, 0))
-            lab = tk.Label(f, text=label, bg=self.C["bar"], fg=self.C["muted"], padx=12, font=("Segoe UI Semibold", 10), cursor="hand2")
-            lab.pack(side="top", fill="both", expand=True)
-            line = tk.Frame(f, bg=self.C["bar"], height=2)
+            f.pack(side="left", padx=(6, 0), pady=10)
+            lab = tk.Label(f, bg=self.C["bar"], bd=0, cursor="hand2")
+            lab.pack(side="top", fill="both", expand=True, ipadx=10, ipady=7)  # Tk ignores padx on image labels
+            lab.pix = label.upper()
+            line = tk.Frame(f, bg=self.C["bar"], height=3)
             line.pack(side="bottom", fill="x")
             for wdg in (f, lab):
                 wdg.bind("<Button-1>", lambda e, k=key: self.pick(k))
-                wdg.bind("<Enter>", lambda e, l=lab, k=key: l.configure(fg=self.C["fg"]) if not self.tab_on(k) else None)
+                wdg.bind("<Enter>", lambda e, l=lab, k=key: self.tab_hover(l, k))
                 wdg.bind("<Leave>", lambda e: self.paint_tabs())
             self.tabs[key] = (lab, line)
         self.actions = tk.Frame(bar, bg=self.C["bar"])
         self.actions.pack(side="right", padx=8)
         self.popout = self.action("Pop out", self.toggle_popout)
         self.full = self.action("Game fullscreen  F11", self.toggle_fullscreen)
-        self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9))
+        self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9))
         self.status.pack(side="right")
 
     # ------------------------------------------------------------ game stage (frame + toolbar)
@@ -211,25 +228,27 @@ class Host:
         tb.pack_propagate(False)
         self.toolline = tk.Frame(self.stage, bg=self.C["line"], height=1)
         self.toolline.pack(side="bottom", fill="x")
-        tk.Label(tb, text="SPEED", bg=self.C["bar"], fg=self.C["muted"], font=("Segoe UI Semibold", 8), padx=14).pack(side="left")
+        self.speed_label = tk.Label(tb, bg=self.C["bar"])
+        self.speed_label.pack(side="left", padx=(14, 6))
         self.speed_buttons = {}
-        for pct, label in ((50, "½×"), (100, "1×"), (200, "2×"), (300, "3×"), (400, "4×"), (800, "8×"), (6400, "Max")):
-            b = tk.Label(tb, text=label, bg=self.C["bar"], fg=self.C["muted"], width=4, pady=5, font=("Segoe UI Semibold", 10), cursor="hand2")
-            b.pack(side="left", padx=2, pady=8)
+        for pct, label in ((50, "1/2X"), (100, "1X"), (200, "2X"), (300, "3X"), (400, "4X"), (800, "8X"), (6400, "MAX")):
+            b = tk.Label(tb, bg=self.C["bar"], bd=0, cursor="hand2")
+            b.pix = label
+            b.pack(side="left", padx=3, pady=9, ipadx=8, ipady=5)
             b.bind("<Button-1>", lambda e, p=pct: self.set_speed(p))
             self.speed_buttons[pct] = b
         tk.Label(tb, text="Hold Tab to fast-forward  ·  - / = to step speed  ·  right-click the game for BizHawk's menu",
-                 bg=self.C["bar"], fg=self.C["muted"], font=("Segoe UI", 9), padx=18).pack(side="left")
-        self.tracker_btn = tk.Label(tb, text="Tracker: on", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+                 bg=self.C["bar"], fg=self.C["muted"], font=(MONO, 9), padx=18).pack(side="left")
+        self.tracker_btn = tk.Label(tb, text="Tracker: on", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
         self.tracker_btn.bind("<Button-1>", lambda e: self.toggle_tracker())
-        fs = tk.Label(tb, text="Fullscreen", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+        fs = tk.Label(tb, text="Fullscreen", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
         fs.bind("<Button-1>", lambda e: self.toggle_fullscreen())
-        skin_btn = tk.Label(tb, text="Look ▾", bg=self.C["bar"], fg=self.C["fg"], padx=14, pady=5, font=("Segoe UI Semibold", 10), cursor="hand2")
+        skin_btn = tk.Label(tb, text="Look ▾", bg=self.C["bar"], fg=self.C["fg"], padx=14, pady=5, font=(MONO, 10, "bold"), cursor="hand2")
         skin_btn.pack(side="right", padx=8)
         skin_btn.bind("<Button-1>", lambda e: self.skin_menu(e))
         fs.pack(side="right")
         self.tracker_btn.pack(side="right")
-        shot = tk.Label(tb, text="Screenshot", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+        shot = tk.Label(tb, text="Screenshot", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
         shot.pack(side="right")
         shot.bind("<Button-1>", lambda e: self.command("screenshot"))
         self.canvas.bind("<Configure>", lambda e: self.layout())
@@ -273,13 +292,51 @@ class Host:
             w.activate(self.game)
 
     def paint_speed(self):
+        self.speed_label.configure(image=pixfont.image("SPEED", self.C["muted"], 2))
         for pct, b in self.speed_buttons.items():
             on = pct == self.speed
-            b.configure(bg=self.C["accent"] if on else self.C["bar"], fg=self.C["onaccent"] if on else self.C["fg"])
+            b.configure(bg=self.C["accent"] if on else self.C["shadow"],
+                        image=pixfont.image(b.pix, self.C["onaccent"] if on else self.C["fg"], 2))
+
+    def console_colours(self):
+        """The Console tab is a plain dark screen: the shell colour stays on the window frame only."""
+        sk = self.skin
+        return dict(self.C, bar=sk["well"], line=skins.shade(sk["panel"], 0.12), fg=sk["ink"], muted=sk["mute"])
+
+    def paint_badge(self):
+        """The Iron Dex logo, then 'IRONMON' in the pixel font, in the current palette."""
+        c, C = self.badge, self.C
+        c.delete("all")
+        c.configure(bg=C["bar"])
+        if not getattr(self, "logo", None):
+            try:
+                self.logo = tk.PhotoImage(file=os.path.join(ASSETS, "logo-36.png"))
+            except Exception:
+                self.logo = None
+        if self.logo:
+            c.create_image(22, 24, image=self.logo)
+        word = C["fg"] if self.skin.get("shell") and _lum(C["bar"]) < 0.5 else C["accent"]
+        self.wordmark.configure(image=pixfont.image("IRONMON", word, 3, shadow=C["shadow"]))
+
+    def paint_caption(self):
+        """Windows 11 title bar in the shell colour (ignored on older Windows)."""
+        try:
+            def ref(hexc):
+                h = hexc.lstrip("#")
+                return ctypes.c_int(int(h[4:6] + h[2:4] + h[0:2], 16))
+            for attr, col in ((35, self.C["bar"]), (36, self.C["fg"]), (34, self.C["bar"])):
+                v = ref(col)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(self.top, attr, ctypes.byref(v), ctypes.sizeof(v))
+        except Exception:
+            pass
+
+    def tab_hover(self, lab, k):
+        if not self.tab_on(k):
+            lab.configure(image=pixfont.image(lab.pix, self.C["fg"], 2))
 
     def skin_menu(self, e):
         m = tk.Menu(self.root, tearoff=0, bg=self.C["bar"], fg=self.C["fg"], activebackground=self.C["accent"],
-                    activeforeground=self.C["onaccent"], bd=0, font=("Segoe UI", 10))
+                    activeforeground=self.C["onaccent"], bd=0, font=(MONO, 10))
         pal = tk.StringVar(value=self.skin["palette"])
         sty = tk.StringVar(value=self.skin["style"])
         m.add_command(label="PALETTE", state="disabled")
@@ -314,8 +371,10 @@ class Host:
         self.skin = skins.merged(self.skin_saved)
         old, self.C = self.C, chrome_colours(self.skin)
         self.recolour(old, self.C)
-        self.console_view.restyle(self.C)
-        self.root.configure(bg=self.C["bg"])
+        self.console_view.restyle(self.console_colours())
+        self.root.configure(bg=self.C["bar"])
+        self.paint_badge()
+        self.paint_caption()
         self._save_skin()
         self.paint_tabs()
         self.paint_speed()
@@ -360,7 +419,7 @@ class Host:
             self.seam = None
 
     def action(self, text, fn):
-        b = tk.Label(self.actions, text=text, bg=self.C["bar"], fg=self.C["muted"], padx=10, pady=4, font=("Segoe UI", 9), cursor="hand2")
+        b = tk.Label(self.actions, text=text, bg=self.C["bar"], fg=self.C["muted"], padx=10, pady=4, font=(MONO, 9), cursor="hand2")
         b.bind("<Button-1>", lambda e: fn())
         b.bind("<Enter>", lambda e: b.configure(fg=self.C["fg"]))
         b.bind("<Leave>", lambda e: b.configure(fg=self.C["muted"]))
@@ -388,11 +447,11 @@ class Host:
     def paint_tabs(self):
         for k, (lab, line) in self.tabs.items():
             on = self.tab_on(k)
-            lab.configure(fg=self.C["fg"] if on else self.C["muted"])
-            line.configure(bg=self.C["accent"] if on else self.C["bar"])
-            if k == "console":
-                n = self.console_view.errors_unseen
-                lab.configure(text=f"Console  ● {n}" if n else "Console", fg=("#ff6b6b" if n else lab.cget("fg")))
+            text, fg = lab.pix, (self.C["onaccent"] if on else self.C["muted"])
+            if k == "console" and self.console_view.errors_unseen:
+                text, fg = f"{lab.pix} !{self.console_view.errors_unseen}", (fg if on else self.C["alert"])
+            lab.configure(bg=self.C["accent"] if on else self.C["bar"], image=pixfont.image(text, fg, 2))
+            line.configure(bg=self.C["shadow"] if on else self.C["bar"])
         self.popout.configure(text="Dock game" if self.popped else "Pop out game")
         if self.game:
             self.popout.pack(side="right")
@@ -409,6 +468,7 @@ class Host:
         if on:
             self.topbar.pack_forget()
             self.topline.pack_forget()
+            self.body.pack_configure(padx=0, pady=0)
             self.toolbar.pack_forget()
             self.toolline.pack_forget()
             # Not Tk's -fullscreen: that re-creates the window, which would lose track of the game
@@ -421,6 +481,7 @@ class Host:
             style, (l, t, r, btm) = self.saved_frame
             w.set_style(self.top, style)
             w.place(self.top, l, t, r - l, btm - t)
+            self.body.pack_configure(padx=FRAME, pady=(0, FRAME))
             self.topbar.pack(side="top", fill="x", before=self.body)
             self.topline.pack(side="top", fill="x", before=self.body)
             self.toolbar.pack(side="bottom", fill="x")
@@ -683,6 +744,9 @@ class Host:
             try:
                 from . import server
                 self.page_tab = server.current_tab()
+                k = server.take_pick()
+                if k:
+                    self.pick(k)
             except Exception:
                 pass
             self.layout()
@@ -772,10 +836,7 @@ class Host:
     # ------------------------------------------------------------ lifecycle
     def on_close(self):
         if self.game and w.is_window(self.game):
-            from tkinter import messagebox
-            ans = messagebox.askyesnocancel(
-                TITLE, "The game is still open. Close it too?\n\nYes closes BizHawk (the game saves as usual).\n"
-                       "No keeps BizHawk open in its own window.")
+            ans = self.ask_close()
             if ans is None:
                 return
             if ans:
@@ -784,6 +845,46 @@ class Host:
         if self.page:
             w.close(self.page)
         self.root.destroy()
+
+    def ask_close(self):
+        """Themed 'close the game too?' prompt. True = close BizHawk too, False = keep it open, None = cancel."""
+        C, sk = self.C, self.skin
+        d = tk.Toplevel(self.root)
+        d.withdraw()
+        d.overrideredirect(True)
+        d.configure(bg=C["bar"])
+        d.attributes("-topmost", True)  # above the docked game, which sits above this window
+        box = tk.Frame(d, bg=sk["bg"], padx=24, pady=20)
+        box.pack(padx=3, pady=3)
+        tk.Label(box, image=pixfont.image("CLOSE IRONMON?", C["accent"], 3, shadow="#000000"), bg=sk["bg"]).pack(anchor="w")
+        tk.Label(box, text="The game is still open.\n\nClose both: BizHawk closes too (the game saves as usual).\n"
+                           "Keep game: BizHawk stays open in its own window.", justify="left",
+                 bg=sk["bg"], fg=sk["ink"], font=(MONO, 10)).pack(anchor="w", pady=(14, 18))
+        row = tk.Frame(box, bg=sk["bg"])
+        row.pack(anchor="e")
+        result = {"v": None}
+
+        def done(v):
+            result["v"] = v
+            d.destroy()
+        for text, v, bg, fg in (("Cancel", None, sk["panel"], sk["ink"]),
+                                ("Keep game", False, sk["panel"], sk["ink"]),
+                                ("Close both", True, sk.get("hot") or "#e8372c", "#ffffff")):
+            b = tk.Label(row, text=text, bg=bg, fg=fg, font=(MONO, 10, "bold"), cursor="hand2",
+                         highlightthickness=3, highlightbackground="#000000")
+            b.pack(side="left", padx=(10, 0), ipadx=12, ipady=6)
+            b.bind("<Button-1>", lambda e, v=v: done(v))
+        d.bind("<Escape>", lambda e: done(None))
+        d.bind("<Return>", lambda e: done(True))
+        d.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - d.winfo_reqwidth()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - d.winfo_reqheight()) // 3
+        d.geometry(f"+{x}+{y}")
+        d.deiconify()
+        d.focus_force()
+        d.grab_set()
+        self.root.wait_window(d)
+        return result["v"]
 
     def toggle_native_console(self, on=None):
         """Shows BizHawk's own Lua Console window (for its script list and menus), or hides it again."""

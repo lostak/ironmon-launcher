@@ -1,4 +1,16 @@
 {
+ "bizhawk/lead_follower_gb": [
+  {
+   "path": "LICENSE",
+   "size": 1278,
+   "sha256": "a133c0378dff0da8f188a8d5a1fc2d7782797756783e82e24a07befcff0a4e8e"
+  },
+  {
+   "path": "files/LeadFollowerGB.lua",
+   "size": 16610,
+   "sha256": "0b2fd4e21c72203e89f90cb7541294c8a87fcc40c368f98f612ed996ab221916"
+  }
+ ],
  "tracker/auto_pokemon_themes": [
   {
    "path": "LICENSE",
@@ -149,6 +161,18 @@
    "path": "files/TPBossCheck.lua",
    "size": 15363,
    "sha256": "4044f413d8924a39a027b4f1f6d14de1475effc0681a2df6e570b814b34a201d"
+  }
+ ],
+ "tracker/tp_coverage": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "c56a1d93bb959b4c983160c615f4f41dcfdb46104924d2c22498962d40e072ab"
+  },
+  {
+   "path": "files/TPCoverage.lua",
+   "size": 14329,
+   "sha256": "2ed482ca9716cb69bdb07aa0cc31349543c4e5b7ebcc0465d9f55838c18ad4e2"
   }
  ],
  "tracker/tp_level_planner": [

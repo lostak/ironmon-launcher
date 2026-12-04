@@ -7,8 +7,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
-  --bg:#14161b;--panel:#1c1f26;--ink:#e9e9ec;--mute:#959aa5;--line:#2e333d;--soft:#22262e;
-  --em:#e8702a;--em2:#ff8a3d;--red:#ef5b55;--gold:#e0b84a;--blue:#6b9cf2;
+  --bg:#0d1116;--panel:#16212b;--ink:#eef5f8;--mute:#8fa6b8;--line:#2b3a48;--soft:#1c2935;
+  --em:#ffcc1a;--em2:#ffd84d;--red:#ff4b3a;--gold:#ffd23a;--blue:#4d86f0;
+  --well:#070a0d;--shell:#c8261d;--shellink:#fff;--hot:#e8372c;--hpg:#3ee07a;--hpy:#ffd23a;--hpr:#ff4b3a;
+  --mono:"Cascadia Mono",Consolas,monospace;
   --warnbg:rgba(224,184,74,.12);--warnline:rgba(224,184,74,.45);--badbg:rgba(239,91,85,.13);--badline:rgba(239,91,85,.45);
   --goodbg:color-mix(in srgb,var(--em) 13%,transparent);--goodline:color-mix(in srgb,var(--em) 45%,transparent);--bluebg:rgba(107,156,242,.15);
   color-scheme:dark;
@@ -167,6 +169,147 @@ label.inl select{width:auto}
 body.embedded header{display:none}
 body.embedded main{padding-top:18px}
 @media(max-width:900px){.g5,.g6,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}}
+
+/* ================================================================ DEX LOOK
+   An arcade cabinet inside an original handheld-dex: square chunky panels with hard shadows, the launcher's own
+   pixel font for headings and numbers (drawn by pixify() below), HP-bar colours for status, CRT scanlines. */
+html,body{font:14px/1.5 var(--mono)}
+body{background:var(--bg)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+main{max-width:1320px;padding:18px 22px 40px}
+.pix svg{display:block;overflow:visible}
+.pix{display:inline-block;vertical-align:middle;line-height:0}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track{background:var(--well)}
+::-webkit-scrollbar-thumb{background:var(--line);border:3px solid var(--well)}::-webkit-scrollbar-thumb:hover{background:var(--mute)}
+button,.btnlike{font:700 13px var(--mono);border-radius:0;border:3px solid #000;background:var(--panel);color:var(--ink);
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.07),4px 4px 0 #000;transition:transform .05s,box-shadow .05s}
+button:hover,.btnlike:hover{border-color:#000;background:var(--soft)}
+button:active:not(:disabled),.btnlike:active{transform:translate(3px,3px);box-shadow:inset -2px -2px 0 rgba(0,0,0,.35),1px 1px 0 #000}
+button.pri,.btnlike{background:var(--hot);border-color:#000;color:#fff}
+button.pri:hover,.btnlike:hover{background:#ff4a3d}
+button.ghost{box-shadow:none;border-color:transparent;background:transparent}
+button.ghost:hover{border-color:var(--line);background:transparent}
+button.big{padding:14px 20px}
+a{color:var(--em)}
+h2{font:inherit;color:var(--ink);margin:20px 0 12px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3px 3px 0 #000;flex:none}
+.card,.panel,.kpi,.go,.ext,dialog,.helpbody,.banner{border-radius:0;border:4px solid var(--line);box-shadow:5px 5px 0 #000}
+.card{background:linear-gradient(160deg,var(--panel),var(--bg));padding:12px 14px;transition:transform .08s,box-shadow .08s;position:relative}
+.card:hover{border-color:var(--line);transform:translate(-2px,-2px);box-shadow:7px 7px 0 #000;background:linear-gradient(160deg,var(--soft),var(--bg))}
+.card.on{border-color:var(--em);box-shadow:5px 5px 0 #000,0 0 0 1px #000;background:linear-gradient(160deg,color-mix(in srgb,var(--em) 18%,var(--panel)),var(--panel))}
+.card.on::before{content:"";position:absolute;right:8px;top:8px;border:6px solid transparent;border-left:9px solid var(--em);animation:bob .6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateX(-3px)}}
+.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+.card.off{opacity:.5}
+.card b{margin-bottom:4px;padding-right:22px;max-width:100%;box-sizing:border-box}
+.card b svg{max-width:100%;height:auto}
+.card small{font-size:12px}
+.pill{border-radius:0;border:2px solid var(--line);background:var(--bg);font:11px var(--mono);padding:1px 6px}
+.pill.good{border-color:var(--hpg);color:var(--hpg);background:transparent}
+.pill.warn{border-color:var(--hpy);color:var(--hpy);background:transparent}
+.pill.bad{border-color:var(--hpr);color:var(--hpr);background:transparent}
+.pill.blue{border-color:var(--blue);color:#9dbcff;background:transparent}
+.banner{background:var(--panel);border-color:var(--hpy);border-left-width:10px}
+.banner.ok{border-color:var(--hpg)}.banner.err{border-color:var(--hpr)}
+.note{font-size:12.5px}
+/* Play: picks on the left, scoreboard and start on the right */
+.playgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.pright{position:sticky;top:12px;display:grid;gap:18px;margin-top:20px}
+.g5{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.score{padding:12px 16px}
+.score .srow{display:flex;justify-content:space-between;align-items:flex-end;padding:7px 0;border-bottom:3px dotted var(--line)}
+.score .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.v.volt{color:var(--em);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--em) 55%,transparent))}
+.v.red{color:var(--hpr);filter:drop-shadow(0 0 6px rgba(255,75,58,.5))}
+.v.blue{color:#8db4ff;filter:drop-shadow(0 0 6px rgba(77,134,240,.55))}
+.pips{display:flex;align-items:center;gap:4px;padding:10px 0 6px}
+.pips .k{margin-right:6px}
+.pips i{width:14px;height:14px;background:var(--well);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--line)}
+.pips i.on{background:var(--em);box-shadow:inset -2px -2px 0 rgba(0,0,0,.3),0 0 6px color-mix(in srgb,var(--em) 60%,transparent)}
+.pips .lv{margin-left:auto;color:var(--ink);font-size:12px}
+table.recent{margin:6px 0 0;font-size:13px}
+table.recent td{border:0;padding:3px 0}
+table.recent td:last-child{text-align:right;font-weight:700}
+.g{color:var(--hpg)}.y{color:var(--hpy)}.r{color:var(--hpr)}.m{color:var(--mute)}
+.go{margin-top:0;flex-direction:column;align-items:stretch;padding:14px 16px;gap:10px;background:var(--panel)}
+.go .what{min-width:0}
+.go button.big{width:100%}
+.go button.pri.big{padding:16px 10px;font-size:15px}
+.go button.pri.big .pix{animation:blinkx 1.2s steps(1) infinite}
+@keyframes blinkx{70%{opacity:.25}}
+.keys{border:3px dashed var(--line);padding:10px 14px;margin-top:24px}
+kbd{border-radius:0;border:2px solid #000;background:var(--panel);box-shadow:2px 2px 0 #000;font:12px var(--mono)}
+/* log + stats */
+.chip{border-radius:0;padding:5px 10px;font-size:12px;box-shadow:3px 3px 0 #000}
+.chip.on{background:var(--em);color:#111;border-color:#000}
+.kpi{background:var(--panel);padding:10px 14px}
+.kpi b{color:var(--em);margin:4px 0 6px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--em) 45%,transparent))}
+.kpi span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+.panel{background:var(--panel)}
+.panel h3{color:var(--em)}
+.track{height:14px;background:var(--well);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 1px var(--line)}
+.fill{border-radius:0;background:linear-gradient(var(--hpr),#c22d20);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+.cols-chart .c i{border-radius:0;background:linear-gradient(var(--hpr),#a8251a);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),2px 0 0 #000}
+th{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;border-bottom:3px solid var(--line)}
+td{border-bottom:1px dashed var(--line)}
+tr.grp td{background:var(--well);color:var(--em)}
+.st{border-radius:0;font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:2px solid}
+.st.Died{color:var(--hpr);background:transparent}.st.Won{color:var(--em);background:transparent}
+.st.Running{color:var(--hpg);background:transparent}.st.Reset{color:var(--mute);background:transparent}
+tr.best td:first-child{box-shadow:inset 4px 0 var(--em)}
+input,select,textarea{font:13px var(--mono);border-radius:0;border:2px solid var(--line);background:var(--well)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--em);outline-offset:0}
+dialog{background:var(--panel);color:var(--ink);border-color:#000;box-shadow:8px 8px 0 #000,0 0 0 3px var(--hot)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+/* mods */
+.setlist li{border-radius:0;border:2px solid var(--line);border-left:6px solid var(--em);background:var(--well)}
+.setlist .num{font:700 16px var(--mono);color:var(--em)}
+.ext{background:var(--well)}
+.ext.on{border-color:var(--hpg);box-shadow:5px 5px 0 #000}
+.sw span{border-radius:0;border:2px solid #000;background:var(--well)}
+.sw span:before{border-radius:0}
+.sw input:checked+span{background:var(--hpg);border-color:#000}
+.drop{border-radius:0;border:3px dashed var(--line)}
+/* help keeps a readable proportional face for long text */
+.helpbody{font:15px/1.6 "Segoe UI",system-ui,sans-serif;background:var(--panel)}
+.helpbody h2::before{display:none}
+.helpbody code,.helpbody pre{border-radius:0}
+a.hn{border-radius:0}
+a.hn.on{border-left:4px solid var(--em);color:var(--em)}
+a.q{border-radius:0;border:2px solid var(--line);font:700 11px var(--mono);box-shadow:2px 2px 0 #000}
+@media(max-width:1060px){.playgrid{grid-template-columns:1fr}.pright{position:static}}
+
+/* mod details dropdown */
+details.mdet{margin-top:6px;border:2px solid var(--line);background:var(--well)}
+details.mdet summary{cursor:pointer;list-style:none;padding:4px 10px;font:700 12px var(--mono);color:var(--em);text-transform:uppercase;letter-spacing:.06em}
+details.mdet summary::-webkit-details-marker{display:none}
+details.mdet summary::before{content:"▸ ";display:inline-block;transition:transform .1s}
+details.mdet[open] summary::before{content:"▾ "}
+details.mdet dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;padding:6px 12px 10px;font-size:12.5px}
+details.mdet dt{color:var(--mute);text-transform:uppercase;font-size:11px;letter-spacing:.05em;padding-top:2px}
+details.mdet dd{margin:0;overflow-wrap:anywhere}
+details.mdet ul{margin:0;padding-left:16px}
+details.mdet .mtext{margin:4px 12px 6px;font-size:13px}
+details.mdet ul.mfeat{margin:0 12px 8px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+details.mdet ul.mfeat li{border:2px solid var(--line);background:var(--panel);padding:1px 8px;font-size:12px}
+details.mdet ul.mfeat li::before{content:"+ ";color:var(--hpg)}
+details.mdet .mdoc{margin:0 10px 10px;padding:4px 16px 10px;box-shadow:none;border-width:2px;font-size:13.5px;max-height:340px;overflow:auto}
+/* containment: nothing pokes out of its panel */
+.card,.panel,.kpi,.go,.ext,.score,.mcard{overflow:hidden}
+.pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.pix svg{max-width:100%;height:auto}
+.card b,.card small{overflow-wrap:anywhere}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g6{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+td{overflow-wrap:anywhere}
+.go .what{overflow-wrap:anywhere}
+/* breathing room at the top of every page */
+body.embedded main{padding-top:30px}
+main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
+.tools{margin-top:28px}
 </style>
 </head>
 <body>
@@ -185,6 +328,7 @@ body.embedded main{padding-top:18px}
   <!-- PLAY -->
   <section id="play">
     <div id="lastBox"></div>
+    <div class="playgrid"><div class="pleft">
     <h2>1. Generation</h2>
     <div class="grid g3" id="gens"></div>
     <h2>2. Game</h2>
@@ -192,7 +336,10 @@ body.embedded main{padding-top:18px}
     <div id="gameNote" class="note" style="margin-top:8px"></div>
     <h2>3. Ruleset</h2>
     <div class="grid g6" id="rules"></div>
+    </div><div class="pright">
+    <div class="panel score" id="score"></div>
     <div class="go" id="go"></div>
+    </div></div>
     <div class="keys">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span>
       <span><kbd>K</kbd> A &nbsp; <kbd>J</kbd> B</span>
@@ -309,13 +456,13 @@ function renderPlay(){
   const game=gameById(sel.game);
   $("gameNote").innerHTML=game.note?esc(game.note):"";
   if(!game.rulesets.some(r=>r.id===sel.ruleset))sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;
-  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">Needs patch</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Emerald settings</span>`:""}</button>`).join("");
+  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">Needs patch</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span>`:""}</button>`).join("");
   renderGo();
 }
 
 function renderGo(){
   const game=gameById(sel.game), r=game.rulesets.find(x=>x.id===sel.ruleset);
-  let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ("ruleset."+r.id,r.name+" rules")}<div class="note">`;
+  let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
   if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
   else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">its folder</a>.${helpQ("play.rom","ROM checks")}`}
@@ -332,6 +479,23 @@ function renderGo(){
   else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true)">Start attempt 1</button>`;
   if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}')">Reset attempts</button>`;
   $("go").innerHTML=html;
+  renderScore(game,r);
+}
+// Scoreboard on the Play tab for the picked game and ruleset: attempt, deaths, best badges, the run in progress
+let scoreKey="";
+async function renderScore(game,r){
+  const key=game.id+"/"+r.id;scoreKey=key;
+  let d=null;try{d=await api(`/api/log?game=${encodeURIComponent(game.id)}&ruleset=${encodeURIComponent(r.id)}`)}catch(e){}
+  if(scoreKey!==key)return;
+  const s=(d&&d.stats)||{},rows=((d&&d.rows)||[]).slice().sort((a,b)=>b.n-a.n);
+  const run=rows.find(x=>x.status==="Running"),pad=n=>String(n||0).padStart(3,"0");
+  const badges=run?(run.badges||0):(s.mostBadges||0),maxB=game.gen===2?16:8;
+  const st={Running:["LIVE","g"],Died:["FAINTED","r"],Won:["WON","y"],Reset:["RESET","m"]};
+  $("score").innerHTML=`<div class="srow"><span class="k">Attempt</span><span class="v volt" data-pix="6">${pad(r.attempts)}</span></div>
+    <div class="srow"><span class="k">Deaths</span><span class="v red" data-pix="4">${pad(s.deaths)}</span></div>
+    <div class="srow"><span class="k">Best badges</span><span class="v blue" data-pix="4">${s.mostBadges||0}</span></div>
+    <div class="pips" title="${run?"Badges this run":"Best badges"}"><span class="k">${run?"This run":"Best"}</span>${Array.from({length:maxB},(_,i)=>`<i class="${i<badges?"on":""}"></i>`).join("")}${run&&run.level?`<span class="lv">Lv ${run.level}</span>`:""}</div>
+    ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
 }
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
 async function resetAttempts(game,ruleset){
@@ -490,6 +654,40 @@ loadGames().then(()=>loadLog().catch(()=>{}));
 <script>
 // Follow the look picked on the Game tab (palette colours), checking now and then for changes
 let themeStamp=0;
+
+// ---------------------------------------------------------------- pixel font (assets/pixfont.json, shared with the window)
+// Headings, scores and the big buttons are drawn in the launcher's own 5x7 pixel face as SVG: no font file needed.
+let PIXG=null;
+const PIX_SEL=[["main h2:not(.helpbody h2)",2],[".panel > h3",2],["dialog h3",2],["#gens .card b",2],["#games .card b",3],["#rules .card b",2],
+  [".go .what b",2],["button.pri.big",2],[".kpi b",0],["[data-pix]",-1]];
+function pixSvg(text,scale){
+  let x=0,r="";
+  for(const ch of text){const g=PIXG[ch]||PIXG["?"]||"";for(let i=0;i<35;i++)if(g[i]==="#")r+=`<rect x="${x+i%5}" y="${(i/5)|0}" width="1.02" height="1.02"/>`;x+=6}
+  const w=Math.max(1,x-1);
+  return `<svg viewBox="0 0 ${w} 7" width="${w*scale}" height="${7*scale}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+function pixText(t){return t.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[–—]/g,"-").replace(/…/g,"...").replace(/×/g,"X").toUpperCase()}
+function pixEl(el,scale){
+  for(const n of [...el.childNodes]){
+    if(n.nodeType!==3||!n.nodeValue.trim())continue;
+    const raw=n.nodeValue.replace(/\s+/g," ").trim(),t=pixText(raw);
+    const sc=scale>0?scale:scale===0?(t.length<=8?3:2):(parseFloat(el.dataset.pix)||2);
+    const sp=document.createElement("span");sp.className="pix";sp.setAttribute("role","img");sp.setAttribute("aria-label",raw);sp.title=el.title||"";
+    sp.innerHTML=pixSvg(t,sc);
+    if(/^\s/.test(n.nodeValue)&&n.previousSibling)el.insertBefore(document.createTextNode(" "),n);
+    el.replaceChild(sp,n);
+    if(/\s$/.test(n.nodeValue)&&sp.nextSibling)el.insertBefore(document.createTextNode(" "),sp.nextSibling);
+  }
+}
+function pixify(root){
+  if(!PIXG)return;
+  for(const[sel,sc]of PIX_SEL)(root.matches&&root.matches(sel)?[root]:[]).concat([...(root.querySelectorAll?root.querySelectorAll(sel):[])]).forEach(el=>pixEl(el,sc));
+}
+fetch("/assets/pixfont.json").then(r=>r.json()).then(j=>{PIXG=j.glyphs;pixify(document.body);
+  new MutationObserver(ms=>{for(const m of ms){if(m.target.closest&&m.target.closest(".pix"))continue;
+    if(m.type==="childList")m.addedNodes.forEach(n=>{if(n.nodeType===1)pixify(n);else if(n.nodeType===3&&m.target.nodeType===1)pixify(m.target)})}})
+    .observe(document.body,{childList:true,subtree:true});
+}).catch(()=>{});
 async function applyTheme(){
   try{const t=await (await fetch("/api/theme")).json();
     if(t&&t.css&&t.t!==themeStamp){themeStamp=t.t;for(const[k,v]of Object.entries(t.css))document.documentElement.style.setProperty(k,v)}}catch(e){}
@@ -611,7 +809,11 @@ $("helpSearch").onkeydown=e=>{if(e.key==="Enter"){const a=$("helpNav").querySele
 let MODS=null, modSel={game:null,mode:null};
 const LEGAL_CLS={yes:"good",personal:"blue",separate:"warn",no:"bad"};
 async function loadMods(){
-  if(!modSel.game){modSel.game=(sel.game&&gameById(sel.game)&&sel.game)||"emerald";modSel.mode=sel.ruleset||"kaizo"}
+  if(!modSel.game){
+    const withRom=G.games.find(x=>x.rom&&x.rom.ok)||G.games.find(x=>x.rom)||G.games[0]||{};
+    modSel.game=(sel.game&&gameById(sel.game)&&sel.game)||withRom.id;
+    const gg=gameById(modSel.game);
+    modSel.mode=(gg&&gg.rulesets.some(r=>r.id===sel.ruleset)&&sel.ruleset)||(gg&&((gg.rulesets.find(r=>r.id==="kaizo")||gg.rulesets[0]||{}).id))||null}
   const r=await fetch(`/api/mods?game=${encodeURIComponent(modSel.game)}&mode=${encodeURIComponent(modSel.mode||"")}`);
   if(!r.ok){$("modsBody").innerHTML=`<div class="empty">The mods module isn't installed (modules\\mods).</div>`;return}
   MODS=await r.json();renderMods();
@@ -636,7 +838,7 @@ function renderMods(){
   if(d.bizhawkRunning)h+=`<div class="note" style="margin:-4px 0 10px">BizHawk is open: tracker extension changes apply when BizHawk closes. ROM patches apply to the next new seed.</div>`;
   for(const e of (d.scan&&d.scan.errors)||[])h+=`<div class="banner err"><div class="grow"><b>${esc(e.file)}</b>: ${esc(e.error)}</div></div>`;
 
-  const patches=d.mods.filter(m=>m.kind==="rom_patch"), exts=d.mods.filter(m=>m.kind==="tracker_extension");
+  const patches=d.mods.filter(m=>m.kind==="rom_patch"), exts=d.mods.filter(m=>m.kind==="tracker_extension"||m.kind==="bizhawk_script");
   const on=patches.filter(m=>m.enabled).sort((a,b)=>(a.order||0)-(b.order||0));
   const off=patches.filter(m=>!m.enabled&&m.available);
   const get=patches.filter(m=>!m.available);
@@ -646,7 +848,7 @@ function renderMods(){
       <button class="rowbtn" onclick="modToggle('${m.id}',false)">Turn off</button></li>`).join("")}</ol>`:`<div class="note" style="margin:6px 0 10px">No ROM patches on. Seeds are built from your clean ROM.</div>`;
   if(off.length)h+=`<h4>Ready to turn on</h4>`+off.map(m=>modCard(m)).join("");
   if(get.length)h+=`<h4>Get it from the author</h4>`+get.map(m=>modCard(m)).join("");
-  h+=`</div><div class="panel"><h3>Tracker extensions <span class="note">${g&&g.gen===3?"added to the Ironmon Tracker":"Gen 3 only"}</span></h3><div class="extgrid">`;
+  h+=`</div><div class="panel"><h3>${g&&g.gen===3?"Tracker extensions":"BizHawk add-ons"} <span class="note">${g&&g.gen===3?"added to the Ironmon Tracker":"loaded with the Game Boy tracker at the next launch"}</span></h3><div class="extgrid">`;
   h+=exts.map(m=>{const t=m.tracker||{};return `<div class="ext ${m.enabled?"on":""}">
       <div class="exth"><b>${esc(m.name)}</b>${m.available?`<label class="sw"><input type="checkbox" ${m.enabled?"checked":""} onchange="modToggle('${m.id}',this.checked)"><span></span></label>`:""}</div>
       <div class="note">${esc(m.description||"")}</div>
@@ -671,9 +873,36 @@ function modCard(m){
       :(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>`:""}</div>`;
 }
 // "More info" link: the mods catalog's info_url (or homepage), opened in the default browser by the launcher
-function modInfo(m){const u=m.info_url||m.homepage;if(!u)return"";
-  let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}
-  return `<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`}
+function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^https?:\/\//i.test(m.homepage||"")?m.homepage:"");
+  let host="";try{host=u?new URL(u).hostname.replace(/^www\./,""):""}catch(e){}
+  return modDetails(m)+(u?`<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`:"")}
+// Details dropdown on every mod card: what it does, where it works, whether it's Ironmon-legal, conflicts, credits
+const modName=id=>{const x=MODS&&MODS.mods.find(y=>y.id===id);return x?x.name:id};
+function modDetails(m){
+  const gname=id=>{const g=gameById(id);return g?g.name:id};
+  const A=m.about||{};
+  const games=A.games||(Array.isArray(m.games)?(m.games.length?m.games.map(gname).join(", "):"Any game"):String(m.games||""));
+  const rs=A.rulesets||(Array.isArray(m.rulesets)?m.rulesets.join(", "):(m.rulesets==="all"?"All rulesets":String(m.rulesets||"")));
+  const conflicts=Array.isArray(A.conflicts)?A.conflicts:(m.conflicts_with||[]).map(modName);
+  const legal=A.legality||m.category_label||"",why=A.legality_why||[m.category_text,m.ironmon_note].filter(Boolean).join(" ");
+  const rows=[["Games",esc(games)],["Rulesets",esc(rs)],
+    ["Legal",legal?`<b class="${LEGAL_CLS[m.legal]==="good"?"g":LEGAL_CLS[m.legal]==="bad"?"r":"y"}">${esc(legal)}</b>${why?`<div class="note">${esc(why)}</div>`:""}`:""],
+    ["Conflicts",conflicts.length?conflicts.map(esc).join(", "):"None known"],
+    ["Includes",Array.isArray(m.includes)&&m.includes.length?m.includes.map(modName).map(esc).join(", "):""],
+    ["Needs",esc(m.requires_rom_hack||"")],
+    ["Author",esc(A.author||m.author||"")],["License",esc(A.license||m.license||"")],
+    ["Version",esc(m.version?"v"+m.version:"")]].filter(r=>r[1]);
+  const text=m.details||"",feats=Array.isArray(m.features)?m.features:[];
+  const local=m.info_url&&!/^https?:/i.test(m.info_url);
+  return `<details class="mdet" ${local?`data-doc="${esc(m.id)}"`:""} ontoggle="modDoc(this)"><summary>Details</summary>
+    ${text&&text!==m.description?`<p class="mtext">${esc(text)}</p>`:""}
+    ${feats.length?`<ul class="mfeat">${feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
+    <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${local?`<div class="mdoc note">Loading notes…</div>`:""}</details>`}
+async function modDoc(el){
+  if(!el.open||!el.dataset.doc||el.dataset.loaded)return;el.dataset.loaded=1;
+  const box=el.querySelector(".mdoc");
+  try{const r=await fetch("/api/mods/doc?id="+encodeURIComponent(el.dataset.doc));const j=await r.json();
+    box.className="mdoc helpbody";box.innerHTML=r.ok?md(j.text):"";if(!r.ok)box.remove()}catch(e){box.remove()}}
 // Every web link (help pages, patch pages, notes, mods) opens in the default browser, not in this Edge window
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
   const h=a.getAttribute("href")||"";if(!/^https?:\/\//i.test(h))return;
@@ -713,6 +942,8 @@ if(EMBEDDED){
     }
   })();
 }
+// ?tab=log opens on that tab (used by the window and by screenshot checks)
+{const t=new URLSearchParams(location.search).get("tab");if(["play","log","stats","mods","help"].includes(t))setTimeout(()=>tab(t,true),0)}
 </script>
 </body>
 </html>

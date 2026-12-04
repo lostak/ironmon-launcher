@@ -84,6 +84,7 @@ CONTEXTS = {
 }
 for _m in MODES:
     CONTEXTS[f"ruleset.{_m}"] = f"rules-{_m}"
+GAME_ANCHORS = {}   # mode -> {game id: anchor of its Game notes heading}, filled while pages are built
 
 
 # ---------------------------------------------------------------- helpers
@@ -154,16 +155,51 @@ def expand(rules_file, mode):
     return out
 
 
-def rules_section(rules_file, mode, families):
+def rules_section(rules_file, mode):
+    """The ruleset's core rules (the same in every game of these generations)."""
     lines = []
     for m, name, rules in expand(rules_file, mode):
         lines += [f"### {'From ' + name if m != mode else name + ' rules' if m == 'standard' else name + ' adds'}", ""] + rules + [""]
-    for fam in families:
-        extra = [r for r in rules_file["game_rules"].get(fam, []) if mode in r["modes"]]
-        if extra:
-            lines += [f"### {FAMILY_TITLES[fam]}", ""]
-            lines += [f"- **{r['title']}.** {sentence(r['text'])}" for r in extra] + [""]
     return lines
+
+
+def game_rules(gid, mode):
+    """[rule] from the game's family (or generation) rules that apply to this game and mode."""
+    if gid in GEN3_MANIFEST["games"]:
+        src, key = GEN3_RULES, GEN3_MANIFEST["games"][gid]["family"]
+    else:
+        src, key = GEN12_RULES, f"gen{GEN12_MANIFEST['games'][gid]['gen']}"
+    return [r for r in src["game_rules"].get(key, []) if mode in r["modes"] and gid in r.get("games", [gid])]
+
+
+def game_notes(mode, gids):
+    """'## Game notes': one heading per group of games with the same notes. Returns (lines, {gid: anchor})."""
+    groups = []          # [(names, body lines)]
+    for gid in gids:
+        g = GEN3_MANIFEST["games"].get(gid) or GEN12_MANIFEST["games"][gid]
+        body = []
+        if g.get("win_condition"):
+            body.append(f"- **Win condition.** {sentence(g['win_condition'])}")
+        for r in game_rules(gid, mode):
+            if r["id"].endswith(".win") or r["id"].endswith(".win_rs"):
+                continue                      # the manifest's win condition says the same
+            title = r["title"].split(": ", 1)[1] if r["title"].startswith(GEN3_RULES["modes"][mode]["name"] + ": ") else r["title"]
+            body.append(f"- **{title}.** {sentence(r['text'])}")
+        for grp in groups:
+            if grp[1] == body:
+                grp[0].append(gid)
+                break
+        else:
+            groups.append(([gid], body))
+    lines = ["## Game notes", "",
+             "Rules and details for one game only. Everything above applies to every game.", ""]
+    anchors = {}
+    for ids, body in groups:
+        title = join_names(game_name(g) for g in ids)
+        for g in ids:
+            anchors[g] = slug(title)
+        lines += [f"### {title}", ""] + (body or ["- Nothing extra for this game."]) + [""]
+    return lines, anchors
 
 
 def gen3_row(rs):
@@ -212,18 +248,20 @@ def build_mode_page(mode):
     if not offered12:
         lines += ["", f"{name} is a Gen 3 ruleset: the app doesn't offer it for Gen 1 and 2."]
     lines += [""]
-    lines += ["## Rules for Gen 3 games", "", "Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each ruleset builds on the ones before it.", ""]
-    lines += rules_section(GEN3_RULES, mode, ["rse", "frlg"])
+    offered3 = [g for g in GEN3_GAMES
+                if next(r for r in GEN3_MANIFEST["rulesets"] if r["id"] == f"{g}-{mode}")["status"] != "unsupported"]
+    lines += ["## Rules for Gen 3 games", "",
+              "Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers that only one game has "
+              f"are under [Game notes](rules-{mode}.md#game-notes).", ""]
+    lines += rules_section(GEN3_RULES, mode)
     if g12 and offered12:
         lines += ["## Rules for Gen 1 and 2 games", "",
-                  "Red, Blue, Yellow, Gold, Silver and Crystal. Rules for things these games don't have, such as abilities, are left out.", ""]
-        lines += rules_section(GEN12_RULES, mode, ["gen1", "gen2"])
-    lines += ["## Win conditions", ""]
-    for gid in GEN3_GAMES + offered12:
-        g = GEN3_MANIFEST["games"].get(gid) or GEN12_MANIFEST["games"][gid]
-        if g.get("win_condition"):
-            lines.append(f"- **{g['name']}:** {g['win_condition']}")
-    lines += ["", "## Sources", "",
+                  "Every Gen 1 and 2 game. Rules for things these games don't have, such as abilities, are left out.", ""]
+        lines += rules_section(GEN12_RULES, mode)
+    notes, anchors = game_notes(mode, offered3 + offered12)
+    GAME_ANCHORS[mode] = anchors
+    lines += notes
+    lines += ["## Sources", "",
               f"The rules are paraphrased from the official Ironmon rules (checked {GEN3_RULES['checked']}). "
               "See [Rulesets at a glance](rules-overview.md#sources) for the links.", ""]
     return "\n".join(lines)
@@ -281,6 +319,9 @@ def main():
         with open(os.path.join(PAGES_DIR, pid + ".md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(md)
 
+    for mode, anchors in GAME_ANCHORS.items():
+        for gid, anchor in anchors.items():
+            CONTEXTS[f"ruleset.{mode}.{gid}"] = f"rules-{mode}#{anchor}"
     pages, texts = {}, {}
     for pid, section, title, kw, status in HAND_PAGES:
         with open(os.path.join(PAGES_DIR, pid + ".md"), encoding="utf-8") as f:

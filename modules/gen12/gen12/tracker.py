@@ -51,7 +51,7 @@ class Tracker:
         self.memory = memory
         self.dec = decode.Decoder(self.game, memory)
         self.ruleset = ruleset
-        self.rules = rules.ruleset(self.game.gen, ruleset)
+        self.rules = rules.ruleset(self.game.gen, ruleset, self.game.id)
         self.attempt = attempt
         self.sink = sink
         self.clock = clock

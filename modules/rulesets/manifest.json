@@ -55,7 +55,7 @@
   "superkaizo": {
    "name": "Super Kaizo",
    "official": false,
-   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced Safari Zone pivot mid-game.",
+   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced pivot to a new Pokemon mid-game.",
    "inherits": [
     "standard",
     "ultimate",
@@ -619,9 +619,8 @@
     "mode": "standard",
     "inherits": [],
     "game_rule_ids": [
-     "rse.win"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+     "rse.win_rs"
+    ]
    }
   },
   {
@@ -655,11 +654,10 @@
      "standard"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -703,15 +701,14 @@
      "ultimate"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -756,15 +753,14 @@
      "kaizo"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -814,15 +810,14 @@
      "kaizo"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -854,9 +849,8 @@
     "mode": "standard",
     "inherits": [],
     "game_rule_ids": [
-     "rse.win"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+     "rse.win_rs"
+    ]
    }
   },
   {
@@ -890,11 +884,10 @@
      "standard"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -938,15 +931,14 @@
      "ultimate"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -991,15 +983,14 @@
      "kaizo"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {
@@ -1049,15 +1040,14 @@
      "kaizo"
     ],
     "game_rule_ids": [
-     "rse.win",
+     "rse.win_rs",
      "rse.not_dungeons",
      "rse.dungeons",
      "rse.no_berry_trees",
      "rse.slateport",
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
-    ],
-    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+    ]
    }
   },
   {

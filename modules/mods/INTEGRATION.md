@@ -1,11 +1,13 @@
 # Mods module: integration guide
 
-Optional mods for Ironmon runs, in two kinds:
+Optional mods for Ironmon runs, in three kinds:
 
 - **ROM patches** (`.ips`, `.bps`, `.ups`) applied when a seed's source ROM is built, after the
   ruleset's own patches (Smart AI...) and before the 60% prereq / randomizer.
 - **Ironmon Tracker extensions** (`.lua`, or an extension's release `.zip`) installed into
   `Ironmon-Tracker\extensions` and switched on in the tracker's `Settings.ini`.
+- **BizHawk add-ons** (`bizhawk_script`, Gen 1/2 only, our own): Lua loaded before the Gen 1/2
+  tracker script through a generated launch script (`launch_lua`, section 2b).
 
 Python 3 stdlib only, uses `modules\romtools` for ROM identification and IPS/BPS. Never downloads
 anything at run time and never touches ROMs except to write the modded copy. Built 2026-12-04.
@@ -15,11 +17,12 @@ anything at run time and never touches ROMs except to write the modded copy. Bui
 | Path | What |
 | --- | --- |
 | `ironmods/` | The package. `library.py` (list/add/enable/order/check/tracker sync), `build.py` (seed-build step), `formats.py` (UPS, patch effects, overlap detection), `tracker.py` (extensions folder, Settings.ini), `catalog.py`. |
-| `data/catalog.json` | 37 known mods: 15 ROM patches (3 of them follower ROM hacks) and 22 tracker extensions (the Tracker wiki's verified list plus Roguemon/NatDex/Archipelago). Links, sha1 of the official release files, Ironmon category, ruleset fit, conflicts. |
-| `bundled/tracker/<id>/` | 9 MIT-licensed extensions shipped ready to install (`files/` + `LICENSE`). `bundled/index.json` = sha256 of every file, checked before install. |
+| `data/catalog.json` | 50 known mods: 23 ROM patches (15 Gen 3, 8 Gen 1/2; the follower and Gen 1/2 hacks are link-only `rom_hack`s), 26 tracker extensions (the Tracker wiki's verified list, Roguemon/NatDex/Archipelago, and our own Lead Follower, Boss Level Check, Level Planner, Run Timeline) and 1 BizHawk add-on (Lead Follower for Game Boy). Links, `info_url`, sha1 of the official release files, Ironmon category, ruleset fit, conflicts. |
+| `bundled/tracker/<id>/` | 13 extensions shipped ready to install (`files/` + `LICENSE`): 9 MIT third-party, 4 our own. `bundled/bizhawk/<id>/`: our BizHawk add-ons. `bundled/index.json` = sha256 of every file, checked before install. |
+| `docs/` | User-facing help pages that our own mods' `info_url` opens. |
 | `THIRD_PARTY.md` | Attribution for the bundled extensions and why the rest aren't bundled. |
 | `tools/index_bundled.py` | Rebuilds `bundled/index.json` after updating a bundled mod. |
-| `tests/test_mods.py` | 47 tests (one runs the Lua follower spec). |
+| `tests/test_mods.py` | 54 tests (two run the Lua follower specs in `tests/lua/` through `tests/lua_runner.py`). |
 
 User data (created on first use) lives in `C:\Users\<you>\Ironmon\Mods\`:
 
@@ -57,6 +60,7 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 | `lib.uninstall_extension(id)` | Removes an extension's files from the tracker (only files still identical to what was installed). |
 | `ironmods.build_rom(lib, game, mode, rom)` | Seed-build step. `{"rom", "changed", "cached", "applied", "skipped", "issues", "skip_ruleset_patches"}`. Raises `ModsError` on conflicts. |
 | `ironmods.prepare_launch(game, mode, rom, lib=lib)` | `sync_tracker()` + `build_rom()` in one call: `{"rom", "build", "tracker"}`. |
+| `lib.launch_lua(game, base_lua)` / `ironmods.launch_lua(...)` | Gen 1/2: the `--lua` script for EmuHawk. `base_lua` unchanged when no add-on is on for that game; else `Modsuilt\lua\<game>_launch.lua`, which loads the add-ons and then `dofile`s `base_lua`. |
 
 `ModsError` messages are written for the user: show them as they are.
 
@@ -75,6 +79,34 @@ Patches add `file`, `format`, `sha1`, `match` (`sha1` = the official release, `n
 `target` (`{"game","version"}`), `target_how`, `files_expected` (catalog names, when not downloaded).
 Extensions add `keys` (Lua file names) and `tracker` (`installed`, `enabled`, `pending`,
 `installed_by_hand`).
+
+### Mod details (the expandable panel)
+
+`default_on` (catalog field, also in the mod dict): the mod counts as enabled until the user makes
+a choice for it, so it's installed at the next tracker sync. Only Coverage (`tp_coverage`, Gen 3
+games) has it today. An explicit `set_enabled(id, False)` sticks.
+
+Every mod dict also carries what an expandable "details" panel needs, so the tab never has to
+link out to explain a mod:
+
+- `details`: 2 to 4 plain sentences on what the mod does (from the official page). Falls back to
+  `description` for user files the catalog doesn't know.
+- `features`: a list of short items (one line each) to show as bullets. May be empty for user files.
+- `screenshot`: absolute path of a bundled screenshot, or `null`. None are bundled today (the
+  official pages' images aren't ours to copy), so show the panel without one.
+- `about`: ready-made text rows:
+  - `games`: e.g. `"FireRed (v1.1)"`, `"Emerald, FireRed, LeafGreen"`, from `games` and the
+    release files' versions; `game_list` is the plain names.
+  - `rulesets`: `"All rulesets"` or e.g. `"Kaizo, Survival, Super Kaizo"`.
+  - `legality`: one line such as `"Allowed in all rulesets"` or `"Not a counted attempt in Kaizo"`
+    (from `legal`), and `legality_why`: the category's explanation plus the mod's own note.
+  - `conflicts`: names of mods that can't be on with it (empty list = none known).
+  - `author`, and `license`: e.g. `"MIT (included with the app)"`, `"MIT (not included: get it from
+    the link)"` or `"No license stated, so it isn't included: get it from the link"`.
+
+Suggested panel: `details` as a paragraph, `features` as bullets, then a two-column table of the
+`about` rows (Games, Rulesets, Legal, Conflicts, Author, License) with `legality_why` under Legal,
+and the "More info" link at the bottom.
 
 ### Check report
 
@@ -121,6 +153,8 @@ is an error.
 
 ## Following Pokemon
 
+(Lead Follower for Game Boy is below, after the Gen 3 version.)
+
 the owner asked for follower mods (lead Pokemon walks behind you). Researched 2026-12-04: no follower
 patch exists for an unmodified Emerald, FireRed or LeafGreen that keeps the game readable by the
 Ironmon randomizer. Every implementation (aarant's `followers-legacy`, pokeemerald-expansion,
@@ -150,6 +184,18 @@ that works with randomized seeds, and the one to recommend in the Mods tab.
   `[extconfig] Lead_Follower_RedrawEvery=1..10` in Settings.ini.
 - Tests: `tests/lua/lead_follower_spec.lua` runs the extension in BizHawk's own lua54.dll against a fake
   overworld (walking, corners, reversing, ledges, warps, surfing, battle, menus, FRLG v1.0/v1.1, no writes).
+
+**Lead Follower (Game Boy)** (`lead_follower_gb`, `bizhawk_script`, key `LeadFollowerGB`, bundled
+in `bundled/bizhawk/`, MIT, original) does the same for Red, Blue, Gold, Silver and Crystal (not
+Yellow: it has its own Pikachu). It reads WRAM only (pret symbols; `WRAM` domain, bank 1 at D000):
+Gen 1 `wWalkCounter` / step vectors / `wXCoord` (coords change when the counter reaches 0), Gen 2
+the player `object_struct` (`MAP_X` = `LAST_MAP_X` + step at the start, `STEP_DURATION` counts
+down). Gen 1 party species are converted from the internal index to the Pokedex number. It draws
+the Walking Pals sheets at half size (`IRONMODS_CONFIG.scale`) with the Tracker's `SpriteData.lua`
+loaded in a sandbox from the Tracker folder, and hides in battle, while surfing, when the player is
+invisible, and whenever a menu or text box covers its tile (any tile >= $60 in `wTileMap`, since map
+tiles are $00-$5F in all five games). It clears its own drawing with `gui.clearGraphics()` (the
+Gen 1/2 bridges only use `gui.text`, which that doesn't clear). Spec: `tests/lua/lead_follower_gb_spec.lua`.
 
 ## Wiring it into the launcher
 
@@ -193,8 +239,25 @@ endings, and never touches `LauncherBridge`. It refuses while EmuHawk.exe runs, 
 tracker rewrites Settings.ini on exit. The tracker's own Extensions screen can still toggle them;
 `list()` reads the real state back from Settings.ini.
 
-Gen 1/2 games have no tracker extensions; ROM patches with a Gen 1/2 target work the same way
-(call `build_rom` before the randomizer passes).
+Gen 1/2 games have no tracker extensions (tracker extensions with no `games` in the catalog are
+listed for the Gen 3 games only). ROM patches with a Gen 1/2 target work the same way (call
+`build_rom` before the randomizer passes), but none of the popular Gen 1/2 hacks survives Randomizer
+ZX (measured, see their `randomizer.evidence`), so for now they're link-only `rom_hack`s.
+
+### 2b. Gen 1/2 BizHawk add-ons
+
+In `core.py`, where the Gen 1/2 Lua is chosen (`lua = gen12_link.start(...)` or `lua = GB_LUA`),
+add one line before `subprocess.Popen`:
+
+```python
+lua = ironmods.launch_lua(game_id, lua, lib=mods_lib)   # Gen 1/2 only; returns lua unchanged if no add-on is on
+```
+
+Each add-on only registers `event.onframeend` callbacks when loaded, then the generated script runs
+the tracker bridge exactly as before (the bridges find their own folder with `debug.getinfo`, which
+`dofile` keeps). An add-on that fails to load logs to the Lua console and doesn't stop the bridge.
+Add-ons are `kind == "bizhawk_script"` in `list()`; show them in the Tracker extensions panel when a
+Gen 1/2 game is selected (same toggle cards, no "pending": they apply at the next launch).
 
 ### 3. Mods tab (arcade theme)
 
@@ -254,6 +317,8 @@ hand-installed files, user edits kept on uninstall, tampered bundle refused).
 
 ## Maintaining the catalog
 
+- Give every entry `details` (2 to 4 plain sentences), `features` (short list) and `screenshot`
+  (`null`, or a module-relative path to a bundled image we're allowed to ship). The tests check them.
 - Add an entry to `data/catalog.json` with an `info_url` (official page; check it opens). The tests
   require one on every entry: `https://...`, or a module-relative doc path for `"original": true` mods.
   For a patch, record the release file's name, size and sha1

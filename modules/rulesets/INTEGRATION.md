@@ -39,7 +39,9 @@ Each entry in `rulesets` has:
 - `settings_string`: the exact gist string, for display or for pasting into ZX by hand.
 - `notes` and `needs_from_user`: show these in the UI.
 - `rules`: `mode`, `inherits` (show those modes' rules first), `game_rule_ids` (ids in
-  `rules.json` → `game_rules[family]`). A rule with `replaces` overrides the inherited rule with that id.
+  `rules.json` → `game_rules[family]`, already filtered to this game: a game rule may carry `games`, the game ids it
+  applies to, such as the Emerald-only win condition). A rule with `replaces` overrides the inherited rule with that id.
+  The mode rules are game-generic; everything tied to one game (places, trainers, win condition) is a game rule.
 
 Settings file paths are relative to this folder. `randomizer.jar` is relative too
 (`../../Randomizer/PokeRandoZX.jar`).

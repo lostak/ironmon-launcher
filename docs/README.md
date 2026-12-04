@@ -57,6 +57,8 @@ Run it from `C:\Users\<you>\Ironmon` after a module's rules or manifest change, 
   - launch errors (`error.bizhawk_running`, `error.randomizer_failed`, `error.wrong_rom`, `error.wrong_patch`, `error.java`);
   - Game tab controls (`game.speed`, `game.fullscreen`, `game.tracker_toggle`, `game.not_responding`, `game.tracker_missing`);
   - `ruleset.<mode>` for each ruleset card.
+  - `ruleset.<mode>.<game id>` for that game's **Game notes** on the ruleset page (win condition, places and
+    trainers only that game has). Prefer it when a game is selected, so the player sees their game's notes.
 
 ## Rendering
 

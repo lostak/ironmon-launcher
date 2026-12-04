@@ -51,7 +51,7 @@
     "rom_hack": {
       "label": "ROM hack",
       "legal": "separate",
-      "text": "A whole rebuilt game, not a patch on Emerald/FireRed. The Ironmon randomizer and tracker can't use it; play it on its own."
+      "text": "A whole rebuilt game, not a patch on the original. The Ironmon randomizer and tracker can't use it; play it on its own."
     }
   },
   "mods": [
@@ -102,7 +102,17 @@
       "conflicts_with": [
         "faster_firered_super_kaizo",
         "kaizo_for_busy_people"
-      ]
+      ],
+      "details": "Faster FireRed cuts the slow parts of FireRed so each Ironmon attempt gets to the action sooner. The intro and Oak's Parcel errand are shorter, healing is instant, and several small chores are removed. It doesn't change Pokemon, trainers or difficulty, so it stacks under the randomizer like a clean ROM.",
+      "features": [
+        "Shorter intro and Oak's Parcel errand",
+        "Instant heal at the PC",
+        "Name Raters inside PokeCenters",
+        "Asks to reuse a Repel when one runs out",
+        "Guaranteed items in places that were random",
+        "One-time friendship boost from a Viridian City NPC"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_firered_super_kaizo",
@@ -155,7 +165,15 @@
       "conflicts_with": [
         "faster_firered",
         "kaizo_for_busy_people"
-      ]
+      ],
+      "details": "This is Faster FireRed built for the Super Kaizo ruleset. It has the same time-savers plus the Smart AI patch that Super Kaizo uses, so it replaces the ruleset's own Smart AI step. A 'No Blocks' variant also removes the story roadblocks.",
+      "features": [
+        "All of Faster FireRed's time-savers",
+        "Smart AI for trainers built in",
+        "Optional 'No Blocks' variant without roadblocks",
+        "Made for FireRed v1.1"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_emerald",
@@ -206,7 +224,18 @@
         "step": "60pct_prereq",
         "verified": "2026-12-04",
         "evidence": "Applied to the owner's clean Emerald, this patch reproduces 7,208 of the 7,212 bytes the 'RSE 60 Percent Prereq' ZX run changes (all trainer and wild levels identical; the other 4 bytes are the patch's own code edits). Roxanne: clean 12/12/15, prereq 13/13/16, this patch 13/13/16, this patch + prereq 14/14/17."
-      }
+      },
+      "details": "Faster Emerald 1.3.2 removes most of Emerald's intro and slow chores for Ironmon. You get your starter bag right after setting the clock, PokeCenters heal instantly and both bikes are available. It also already includes the +6% level step that Kaizo, Survival and Super Kaizo ask for, so the launcher skips that step when it's on.",
+      "features": [
+        "Most of the intro removed",
+        "Starter bag right after setting the clock",
+        "Instant PokeCenter healing",
+        "Name Raters in PokeCenters",
+        "Repel reuse prompt",
+        "Both bikes",
+        "Includes the +6% trainer and wild level step"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_emerald_121",
@@ -252,7 +281,15 @@
       "conflicts_with": [
         "faster_emerald",
         "faster_emerald_121_6pct"
-      ]
+      ],
+      "details": "The 'Bike Update' (1.2.1) is the older Faster Emerald without any level changes. It has the intro cuts and convenience changes but none of the 1.3.x additions. Because levels are untouched, it's the version to use for Standard and Ultimate.",
+      "features": [
+        "Intro and early chores shortened",
+        "Instant PokeCenter healing",
+        "Both bikes",
+        "No level changes"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_emerald_121_6pct",
@@ -303,7 +340,14 @@
         "step": "60pct_prereq",
         "verified": "2026-12-04",
         "evidence": "Applied to the owner's clean Emerald, this patch reproduces 7,208 of the 7,212 bytes the 'RSE 60 Percent Prereq' ZX run changes (all trainer and wild levels identical; the other 4 bytes are the patch's own code edits). Roxanne: clean 12/12/15, prereq 13/13/16, this patch 13/13/16, this patch + prereq 14/14/17."
-      }
+      },
+      "details": "This is the Bike Update with the 6% level increase that Kaizo-style rulesets use. It was the Kaizo version before 1.3.2 replaced it. The launcher treats it as already containing the +6% step.",
+      "features": [
+        "Bike Update time-savers",
+        "+6% trainer and wild levels built in",
+        "Superseded by Faster Emerald 1.3.2"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_sapphire",
@@ -340,7 +384,14 @@
         "category": "qol",
         "rulesets": "all",
         "note": "The release doesn't say which Sapphire revision it targets; v1.0 is the usual one. Test a seed before a counted attempt."
-      }
+      },
+      "details": "Faster Sapphire brings Faster Emerald's intro and PokeCenter speed-ups to Sapphire. It's a small QoL patch that doesn't change the game's difficulty.",
+      "features": [
+        "Shorter intro",
+        "Faster PokeCenter healing",
+        "Same approach as Faster Emerald"
+      ],
+      "screenshot": null
     },
     {
       "id": "majora_emerald_qol",
@@ -385,7 +436,14 @@
         "faster_emerald",
         "faster_emerald_121",
         "faster_emerald_121_6pct"
-      ]
+      ],
+      "details": "FDMajora's Emerald patch removes a few frustrations. You can always run from wild battles, HMs can be forgotten, and Granite Cave and Victory Road are lit without Flash. Always escaping makes the run easier than the official rules, so treat it as a house rule.",
+      "features": [
+        "100% chance to run from wild battles",
+        "HMs can be forgotten",
+        "Granite Cave and Victory Road lit without Flash"
+      ],
+      "screenshot": null
     },
     {
       "id": "majora_firered_qol",
@@ -429,7 +487,15 @@
       },
       "conflicts_with": [
         "majora_firered_qol_norun"
-      ]
+      ],
+      "details": "FDMajora's FireRed patch makes several random or tedious spots predictable. Hidden step items are guaranteed, you can always run from wild battles, Rock Tunnel is lit and HMs can be forgotten. The guaranteed escape is easier than the official rules.",
+      "features": [
+        "Guaranteed step items (Underground Pass, Routes 20-21, Sevii, all 6 Mt. Moon spots)",
+        "100% chance to run from wild battles",
+        "Rock Tunnel lit without Flash",
+        "HMs can be forgotten"
+      ],
+      "screenshot": null
     },
     {
       "id": "majora_firered_qol_norun",
@@ -469,7 +535,15 @@
       },
       "conflicts_with": [
         "majora_firered_qol"
-      ]
+      ],
+      "details": "The same FireRed QoL patch without the guaranteed escape. You keep the guaranteed items, lit Rock Tunnel and forgettable HMs, while wild battles work as normal.",
+      "features": [
+        "Guaranteed step items",
+        "Rock Tunnel lit without Flash",
+        "HMs can be forgotten",
+        "Normal run-away odds"
+      ],
+      "screenshot": null
     },
     {
       "id": "majora_firered_no_surge_puzzle",
@@ -505,7 +579,13 @@
         "category": "qol",
         "rulesets": "all",
         "note": "FireRed v1.1."
-      }
+      },
+      "details": "Removes the trash-can switch puzzle in Lt. Surge's gym, so you can walk straight to him. It saves time and changes nothing else.",
+      "features": [
+        "No trash-can switch puzzle in Vermilion Gym",
+        "Nothing else changed"
+      ],
+      "screenshot": null
     },
     {
       "id": "firered_intro_skip",
@@ -545,7 +625,14 @@
       "apply_before": [
         "majora_firered_qol",
         "majora_firered_qol_norun"
-      ]
+      ],
+      "details": "DrSeil's patch skips FireRed's intro and some early-game busywork so a new attempt starts quickly. It overlaps Faster FireRed, so use one or the other.",
+      "features": [
+        "Skips the intro",
+        "Cuts early-game busywork",
+        "Made for FireRed v1.1"
+      ],
+      "screenshot": null
     },
     {
       "id": "kaizo_for_busy_people",
@@ -596,7 +683,17 @@
       "conflicts_with": [
         "faster_firered",
         "faster_firered_super_kaizo"
-      ]
+      ],
+      "details": "Kaizo For Busy People is Faster FireRed plus big time-savers for casual Kaizo play when you're short on time. It lets you cycle encounters, gives area Poke Balls on early routes, adds HEAL to the Start menu and makes HMs usable from the bag. It makes the challenge much easier, and the author asks that it isn't streamed as a real attempt.",
+      "features": [
+        "Everything in Faster FireRed",
+        "Encounter cycling on early routes",
+        "Area Poke Balls on early routes",
+        "HEAL on the Start menu",
+        "HMs usable from the bag",
+        "Fly from more places"
+      ],
+      "screenshot": null
     },
     {
       "id": "natdex",
@@ -623,7 +720,15 @@
         "category": "separate_challenge",
         "rulesets": "all",
         "note": "Needs its own patched ROM and randomizer; don't stack other ROM patches on it."
-      }
+      },
+      "details": "NatDex is a FireRed/Emerald ROM hack with the full National Dex (over 1,200 Pokemon) made for Ironmon. It has its own patched ROM and randomizer setup, and a Tracker extension so the tracker understands the new Pokemon. It's its own challenge, separate from a normal Ironmon run.",
+      "features": [
+        "Over 1,200 Pokemon",
+        "Built for Ironmon",
+        "Tracker extension that supports the new Pokemon",
+        "Needs its own ROM and randomizer setup"
+      ],
+      "screenshot": null
     },
     {
       "id": "roguemon",
@@ -649,7 +754,14 @@
         "category": "separate_challenge",
         "rulesets": "all",
         "note": "A roguelike variant with its own rules."
-      }
+      },
+      "details": "Roguemon is a roguelike Ironmon variant for FireRed/LeafGreen with rewards after milestones and level caps. This Tracker extension tracks the rewards and caps and automates the bookkeeping. Play it with Roguemon's own rules.",
+      "features": [
+        "Tracks Roguemon rewards",
+        "Shows and enforces level caps",
+        "Automates the variant's bookkeeping"
+      ],
+      "screenshot": null
     },
     {
       "id": "emerald_archipelago",
@@ -674,7 +786,13 @@
         "category": "separate_challenge",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Makes the Ironmon Tracker work with Emerald ROMs generated by Archipelago, the multi-game randomizer. Use it when you play Emerald as part of an Archipelago multiworld.",
+      "features": [
+        "Tracker support for Archipelago Emerald ROMs",
+        "Reads the Archipelago version's memory layout"
+      ],
+      "screenshot": null
     },
     {
       "id": "ironmon_connect",
@@ -697,7 +815,14 @@
         "category": "stream",
         "rulesets": "all",
         "note": "Sends run data to an online service."
-      }
+      },
+      "details": "Ironmon Connect sends your run's progress to ironmonconnect.com in real time. Viewers and you can follow the run, its Pokemon and its history on the website.",
+      "features": [
+        "Live run tracking on ironmonconnect.com",
+        "Shares your team and progress with viewers",
+        "Run history online"
+      ],
+      "screenshot": null
     },
     {
       "id": "smacker_tracker",
@@ -720,7 +845,14 @@
         "category": "info",
         "rulesets": "all",
         "note": "Overlaps the launcher's own attempt log and stats; harmless to run both."
-      }
+      },
+      "details": "Smacker Tracker keeps data from every seed you play and shows it on an HTML dashboard. The dashboard updates when a run ends. It overlaps the launcher's own attempt log, and running both is harmless.",
+      "features": [
+        "Saves data from every seed",
+        "HTML dashboard of your runs",
+        "Updates automatically when a run ends"
+      ],
+      "screenshot": null
     },
     {
       "id": "auto_pokemon_themes",
@@ -743,7 +875,14 @@
         "category": "display",
         "rulesets": "all",
         "note": "BizHawk only."
-      }
+      },
+      "details": "Changes the tracker's colour theme to match your lead Pokemon. Switch leads and the theme follows.",
+      "features": [
+        "Theme matches your lead Pokemon",
+        "Changes automatically when the lead changes",
+        "BizHawk only"
+      ],
+      "screenshot": null
     },
     {
       "id": "pokemon_stadium_brows",
@@ -765,7 +904,13 @@
         "category": "display",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "A just-for-fun extension that gives the Pokemon on the tracker screen eyebrows, like Pokemon Stadium. It only changes the tracker's picture.",
+      "features": [
+        "Eyebrows on the tracker's Pokemon",
+        "Display only"
+      ],
+      "screenshot": null
     },
     {
       "id": "walking_pixel_pokemon",
@@ -788,7 +933,13 @@
         "category": "display",
         "rulesets": "all",
         "note": "Needs the Animated Pokemon pop-out add-on."
-      }
+      },
+      "details": "Swaps the Animated Pokemon pop-out's sprites for HGSS-style walking pixel sprites. It needs the Animated Pokemon add-on to be installed.",
+      "features": [
+        "HGSS walking sprites in the pop-out",
+        "Works with the Animated Pokemon add-on"
+      ],
+      "screenshot": null
     },
     {
       "id": "im_attached",
@@ -811,7 +962,13 @@
         "category": "display",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Adds a heart button to the tracker screen. Click it to show your attachment to the current Pokemon.",
+      "features": [
+        "Heart button on the tracker",
+        "Display only"
+      ],
+      "screenshot": null
     },
     {
       "id": "auto_pedometer",
@@ -836,7 +993,14 @@
         "category": "info",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Turns on the tracker's step counter automatically in Mt. Moon and the Underground Tunnels, where step counts matter for planning. It turns off again when you leave.",
+      "features": [
+        "Pedometer on in Mt. Moon",
+        "Pedometer on in the Underground Tunnels",
+        "FireRed/LeafGreen"
+      ],
+      "screenshot": null
     },
     {
       "id": "crozwords_tourney",
@@ -862,7 +1026,14 @@
         "category": "info",
         "rulesets": "all",
         "note": "Milestones are FireRed/LeafGreen locations."
-      }
+      },
+      "details": "Counts points for friendly Ironmon competitions, based on milestones you reach in a run. The tracker shows the running score so everyone uses the same scoring.",
+      "features": [
+        "Counts tourney points",
+        "Points for FireRed/LeafGreen milestones",
+        "Score shown on the tracker"
+      ],
+      "screenshot": null
     },
     {
       "id": "infinite_fusion",
@@ -885,7 +1056,14 @@
         "category": "display",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Shows what two Pokemon would look like fused, using sprites from Pokemon Infinite Fusion. It fetches the sprites online and only changes what the tracker shows.",
+      "features": [
+        "Fusion previews of two Pokemon",
+        "Uses Infinite Fusion's sprites",
+        "Display only"
+      ],
+      "screenshot": null
     },
     {
       "id": "calc_atk",
@@ -908,7 +1086,14 @@
         "category": "info",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Estimates an enemy Pokemon's Attack stat from the damage it just dealt you, using the damage formula in reverse. It helps you judge how dangerous a foe is.",
+      "features": [
+        "Estimated enemy Attack from damage taken",
+        "Reverse damage formula",
+        "Shown on the tracker"
+      ],
+      "screenshot": null
     },
     {
       "id": "sprite_is_me",
@@ -934,7 +1119,13 @@
         "category": "display",
         "rulesets": "all",
         "note": "Add the included FRLG_Invisible_Trainer IPS from the release to your ROM patches to hide the player sprite."
-      }
+      },
+      "details": "Replaces your trainer with your lead Pokemon's sprite in the overworld. The release includes an 'invisible trainer' IPS for FireRed/LeafGreen that hides the normal trainer sprite.",
+      "features": [
+        "Your lead Pokemon drawn as the player",
+        "Optional invisible-trainer IPS for FRLG"
+      ],
+      "screenshot": null
     },
     {
       "id": "death_quotes",
@@ -957,7 +1148,13 @@
         "category": "display",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Changes the quotes on the tracker's Game Over screen. Add your own lines or use the included ones.",
+      "features": [
+        "Custom Game Over quotes",
+        "Display only"
+      ],
+      "screenshot": null
     },
     {
       "id": "name_that_pokemon",
@@ -979,7 +1176,14 @@
         "category": "stream",
         "rulesets": "all",
         "note": "Needs the tracker's Stream Connect."
-      }
+      },
+      "details": "Lets your stream chat queue nicknames for your Pokemon with a command or channel-point redeem. It needs the tracker's Stream Connect.",
+      "features": [
+        "Chat command or redeem for nicknames",
+        "Queues names for new Pokemon",
+        "Needs Stream Connect"
+      ],
+      "screenshot": null
     },
     {
       "id": "hp_ruler",
@@ -1002,7 +1206,14 @@
         "category": "info",
         "rulesets": "all",
         "note": "BizHawk only."
-      }
+      },
+      "details": "Draws a ruler over the enemy's HP bar with tick marks for damage. It makes it easier to read how much HP a foe has left.",
+      "features": [
+        "Ruler over the enemy HP bar",
+        "Damage tick marks",
+        "BizHawk only"
+      ],
+      "screenshot": null
     },
     {
       "id": "favorites_as_sources",
@@ -1025,7 +1236,13 @@
         "category": "stream",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Creates and updates image files of your favourite Pokemon so you can use them as sources in OBS. The images change when your favourites do.",
+      "features": [
+        "Images of your favourite Pokemon",
+        "Auto-updating OBS sources"
+      ],
+      "screenshot": null
     },
     {
       "id": "faster_battle_intro",
@@ -1047,7 +1264,13 @@
         "category": "qol",
         "rulesets": "all",
         "note": "Emulator speed-up only; the game is unchanged."
-      }
+      },
+      "details": "Speeds up the battle intro animation by fast-forwarding the emulator while it plays. The game itself is unchanged.",
+      "features": [
+        "Fast-forwards battle intros",
+        "Emulator speed-up only"
+      ],
+      "screenshot": null
     },
     {
       "id": "encounter_automation",
@@ -1070,7 +1293,13 @@
         "category": "automation",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Pivot Hunter automates walking around to find wild encounters. It plays part of the game for you, so check your ruleset before using it in a counted attempt.",
+      "features": [
+        "Automatic wild encounter searching",
+        "Stops when it finds an encounter"
+      ],
+      "screenshot": null
     },
     {
       "id": "safari_info",
@@ -1095,7 +1324,14 @@
         "category": "stream",
         "rulesets": "all",
         "note": "FireRed/LeafGreen only."
-      }
+      },
+      "details": "Adds a Stream Connect command that tells chat about the Safari Zone pivot and the items there. Useful when viewers ask about the Safari Zone.",
+      "features": [
+        "Chat command with Safari Zone info",
+        "FireRed/LeafGreen",
+        "Needs Stream Connect"
+      ],
+      "screenshot": null
     },
     {
       "id": "pixel_font",
@@ -1118,7 +1354,13 @@
         "category": "display",
         "rulesets": "all",
         "note": ""
-      }
+      },
+      "details": "Draws the tracker's text with fixed pixel characters instead of the system font. It fixes blurry or missing fonts, for example on Linux.",
+      "features": [
+        "Crisp pixel font for the tracker",
+        "Fixes blurry fonts on some systems"
+      ],
+      "screenshot": null
     },
     {
       "id": "lead_follower",
@@ -1150,7 +1392,59 @@
         "rulesets": "all",
         "note": "BizHawk only. English Emerald and FireRed/LeafGreen (v1.0 and v1.1). Hidden while surfing, in battle and in menus. Never changes the game, so it is fine in every ruleset. Works with randomized seeds, unlike the follower ROM hacks."
       },
-      "original": true
+      "original": true,
+      "details": "Our own extension: your lead Pokemon walks behind you in the overworld in Emerald and FireRed/LeafGreen. It uses the Tracker's Walking Pals sprites and only reads game memory, so it never changes the game. It hides while surfing, in battle and in menus.",
+      "features": [
+        "Lead Pokemon follows one tile behind",
+        "Animated Walking Pals sprites",
+        "Hides while surfing, in battle and in menus",
+        "Read-only: never changes the game"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "lead_follower_gb",
+      "kind": "bizhawk_script",
+      "name": "Lead Follower (Game Boy)",
+      "author": "Ironmon app (original)",
+      "version": "1.0",
+      "description": "Your lead Pokemon walks behind you in Red, Blue, Gold, Silver and Crystal, animated with the Ironmon Tracker's Walking Pals sprites. Purely cosmetic: it only reads game memory and draws over the screen.",
+      "homepage": "",
+      "info_url": "docs/LeadFollower.md",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/bizhawk/lead_follower_gb",
+      "games": [
+        "red",
+        "blue",
+        "gold",
+        "silver",
+        "crystal"
+      ],
+      "tags": [
+        "followers",
+        "cosmetic",
+        "gen1",
+        "gen2"
+      ],
+      "extension": {
+        "key": "LeadFollowerGB"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "BizHawk only. Never changes the game, so it's fine in every ruleset and with randomized seeds. Not for Yellow, which has its own Pikachu following you. Hidden in battle, while surfing and under menus and text boxes. Needs the Ironmon Tracker folder for its sprites."
+      },
+      "original": true,
+      "details": "Our own BizHawk add-on: your lead Pokemon walks behind you in Red, Blue, Gold, Silver and Crystal. It uses the Tracker's Walking Pals sprites and only reads game memory. Yellow isn't supported because it already has Pikachu following you.",
+      "features": [
+        "Lead Pokemon follows in Gen 1 and 2",
+        "Walking Pals sprites at Game Boy scale",
+        "Hides in battle, while surfing and under text boxes",
+        "Read-only: never changes the game"
+      ],
+      "screenshot": null
     },
     {
       "id": "tp_boss_check",
@@ -1174,7 +1468,15 @@
         "rulesets": "all",
         "note": "Uses public vanilla boss levels and the ruleset's published level modifiers only; never reads the boss's party from the ROM. Not reviewed by the Tracker team."
       },
-      "original": true
+      "original": true,
+      "details": "Shows the next gym leader, Elite Four member or champion you haven't beaten, where they are and their estimated ace level for your ruleset. It compares that with your lead's level so you can plan. It uses only public vanilla levels and the ruleset's published modifiers.",
+      "features": [
+        "Next unbeaten boss and its location",
+        "Estimated ace level for your ruleset",
+        "Your lead's level for comparison",
+        "Never reads the randomized teams"
+      ],
+      "screenshot": null
     },
     {
       "id": "tp_level_planner",
@@ -1198,7 +1500,15 @@
         "rulesets": "all",
         "note": "Combines values the game and the Tracker already show; never names upcoming moves. Not reviewed by the Tracker team."
       },
-      "original": true
+      "original": true,
+      "details": "Shows your lead's experience to the next level, its evolution level and when it learns its next move, in the tracker's info box outside battle. It combines values the game and the tracker already show.",
+      "features": [
+        "Exp to the next level",
+        "Evolution level",
+        "Next move level",
+        "Shown outside battle"
+      ],
+      "screenshot": null
     },
     {
       "id": "tp_timeline",
@@ -1222,7 +1532,56 @@
         "rulesets": "all",
         "note": "Records only what already happened on screen."
       },
-      "original": true
+      "original": true,
+      "details": "Keeps a timeline of the run with play time and your lead's level. It records badges, bosses beaten, level-ups, evolutions, new leads and faints, and saves them as TPTimeline.txt.",
+      "features": [
+        "Badges and bosses beaten",
+        "Level-ups and evolutions",
+        "New leads and faints",
+        "Saved to TPTimeline.txt"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "tp_coverage",
+      "kind": "tracker_extension",
+      "name": "Coverage",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Shows what your lead's moves hit super effectively, neutrally, resisted or not at all, type by type, with the best move for each: a summary in the tracker's info box and a full table.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_coverage",
+      "games": [
+        "ruby",
+        "sapphire",
+        "emerald",
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "TPCoverage"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Uses only your own Pokemon's moves and the Gen 3 type chart; never looks at the enemy. Hidden Power counts once its type is marked in the Tracker. Complements the Tracker's Coverage Calculator (which counts Pokemon for chosen move types). Not reviewed by the Tracker team."
+      },
+      "info_url": "../trackerplus/INTEGRATION.md",
+      "original": true,
+      "default_on": true,
+      "details": "Coverage shows how well your lead's moves hit every type: super effective, neutral, resisted or no effect, with the best move for each type. A short summary sits in the tracker's info box and a full table opens on demand. It only looks at your own Pokemon's moves and the Gen 3 type chart, never the enemy.",
+      "features": [
+        "Type-by-type coverage of your lead's moves",
+        "Best move for each type",
+        "Summary in the tracker's info box",
+        "Full coverage table",
+        "Counts Hidden Power once its type is marked",
+        "On by default for Gen 3 games"
+      ],
+      "screenshot": null
     },
     {
       "id": "gunks_emerald",
@@ -1270,7 +1629,15 @@
       "tracker": {
         "works": false,
         "evidence": "Unverified, but the tracker reads Emerald's memory at fixed addresses, which a rebuilt game moves."
-      }
+      },
+      "details": "Gunk's Emerald is a QoL hack built from the Emerald decompilation. Your lead Pokemon follows you (all 386, with emotes) and it adds DexNav, instant text, auto-run and reusable TMs. It's a rebuilt game, so the Ironmon randomizer and tracker can't use it.",
+      "features": [
+        "Followers for all 386 Pokemon, with emotes",
+        "DexNav",
+        "Instant text and auto-run",
+        "Reusable TMs"
+      ],
+      "screenshot": null
     },
     {
       "id": "emerald_legacy_enhanced",
@@ -1306,7 +1673,15 @@
       "randomizer": {
         "works": false,
         "evidence": "Not tested; built from the pokeemerald decompilation like Gunk's Emerald, which the randomizer can't read."
-      }
+      },
+      "details": "Emerald Legacy Enhanced adds more QoL on top of Emerald Legacy. It has Pokemon followers you can turn off, HM improvements, a National Dex mode, mints and an IV/EV editor. It's a rebuilt game to play on its own.",
+      "features": [
+        "Pokemon followers (optional)",
+        "HM improvements",
+        "National Dex mode",
+        "Mints and an IV/EV editor"
+      ],
+      "screenshot": null
     },
     {
       "id": "emerald_nb",
@@ -1342,7 +1717,500 @@
       "randomizer": {
         "works": false,
         "evidence": "Not tested; a 13 MB IPS rebuild of the game from the decompilation."
-      }
+      },
+      "details": "Emerald NB is a fork of the Emerald decompilation with followers for Gen 1-4 Pokemon. It has its own Nuzlocke options, a built-in wild randomizer and many QoL changes. Play it on its own, not with the Ironmon randomizer.",
+      "features": [
+        "Followers for Gen 1-4 Pokemon",
+        "Built-in Nuzlocke options",
+        "Built-in wild randomizer",
+        "Many QoL changes"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "shin_pokered_lite",
+      "kind": "rom_patch",
+      "name": "Shin Pokemon Red/Blue LITE",
+      "author": "jojobear13",
+      "version": "1.25.0",
+      "description": "Mostly vanilla Red/Blue from the pokered disassembly with engine bug fixes and smarter trainer AI. LITE leaves out the bigger additions of the full version.",
+      "homepage": "https://github.com/jojobear13/shinpokered",
+      "info_url": "https://github.com/jojobear13/shinpokered",
+      "download": "https://github.com/jojobear13/shinpokered/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "red",
+        "blue"
+      ],
+      "files": [
+        {
+          "name": "shin_pokemon_red_LITE_v1.25.0.260318.bps",
+          "format": "bps",
+          "size": 99959,
+          "sha1": "35156f0643e12d437963e7aa61d95fcffad0caca",
+          "game": "red",
+          "version": 0
+        },
+        {
+          "name": "shin_pokemon_blue_LITE_v1.25.0.260318.bps",
+          "format": "bps",
+          "size": 99931,
+          "sha1": "c0b7f44981400611848ab4eeff25c633634dec6a",
+          "game": "blue",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "shin",
+          "lite"
+        ]
+      },
+      "tags": [
+        "gen1"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A rebuilt game with its own in-game randomizer toggles (wild Pokemon, trainers) instead of the Ironmon randomizer. Ships as shin_pokemon_v1.25.0.zip; drop the zip in."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): it keeps the vanilla header, so Randomizer ZX would accept it as plain Red/Blue, but 26 of the 30 data tables ZX writes to are in rewritten parts of the ROM (rebuilt from the disassembly), so ZX would write to the wrong places. Not run: no Red/Blue ROM here."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Shin Pokemon LITE is mostly vanilla Red/Blue with engine bugs fixed and smarter trainer AI. It leaves out the bigger additions of the full version. It's rebuilt from the disassembly, so the Ironmon randomizer can't patch it.",
+      "features": [
+        "Engine bug fixes",
+        "Smarter trainer AI",
+        "Stays close to vanilla"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "shin_pokered",
+      "kind": "rom_patch",
+      "name": "Shin Pokemon Red/Blue",
+      "author": "jojobear13",
+      "version": "1.25.0",
+      "description": "Full Shin Pokemon: the LITE fixes plus new features, post-game content and optional in-game randomizer toggles.",
+      "homepage": "https://github.com/jojobear13/shinpokered",
+      "info_url": "https://github.com/jojobear13/shinpokered",
+      "download": "https://github.com/jojobear13/shinpokered/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "red",
+        "blue"
+      ],
+      "files": [
+        {
+          "name": "shin_pokemon_red_v1.25.0.260318.bps",
+          "format": "bps",
+          "size": 179925,
+          "sha1": "86b7a816b70399f9ffc6111df7b09fba478ec68b",
+          "game": "red",
+          "version": 0
+        },
+        {
+          "name": "shin_pokemon_blue_v1.25.0.260318.bps",
+          "format": "bps",
+          "size": 179879,
+          "sha1": "0940299bbda3244832938b12c5e45553f14f2398",
+          "game": "blue",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "shin_pokemon"
+        ],
+        "none": [
+          "lite",
+          "origback",
+          "jp",
+          "green"
+        ]
+      },
+      "tags": [
+        "gen1"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A rebuilt game with its own in-game randomizer toggles. Ships in the same zip as LITE."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): vanilla header kept, but 27 of the 30 data tables Randomizer ZX writes to are in rewritten parts of the ROM. Not run: no Red/Blue ROM here."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Full Shin Pokemon has the LITE fixes plus new features, post-game content and optional in-game randomizer toggles. Play it with its own toggles rather than the Ironmon randomizer.",
+      "features": [
+        "All LITE fixes",
+        "New features and post-game content",
+        "In-game randomizer toggles"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "pure_rgb",
+      "kind": "rom_patch",
+      "name": "PureRed / PureBlue",
+      "author": "Vortyne",
+      "version": "2.7.8",
+      "description": "Red/Blue remade from the pokered disassembly by a self-described purist: bug fixes, QoL (e.g. an NPC who removes Cut trees), optional extras.",
+      "homepage": "https://github.com/Vortyne/pureRGB",
+      "info_url": "https://github.com/Vortyne/pureRGB",
+      "download": "https://github.com/Vortyne/pureRGB/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "red",
+        "blue"
+      ],
+      "files": [
+        {
+          "name": "Pokemon_PureRed_v2.7.8.bps",
+          "format": "bps",
+          "size": 483834,
+          "sha1": "33095f026ef9a49c902150c8888309f3c55b1203",
+          "game": "red",
+          "version": 0
+        },
+        {
+          "name": "Pokemon_PureBlue_v2.7.8.bps",
+          "format": "bps",
+          "size": 483949,
+          "sha1": "d8771a8409b130611f8e74098827c13b8e12ce0f",
+          "game": "blue",
+          "version": 0
+        }
+      ],
+      "match": {
+        "any": [
+          "purered",
+          "pureblue"
+        ]
+      },
+      "tags": [
+        "gen1"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A rebuilt game; play it on its own."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): vanilla header kept, but all 30 data tables Randomizer ZX writes to are in rewritten parts of the ROM. Not run: no Red/Blue ROM here."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "PureRGB remakes Red/Blue from the disassembly with bug fixes and quality-of-life changes, by a self-described purist. Extras are optional, for example an NPC who removes Cut trees.",
+      "features": [
+        "Bug fixes",
+        "QoL changes (e.g. Cut tree remover)",
+        "Optional extras"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "yellow_legacy",
+      "kind": "rom_patch",
+      "name": "Pokemon Yellow Legacy",
+      "author": "TheSmithPlays (cRz-Shadows)",
+      "version": "1.0.10",
+      "description": "Yellow rebuilt from the disassembly for polish and balance: all 151 obtainable, QoL changes, rebalanced trainers, keeps Gen 1 quirks.",
+      "homepage": "https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy",
+      "info_url": "https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy",
+      "download": "https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "yellow"
+      ],
+      "files": [
+        {
+          "name": "Pokemon Yellow Legacy V1.0.10 Patch.bps",
+          "format": "bps",
+          "size": 168176,
+          "sha1": "da2caceed7ec044c35c17fc44b67ec08b209326b",
+          "game": "yellow",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "yellow",
+          "legacy"
+        ]
+      },
+      "tags": [
+        "gen1"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A rebuilt game; play it on its own."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): the patch grows Yellow from 1 MB to 2 MB and 26 of the 29 data tables Randomizer ZX writes to are in rewritten parts. Not run: no Yellow ROM here."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Yellow Legacy rebuilds Yellow for polish and balance. All 151 Pokemon are obtainable, trainers are rebalanced and many QoL changes are added, while Gen 1 quirks are kept.",
+      "features": [
+        "All 151 obtainable",
+        "Rebalanced trainers",
+        "QoL changes",
+        "Keeps Gen 1 quirks"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "crystal_legacy",
+      "kind": "rom_patch",
+      "name": "Pokemon Crystal Legacy",
+      "author": "TheSmithPlays (cRz-Shadows)",
+      "version": "1.3.1",
+      "description": "Crystal rebuilt from the disassembly for polish and balance: running shoes, all 251 obtainable, QoL, rebalanced difficulty.",
+      "homepage": "https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy",
+      "info_url": "https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy",
+      "download": "https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "crystal"
+      ],
+      "files": [
+        {
+          "name": "Pokemon_Crystal_Legacy_USA_1.0_Patch.bps",
+          "format": "bps",
+          "size": 263704,
+          "sha1": "838b890e81528d2cd3fc3584e5efd996d303483b",
+          "game": "crystal",
+          "version": 0
+        },
+        {
+          "name": "Pokemon_Crystal_Legacy_USA_1.1_Patch.bps",
+          "format": "bps",
+          "size": 263738,
+          "sha1": "73b160213c242797afcd4f848473bdb31b944373",
+          "game": "crystal",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "crystal",
+          "legacy"
+        ]
+      },
+      "tags": [
+        "gen2"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A rebuilt game; play it on its own. The release zip has one patch for Crystal 1.0 and one for 1.1."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): vanilla header kept, but 18 of the 23 data tables Randomizer ZX writes to are in rewritten parts of the ROM. Not run: no Crystal ROM here."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Crystal Legacy rebuilds Crystal for polish and balance. It adds running shoes, makes all 251 Pokemon obtainable and rebalances the difficulty.",
+      "features": [
+        "Running shoes",
+        "All 251 obtainable",
+        "QoL changes",
+        "Rebalanced difficulty"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "polished_crystal",
+      "kind": "rom_patch",
+      "name": "Polished Crystal",
+      "author": "Rangi42",
+      "version": "3.2.3",
+      "description": "A big upgrade of Crystal: modern mechanics, Fairy type, new areas and Pokemon, QoL everywhere.",
+      "homepage": "https://github.com/Rangi42/polishedcrystal",
+      "info_url": "https://github.com/Rangi42/polishedcrystal",
+      "download": "https://github.com/Rangi42/polishedcrystal#readme",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "crystal"
+      ],
+      "files": [],
+      "match": {
+        "all": [
+          "polished"
+        ]
+      },
+      "tags": [
+        "gen2"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "A separate game. Get it only from the official page; its GitHub releases attach full ROM files, which this app never downloads."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "New engine, new types and an expanded ROM; Randomizer ZX only supports the original Gen 2 data layout."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Polished Crystal is a big upgrade of Crystal with modern mechanics, the Fairy type, new areas and new Pokemon. It's a separate game; get it from the official page.",
+      "features": [
+        "Modern battle mechanics",
+        "Fairy type",
+        "New areas and Pokemon",
+        "QoL everywhere"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "red_speedchoice",
+      "kind": "rom_patch",
+      "name": "Red Speedchoice",
+      "author": "Dabomstew",
+      "version": "1.1",
+      "description": "Red with speedrunner options (instant text, hold to mash, faster battles and more), made for randomizer races.",
+      "homepage": "https://github.com/Dabomstew/pokered-speedchoice",
+      "info_url": "https://github.com/Dabomstew/pokered-speedchoice",
+      "download": "https://github.com/Dabomstew/pokered-speedchoice/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "red"
+      ],
+      "files": [
+        {
+          "name": "red-speedchoice-v1.1.ips",
+          "format": "ips",
+          "size": 602954,
+          "sha1": "6202d4033da201a83b8cf849ee7a9ad99d17e625",
+          "game": "red",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "red",
+          "speedchoice"
+        ]
+      },
+      "tags": [
+        "gen1",
+        "speedrun"
+      ],
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "Meant for randomizer races with the speedchoice community's own randomizer builds, not for Ironmon seeds made with Randomizer ZX."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): the patch renames the game to RED_SPDC (code KAPC); Randomizer ZX 4.6.1's gen1_offsets.ini has no entry for it, so ZX refuses the ROM."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Red Speedchoice adds speedrunner options to Red, such as instant text, hold to mash and faster battles. It's made for randomizer races with the speedchoice community's own randomizer.",
+      "features": [
+        "Instant text",
+        "Hold to mash",
+        "Faster battles",
+        "Made for randomizer races"
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "crystal_speedchoice",
+      "kind": "rom_patch",
+      "name": "Crystal Speedchoice",
+      "author": "Dabomstew",
+      "version": "7.2",
+      "description": "Crystal with speedrunner options (instant text, hold to mash, skip cutscenes and more), made for randomizer races.",
+      "homepage": "https://github.com/Dabomstew/pokecrystal-speedchoice",
+      "info_url": "https://github.com/Dabomstew/pokecrystal-speedchoice",
+      "download": "https://github.com/Dabomstew/pokecrystal-speedchoice/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "crystal"
+      ],
+      "files": [
+        {
+          "name": "crystal-speedchoice-v7.2.ips",
+          "format": "ips",
+          "size": 624144,
+          "sha1": "ff5863ffef81e47cb53567c69494304cb1656acd",
+          "game": "crystal",
+          "version": null
+        }
+      ],
+      "match": {
+        "all": [
+          "crystal",
+          "speedchoice"
+        ]
+      },
+      "tags": [
+        "gen2",
+        "speedrun"
+      ],
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "Meant for randomizer races with the speedchoice community's own randomizer builds, not for Ironmon seeds made with Randomizer ZX."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Measured 2026-12-04 from the release patch (no ROM needed): the patch sets the header to code KAPB, version 6; Randomizer ZX 4.6.1 only knows KAPB version 2 (Crystal Speedchoice v3), so it refuses v7."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "The Gen 1/2 tracker (modules/gen12) reads fixed vanilla WRAM addresses from pret's symbol files; a hack rebuilt from the disassembly moves them."
+      },
+      "details": "Crystal Speedchoice adds speedrunner options to Crystal, such as instant text, hold to mash and skippable cutscenes. It's made for randomizer races with the speedchoice community's own randomizer.",
+      "features": [
+        "Instant text",
+        "Hold to mash",
+        "Skippable cutscenes",
+        "Made for randomizer races"
+      ],
+      "screenshot": null
     }
   ]
 }

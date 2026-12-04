@@ -133,6 +133,25 @@ def ironmon_windows():
     return found, z
 
 
+WS_EX_APPWINDOW = 0x40000
+
+
+def on_taskbar(h):
+    """The shell's rule: visible, not cloaked, and either WS_EX_APPWINDOW or (no owner and not a tool window)."""
+    if not user32.IsWindowVisible(h) or cloaked(h):
+        return False
+    ex = user32.GetWindowLongW(h, -20) & 0xFFFFFFFF
+    if ex & WS_EX_APPWINDOW:
+        return True
+    return not user32.GetWindow(h, GW_OWNER) and not (ex & WS_EX_TOOLWINDOW)
+
+
+def taskbar_buttons(found):
+    """Taskbar buttons that belong to the app: its host, page, BizHawk, console, divider and other windows."""
+    hs = [found[k] for k in ("host", "page", "game", "console", "seam") if found[k]] + found["emuhawk_other"] + found["python_other"]
+    return [h for h in dict.fromkeys(hs) if user32.GetAncestor(h, GA_ROOT) == h and on_taskbar(h)]
+
+
 def overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
@@ -174,6 +193,9 @@ def checks(found, z):
         i = info(h, z)
         if i["visible"] and not i["cloaked"]:
             res.append((False, "no stray windows", f"{i['exe']} '{i['title']}' class {i['class']} at {i['rect']}"))
+    tb = taskbar_buttons(found)
+    res.append((len(tb) <= 1, "one taskbar button (Q7)",
+                "; ".join(f"{exe_of(h)[1]} '{text(h)[:40]}'" for h in tb) or "none"))
     res.append((None, "foreground", f"{exe_of(fg_root)[1] if fg_root else '-'} '{text(fg_root)[:50] if fg_root else ''}'"))
     return res
 
@@ -236,6 +258,7 @@ def report(found, z, out=sys.stdout):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     f, z = ironmon_windows()
     report(f, z)
     if len(sys.argv) > 2 and sys.argv[1] == "shot":

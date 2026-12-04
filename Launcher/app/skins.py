@@ -108,7 +108,8 @@ def draw(cv, W, H, skin, aspect, game_aspect, caption=""):
     cv.delete("all")
     cv.configure(bg=s["bg"])
     style = s["style"]
-    pad = {"none": (0, 0, 0, 0), "flat": (24, 24, 24, 24), "bevel": (48, 66, 48, 40), "arcade": (44, 96, 44, 34)}[style]
+    pad = {"none": (0, 0, 0, 0), "flat": (24, 24, 24, 24), "bevel": (48, 66, 48, 40), "arcade": (44, 96, 44, 34),
+           "dex": (18, 50, 18, 18)}[style]
     aw, ah = max(50, W - pad[0] - pad[2]), max(50, H - pad[1] - pad[3])
     gw, gh = fit(aw, ah, aspect)
     gx = pad[0] + (aw - gw) // 2
@@ -117,7 +118,9 @@ def draw(cv, W, H, skin, aspect, game_aspect, caption=""):
     if aspect and game_aspect and aspect > game_aspect * 1.08:
         seam = (gx + round(gh * game_aspect) - 3, gy, 6, gh)
 
-    if style == "arcade":
+    if style == "dex":
+        _draw_dex(cv, W, H, s, gx, gy, gw, gh, caption)
+    elif style == "arcade":
         acc = s["accent"]
         # cabinet-dark surround with faint scanlines
         for y in range(0, H, 4):
@@ -165,3 +168,25 @@ def draw(cv, W, H, skin, aspect, game_aspect, caption=""):
             x = px1 - 34 - i * 9
             cv.create_rectangle(x, py1 - 14, x + 4, py1 - 10, fill=shade(s["panel"], -0.3), outline="")
     return (gx, gy, gw, gh), seam, s
+
+
+def _draw_dex(cv, W, H, s, gx, gy, gw, gh, caption):
+    """Dex look for the Game tab: the dark screen (the window draws the thin shell-coloured border round it),
+    a title row in the launcher's pixel font with three status lights, and a slim frame round the game."""
+    from . import pixfont
+    shell = s.get("shell") or s["accent"]
+    cv.configure(bg=s["bg"])
+    # title row: three lights, what's being played, the attempt on the right
+    for i, col in enumerate(("#ff4b3a", "#ffd23a", "#3ee07a")):
+        x = 20 + i * 15
+        cv.create_oval(x, 17, x + 9, 26, fill=col, outline="#000000", width=1)
+    title, side = marquee_text(caption)
+    room = W - 90 - (pixfont.size(side, 2)[0] + 40 if side else 20)
+    scale = 3 if pixfont.size(title, 3)[0] <= room else 2
+    th = pixfont.size(title, scale)[1]
+    cv.create_image(76, 22 - th // 2, image=pixfont.image(title, s["ink"], scale, shadow="#000000"), anchor="nw")
+    if side:
+        cv.create_image(W - 20, 15, image=pixfont.image(side, s["accent"], 2, shadow="#000000"), anchor="ne")
+    # slim frame: hard shadow, shell-coloured line, then the well
+    cv.create_rectangle(gx - 6 + 5, gy - 6 + 5, gx + gw + 6 + 5, gy + gh + 6 + 5, fill="#000000", outline="")
+    cv.create_rectangle(gx - 6, gy - 6, gx + gw + 6, gy + gh + 6, fill=s["well"], outline=shell, width=4)

@@ -17,7 +17,7 @@ from .tracker import TrackerBusy, bizhawk_running
 from . import catalog
 
 __all__ = ["Library", "ModsError", "TrackerBusy", "build_rom", "clean_built", "bizhawk_running",
-           "catalog", "prepare_launch", "GEN3", "ALL_GAMES", "GAME_NAMES"]
+           "catalog", "prepare_launch", "launch_lua", "GEN3", "ALL_GAMES", "GAME_NAMES"]
 
 
 def prepare_launch(game, mode, rom, lib=None, clean_rom=None):
@@ -31,3 +31,10 @@ def prepare_launch(game, mode, rom, lib=None, clean_rom=None):
     tracker = lib.sync_tracker() if game in GEN3 else None
     build = build_rom(lib, game, mode, rom, clean_rom=clean_rom)
     return {"rom": build["rom"], "build": build, "tracker": tracker}
+
+
+def launch_lua(game, base_lua, lib=None):
+    """Gen 1/2: the --lua script to start BizHawk with. `base_lua` unchanged when no BizHawk add-on
+    (such as Lead Follower for Game Boy) is enabled for `game`; otherwise a generated script that loads
+    the add-ons and then runs `base_lua`. See Library.launch_lua."""
+    return (lib or Library()).launch_lua(game, base_lua)

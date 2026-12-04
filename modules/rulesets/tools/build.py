@@ -189,9 +189,8 @@ def main():
             rs["tracker"] = {"source_rom": "source_rom" if prereq else ("patched_rom" if mode == "superkaizo" else "clean_rom"),
                              "settings_file": files[f"{fam}_{mode}"]["file"]}
             rs["rules"] = {"mode": mode, "inherits": RULES["modes"][mode]["inherits"],
-                           "game_rule_ids": [r["id"] for r in RULES["game_rules"][fam] if mode in r["modes"]]}
-            if fam == "rse" and gid != "emerald":
-                rs["rules"]["game_rule_note"] = "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+                           "game_rule_ids": [r["id"] for r in RULES["game_rules"][fam]
+                                             if mode in r["modes"] and gid in r.get("games", [gid])]}
             rulesets.append(rs)
 
     manifest = {

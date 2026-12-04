@@ -715,14 +715,26 @@ def ui_theme():
         return None
 
 
-def save_ui_theme(skin):
-    """Called when the user picks a look on the Game tab: the launcher page and the tracker follow it."""
+def ui_theme_css(skin):
+    """CSS variables for the launcher page from a Game tab look (see skins.PALETTES)."""
     from .skins import shade
-    css = {
+    shell = skin.get("shell") or shade(skin["bg"], -0.35)
+    return {
         "--bg": skin["bg"], "--panel": skin["panel"], "--ink": skin["ink"], "--mute": skin["mute"],
         "--line": shade(skin["panel"], 0.12), "--soft": shade(skin["panel"], 0.06),
         "--em": skin["accent"], "--em2": shade(skin["accent"], 0.2), "--bar": shade(skin["bg"], -0.35),
+        "--well": skin["well"], "--shell": shell, "--shellink": skin.get("shellink") or skin["ink"],
+        "--hot": skin.get("hot") or "#e8372c", "--blue": skin.get("blue") or "#4d86f0",
     }
+
+
+def save_ui_theme(skin, only_if_changed=False):
+    """Called when the user picks a look on the Game tab: the launcher page and the tracker follow it.
+    only_if_changed: at startup, rewrite only when the look changed (e.g. a new default palette)."""
+    from .skins import shade
+    css = ui_theme_css(skin)
+    if only_if_changed and (ui_theme() or {}).get("css") == css:
+        return
     hexes = lambda c: c.lstrip("#").upper()
     tracker = {
         "Default_text": hexes(skin["ink"]), "Lower_box_text": hexes(skin["ink"]), "Header_text": hexes(skin["accent"]),
@@ -831,6 +843,12 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         else:  # older built-in Gen 1/2 tracker
             write_gb_session(game_id, rs_id)
             lua = GB_LUA
+        lib = mods_lib()
+        if lib:  # Gen 1/2 BizHawk add-ons (e.g. Lead Follower): a wrapper script that loads them, then the bridge
+            try:
+                lua = lib.launch_lua(game_id, lua)
+            except Exception as e:
+                _log(f"Gen 1/2 add-ons skipped: {e}")
     ensure_controls()
     s = state()
     s["last"] = {"game": game_id, "ruleset": rs_id, "t": int(time.time())}
@@ -900,7 +918,7 @@ def game_status():
                 "status": r.get("status"), "notes": r.get("notes") or [],
             })
         out.append({
-            "id": g["id"], "name": g["name"], "gen": g["gen"], "note": g.get("note"),
+            "id": g["id"], "name": g["name"], "gen": g["gen"], "note": catalog.game_note(g["id"]),
             "folder": game_folder(g["id"]),
             "rom": {"name": rom["name"], "ok": rom["ok"], "status": rom.get("status"), "problems": rom.get("problems") or []} if rom else None,
             "rulesets": rulesets,

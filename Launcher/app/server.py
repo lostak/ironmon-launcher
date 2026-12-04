@@ -21,7 +21,7 @@ job_lock = threading.Lock()
 # In the all-in-one window the page's own header is hidden and the window's tab bar has the page's tabs
 # (Play, Attempt log, Stats, Mods, Help). The window asks for a tab here; the page waits on /api/nav and
 # switches at once, and reports back which tab it shows (it can also change tabs itself, e.g. a ? link).
-NAV = {"seq": 0, "want": None, "current": "play"}
+NAV = {"seq": 0, "want": None, "current": "play", "pick": None}  # pick: a tab for the window to switch to
 _nav_cond = threading.Condition()
 
 
@@ -35,6 +35,12 @@ def request_tab(name):
 
 def current_tab():
     return NAV["current"]
+
+
+def take_pick():
+    """A window tab asked for over HTTP (POST /api/nav {"pick": "game"}): used by QA and screenshot checks."""
+    k, NAV["pick"] = NAV["pick"], None
+    return k
 
 
 def wait_nav(seq, timeout=20):
@@ -186,11 +192,27 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     seq = -1
                 return self.send(200, wait_nav(seq) if seq >= 0 else {"seq": NAV["seq"], "want": None})
+            if u.path == "/api/mods/doc":
+                # a bundled mod's own notes (a local .md listed as its info_url), shown inside its details dropdown
+                lib = core.mods_lib()
+                m = next((x for x in (lib.list() if lib else []) if x.get("id") == q.get("id")), None)
+                path = os.path.realpath(str((m or {}).get("info_url") or ""))
+                root = os.path.realpath(core.ROOT)
+                try:
+                    inside = os.path.commonpath([path.lower(), root.lower()]) == root.lower()
+                except ValueError:
+                    inside = False
+                if not m or not inside or not path.lower().endswith(".md") or not os.path.isfile(path):
+                    return self.send(404, {"error": "no notes"})
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    return self.send(200, {"text": f.read(200000)})
             if u.path == "/api/mods":
                 lib = core.mods_lib()
                 if not lib:
                     return self.send(404, {"error": "The mods module isn't installed (modules/mods)."})
-                game, mode = q.get("game") or "emerald", q.get("mode") or None
+                game, mode = q.get("game") or (core.state().get("last") or {}).get("game"), q.get("mode") or None
+                if game not in catalog.GAME:  # no game picked yet: the first one with a ROM
+                    game = next((g["id"] for g in catalog.GAMES if core.find_rom(g["id"])), catalog.GAMES[0]["id"])
                 scan = lib.scan()
                 return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
@@ -285,6 +307,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/nav":
                 if b.get("current") in ("play", "log", "stats", "mods", "help"):
                     NAV["current"] = b["current"]
+                if b.get("pick") in ("play", "game", "console", "log", "stats", "mods", "help"):
+                    NAV["pick"] = b["pick"]
                 return self.send(200, {"ok": True})
             if u.path.startswith("/api/mods/"):
                 return self.send(*mods_post(u.path[len("/api/mods/"):], b))

@@ -60,21 +60,19 @@ GAMES = [
     {"id": "silver", "name": "Silver", "gen": 2, "family": "gsc", "exts": [".gbc", ".gb"], "header": ("title", "POKEMON_SLV"),
      "note": "Unofficial: the gist says there's no growth patch for Gold/Silver yet, so seeds may not be fully Ironmon-legal."},
     {"id": "crystal", "name": "Crystal", "gen": 2, "family": "gsc", "exts": [".gbc"], "header": ("title", "PM_CRYSTAL"),
-     "patch": "pseudo_fluct",
-     "note": "Win condition: beat Red on Mt. Silver."},
+     "patch": "pseudo_fluct"},
     {"id": "ruby", "name": "Ruby", "gen": 3, "family": "rse", "exts": [".gba"], "header": ("code", "AXV")},
     {"id": "sapphire", "name": "Sapphire", "gen": 3, "family": "rse", "exts": [".gba"], "header": ("code", "AXP")},
-    {"id": "emerald", "name": "Emerald", "gen": 3, "family": "rse", "exts": [".gba"], "header": ("code", "BPE"),
-     "note": "Win condition: beat the Elite Four, then Steven in Meteor Falls."},
+    {"id": "emerald", "name": "Emerald", "gen": 3, "family": "rse", "exts": [".gba"], "header": ("code", "BPE")},
     {"id": "firered", "name": "FireRed", "gen": 3, "family": "frlg", "exts": [".gba"], "header": ("code", "BPR")},
     {"id": "leafgreen", "name": "LeafGreen", "gen": 3, "family": "frlg", "exts": [".gba"], "header": ("code", "BPG")},
 ]
 GAME = {g["id"]: g for g in GAMES}
 
 GENERATIONS = {
-    1: {"name": "Generation 1", "games": "Red, Blue, Yellow", "tracker": "Gen 1/2 tracker (party, badges, bosses, deaths)"},
-    2: {"name": "Generation 2", "games": "Gold, Silver, Crystal", "tracker": "Gen 1/2 tracker (party, badges, bosses, deaths)"},
-    3: {"name": "Generation 3", "games": "Ruby, Sapphire, Emerald, FireRed, LeafGreen", "tracker": "Ironmon Tracker (full)"},
+    1: {"name": "Generation 1", "games": "Red, Blue, Yellow", "tracker": "Tracker: party, badges, bosses"},
+    2: {"name": "Generation 2", "games": "Gold, Silver, Crystal", "tracker": "Tracker: party, badges, bosses"},
+    3: {"name": "Generation 3", "games": "Ruby, Sapphire, Emerald, FireRed, LeafGreen", "tracker": "Full Ironmon Tracker"},
 }
 
 
@@ -219,3 +217,24 @@ def file_stem(game_id, rs_id):
 def split_profile(pid):
     game_id, rs_id = pid.split("-", 1)
     return game_id, rs_id
+
+
+def win_condition(game_id):
+    """The game's win condition, from the rulesets (Gen 3) or gen12 (Gen 1/2) manifest; '' if neither has it."""
+    for path in (MANIFEST_PATH, GEN12_MANIFEST_PATH):
+        try:
+            with open(path, encoding="utf-8") as f:
+                v = (json.load(f).get("games") or {}).get(game_id) or {}
+            if isinstance(v, dict) and v.get("win_condition"):
+                return str(v["win_condition"])
+        except (OSError, ValueError, AttributeError):
+            pass
+    return ""
+
+
+def game_note(game_id):
+    """What the Play tab shows under the game list: the game's own note, then its win condition."""
+    g = GAME.get(game_id) or {}
+    win = win_condition(game_id)
+    parts = [g.get("note") or "", f"Win condition: {win}" if win else ""]
+    return "  ".join(p for p in parts if p)

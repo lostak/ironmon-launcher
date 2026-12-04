@@ -66,6 +66,28 @@
     "rulesets": "all",
     "note": "Records only what already happened on screen."
    }
+  },
+  {
+   "id": "tp_coverage",
+   "kind": "tracker_extension",
+   "name": "Coverage",
+   "author": "Ironmon Launcher",
+   "version": "1.0",
+   "description": "Shows what your lead's moves hit super effectively, neutrally, resisted or not at all, type by type, with the best move for each: a summary in the tracker's info box and a full table.",
+   "homepage": "",
+   "download": "",
+   "license": "MIT",
+   "bundled": true,
+   "bundle_dir": "bundled/tracker/tp_coverage",
+   "games": [],
+   "extension": {
+    "key": "TPCoverage"
+   },
+   "ironmon": {
+    "category": "info",
+    "rulesets": "all",
+    "note": "Uses only your own Pokemon's moves and the Gen 3 type chart; never looks at the enemy. Hidden Power counts once its type is marked in the Tracker. Complements the Tracker's Coverage Calculator (which counts Pokemon for chosen move types). Not reviewed by the Tracker team."
+   }
   }
  ]
 }

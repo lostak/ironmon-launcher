@@ -24,6 +24,8 @@ exit /b %RC%
 
 :findpy
 set PY=
+if exist "%~dp0Python\python.exe" set "PY=%~dp0Python\python.exe"
+if defined PY exit /b 0
 for /f "delims=" %%P in ('py -3 -c "import sys;print(sys.executable if sys.version_info>=(3,11) else '')" 2^>nul') do set PY=%%P
 if defined PY exit /b 0
 for /f "delims=" %%P in ('python -c "import sys;print(sys.executable if sys.version_info>=(3,11) else '')" 2^>nul') do set PY=%%P

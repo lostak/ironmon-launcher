@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-04 (early morning): the Dex look
+
+- New default look "Dex" (the owner picked the arcade cabinet mockup and asked for a Pokedex feel): red device shell for
+  the window bars and a thin red frame round every tab, dark screen, the launcher's own 5x7 pixel font
+  (`assets/pixfont.json`, drawn as SVG in the page and as Tk images in the window), HP-bar green/yellow/red for status,
+  chunky square panels with hard shadows, scanlines. "Capsule" (black cabinet, red trim) is the alternative palette.
+- Play tab: picks on the left, a scoreboard (attempt, deaths, best badges, badge pips, recent attempts) and the
+  start buttons on the right.
+- New logo and icon: the Iron Dex, with MON on its screen (`tools/make_logo.py`; 16-256 px). Shortcuts use it and
+  carry the window's AppUserModelID (`tools/shortcut_appid.ps1`), so the pinned icon and the running app are one icon.
+- Mods: Details dropdown on every card (legality, games, rulesets, conflicts, credits, the bundled notes inline);
+  web links open in the default browser (`POST /api/open-url`), never in Edge.
+- Console tab is a plain dark screen; themed close prompt; Windows 11 title bar in the shell colour.
+- Rules generic for every game: win conditions come from the manifests; Mods tab defaults to the picked game.
+- Gen 1/2 BizHawk add-ons: `core.launch` wraps the Lua via `Library.launch_lua`.
+- QA hook: `POST /api/nav {"pick": "<tab>"}` switches the window's tab.
+
 ## 2026-12-04 (late night)
 - **One tab bar**: Play · Game · Console · Attempt log · Stats · Mods · Help. The page's own header is hidden inside the window, so the branding and navigation aren't shown twice.
 - **Title**: while a game runs, the window title and the arcade marquee show the game and mode ("Emerald · Kaizo · Attempt 3").

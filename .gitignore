@@ -96,3 +96,19 @@ venv/
 # ---- Mods drop zone: user-supplied patches and per-user mod settings ----
 /Mods/*
 !/Mods/README.txt
+
+# ---- Full-build outputs and downloads (bundled Python, Java, BizHawk, VC++ DLLs) ----
+/Python/
+dist/
+build/
+scratch/
+downloads/
+*.pyd
+*.msi
+*.lib
+*.cab
+*.so
+*.whl
+*.tar
+*.gz
+*.xz

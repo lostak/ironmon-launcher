@@ -6,11 +6,12 @@ RULES = json.load(open(os.path.join(_ROOT, "rules", "rules.json"), encoding="utf
 MODES = list(RULES["modes"])
 
 
-def ruleset(gen, mode):
+def ruleset(gen, mode, game=None):
     """Rules for one gen + mode: {'id','name','official','run_ends','summary','rules': [...]}.
 
     rules are in reading order: inherited modes first, then the mode's own rules, then game-specific
-    rules for that gen. Each rule has id, title, text and 'from' (the mode it comes from, or 'gen1'/'gen2').
+    rules for that gen (only those for `game`, a game id, when a rule lists its games). Each rule has id, title,
+    text and 'from' (the mode it comes from, or 'gen1'/'gen2').
     """
     if mode not in RULES["modes"]:
         raise ValueError(f"unknown ruleset {mode!r}; expected one of {', '.join(MODES)}")
@@ -21,7 +22,7 @@ def ruleset(gen, mode):
             out.append(dict(r, **{"from": parent}))
     key = f"gen{gen}"
     for r in RULES["game_rules"].get(key, []):
-        if mode in r["modes"]:
+        if mode in r["modes"] and (game is None or game in r.get("games", [game])):
             out.append({"id": r["id"], "title": r["title"], "text": r["text"], "from": key})
     return {
         "id": mode, "name": m["name"], "official": m["official"], "run_ends": m["run_ends"],

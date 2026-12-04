@@ -8,7 +8,7 @@ Every ruleset shares the core Ironmon idea: a randomized game, one catch or kill
 | [Ultimate](rules-ultimate.md) | Standard plus no-escape gyms, one-shot dungeons and a 6 Pokemon cap. | All five | All six |
 | [Kaizo](rules-kaizo.md) | One Pokemon at a time, catch only, no healing items outside battle. | All five | All six |
 | [Survival](rules-survival.md) | Kaizo with 10 Pokecenter heals, held items on boss trainers and a few loosened rules. | All five | All six |
-| [Super Kaizo](rules-superkaizo.md) | Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced Safari Zone pivot mid-game. | Emerald, FireRed and LeafGreen | Not offered |
+| [Super Kaizo](rules-superkaizo.md) | Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced pivot to a new Pokemon mid-game. | Emerald, FireRed and LeafGreen | Not offered |
 | [Kaizo Doubles](rules-doubles.md) | Kaizo where every trainer battle is a 2v2 double battle. | All five | Not offered |
 
 ## Which one to play

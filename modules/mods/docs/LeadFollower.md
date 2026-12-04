@@ -15,3 +15,11 @@ Your lead Pokemon walks one tile behind you in the overworld, the way it does in
 
 Made for this app (MIT). Code: `modules/mods/bundled/tracker/lead_follower/files/LeadFollower.lua`.
 Developer notes: the "Following Pokemon" section of `modules/mods/INTEGRATION.md`.
+
+## Game Boy games (Red, Blue, Gold, Silver, Crystal)
+
+"Lead Follower (Game Boy)" does the same in the Gen 1 and Gen 2 games. Turn it on in the Mods tab with a
+Gen 1/2 game selected; it starts with BizHawk the next time you launch a run. Your lead walks one tile
+behind you at Game Boy size, hides in battle, while surfing and whenever a menu or text box would cover
+it. It isn't for Yellow, where Pikachu already follows you. It uses the same Tracker sprites, so the
+Ironmon Tracker folder needs to be there even though the Tracker itself doesn't run for these games.

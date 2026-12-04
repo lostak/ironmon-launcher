@@ -58,12 +58,12 @@ class ConsoleView:
         self.frame = tk.Frame(parent, bg=C["bg"])
         head = self.head = tk.Frame(self.frame, bg=C["bg"])
         head.pack(side="top", fill="x", padx=22, pady=(16, 8))
-        tk.Label(head, text="Lua console", bg=C["bg"], fg=C["fg"], font=("Segoe UI Semibold", 14)).pack(side="left")
-        self.status = tk.Label(head, text="", bg=C["bg"], fg=C["muted"], font=("Segoe UI", 9), padx=14)
+        tk.Label(head, text="Lua console", bg=C["bg"], fg=C["fg"], font=(MONO[0], 14, "bold")).pack(side="left")
+        self.status = tk.Label(head, text="", bg=C["bg"], fg=C["muted"], font=(MONO[0], 9), padx=14)
         self.status.pack(side="left", pady=(4, 0))
         self.buttons = []
         for label, fn in (("BizHawk's console", self.native), ("Save to file", self.save), ("Copy all", self.copy), ("Clear view", self.clear)):
-            b = tk.Label(head, text=label, bg=C["bar"], fg=C["fg"], padx=12, pady=4, font=("Segoe UI", 9), cursor="hand2")
+            b = tk.Label(head, text=label, bg=C["bar"], fg=C["fg"], padx=12, pady=4, font=(MONO[0], 9), cursor="hand2")
             b.pack(side="right", padx=(6, 0))
             b.bind("<Button-1>", lambda e, f=fn: f())
             self.buttons.append(b)
@@ -94,7 +94,7 @@ class ConsoleView:
         self.entry.bind("<Return>", lambda e: self.run_line())
         self.entry.bind("<Up>", lambda e: self.history_step(-1))
         self.entry.bind("<Down>", lambda e: self.history_step(1))
-        self.hint = tk.Label(row, text="Run a line of Lua  ·  Enter", bg=C["bg"], fg=C["muted"], font=("Segoe UI", 9), padx=10)
+        self.hint = tk.Label(row, text="Run a line of Lua  ·  Enter", bg=C["bg"], fg=C["muted"], font=(MONO[0], 9), padx=10)
         self.hint.pack(side="right")
         self.history, self.hpos = [], 0
         self.restyle(C)

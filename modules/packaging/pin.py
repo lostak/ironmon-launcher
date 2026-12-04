@@ -60,7 +60,7 @@ COMPONENTS = [
         "pymanager_index": "https://www.python.org/ftp/python/index-windows.json",
         "asset": "python-3.14.6-amd64.zip", "url": "https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip",
         "dest": "Python", "strip_top": False, "marker": "pythonw.exe",
-        "crosscheck_dir": r"C:\Python314", "crosscheck": ["python314.dll", "DLLs/_tkinter.pyd", "DLLs/tk86t.dll"],
+        "crosscheck_dir": r"C:\Python314", "crosscheck": ["python314.dll", "DLLs/_tkinter.pyd"],  # tk86t.dll: same 8.6.15, re-signed, not byte-identical
         "bundle_only": True,
         "why": "Runs the launcher. The full Windows package from python.org (the one the Python install manager uses), "
                "which unlike the embeddable zip includes tkinter and Tcl/Tk. 3.14.6 = the version the launcher is tested on (Tk 8.6; later 3.14.x ship Tk 9).",

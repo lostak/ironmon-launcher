@@ -502,11 +502,6 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
-     "level": 3
-    },
-    {
      "id": "rules-for-gen-1-and-2-games",
      "title": "Rules for Gen 1 and 2 games",
      "level": 2
@@ -514,6 +509,26 @@
     {
      "id": "standard-rules",
      "title": "Standard rules",
+     "level": 3
+    },
+    {
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "ruby-and-sapphire",
+     "title": "Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
      "level": 3
     },
     {
@@ -525,11 +540,6 @@
      "id": "gold-silver-and-crystal",
      "title": "Gold, Silver and Crystal",
      "level": 3
-    },
-    {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
     },
     {
      "id": "sources",
@@ -572,16 +582,6 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
-     "level": 3
-    },
-    {
-     "id": "firered-and-leafgreen",
-     "title": "FireRed and LeafGreen",
-     "level": 3
-    },
-    {
      "id": "rules-for-gen-1-and-2-games",
      "title": "Rules for Gen 1 and 2 games",
      "level": 2
@@ -597,19 +597,39 @@
      "level": 3
     },
     {
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "ruby-and-sapphire",
+     "title": "Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
      "id": "red-blue-and-yellow",
      "title": "Red, Blue and Yellow",
      "level": 3
     },
     {
-     "id": "gold-silver-and-crystal",
-     "title": "Gold, Silver and Crystal",
+     "id": "gold-and-silver",
+     "title": "Gold and Silver",
      "level": 3
     },
     {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
+     "id": "crystal",
+     "title": "Crystal",
+     "level": 3
     },
     {
      "id": "sources",
@@ -657,16 +677,6 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
-     "level": 3
-    },
-    {
-     "id": "firered-and-leafgreen",
-     "title": "FireRed and LeafGreen",
-     "level": 3
-    },
-    {
      "id": "rules-for-gen-1-and-2-games",
      "title": "Rules for Gen 1 and 2 games",
      "level": 2
@@ -687,19 +697,39 @@
      "level": 3
     },
     {
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "ruby-and-sapphire",
+     "title": "Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
      "id": "red-blue-and-yellow",
      "title": "Red, Blue and Yellow",
      "level": 3
     },
     {
-     "id": "gold-silver-and-crystal",
-     "title": "Gold, Silver and Crystal",
+     "id": "gold-and-silver",
+     "title": "Gold and Silver",
      "level": 3
     },
     {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
+     "id": "crystal",
+     "title": "Crystal",
+     "level": 3
     },
     {
      "id": "sources",
@@ -752,16 +782,6 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
-     "level": 3
-    },
-    {
-     "id": "firered-and-leafgreen",
-     "title": "FireRed and LeafGreen",
-     "level": 3
-    },
-    {
      "id": "rules-for-gen-1-and-2-games",
      "title": "Rules for Gen 1 and 2 games",
      "level": 2
@@ -787,19 +807,39 @@
      "level": 3
     },
     {
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "ruby-and-sapphire",
+     "title": "Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
      "id": "red-blue-and-yellow",
      "title": "Red, Blue and Yellow",
      "level": 3
     },
     {
-     "id": "gold-silver-and-crystal",
-     "title": "Gold, Silver and Crystal",
+     "id": "gold-and-silver",
+     "title": "Gold and Silver",
      "level": 3
     },
     {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
+     "id": "crystal",
+     "title": "Crystal",
+     "level": 3
     },
     {
      "id": "sources",
@@ -819,7 +859,7 @@
    ],
    "generated": true,
    "file": "pages/rules-superkaizo.md",
-   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced Safari Zone pivot mid-game.",
+   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced pivot to a new Pokemon mid-game.",
    "headings": [
     {
      "id": "games-and-setup",
@@ -852,19 +892,19 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
      "level": 3
     },
     {
      "id": "firered-and-leafgreen",
      "title": "FireRed and LeafGreen",
      "level": 3
-    },
-    {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
     },
     {
      "id": "sources",
@@ -917,19 +957,24 @@
      "level": 3
     },
     {
-     "id": "emerald-ruby-and-sapphire",
-     "title": "Emerald, Ruby and Sapphire",
+     "id": "game-notes",
+     "title": "Game notes",
+     "level": 2
+    },
+    {
+     "id": "ruby-and-sapphire",
+     "title": "Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "emerald",
+     "title": "Emerald",
      "level": 3
     },
     {
      "id": "firered-and-leafgreen",
      "title": "FireRed and LeafGreen",
      "level": 3
-    },
-    {
-     "id": "win-conditions",
-     "title": "Win conditions",
-     "level": 2
     },
     {
      "id": "sources",
@@ -986,6 +1031,58 @@
   "ruleset.kaizo": "rules-kaizo",
   "ruleset.survival": "rules-survival",
   "ruleset.superkaizo": "rules-superkaizo",
-  "ruleset.doubles": "rules-doubles"
+  "ruleset.doubles": "rules-doubles",
+  "ruleset.standard.ruby": "rules-standard#ruby-and-sapphire",
+  "ruleset.standard.sapphire": "rules-standard#ruby-and-sapphire",
+  "ruleset.standard.emerald": "rules-standard#emerald",
+  "ruleset.standard.firered": "rules-standard#firered-and-leafgreen",
+  "ruleset.standard.leafgreen": "rules-standard#firered-and-leafgreen",
+  "ruleset.standard.red": "rules-standard#red-blue-and-yellow",
+  "ruleset.standard.blue": "rules-standard#red-blue-and-yellow",
+  "ruleset.standard.yellow": "rules-standard#red-blue-and-yellow",
+  "ruleset.standard.gold": "rules-standard#gold-silver-and-crystal",
+  "ruleset.standard.silver": "rules-standard#gold-silver-and-crystal",
+  "ruleset.standard.crystal": "rules-standard#gold-silver-and-crystal",
+  "ruleset.ultimate.ruby": "rules-ultimate#ruby-and-sapphire",
+  "ruleset.ultimate.sapphire": "rules-ultimate#ruby-and-sapphire",
+  "ruleset.ultimate.emerald": "rules-ultimate#emerald",
+  "ruleset.ultimate.firered": "rules-ultimate#firered-and-leafgreen",
+  "ruleset.ultimate.leafgreen": "rules-ultimate#firered-and-leafgreen",
+  "ruleset.ultimate.red": "rules-ultimate#red-blue-and-yellow",
+  "ruleset.ultimate.blue": "rules-ultimate#red-blue-and-yellow",
+  "ruleset.ultimate.yellow": "rules-ultimate#red-blue-and-yellow",
+  "ruleset.ultimate.gold": "rules-ultimate#gold-and-silver",
+  "ruleset.ultimate.silver": "rules-ultimate#gold-and-silver",
+  "ruleset.ultimate.crystal": "rules-ultimate#crystal",
+  "ruleset.kaizo.ruby": "rules-kaizo#ruby-and-sapphire",
+  "ruleset.kaizo.sapphire": "rules-kaizo#ruby-and-sapphire",
+  "ruleset.kaizo.emerald": "rules-kaizo#emerald",
+  "ruleset.kaizo.firered": "rules-kaizo#firered-and-leafgreen",
+  "ruleset.kaizo.leafgreen": "rules-kaizo#firered-and-leafgreen",
+  "ruleset.kaizo.red": "rules-kaizo#red-blue-and-yellow",
+  "ruleset.kaizo.blue": "rules-kaizo#red-blue-and-yellow",
+  "ruleset.kaizo.yellow": "rules-kaizo#red-blue-and-yellow",
+  "ruleset.kaizo.gold": "rules-kaizo#gold-and-silver",
+  "ruleset.kaizo.silver": "rules-kaizo#gold-and-silver",
+  "ruleset.kaizo.crystal": "rules-kaizo#crystal",
+  "ruleset.survival.ruby": "rules-survival#ruby-and-sapphire",
+  "ruleset.survival.sapphire": "rules-survival#ruby-and-sapphire",
+  "ruleset.survival.emerald": "rules-survival#emerald",
+  "ruleset.survival.firered": "rules-survival#firered-and-leafgreen",
+  "ruleset.survival.leafgreen": "rules-survival#firered-and-leafgreen",
+  "ruleset.survival.red": "rules-survival#red-blue-and-yellow",
+  "ruleset.survival.blue": "rules-survival#red-blue-and-yellow",
+  "ruleset.survival.yellow": "rules-survival#red-blue-and-yellow",
+  "ruleset.survival.gold": "rules-survival#gold-and-silver",
+  "ruleset.survival.silver": "rules-survival#gold-and-silver",
+  "ruleset.survival.crystal": "rules-survival#crystal",
+  "ruleset.superkaizo.emerald": "rules-superkaizo#emerald",
+  "ruleset.superkaizo.firered": "rules-superkaizo#firered-and-leafgreen",
+  "ruleset.superkaizo.leafgreen": "rules-superkaizo#firered-and-leafgreen",
+  "ruleset.doubles.ruby": "rules-doubles#ruby-and-sapphire",
+  "ruleset.doubles.sapphire": "rules-doubles#ruby-and-sapphire",
+  "ruleset.doubles.emerald": "rules-doubles#emerald",
+  "ruleset.doubles.firered": "rules-doubles#firered-and-leafgreen",
+  "ruleset.doubles.leafgreen": "rules-doubles#firered-and-leafgreen"
  }
 }

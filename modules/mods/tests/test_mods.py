@@ -170,7 +170,7 @@ class CatalogTests(unittest.TestCase):
         ids = [m["id"] for m in self.cat["mods"]]
         self.assertEqual(len(ids), len(set(ids)))
         for m in self.cat["mods"]:
-            self.assertIn(m["kind"], ("rom_patch", "tracker_extension"))
+            self.assertIn(m["kind"], ("rom_patch", "tracker_extension", "bizhawk_script"))
             self.assertIn(m["ironmon"]["category"], self.cat["categories"], m["id"])
             if not m.get("original"):  # our own mods live in this repo and have no public page
                 self.assertTrue(m["homepage"].startswith("https://"), m["id"])
@@ -206,6 +206,35 @@ class CatalogTests(unittest.TestCase):
         for m in mods:
             self.assertTrue(m["info_url"], m["id"])
             self.assertTrue(m["info_url"].startswith("https://") or os.path.isfile(m["info_url"]), m["id"])
+
+    def test_every_mod_has_details_and_features(self):
+        import re
+        for m in self.cat["mods"]:
+            sentences = [x for x in re.split(r"(?<=[.!?])\s+", m["details"].strip()) if x]
+            self.assertTrue(2 <= len(sentences) <= 4 or (len(sentences) == 1 and len(m["details"]) > 60),
+                            f"{m['id']}: {len(sentences)} sentences")
+            self.assertTrue(m["features"] and all(isinstance(f, str) and f for f in m["features"]), m["id"])
+            self.assertIn("screenshot", m, m["id"])
+            if m["screenshot"]:
+                self.assertTrue(os.path.isfile(os.path.join(MODULE, m["screenshot"])), m["id"])
+
+    def test_list_has_about_block(self):
+        mods = {m["id"]: m for m in library.Library(root=tempfile.mkdtemp()).list()}
+        ff = mods["faster_firered"]
+        self.assertEqual(ff["about"]["games"], "FireRed (v1.1)")
+        self.assertEqual(ff["about"]["rulesets"], "Standard, Ultimate, Kaizo, Survival")
+        self.assertIn("Faster FireRed Super Kaizo", " ".join(ff["about"]["conflicts"]))
+        self.assertIn("isn't included", ff["about"]["license"])
+        self.assertTrue(ff["features"] and ff["details"])
+        self.assertIsNone(ff["screenshot"])
+        hp = mods["hp_ruler"]["about"]
+        self.assertEqual(hp["license"], "MIT (included with the app)")
+        self.assertTrue(hp["legality"].startswith("Allowed in all rulesets"))
+        self.assertIn("Emerald", hp["games"])
+        self.assertNotIn("Verified by the Tracker team", mods["tp_coverage"]["about"]["legality_why"])
+        for m in mods.values():
+            for k in ("games", "rulesets", "legality", "legality_why", "conflicts", "author", "license"):
+                self.assertIn(k, m["about"], m["id"])
 
     def test_only_permissive_licenses_are_bundled(self):
         for m in self.cat["mods"]:
@@ -272,6 +301,26 @@ class LibCase(unittest.TestCase):
 
 
 class AddTests(LibCase):
+    def test_release_zip_adds_only_catalog_variants(self):
+        from ironmods import catalog
+        official = ips([(0x10, b"")])
+        other = ips([(0x10, b"")])
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("game_official_v1.ips", official)
+            z.writestr("game_jp_v1.ips", other)
+            z.writestr("game_green_v1.ips", ips([(0x10, b"")]))
+        real = catalog.match_patch
+        fake = {"id": "faster_emerald", "files": []}
+        catalog.match_patch = lambda name, sha1, size, *a: (
+            (fake, {}, "sha1") if sha1 == hashlib.sha1(official).hexdigest() else real(name, sha1, size, *a))
+        try:
+            added = self.lib.add_bytes("release.zip", buf.getvalue())["added"]
+        finally:
+            catalog.match_patch = real
+        self.assertEqual(sum(1 for a in added if a.get("skipped")), 2)
+        self.assertEqual([a["id"] for a in added if not a.get("skipped")], ["faster_emerald"])
+
     def test_bps_target_from_checksum_of_clean_rom(self):
         m = self.add("mystery.bps", bps(self.clean, changed(self.clean, [(0x2000, b"Z")])))
         self.assertEqual(m["id"], "user:mystery")
@@ -570,9 +619,21 @@ class TrackerTests(LibCase):
             self.lib.uninstall_extension("death_quotes")
         self.running = False
         r = ironmods.prepare_launch("emerald", "kaizo", self.rom, lib=self.lib)
-        self.assertEqual(r["tracker"]["enabled"], ["death_quotes"])
+        # Coverage is on by default, so it goes in with the first sync too
+        self.assertEqual(sorted(r["tracker"]["enabled"]), ["death_quotes", "tp_coverage"])
         self.assertIn("DeathQuotes=true", self.ini())
         self.assertEqual(r["rom"], self.rom)
+
+    def test_coverage_is_on_by_default_until_turned_off(self):
+        self.assertTrue(self.lib.get("tp_coverage")["enabled"])
+        self.assertTrue(self.lib.get("tp_coverage")["default_on"])
+        self.lib.sync_tracker()
+        self.assertTrue(os.path.exists(self.ext_dir("TPCoverage.lua")))
+        self.assertIn("TPCoverage=true", self.ini())
+        self.lib.set_enabled("tp_coverage", False)
+        self.assertFalse(self.lib.get("tp_coverage")["enabled"])
+        self.assertIn("TPCoverage=false", self.ini())
+        self.assertFalse(self.lib.get("death_quotes")["enabled"], "other mods stay off by default")
 
     def test_clash_with_hand_installed_file(self):
         with open(self.ext_dir("DeathQuotes.lua"), "w") as fh:
@@ -661,6 +722,101 @@ class LeadFollowerTests(unittest.TestCase):
         self.assertEqual(e["extension"]["key"], "LeadFollower")
         self.assertEqual(tracker.lua_meta(self.EXT)["name"], "Lead Follower")
         self.assertIn("LeadFollower.lua", os.listdir(os.path.dirname(self.EXT)))
+
+
+FAKE_SPRITEDATA = """SpriteData = { Types = { Idle = "idle", Walk = "walk" } }
+SpriteData.WalkingPals = {}
+for _, id in ipairs({ 4, 155, 158 }) do
+  SpriteData.WalkingPals[id] = { [SpriteData.Types.Walk] = { w = 32, h = 40, x = 0, y = 0, durations = { 8, 10, 8, 10 } },
+    [SpriteData.Types.Idle] = { w = 40, h = 56, x = 0, y = 0, durations = { 40, 2, 3, 3, 3, 2 } } }
+end
+function SpriteData.initialize() Options.getIconSet() end
+"""
+
+
+class LeadFollowerGBTests(LibCase):
+    """The Game Boy follower (bizhawk_script) and the launch script that loads it before the Gen 1/2 tracker."""
+    SCRIPT = os.path.join(BUNDLED, "bizhawk", "lead_follower_gb", "files", "LeadFollowerGB.lua")
+    SPEC = os.path.join(HERE, "lua", "lead_follower_gb_spec.lua")
+
+    def fake_tracker(self):
+        d = os.path.join(self.tmp, "Ironmon-Tracker", "ironmon_tracker", "data")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "SpriteData.lua"), "w") as fh:
+            fh.write(FAKE_SPRITEDATA)
+        return os.path.join(self.tmp, "Ironmon-Tracker").replace(os.sep, "/") + "/"
+
+    def lua(self):
+        import lua_runner
+        if lua_runner.lua() is None:
+            self.skipTest("BizHawk lua54.dll not found")
+        return lua_runner
+
+    def test_lua_spec(self):
+        lr = self.lua()
+        td = self.fake_tracker()
+        ok, names = lr.run(self.SPEC, self.SCRIPT, "list", td)
+        self.assertTrue(ok, names)
+        self.assertGreaterEqual(len(names.split(",")), 10)
+        for name in names.split(","):
+            with self.subTest(name):
+                self.assertEqual(lr.run(self.SPEC, self.SCRIPT, name, td), (True, "ok"))
+
+    def test_never_writes_memory(self):
+        with open(self.SCRIPT, encoding="utf-8") as fh:
+            src = fh.read()
+        for bad in ("memory.write", "write_u8", "write_u16", "writebyte", "io.open", "os.execute", "os.remove"):
+            self.assertNotIn(bad, src)
+
+    def test_feet_table_matches_gen3(self):
+        import re
+        pat = re.compile(r'FEET_DATA = "([^"]*)"')
+        with open(self.SCRIPT, encoding="utf-8") as fh:
+            gb = pat.search(fh.read()).group(1)
+        with open(LeadFollowerTests.EXT, encoding="utf-8") as fh:
+            gba = pat.search(fh.read()).group(1)
+        self.assertEqual(gb, gba)
+
+    def test_listed_for_gen12_only(self):
+        m = self.lib.get("lead_follower_gb")
+        self.assertEqual(m["kind"], "bizhawk_script")
+        self.assertTrue(m["available"] and os.path.isfile(m["script"]))
+        self.assertIn("lead_follower_gb", [x["id"] for x in self.lib.list(game="crystal")])
+        self.assertNotIn("lead_follower_gb", [x["id"] for x in self.lib.list(game="yellow")])
+        self.assertNotIn("lead_follower_gb", [x["id"] for x in self.lib.list(game="emerald")])
+        self.assertNotIn("lead_follower", [x["id"] for x in self.lib.list(game="crystal")])
+
+    def test_launch_lua(self):
+        bridge = os.path.join(self.tmp, "bridge.lua")
+        with open(bridge, "w") as fh:
+            fh.write('BRIDGE_RAN = true\nreturn "bridge"\n')
+        self.assertEqual(self.lib.launch_lua("crystal", bridge), bridge)  # nothing enabled
+        self.lib.set_enabled("lead_follower_gb")
+        self.assertEqual(self.lib.launch_lua("yellow", bridge), bridge)  # not for Yellow
+        path = self.lib.launch_lua("crystal", bridge)
+        self.assertNotEqual(path, bridge)
+        self.assertTrue(path.startswith(os.path.join(self.tmp, "Mods", "built")))
+        report = self.lib.check("crystal", "kaizo")
+        self.assertFalse([i for i in report["issues"] if "lead_follower_gb" in i["mods"] and i["level"] == "error"])
+        # run the launch script in BizHawk's Lua: the follower registers a frame callback, then the bridge runs
+        lr = self.lua()
+        self.fake_tracker()
+        probe = os.path.join(self.tmp, "probe.lua")
+        with open(probe, "w") as fh:
+            fh.write("""local launch = ...
+local frames = 0
+memory = { getmemorydomainlist = function() return { "WRAM" } end, getmemorydomainsize = function() return 0x8000 end,
+  read_u8 = function() return 0 end }
+event = { onframeend = function(fn) frames = frames + 1 end, onexit = function() end }
+gui = { clearGraphics = function() end, drawImageRegion = function() end }
+console = { log = function(s) error(s) end }
+dofile(launch)
+assert(BRIDGE_RAN, "bridge didn't run")
+assert(frames == 1, "follower didn't register")
+assert(IRONMODS_CONFIG.game == "crystal")
+return "ok"
+""")
+        self.assertEqual(lr.run(probe, path.replace(os.sep, "/")), (True, "ok"))
 
 
 if __name__ == "__main__":

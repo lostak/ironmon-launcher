@@ -14,10 +14,13 @@ sys.path.insert(0, PKG)
 sys.path.insert(0, os.path.join(PKG, "payload", "setup"))
 
 import build  # noqa: E402
+import bundle  # noqa: E402
 import first_run  # noqa: E402
+import shortcuts  # noqa: E402
 
 TMP = None
 DIST = None
+FULL = None          # the full (zero-dependency) build
 SNAP = None
 SETUP = {}
 BUILT = set()
@@ -56,6 +59,9 @@ def live_snapshot():
     onedrive = os.environ.get("OneDrive") or os.path.join(os.path.expanduser("~"), "OneDrive")
     paths.append(os.path.join(onedrive, "Desktop", "Ironmon", "Attempt log backup"))
     # (other work may add folders to the install meanwhile, so only things setup/build could create are checked)
+    sm = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+    paths += [os.path.join(sm, "Ironmon Launcher.lnk"), os.path.join(os.path.expanduser("~"), "Desktop", "Ironmon Launcher.lnk"),
+              os.path.join(onedrive, "Desktop", "Ironmon Launcher.lnk")]
     snap = {"live Java folder": os.path.exists(os.path.join(LIVE, "Java")), "packaging": sorted(os.listdir(PKG)),
             "live ROM files": sorted(os.listdir(os.path.join(LIVE, "ROM"))) if os.path.isdir(os.path.join(LIVE, "ROM")) else None}
     for p in paths:
@@ -75,21 +81,23 @@ def live_snapshot():
 
 
 def setUpModule():
-    global TMP, DIST, SNAP
+    global TMP, DIST, FULL, SNAP
     if not os.path.isdir(CACHE):
         raise unittest.SkipTest("cache/ missing: run pin.py first")
     SNAP = live_snapshot()
     TMP = tempfile.mkdtemp(prefix="ironmon-pkg-test-")
     DIST = os.path.join(TMP, "Ironmon")
-    build.build(DIST, make_zip=True, quiet=True)
+    build.build(DIST, make_zip=True, quiet=True, full=False)
     for dp, _, fs in os.walk(DIST):                  # what the build itself produced, before setup adds the tools
         BUILT.update(os.path.relpath(os.path.join(dp, f), DIST).replace("\\", "/") for f in fs)
     # first-run setup from the cached official archives (hash-checked like downloads). --repair also installs the
     # portable Java when this PC already has one, to test that path; --no-path keeps the user PATH as it is.
     r = subprocess.run([sys.executable, "-I", os.path.join(DIST, "setup", "first_run.py"), "--root", DIST, "--from", CACHE,
-                        "--yes", "--no-path", "--skip-vcredist", "--repair"],
+                        "--yes", "--no-path", "--no-shortcut", "--skip-vcredist", "--repair"],
                        capture_output=True, text=True, env=sandbox_env(), timeout=900)
     SETUP.update(rc=r.returncode, log=r.stdout + r.stderr)
+    FULL = os.path.join(TMP, "full", "Ironmon")
+    build.build(FULL, quiet=True, full=True)
 
 
 def tearDownModule():
@@ -129,7 +137,7 @@ class TestChecks(unittest.TestCase):
 
     def test_scan_catches_planted_files(self):
         d = os.path.join(TMP, "planted")
-        build.build(d, quiet=True)
+        build.build(d, quiet=True, full=False)
         try:
             self.assertEqual(build.scan(d, build.personal_terms()), [])
             gba = bytearray(0x200); gba[0x04:0x08] = b"\x24\xff\xae\x51"
@@ -223,9 +231,11 @@ class TestBuild(unittest.TestCase):
 
     def test_notices_and_deps(self):
         deps = json.load(open(os.path.join(DIST, "setup", "deps.json")))["components"]
-        self.assertEqual({c["id"] for c in deps}, {"bizhawk", "tracker", "randomizer", "java"})
+        self.assertEqual({c["id"] for c in deps}, {"bizhawk", "tracker", "randomizer", "java", "python", "jdk"})
+        self.assertEqual({c["id"] for c in deps if c.get("bundle_only") or c.get("build_tool")}, {"python", "jdk"})
         for c in deps:
-            self.assertTrue(c["url"].startswith(("https://github.com/", "https://api.adoptium.net/", "https://github-releases")), c["url"])
+            self.assertTrue(c["url"].startswith(("https://github.com/", "https://api.adoptium.net/", "https://github-releases",
+                                                 "https://www.python.org/")), c["url"])
             self.assertEqual(len(c["sha256"]), 64)
             self.assertNotIn("crosscheck", c)
         n = open(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
@@ -249,7 +259,7 @@ class TestSetup(unittest.TestCase):
 
     def test_second_run_skips(self):
         r = subprocess.run([sys.executable, "-I", os.path.join(DIST, "setup", "first_run.py"), "--root", DIST,
-                            "--from", CACHE, "--yes", "--no-path", "--skip-vcredist", "--skip-java"],
+                            "--from", CACHE, "--yes", "--no-path", "--no-shortcut", "--skip-vcredist", "--skip-java"],
                            capture_output=True, text=True, env=sandbox_env(), timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(r.stdout.count("already installed"), 3, r.stdout)
@@ -267,7 +277,7 @@ class TestSetup(unittest.TestCase):
         root = os.path.join(TMP, "corrupt-root")
         os.makedirs(root, exist_ok=True)
         with self.assertRaises(first_run.SetupError) as e:
-            first_run.main(["--root", root, "--from", bad_dir, "--only", "randomizer", "--yes", "--skip-vcredist"])
+            first_run.main(["--root", root, "--from", bad_dir, "--only", "randomizer", "--yes", "--no-shortcut", "--skip-vcredist"])
         self.assertIn("hash check", str(e.exception))
         self.assertFalse(os.path.exists(os.path.join(root, "Randomizer")))
 
@@ -316,6 +326,160 @@ print(json.dumps(out))
                                capture_output=True, text=True, env=sandbox_env(free_port()), timeout=600)
             self.assertEqual(r.returncode, 0, f"{mod}:\n{r.stderr[-3000:]}")
             self.assertIn("OK", r.stderr.strip().splitlines()[-1])
+
+
+def minimal_env(port=None):
+    """sandbox_env with PATH cut down to Windows itself: no system Python or Java can be picked up."""
+    env = sandbox_env(port)
+    win = os.environ.get("SystemRoot", r"C:\Windows")
+    env["PATH"] = os.pathsep.join([os.path.join(win, "System32"), win, os.path.join(win, "System32", "Wbem")])
+    for k in ("JAVA_HOME", "PYTHONHOME", "TCL_LIBRARY", "TK_LIBRARY"):
+        env.pop(k, None)
+    return env
+
+
+class TestFullBuild(unittest.TestCase):
+    """The default build: Python, Java, BizHawk, tracker, randomizer and VC++ runtime inside, nothing to install."""
+
+    def test_contents(self):
+        for p in ["Python/pythonw.exe", "Python/python.exe", "Python/DLLs/_tkinter.pyd", "Python/tcl/tk8.6/tk.tcl",
+                  "Python/LICENSE.txt", "Java/bin/java.exe", "Java/legal", "BizHawk/EmuHawk.exe", "BizHawk/dll/lua54.dll",
+                  "Ironmon-Tracker/Ironmon-Tracker.lua", "Randomizer/PokeRandoZX.jar", "setup/installed.json"]:
+            self.assertTrue(os.path.exists(os.path.join(FULL, *p.split("/"))), p)
+        for p in ["Python/Doc", "Python/Lib/test", "Python/Lib/idlelib", "Python/Lib/ensurepip", "Python/include",
+                  "Launcher/data", "setup/shortcuts.json"]:
+            self.assertFalse(os.path.exists(os.path.join(FULL, *p.split("/"))), p)
+        for dp, dirs, _ in os.walk(os.path.join(FULL, "Python")):
+            self.assertNotIn("__pycache__", dirs, dp)
+        rep = json.load(open(os.path.join(FULL, "setup", "installed.json")))
+        self.assertTrue(rep["bundled"])
+        self.assertEqual(set(rep["components"]), {"bizhawk", "tracker", "randomizer", "java", "python", "vc_runtime"})
+        info = json.load(open(os.path.join(FULL, "BUILD_INFO.json")))
+        self.assertTrue(info["full"])
+        self.assertNotIn("jdk", info["components"])
+
+    def test_java_is_small_and_jlinked(self):
+        size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(os.path.join(FULL, "Java")) for f in fs)
+        self.assertLess(size, 90e6)                          # the full JRE is ~152 MB
+        rel = open(os.path.join(FULL, "Java", "release"), encoding="utf-8").read()
+        for m in bundle.JAVA_MODULES:
+            self.assertIn(m, rel)
+        self.assertNotIn("jdk.jlink", rel)
+        self.assertFalse(os.path.exists(os.path.join(FULL, "Java", "bin", "jlink.exe")))
+
+    def test_vc_runtime_app_local(self):
+        for sub in ("BizHawk", "BizHawk/dll"):
+            for f in bundle.VC_RUNTIME:
+                p = os.path.join(FULL, *sub.split("/"), f)
+                self.assertEqual(file_hash(p), file_hash(os.path.join(FULL, "Java", "bin", f)), p)
+        r = subprocess.run([sys.executable, "-I", os.path.join(FULL, "setup", "first_run.py"), "--root", FULL, "--from", CACHE,
+                            "--yes", "--no-path", "--no-shortcut", "--skip-java"],
+                           capture_output=True, text=True, env=sandbox_env(), timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("already installed"), 3, r.stdout)       # setup on a full build changes nothing
+        self.assertNotIn("downloading", r.stdout)
+        self.assertTrue("Visual C++ runtime: present" in r.stdout or "its own copy next to BizHawk" in r.stdout, r.stdout)
+
+    def test_manifest_and_scan(self):
+        lines = open(os.path.join(FULL, "MANIFEST.sha256"), encoding="utf-8").read().splitlines()
+        listed = {ln.split(" *", 1)[1]: ln.split(" *", 1)[0] for ln in lines}
+        for rel in ("Python/python314.dll", "Java/lib/modules", "BizHawk/EmuHawk.exe", "Randomizer/PokeRandoZX.jar"):
+            self.assertEqual(file_hash(os.path.join(FULL, *rel.split("/"))), listed[rel], rel)
+        allowed = {rel: h for rel, h in listed.items() if rel.startswith(bundle.BUNDLED_TOP)}
+        self.assertEqual(build.scan(FULL, build.personal_terms(), allowed), [])
+        bad = dict(allowed)
+        bad["Python/python.exe"] = "0" * 64                  # a bundled file that no longer matches
+        self.assertIn("Python/python.exe: changed after it was bundled",
+                      build.scan(FULL, build.personal_terms(), bad))
+        self.assertTrue(any("binary extension" in p for p in build.scan(FULL, build.personal_terms(), {})))
+
+    def test_notices(self):
+        n = open(os.path.join(FULL, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
+        for word in ["This download includes", "## Python 3.14.6", "Python/LICENSE.txt", "jlink", "Temurin JDK",
+                     "Microsoft Visual C++ runtime", "vcruntime140.dll",
+                     "github.com/Ajarmar/universal-pokemon-randomizer-zx/tree/v4.6.1", "github.com/adoptium/jdk21u"]:
+            self.assertIn(word, n)
+        self.assertNotIn("only if Java 17+", n)
+        slim = open(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
+        self.assertNotIn("## Python", slim)
+        self.assertIn("Nothing listed here is bundled", slim)
+
+    def test_launcher_runs_on_bundled_python_only(self):
+        port = free_port()
+        script = r"""
+import json, os, sys, urllib.request
+dist = sys.argv[1]
+assert os.path.samefile(sys.prefix, os.path.join(dist, "Python")), sys.prefix
+sys.path.insert(0, os.path.join(dist, "Launcher"))
+import tkinter
+tk = tkinter.Tcl().eval("info patchlevel")
+from app import core, server
+assert os.path.samefile(core.java_path(), os.path.join(dist, "Java", "bin", "java.exe")), core.java_path()
+httpd = server.serve()
+out = {"tk": tk}
+for route in ["/", "/api/ping", "/api/games"]:
+    with urllib.request.urlopen(f"http://127.0.0.1:{server.PORT}" + route, timeout=30) as r:
+        out[route] = r.status
+httpd.shutdown()
+print(json.dumps(out))
+"""
+        py = os.path.join(FULL, "Python", "python.exe")
+        r = subprocess.run([py, "-I", "-B", "-c", script, FULL], capture_output=True, text=True, env=minimal_env(port),
+                           timeout=120, cwd=TMP)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(out["tk"].startswith("8.6"), out)
+        for route in ["/", "/api/ping", "/api/games"]:
+            self.assertEqual(out[route], 200, route)
+
+    def test_randomizer_on_bundled_java(self):
+        java = os.path.join(FULL, "Java", "bin", "java.exe")
+        jar = os.path.join(FULL, "Randomizer", "PokeRandoZX.jar")
+        rom = os.path.join(LIVE, "ROM", "Emerald 60 Source.gba")
+        rnqs = os.path.join(LIVE, "modules", "rulesets", "settings", "RSE Kaizo.rnqs")
+        if not os.path.exists(rnqs):
+            rnqs = os.path.join(LIVE, "Settings", "RSE Kaizo.rnqs")
+        if not (os.path.exists(rom) and os.path.exists(rnqs)):
+            bundle.check_randomizer(java, jar)              # no ROM here: at least the CLI starts
+            self.skipTest("no local Emerald ROM to make a real seed with")
+        out = os.path.join(TMP, "seed", "out.gba")             # the user's own ROM is only read; the seed stays in temp
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        r = subprocess.run([java, "-Xmx4608M", "-jar", jar, "cli", "-s", rnqs, "-i", rom, "-o", out],
+                           capture_output=True, text=True, env=minimal_env(), timeout=600, cwd=os.path.dirname(out))
+        self.assertIn("Randomized successfully", r.stdout + r.stderr, r.stdout + r.stderr)
+        self.assertEqual(os.path.getsize(out), os.path.getsize(rom))
+
+    def test_start_scripts_prefer_bundled_python(self):
+        bat = open(os.path.join(FULL, "Start Ironmon.bat"), encoding="utf-8").read()
+        self.assertLess(bat.index(r"Python\pythonw.exe"), bat.index("py -3"))
+        self.assertIn(r"setup\shortcuts.py", bat)
+        setup = open(os.path.join(FULL, "Setup.bat"), encoding="utf-8").read()
+        self.assertIn(r"Python\python.exe", setup)
+
+
+@unittest.skipUnless(os.name == "nt", "Windows shortcuts")
+class TestShortcut(unittest.TestCase):
+    """Shortcuts must carry the launcher's AppUserModelID and icon, so a pinned shortcut and the running window
+    group as ONE taskbar icon."""
+
+    def test_app_id_and_icon(self):
+        host = open(os.path.join(LIVE, "Launcher", "app", "host.py"), encoding="utf-8").read()
+        self.assertIn(f'set_app_id("{shortcuts.APP_ID}")', host)            # the same ID the window sets
+        self.assertEqual(shortcuts.APP_ID, "Ironmon.Launcher")
+        lnk = os.path.join(TMP, "shortcuts", "Ironmon Launcher.lnk")
+        shortcuts.launcher_shortcut(lnk, FULL)
+        got = shortcuts.read(lnk)
+        self.assertEqual(got["app_id"], "Ironmon.Launcher")
+        self.assertTrue(os.path.samefile(got["icon"], os.path.join(FULL, "Launcher", "assets", "icon.ico")), got)
+        self.assertEqual(got["icon_index"], 0)
+        self.assertTrue(os.path.samefile(got["target"], os.path.join(FULL, "Python", "pythonw.exe")), got)
+        self.assertIn("ironmon_launcher.pyw", got["args"])
+        # Windows' own shell reads the same ID back
+        ps = ("(New-Object -ComObject Shell.Application).Namespace($env:D).ParseName($env:F)"
+              ".ExtendedProperty('System.AppUserModel.ID')")
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
+                           env=dict(os.environ, D=os.path.dirname(lnk), F=os.path.basename(lnk)), timeout=60)
+        self.assertEqual(r.stdout.strip(), "Ironmon.Launcher", r.stderr)
 
 
 class TestZLiveUntouched(unittest.TestCase):

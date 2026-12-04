@@ -1,6 +1,6 @@
 # Tracker Plus: integration guide
 
-Three original Ironmon Tracker extensions, in pure Lua using only the Tracker's own API (Tracker 9.4.0). They need no
+Four original Ironmon Tracker extensions, in pure Lua using only the Tracker's own API (Tracker 9.4.0). They need no
 libraries, other files or network access. Each one fills a gap the Tracker doesn't cover. Built 2026-12-04.
 
 | Extension (file) | Where it shows | What it shows |
@@ -8,6 +8,7 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 | **Boss Level Check** (`TPBossCheck.lua`) | A new slot in the tracker's rotating info box, outside battle only | The next gym leader, Elite Four member or champion you haven't beaten, and their estimated ace level under your ruleset compared with your lead's level. Example: "Next: Leader Wattson" / "Ace ~Lv 38, you 30 (-8)". |
 | **Level Planner** (`TPLevelPlanner.lua`) | Info-box slot, outside battle | Your lead's exp to the next level, its evolution level or method, and the next level at which it learns a move. Example: "Lv 18: 342 exp to Lv 19" / "Evolves Lv 20, move Lv 21". |
 | **Run Timeline** (`TPTimeline.lua`) | Info-box slot showing the newest event for 12 s, plus a full "RUN TIMELINE" screen (opened from the extension's Options button) | A timestamped log of the run: badges, boss wins, evolutions, levels, faints (with the opponent's name) and lead changes. |
+| **Coverage** (`TPCoverage.lua`) | Info-box slot (in and out of battle), plus a full "LEAD COVERAGE" table (Options button, 2 pages) | Type by type, the best multiplier your lead's damaging moves reach and the move that does it. Summary: "Coverage: 2x 9, 1x 6, 0.5x 1, 0x 1" / "Can't hit: GHO  Res: STE". Fixed-damage, OHKO and typeless moves don't count; Hidden Power counts once its type is marked. Best move = highest multiplier, then power x STAB. |
 
 ## Ironmon-fair
 
@@ -19,6 +20,8 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 - **Level Planner** shows exp to the next level, which the in-game summary also shows. The evolution and move levels
   are ones the Tracker already displays. It never names an upcoming move.
 - **Run Timeline** records only what already happened to the player.
+- **Coverage** reads only your own Pokemon's moves and the type chart (the Tracker's own Gen 3 chart, with an
+  identical built-in copy as fallback; a test checks they match). It never looks at the enemy.
 
 ## Not duplicated (the Tracker or an existing extension already does these)
 
@@ -27,6 +30,9 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 - The catch-rate screen
 - Battle details (weather, screens)
 - Damage calcs (CalcAtk, HP Ruler and the variable-damage extensions)
+- The Tracker's Coverage Calculator counts Pokemon (dual types included) for move types you pick, on its own
+  screen. Coverage here is per defending type, for the lead's real moves, always in the info box, and names the
+  best move, so the two complement each other.
 - Badge display
 
 For that reason I left out "damage ranges" and "catch odds" from the original idea list.
@@ -41,13 +47,13 @@ the mode is unknown, it shows "Vanilla ace Lv N".
 
 | Path | What |
 | --- | --- |
-| `extensions/*.lua` | The three extensions, each self-contained. |
+| `extensions/*.lua` | The four extensions, each self-contained. |
 | `data/bosses.json` | Generated boss table (id, name, location, vanilla ace level) for emerald, rs and frlg. |
 | `tools/build_data.py` | Rebuilds `bosses.json` and the generated block in `TPBossCheck.lua` (between `-- BEGIN GENERATED` and `-- END GENERATED`) from `_src/` and the rulesets manifest. Use `--fetch` to re-download the pret headers. |
 | `_src/` | pret `trainer_parties.h`, `opponents.h` and `trainers.h` for the three games (source data, not shipped). |
 | `catalog_entries.json` | Entries for `mods/data/catalog.json`, in its schema. |
 | `tools/export_for_mods.py <dest>` | Writes `<dest>/<id>/files/<Key>.lua` and `LICENSE` (the app's MIT license) for each entry. |
-| `tests/` | `test_trackerplus.py` (16 tests), `mock_tracker.lua` and `lua_run.py`. |
+| `tests/` | `test_trackerplus.py` (21 tests), `mock_tracker.lua` and `lua_run.py`. |
 
 ## Tests
 
@@ -72,7 +78,7 @@ need no Lua install. They skip if BizHawk isn't there. They cover:
 
 ## For the mods owner (modules/mods)
 
-1. Add the three items in `catalog_entries.json` to `mods/data/catalog.json`.
+1. Add the four items in `catalog_entries.json` to `mods/data/catalog.json`.
 2. Run `python modules\trackerplus\tools\export_for_mods.py modules\mods\bundled\tracker`. It refuses to overwrite a
    folder that contains files it didn't write.
 3. Run `python modules\mods\tools\index_bundled.py` to refresh the sha256 index.

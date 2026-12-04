@@ -296,6 +296,124 @@ class TestTimeline(LuaCase):
         self.assertEqual(lines[-1], "200\t16\tboss\tBeat LEADER ROXANNE")
 
 
+COVERAGE_MOVES = '''
+    local function mv(id, name, ty, power, cat) MoveData.Moves[id] = { id = tostring(id), name = name, type = ty, power = power, category = cat } end
+    mv(53, "Flamethrower", "fire", "95", "Special")
+    mv(85, "Thunderbolt", "electric", "95", "Special")
+    mv(33, "Tackle", "normal", "35", "Physical")
+    mv(34, "Body Slam", "normal", "85", "Physical")
+    mv(45, "Growl", "normal", "0", "Status")
+    mv(69, "Seismic Toss", "fighting", "0", "Physical")
+    mv(237, "Hidden Power", "normal", "0", "Physical")
+    PokemonData.Pokemon[25] = { name = "Pikachu", types = { "electric", "electric" } }
+'''
+
+
+class TestCoverage(LuaCase):
+    def test_chart_matches_tracker(self):
+        # our fallback chart must equal the Tracker's own Gen 3 chart, entry for entry
+        path = os.path.join(TRACKER, "data", "MoveData.lua")
+        if not os.path.exists(path):
+            self.skipTest("Ironmon Tracker not installed")
+        src = open(path, encoding="utf-8").read()
+        block = re.search(r"MoveData\.TypeToEffectiveness = \{(.*?)\n\}", src, re.S).group(1)
+        theirs = {}
+        for atk, body in re.findall(r"(\w+) = \{([^}]*)\}", block):
+            theirs[atk] = {d: float(v) for d, v in re.findall(r"(\w+) = ([\d.]+)", body)}
+        out = self.lua('''
+            local c = loadExtension(EXT .. "/TPCoverage.lua")
+            local t = {}
+            for atk, row in pairs(c.CHART) do for def, m in pairs(row) do table.insert(t, atk .. ">" .. def .. "=" .. m) end end
+            return table.concat(t, ",")''')
+        ours = {}
+        for item in out.split(","):
+            k, m = item.split("=")
+            atk, d = k.split(">")
+            ours.setdefault(atk, {})[d] = float(m)
+        theirs = {a: r for a, r in theirs.items() if a in ours or r}
+        for a in ours:
+            self.assertEqual(ours[a], theirs.get(a, {}), a)
+        for a, r in theirs.items():
+            if a not in ("fairy", "unknown") and r:
+                self.assertIn(a, ours)
+
+    def test_coverage_groups_and_best_move(self):
+        out = self.lua(COVERAGE_MOVES + '''
+            local c = loadExtension(EXT .. "/TPCoverage.lua")
+            PARTY[1] = { level = 30, pokemonID = 25, personality = 9, moves = { {id=85}, {id=53}, {id=33}, {id=34} } }
+            local cov = c.leadCoverage()
+            local s = c.summarize(cov)
+            local lines = c.describe(cov)
+            return table.concat({ cov.water.mult, cov.water.move, cov.ground.mult, cov.ground.move, cov.steel.move,
+                cov.normal.move, cov.ghost.mult, s.super, s.neutral, s.resisted, s.immune, lines[1], lines[2] }, "|")''')
+        f = out.split("|")
+        self.assertEqual(f[0:2], ["2", "Thunderbolt"])          # super effective; STAB move preferred
+        self.assertEqual(f[2:4], ["1", "Flamethrower"])         # Thunderbolt 0x; Flamethrower 95 beats Body Slam 85
+        self.assertEqual(f[4], "Flamethrower")
+        self.assertEqual(f[5], "Thunderbolt")                     # STAB 95 x 1.5 outscores Body Slam 85 at 1x
+        self.assertEqual(f[6], "1")                               # Normal can't touch Ghost, but the others can
+        self.assertEqual(f[7:11], ["6", "11", "0", "0"])          # Electric + Fire + Normal: nothing resists all three
+        self.assertEqual(f[11], "Coverage: 2x 6, 1x 11, 0.5x 0")
+        self.assertEqual(f[12], "Hits every type at least 1x")
+
+    def test_ignores_status_fixed_damage_and_unmarked_hidden_power(self):
+        out = self.lua(COVERAGE_MOVES + '''
+            local c = loadExtension(EXT .. "/TPCoverage.lua")
+            PARTY[1] = { level = 30, pokemonID = 25, personality = 9, moves = { {id=45}, {id=69}, {id=237} } }
+            local a = c.getLines()
+            HIDDEN_POWERS[9] = "ice"
+            local moves = c.leadMoves(PARTY[1])
+            local b = c.getLines()
+            return table.concat({ a[1], a[2], #moves, moves[1].type, b[1] }, "|")''')
+        self.assertEqual(out.split("|"), ["Coverage:", "no damaging moves yet", "1", "ice", "Coverage: 2x 4, 1x 9, 0.5x 4"])
+
+    def test_lines_fit_and_table_pages(self):
+        out = self.lua(COVERAGE_MOVES + '''
+            local c = loadExtension(EXT .. "/TPCoverage.lua")
+            local longest = 0
+            local all = {}
+            for t in pairs(c.CHART) do table.insert(all, t) end
+            table.sort(all)
+            -- every single move type and every pair, as the lead's only damaging moves
+            for i, a in ipairs(all) do for j = i, #all do
+                local cov = c.coverage({ { name = "A", type = a, power = 50 }, { name = "B", type = all[j], power = 50 } }, {})
+                for _, l in ipairs(c.describe(cov)) do if #l > longest then longest = #l end end
+            end end
+            local cov = c.coverage({ { name = "Thunderbolt", type = "electric", power = 95 } }, { electric = true })
+            local p1, p2 = c.rowsForPage(cov, 1), c.rowsForPage(cov, 2)
+            return table.concat({ longest, #p1, #p2, p1[1].name, p2[#p2].name, p1[5].text, p2[2].text, p2[2].move }, "|")''')
+        longest, n1, n2, first, last, ground, water, water_move = out.split("|")
+        self.assertLessEqual(int(longest), 34)
+        self.assertEqual((n1, n2, first, last), ("9", "8", "Normal", "Dark"))
+        self.assertEqual((ground, water, water_move), ("0x", "2x", "Thunderbolt"))
+
+    def test_carousel_and_screen(self):
+        out = self.lua(COVERAGE_MOVES + '''
+            local c = loadExtension(EXT .. "/TPCoverage.lua")
+            PARTY[1] = { level = 30, pokemonID = 25, personality = 9, moves = { {id=85} } }
+            c.startup()
+            local idx = #TrackerScreen.CarouselItems
+            IN_BATTLE = true
+            local shows = tostring(TrackerScreen.CarouselItems[idx]:canShow())
+            TrackerScreen.carouselIndex = idx
+            c.afterRedraw()
+            local drawn = DRAWN[1].text .. " / " .. DRAWN[2].text
+            c.configureOptions()
+            local onScreen = tostring(Program.currentScreen == c._screen)
+            DRAWN = {}
+            c._screen.drawScreen()
+            local texts = {}
+            for _, d in ipairs(DRAWN) do table.insert(texts, d.text) end
+            c.unload()
+            return table.concat({ idx, shows, drawn, onScreen, tostring(Program.currentScreen == TrackerScreen),
+                #TrackerScreen.CarouselItems, table.concat(texts, ";") }, "|")''')
+        idx, shows, drawn, on_screen, back, n, texts = out.split("|")
+        self.assertEqual((idx, shows, on_screen, back, n), ("9", "true", "true", "true", "8"))
+        self.assertEqual(drawn, "Cov: 2x 2, 1x 11, 0.5x 3, 0x 1 / Can't hit: GRO  Res: GRA ELE +1")
+        self.assertIn("LEAD COVERAGE", texts)
+        self.assertIn("Thunderbolt", texts)
+
+
 class TestCatalog(unittest.TestCase):
     def test_entries_match_files_and_export(self):
         import export_for_mods
@@ -323,7 +441,7 @@ class TestCatalog(unittest.TestCase):
 class TestTrackerCompatibility(unittest.TestCase):
     """Every Tracker global the extensions call must exist in the installed Ironmon Tracker."""
     GLOBALS = ["TrackerAPI", "Tracker", "Program", "Battle", "TrackerScreen", "Drawing", "Utils", "Theme", "Constants",
-               "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData"]
+               "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData", "MoveData"]
 
     def test_api_exists(self):
         if not os.path.isdir(TRACKER):

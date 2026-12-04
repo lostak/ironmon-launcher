@@ -456,6 +456,20 @@ class TestSettingsAndRules(unittest.TestCase):
         self.assertIn("g1.trapping_survival", s)
         self.assertNotIn("g1.trapping", s)
 
+    def test_rules_generic_across_games(self):
+        # base mode rules name no generation; those details live in game_rules
+        for m in rules.RULES["modes"].values():
+            for r in m["rules"]:
+                self.assertNotRegex(r["text"], r"Gen [12]|lab fight|Crystal|Kanto", r["id"])
+        sk = [r["id"] for r in rules.ruleset(1, "superkaizo", "yellow")["rules"]]
+        self.assertIn("g1.skz_levels", sk); self.assertIn("g1.skz_bst", sk)
+        s2 = [r["id"] for r in rules.ruleset(2, "survival", "crystal")["rules"]]
+        for rid in ("g2.banned_items", "g2.more_banned_items", "g2.no_thief", "g2.growth", "g2.kanto_heals", "g2.stone_favors"):
+            self.assertIn(rid, s2)
+        self.assertNotIn("g2.growth", [r["id"] for r in rules.ruleset(2, "survival", "gold")["rules"]])
+        self.assertIn("g2.growth", [r["id"] for r in rules.ruleset(2, "survival")["rules"]])   # no game: everything
+        self.assertNotIn("g2.banned_items", [r["id"] for r in rules.ruleset(1, "standard", "red")["rules"]])
+
 
 class TestLuaBridge(unittest.TestCase):
     """Runs lua/gen12_bridge.lua in BizHawk's own Lua 5.4 DLL with the BizHawk API mocked."""

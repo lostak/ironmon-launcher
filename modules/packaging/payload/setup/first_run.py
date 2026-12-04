@@ -10,6 +10,7 @@ them next to the Launcher folder. Run it through Setup.bat, or:
   --repair         reinstall components even if they look installed
   --no-path        don't add the downloaded Java to your user PATH
   --skip-vcredist  don't check for the Microsoft Visual C++ runtime BizHawk needs
+  --no-shortcut    don't add the Start menu shortcut (setup/shortcuts.py makes it later, --desktop for one there too)
 
 Nothing outside this folder is changed, except: your user PATH gets the Java folder (only if Java had to be
 downloaded, and only if you agree), and the Visual C++ runtime installer runs (only if it is missing and you agree).
@@ -219,6 +220,7 @@ def main(argv=None):
     ap.add_argument("--skip-java", action="store_true")
     ap.add_argument("--skip-vcredist", action="store_true")
     ap.add_argument("--keep-downloads", action="store_true")
+    ap.add_argument("--no-shortcut", action="store_true")
     ap.add_argument("--root", default=os.path.dirname(HERE))
     args = ap.parse_args(argv)
     root = os.path.abspath(args.root)
@@ -280,6 +282,14 @@ def main(argv=None):
             subprocess.run([exe, "/install", "/passive", "/norestart"])
         else:
             say("  Visual C++ runtime: skipped. BizHawk may not start without it.")
+
+    if not args.no_shortcut and os.name == "nt" and ask("Add an 'Ironmon Launcher' shortcut to the Start menu?", True, args.yes):
+        try:
+            sys.path.insert(0, HERE)
+            import shortcuts
+            shortcuts.main(["--root", root])
+        except Exception as e:      # a shortcut is a convenience; never fail setup over it
+            say(f"  Shortcut: not made ({e})")
 
     os.makedirs(os.path.join(root, "ROM"), exist_ok=True)
     with open(os.path.join(HERE, "installed.json"), "w", encoding="utf-8") as f:

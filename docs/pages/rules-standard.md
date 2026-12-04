@@ -22,7 +22,7 @@ What the app does when it builds a seed for each game.
 
 ## Rules for Gen 3 games
 
-Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each ruleset builds on the ones before it.
+Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers that only one game has are under [Game notes](rules-standard.md#game-notes).
 
 ### Standard rules
 
@@ -33,8 +33,8 @@ Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each ruleset builds on the ones 
 - **No shops.** Use only items you find or that NPCs give you. Shops are off limits except for Poke Balls and Repels.
 - **Random starter.** Pick the starter at random before looking at the options.
 - **No legendaries.** No legendary, sub-legendary or mythical Pokemon, except one legendary allowed on your favorites list. Pseudo-legendaries are fine. If the random starter is banned, pick another starter. Evolving into a legendary is fine.
-- **Favorites clause.** You may skip the random starter pick only if one of your 3 favorite Pokemon is offered (Gen 3 games get 3 favorites).
-- **Banned items.** Lucky Egg and Sacred Ash are banned. Banned held items may be held during the lab fight only.
+- **Favorites clause.** You may skip the random starter pick only if one of your 3 favorite Pokemon is offered.
+- **Banned items.** Lucky Egg and Sacred Ash are banned. Banned held items may be held during the first rival battle only.
 - **Stolen items.** Do not deliberately steal items from wild Pokemon (Thief, Covet and the like). Stealing from trainers is fine; throw away anything stolen from a wild Pokemon you did not catch.
 - **Accidental kills and catches.** If you accidentally kill a Pokemon while trying to catch it, that route gives no catch or kill. An unwanted catch may be deposited immediately without looking at it. You may throw balls to scout moves or when you cannot run.
 - **No redos.** No re-fighting trainers (VS Seeker or otherwise) and no picking up respawning items more than once.
@@ -42,13 +42,9 @@ Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each ruleset builds on the ones 
 - **Don't give up without a fight.** No resetting before the first battle because you dislike the starter. After that, resets are fine.
 - **Don't be rude.** Talk to Mom when you start the game.
 
-### Emerald, Ruby and Sapphire
-
-- **Win condition (Emerald).** Beat the Elite Four and then Steven in Meteor Falls. After the Elite Four, fight no other trainers before Steven.
-
 ## Rules for Gen 1 and 2 games
 
-Red, Blue, Yellow, Gold, Silver and Crystal. Rules for things these games don't have, such as abilities, are left out.
+Every Gen 1 and 2 game. Rules for things these games don't have, such as abilities, are left out.
 
 ### Standard rules
 
@@ -59,12 +55,28 @@ Red, Blue, Yellow, Gold, Silver and Crystal. Rules for things these games don't 
 - **No shopping.** Buy only Poke Balls and Repels. Everything else must be found or given by NPCs.
 - **Random starter.** Pick your starter at random before looking. Favorites clause: you may take one of your 3 favorite Pokemon if it is offered (at most one legendary favorite).
 - **No legendaries.** Don't catch or use legendary or mythical Pokemon. If your Pokemon evolves into one, you may keep using it.
-- **Banned items.** No Lucky Egg (Gen 2). Banned items may be held only in the lab fight.
-- **No stealing from wild Pokemon.** Don't deliberately steal items from wild Pokemon (Gen 2 Thief). Stealing from trainers is fine.
+- **Banned items.** Some held items are banned (see the game rules). A banned item may be held only during the first rival battle.
+- **No stealing from wild Pokemon.** Don't deliberately steal items from wild Pokemon. Stealing from trainers is fine.
 - **Accidental kills.** If you accidentally kill a Pokemon while trying to catch it, that route's catch is used up.
 - **No redos.** No rematches and no resetting to redo a fight. A shiny may be killed for bonus EXP.
 - **Don't give up without a fight.** No resetting a seed before the first battle.
 - **Talk to Mom.** Talk to your mother before you leave home.
+
+## Game notes
+
+Rules and details for one game only. Everything above applies to every game.
+
+### Ruby and Sapphire
+
+- **Win condition.** Beat the Elite Four (Champion Steven).
+
+### Emerald
+
+- **Win condition.** Beat the Elite Four, then Steven in Meteor Falls (no other trainers in between).
+
+### FireRed and LeafGreen
+
+- **Win condition.** Beat the Elite Four and the Champion.
 
 ### Red, Blue and Yellow
 
@@ -81,20 +93,8 @@ Red, Blue, Yellow, Gold, Silver and Crystal. Rules for things these games don't 
 - **Play Crystal.** The strings were made for Crystal 1.1 and need the pseudo-fluctuating growth patch first. Gold and Silver have no patch, so their seeds may not be fully Ironmon-legal.
 - **Rock Smash is an HM.** Keep Field Move TMs is on, so the Rock Smash TM counts as an HM.
 - **Changing the clock.** You may change the game's time for events that happen on specific days.
-
-## Win conditions
-
-- **Ruby:** Beat the Elite Four (Champion Steven).
-- **Sapphire:** Beat the Elite Four (Champion Steven).
-- **Emerald:** Beat the Elite Four, then Steven in Meteor Falls (no other trainers in between).
-- **FireRed:** Beat the Elite Four and the Champion.
-- **LeafGreen:** Beat the Elite Four and the Champion.
-- **Red:** Beat the Champion (your rival) after the Elite Four.
-- **Blue:** Beat the Champion (your rival) after the Elite Four.
-- **Yellow:** Beat the Champion (your rival) after the Elite Four.
-- **Gold:** Beat Red at the top of Mt. Silver.
-- **Silver:** Beat Red at the top of Mt. Silver.
-- **Crystal:** Beat Red at the top of Mt. Silver.
+- **Banned items.** Lucky Egg is banned.
+- **Thief.** Using Thief on wild Pokemon counts as stealing.
 
 ## Sources
 

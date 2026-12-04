@@ -1,17 +1,20 @@
 """Builds a clean, portable copy of the Ironmon app that can be shared.
 
-  python build.py [--out DIR] [--zip] [--scrub TEXT ...] [--verbose]
+  python build.py [--out DIR] [--zip] [--slim] [--scrub TEXT ...] [--verbose]
 
-The result (default: modules/packaging/dist/Ironmon) holds the launcher and the modules' code, a first-run setup
-that fetches BizHawk, the Ironmon Tracker, the randomizer and Java from their official pages (hash-checked against
-deps.json), licenses and third-party notices. It never contains:
+The result (default: modules/packaging/dist/Ironmon) holds the launcher and the modules' code, licenses and
+third-party notices, and by default (the full build, see bundle.py) everything needed to run it: Python with
+tkinter, a jlinked Java runtime, BizHawk, the Ironmon Tracker, the randomizer and app-local Visual C++ runtime
+DLLs, all from the hash-checked archives in cache/ (run pin.py once). Nothing has to be installed. --slim leaves
+those out; its first-run setup then fetches them from their official pages instead. It never contains:
   - anything under ROM\\, or any ROM, save, savestate, patch or log file (checked by extension AND by ROM header);
   - the launcher's data folder (attempt log, seeds, settings, events, theme, window profile, backups);
-  - BizHawk, Ironmon-Tracker, Randomizer, Settings (third-party or personal; setup downloads fresh copies);
+  - the live BizHawk, Ironmon-Tracker, Randomizer, Java, Settings (the full build unpacks fresh pinned copies);
   - module working folders (runtime, _src, sources, validation, cache) and progress notes.
 Every text file is scrubbed of this PC's install path and home folder, and the build fails if the user name,
 home folder or any personal-log file name is still found. Reads the live install only; writes only to --out.
 """
+import bundle
 import argparse, datetime as dt, fnmatch, getpass, hashlib, json, os, re, shutil, sys, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,8 +104,10 @@ def excluded(rel):
     return None
 
 
-def scan(dist, terms):
-    """Problems in a finished build: forbidden files, ROM headers, personal strings. [] when clean."""
+def scan(dist, terms, allowed=None):
+    """Problems in a finished build: forbidden files, ROM headers, personal strings. [] when clean.
+    allowed: {relative path: sha256} of the bundled runtime files; those may be binaries, if unchanged."""
+    allowed = allowed or {}
     problems = []
     lowered = [t.lower() for t in terms]
     for dirpath, _, files in os.walk(dist):
@@ -111,9 +116,12 @@ def scan(dist, terms):
             rel = os.path.relpath(p, dist).replace("\\", "/")
             if rel == "ROM/README.txt":
                 pass
-            elif excluded(rel) and not rel.startswith(("setup/", "LICENSES/")):
-                problems.append(f"{rel}: {excluded(rel)}")
             data = read_bytes(p)
+            if rel in allowed:
+                if hashlib.sha256(data).hexdigest() != allowed[rel]:
+                    problems.append(f"{rel}: changed after it was bundled")
+            elif excluded(rel) and rel != "ROM/README.txt" and not rel.startswith(("setup/", "LICENSES/")):
+                problems.append(f"{rel}: {excluded(rel)}")
             kind = rom_header(data)
             if kind:
                 problems.append(f"{rel}: looks like a {kind} ROM")
@@ -156,26 +164,57 @@ def copy_tree(src, dst, rel_base, skip_dirs, skip_files, log):
             log["copied"] += 1
 
 
-def notices(deps, app_copyright="Copyright (c) 2026 lostak"):
+SOURCE = {   # where the source code of each shipped binary is (GPL needs this for the randomizer and Java)
+    "bizhawk": "https://github.com/TASEmulators/BizHawk/tree/2.10",
+    "tracker": "https://github.com/besteon/Ironmon-Tracker/tree/v9.4.0",
+    "randomizer": "https://github.com/Ajarmar/universal-pokemon-randomizer-zx/tree/v4.6.1",
+    "java": "https://github.com/adoptium/jdk21u/tree/jdk-21.0.13.1+2",
+    "python": "https://github.com/python/cpython/tree/v3.14.6",
+}
+
+
+def notices(deps, app_copyright="Copyright (c) 2026 lostak", full=False):
     lines = ["# Licenses and third-party software", "",
              "## This app", "",
              f"The launcher and its modules are under the MIT License, {app_copyright}. The full text is in LICENSE",
              "next to this file. That license covers this app's own code only; the tools and data below keep their own",
              "licenses.", "",
              "# Third-party software and data", "",
-             "This app is a launcher and tracker around other people's work. Nothing listed here is bundled in the",
-             "download: setup/first_run.py fetches each tool from its official release page and checks its SHA-256",
-             "against setup/deps.json before unpacking it. Their licenses are in LICENSES/ and travel with them.", ""]
+             "This app is a launcher and tracker around other people's work."]
+    if full:
+        lines += ["This download includes each tool below, unpacked from its official release archive after a",
+                  "SHA-256 check against setup/deps.json (Java is a smaller runtime made from the official JDK with its",
+                  "jlink tool). Their licenses are in LICENSES/ and inside each tool's folder.", ""]
+    else:
+        lines += ["Nothing listed here is bundled in the download: setup/first_run.py fetches each tool from its",
+                  "official release page and checks its SHA-256 against setup/deps.json before unpacking it. Their",
+                  "licenses are in LICENSES/ and travel with them.", ""]
     lic = {"bizhawk": "LICENSES/BizHawk-LICENSE.txt", "tracker": "LICENSES/Ironmon-Tracker-LICENSE.txt",
-           "randomizer": "LICENSES/Randomizer-ZX-LICENSE.txt", "java": "Java/legal/ (shipped inside the Temurin archive)"}
+           "randomizer": "LICENSES/Randomizer-ZX-LICENSE.txt", "java": "Java/legal/ (shipped inside the Temurin archive)",
+           "python": "Python/LICENSE.txt"}
     for c in deps:
+        if c.get("build_tool") or (c.get("bundle_only") and not full):
+            continue
         lines += [f"## {c['name']} {c['version']}", "",
                   f"- Home: {c['homepage']}",
                   f"- License: {c['license']} (text: {lic.get(c['id'], 'see home page')})",
-                  f"- Fetched from: {c['url']}",
+                  f"- {'Unpacked from' if full else 'Fetched from'}: {c['url']}",
                   f"- SHA-256: `{c['sha256']}` ({c['hash_source']})",
-                  f"- Installed to: `{c['dest']}\\`" + (" (only if Java 17+ isn't installed already)" if c.get("optional") else ""),
+                  f"- Installed to: `{c['dest']}\\`" + ("" if full else
+                      " (only if Java 17+ isn't installed already)" if c.get("optional") else ""),
+                  f"- Source code: {SOURCE.get(c['id'], c['homepage'])}",
                   f"- Why: {c['why']}", ""]
+    if full:
+        jdk = next((c for c in deps if c["id"] == "jdk"), None)
+        lines += ["## Java runtime details", "",
+                  "`Java\\` is not the Temurin JRE archive itself: it is made at build time with `jlink` from "
+                  + (f"Eclipse Temurin JDK {jdk['version']} (SHA-256 `{jdk['sha256']}`)" if jdk else "the Temurin JDK")
+                  + f", keeping only the modules the randomizer needs ({', '.join(bundle.JAVA_MODULES)}). "
+                  "Its license and notices are in `Java\\legal\\`.", "",
+                  "## Microsoft Visual C++ runtime", "",
+                  "`BizHawk\\` and `BizHawk\\dll\\` hold " + ", ".join(bundle.VC_RUNTIME) + ", copied from the Temurin",
+                  "runtime (which ships them under Microsoft's redistribution terms for the Visual C++ runtime), so BizHawk",
+                  "runs without installing the Visual C++ Redistributable. Copyright Microsoft Corporation.", ""]
     lines += ["## Game data and research", "",
               "- Gen 1/2 memory addresses and structure layouts come from the pret disassemblies (pokered, pokeyellow,",
               "  pokegold, pokecrystal; https://github.com/pret). Only addresses and names were extracted.",
@@ -202,7 +241,7 @@ def prepare_out(out):
     write_text(os.path.join(out, MARKER), "made by modules/packaging/build.py; safe to delete\n")
 
 
-def build(out, extra_scrub=(), make_zip=False, quiet=False):
+def build(out, extra_scrub=(), make_zip=False, quiet=False, full=True):
     out = os.path.abspath(out)
     prepare_out(out)
     log = {"copied": 0, "skipped": [], "scrubbed": []}
@@ -217,7 +256,7 @@ def build(out, extra_scrub=(), make_zip=False, quiet=False):
     # payload: setup, licenses, launch scripts, readme
     for dirpath, _, files in os.walk(PAYLOAD):
         for f in files:
-            if f.endswith((".pyc",)) or "__pycache__" in dirpath or f in ("installed.json",) or "downloads" in dirpath:
+            if f.endswith((".pyc",)) or "__pycache__" in dirpath or f in ("installed.json", "shortcuts.json") or "downloads" in dirpath:
                 continue
             s = os.path.join(dirpath, f)
             d = os.path.join(out, os.path.relpath(s, PAYLOAD))
@@ -240,14 +279,24 @@ def build(out, extra_scrub=(), make_zip=False, quiet=False):
     for c in deps["components"]:                       # the cross-check results are about this PC; not shipped
         c.pop("crosscheck", None)
     write_json(os.path.join(out, "setup", "deps.json"), deps)
-    write_text(os.path.join(out, "THIRD_PARTY_NOTICES.md"), notices(deps["components"], app_copyright))
+    write_text(os.path.join(out, "THIRD_PARTY_NOTICES.md"), notices(deps["components"], app_copyright, full))
     os.makedirs(os.path.join(out, "ROM"))
     write_text(os.path.join(out, "ROM", "README.txt"),
         "Put your own ROMs here. The launcher creates a folder per game and shows which file goes where.\n"
         "No ROMs are included with this app or downloaded by it.\n")
 
+    allowed = {}
+    if full:
+        if not quiet:
+            print("Bundling runtimes (full build):")
+        try:
+            b = bundle.bundle_all(out, deps["components"], log=(lambda *a: None) if quiet else print)
+        except bundle.BundleError as e:
+            raise BuildError(f"bundling failed: {e}")
+        allowed = b["files"]
+
     terms = personal_terms(extra_scrub)
-    problems = scan(out, terms)
+    problems = scan(out, terms, allowed)
     if problems:
         raise BuildError("the build isn't clean:\n  " + "\n  ".join(problems[:40]))
 
@@ -264,7 +313,8 @@ def build(out, extra_scrub=(), make_zip=False, quiet=False):
         f.writelines(f"{h} *{rel}\n" for rel, h, _ in files)
     info = {"built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "files": len(files) + 1,
             "bytes": sum(s for _, _, s in files),
-            "components": {c["id"]: c["version"] for c in deps["components"]},
+            "components": {c["id"]: c["version"] for c in deps["components"] if not c.get("build_tool")},
+            "full": full,
             "modules": sorted(m for m in os.listdir(os.path.join(out, "modules")))}
     write_json(os.path.join(out, "BUILD_INFO.json"), info)
 
@@ -294,11 +344,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=os.path.join(HERE, "dist", "Ironmon"))
     ap.add_argument("--zip", action="store_true", help="also write <out>.zip")
+    ap.add_argument("--slim", action="store_true", help="leave the runtimes out (first-run setup downloads them)")
     ap.add_argument("--scrub", action="append", default=[], help="another string that must not appear (e.g. your real name)")
     ap.add_argument("--verbose", action="store_true", help="list skipped and scrubbed files")
     a = ap.parse_args(argv)
     try:
-        r = build(a.out, a.scrub, a.zip)
+        r = build(a.out, a.scrub, a.zip, full=not a.slim)
     except BuildError as e:
         sys.exit(f"Build failed: {e}")
     if a.verbose:

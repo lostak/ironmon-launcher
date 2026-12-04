@@ -120,15 +120,11 @@
    "crosscheck": [
     {
      "file": "python314.dll",
-     "result": "no installed copy to compare"
+     "result": "identical"
     },
     {
      "file": "DLLs/_tkinter.pyd",
-     "result": "no installed copy to compare"
-    },
-    {
-     "file": "DLLs/tk86t.dll",
-     "result": "no installed copy to compare"
+     "result": "identical"
     }
    ],
    "bundle_only": true

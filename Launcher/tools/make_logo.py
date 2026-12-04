@@ -1,61 +1,116 @@
-"""Draws the launcher's original logo (an iron shield with a flame) to assets/: logo.png, logo-512.png, icon.ico."""
+"""Draws the launcher's original logo, the "Iron Dex", to assets/: logo.png, logo-24/48/512.png and icon.ico.
+
+An original handheld-dex device (not any official design): a red rounded body with a hinge line, a big blue lens
+in a white ring, three status lights, and a dark screen with one cut corner that shows "MON" in the launcher's pixel font.
+Small icon sizes are drawn on their own (bigger lens, no lights) so they stay readable at 16 px.
+Dev tool only: needs Pillow (`pip install pillow`); the app itself just ships the PNG/ICO files.
+"""
 import os
-from PIL import Image, ImageDraw, ImageFilter
+
+from PIL import Image, ImageDraw
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-N = 1024  # draw big, scale down for smooth edges
+RED, RED_HI, RED_LO, INK = (214, 40, 30), (240, 78, 62), (120, 16, 10), (22, 10, 8)
+BLUE, BLUE_HI, BLUE_LO = (77, 134, 240), (196, 228, 255), (26, 60, 150)
+SCREEN, SCREEN_EDGE, VOLT = (14, 18, 24), (46, 60, 74), (255, 204, 26)
+LEDS = ((255, 75, 58), (255, 210, 58), (62, 224, 122))
+
+# "MON" in the launcher's own 5x7 pixel font (assets/pixfont.json)
+_G = {"M": "#...###.###.#.##.#.##...##...##...#", "O": ".###.#...##...##...##...##...#.###.",
+      "N": "#...##...###..##.#.##..###...##...#"}
+WORD = "MON"
 
 
-def shield(cx, top, w, h):
-    """Heater shield: flat top, straight sides that curve into a point."""
-    pts = []
-    for i in range(101):
-        t = i / 100
-        pts.append((cx + (w / 2) * (1 - t ** 2.2), top + h * t))
-    for i in range(100, -1, -1):
-        t = i / 100
-        pts.append((cx - (w / 2) * (1 - t ** 2.2), top + h * t))
-    return pts
+def word_dots(word=WORD):
+    """(col, row) of every lit dot of `word`, 6 columns per letter."""
+    return [(i * 6 + k % 5, k // 5) for i, ch in enumerate(word) for k, c in enumerate(_G[ch]) if c == "#"]
 
 
-def flame(cx, base, h, w, lean=0.10):
-    """Teardrop with the point at the top, leaning slightly right like a flickering flame."""
-    import math
-    raw = []
-    for i in range(361):
-        t = math.radians(i)
-        x = math.sin(t) * math.sin(t / 2) ** 1.4
-        y = (1 + math.cos(t)) / 2  # 1 at the tip (top), 0 at the bottom
-        raw.append((x, y))
-    mx = max(abs(x) for x, _ in raw) or 1
-    return [(cx + x / mx * w / 2 + y * y * w * lean, base - y * h) for x, y in raw]
+def draw(n, small=False):
+    """The logo at n x n (drawn 4x and scaled down for smooth edges)."""
+    S = n * 4
+    k = S / 512
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+
+    def r(*v):
+        return [round(x * k) for x in v]
+
+    # body: outline, shadow lip, face, top highlight
+    d.rounded_rectangle(r(20, 20, 492, 492), radius=round(96 * k), fill=INK)
+    d.rounded_rectangle(r(34, 34, 478, 478), radius=round(84 * k), fill=RED_LO)
+    d.rounded_rectangle(r(34, 34, 478, 462), radius=round(84 * k), fill=RED)
+    d.rounded_rectangle(r(96, 46, 416, 64), radius=round(9 * k), fill=RED_HI)
+    if small:
+        lens = (58, 52, 222, 216)
+        screen = (64, 250, 452, 452)
+    else:
+        lens = (70, 82, 230, 242)
+        screen = (84, 276, 428, 440)
+        for i, col in enumerate(LEDS):  # three lights
+            x = 266 + i * 58
+            d.ellipse(r(x - 4, 96, x + 40, 140), fill=INK)
+            d.ellipse(r(x, 100, x + 36, 136), fill=col)
+            d.ellipse(r(x + 8, 106, x + 18, 116), fill=(255, 255, 255))
+        d.rounded_rectangle(r(266, 176, 440, 196), radius=round(6 * k), fill=RED_LO)  # a slot under the lights
+    # lens: dark ring, white ring, glass, highlight
+    x0, y0, x1, y1 = lens
+    d.ellipse(r(x0 - 8, y0 - 8, x1 + 8, y1 + 8), fill=INK)
+    d.ellipse(r(x0, y0, x1, y1), fill=(255, 255, 255))
+    w = (x1 - x0) * 0.13
+    d.ellipse(r(x0 + w, y0 + w, x1 - w, y1 - w), fill=BLUE_LO)
+    d.ellipse(r(x0 + w + 6, y0 + w + 4, x1 - w - 2, y1 - w - 8), fill=BLUE)
+    hl = (x1 - x0) * 0.24
+    d.ellipse(r(x0 + w + 12, y0 + w + 10, x0 + w + 12 + hl, y0 + w + 10 + hl), fill=BLUE_HI)
+    # screen with the bottom-left corner cut, a dark rim, and the pixel "I"
+    sx0, sy0, sx1, sy1 = screen
+    cut = (sy1 - sy0) * 0.34
+    pts = [(sx0, sy0), (sx1, sy0), (sx1, sy1), (sx0 + cut, sy1), (sx0, sy1 - cut)]
+    rim = [(sx0 - 9, sy0 - 9), (sx1 + 9, sy0 - 9), (sx1 + 9, sy1 + 9), (sx0 + cut - 3, sy1 + 9), (sx0 - 9, sy1 - cut + 3)]
+    d.polygon([(round(x * k), round(y * k)) for x, y in rim], fill=INK)
+    d.polygon([(round(x * k), round(y * k)) for x, y in pts], fill=SCREEN)
+    d.line([(round(x * k), round(y * k)) for x, y in pts + pts[:1]], fill=SCREEN_EDGE, width=max(1, round(4 * k)))
+    if not small:
+        cols = 17
+        dot = min((sx1 - sx0 - cut * 0.6 - 30) / cols, (sy1 - sy0) * 0.12)
+        gx = (sx0 + sx1) / 2 - cols * dot / 2 + cut * 0.2
+        gy = (sy0 + sy1) / 2 - 3.5 * dot
+        for col, row in word_dots():
+            X, Y = gx + col * dot, gy + row * dot
+            d.rectangle(r(X, Y, X + dot * 0.92, Y + dot * 0.92), fill=VOLT)
+    im = im.resize((n, n), Image.LANCZOS)
+    if small:  # tiny icons: the word drawn on whole pixels so it stays sharp
+        px = im.load()
+        scale = max(1, n // 32)
+        w_ = 17 * scale
+        ox = round((sx0 + sx1) / 2 * n / 512 - w_ / 2 + 0.5)
+        oy = round((sy0 + sy1) / 2 * n / 512 - 3.5 * scale + 0.5)
+        if n < 24:  # 16-20 px: there's room for "M" only
+            dots, w_ = [(c, r_) for c, r_ in word_dots("M")], 5 * scale
+            ox = round((sx0 + sx1) / 2 * n / 512 - w_ / 2 + 0.5)
+        else:
+            dots = word_dots()
+        for col, row in dots:
+            for dx in range(scale):
+                for dy in range(scale):
+                    x, y = ox + col * scale + dx, oy + row * scale + dy
+                    if 0 <= x < n and 0 <= y < n:
+                        px[x, y] = VOLT + (255,)
+    return im
 
 
-def draw(size=N):
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    s = size / 1024
-    # outer rim
-    d.polygon(shield(512 * s, 70 * s, 820 * s, 900 * s), fill=(58, 63, 74, 255))
-    # inner plate
-    d.polygon(shield(512 * s, 120 * s, 700 * s, 790 * s), fill=(28, 31, 38, 255))
-    # rivets
-    for x, y in ((190, 150), (834, 150), (512, 120)):
-        r = 26 * s
-        d.ellipse((x * s - r, y * s - r + 20 * s, x * s + r, y * s + r + 20 * s), fill=(140, 146, 158, 255))
-    # flame: outer orange, inner gold
-    d.polygon(flame(512 * s, 790 * s, 560 * s, 400 * s), fill=(232, 112, 40, 255))
-    d.polygon(flame(512 * s, 780 * s, 360 * s, 230 * s), fill=(240, 190, 70, 255))
-    d.polygon(flame(512 * s, 770 * s, 180 * s, 110 * s), fill=(255, 238, 190, 255))
-    return img
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    draw(512).save(os.path.join(OUT, "logo-512.png"))
+    draw(128).save(os.path.join(OUT, "logo.png"))
+    draw(48).save(os.path.join(OUT, "logo-48.png"))
+    draw(36).save(os.path.join(OUT, "logo-36.png"))
+    draw(24, small=True).save(os.path.join(OUT, "logo-24.png"))
+    sizes = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    imgs = {s: draw(s, small=s <= 32) for s in sizes}
+    imgs[256].save(os.path.join(OUT, "icon.ico"), sizes=[(s, s) for s in sizes],
+                   append_images=[imgs[s] for s in sizes if s != 256])
 
 
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
-    big = draw()
-    big.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "logo-512.png"))
-    big.resize((128, 128), Image.LANCZOS).save(os.path.join(OUT, "logo.png"))
-    big.resize((24, 24), Image.LANCZOS).save(os.path.join(OUT, "logo-24.png"))
-    big.resize((48, 48), Image.LANCZOS).save(os.path.join(OUT, "logo-48.png"))
-    big.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "icon.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    print("ok", OUT)
+    main()

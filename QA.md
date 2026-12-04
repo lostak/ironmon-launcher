@@ -127,3 +127,52 @@ restores BizHawk. The re-adoption on the next launch would still recover it.
 - Paused at 01:33 on the coordinator's request (the owner is playing): no window driving, kill tests or restarts until
   he's done. Still to do: F11/Esc, the Ctrl+1/2/3 tabs, click the game and type, the speed buttons on the title
   screen and menus, and a hard kill of the host.
+
+## Round 4 (01:55 onward), read-only while the owner plays: his two new reports
+
+### Q6. Things aren't contained by their containers: open
+the owner's report at 01:54. Captured the live window without touching it (`qa\hostshot.py`, PrintWindow), giving
+`qa\shots\q6-host-red-skin.png` (red handheld-dex look, Game tab):
+- **Tab bar:** the pixel-font labels have no padding or gaps. They render as one string,
+  "PLAYGAMECONSOLEATTEMPT LOGSTATSMODSHELP", and the active tab's highlight is only as wide as its text.
+- **Speed bar:** the same problem, "SPEED1/2X1X2X3X4X8XMAX".
+- **Likely cause:** `host.py` builds these as `tk.Label(..., padx=9, pady=6)` with `image=pixfont.image(...)`
+  (paint_tabs, paint_speed). Tk ignores a label's `-padx`/`-pady` when it shows an image. The earlier text labels
+  had the padding.
+- **Suggested fix:** pad in the layout (`lab.pack(ipadx=9, ipady=6)` or a frame with padding), or give
+  `pixfont.image` a margin. Keep the 4 px `padx` between tabs.
+- **Also in the same shot:**
+  - The two red status dots sit on the screen bezel's top-left edge.
+  - The title reads "EMERALD ·· KAIZO": the pixel font draws the middle dot of the double-spaced " · " as two
+    dots, or the caption has two separators.
+- **Pages:** in a separate browser at 1330x640, the 1346x650 dock size, no element spills on Play, Attempt log,
+  Stats, Mods or Help. At 880x520 only the Attempt log table spills by 3 px (827 vs 824). To do after the play lock:
+  Console tab, Launcher tab and every look (palette) at the docked size, plus the 900x600 window.
+
+### Q7. More than one taskbar icon: open (cause found)
+the owner's report: "clicking the launcher opens another icon on the taskbar".
+- **Cause:** the window sets its own taskbar identity (`winutil.set_app_id("Ironmon.Launcher")`, host.py line 96),
+  but neither shortcut carries that ID. I checked the `System.AppUserModel.ID` property, and it's empty on:
+  - the pinned `...\User Pinned\TaskBar\Ironmon Launcher.lnk`;
+  - `Desktop\Ironmon\Ironmon Launcher.lnk`.
+  Windows treats the pinned icon (pythonw + script) and the running window (ID Ironmon.Launcher) as different
+  apps, so it shows a second button.
+- **Fix:** write `System.AppUserModel.ID = Ironmon.Launcher` into every launcher shortcut, both the pinned one and
+  the desktop one, and wherever the installer or packaging creates shortcuts. Use IPropertyStore on the .lnk; the
+  PowerShell route needs a small C# or COM helper. Then unpin and re-pin once. Also give the window an icon
+  resource (`.ico`) so the button doesn't show Python's icon.
+- **Now:** the probe counts the app's taskbar buttons (new check "one taskbar button (Q7)"). Right now there's
+  exactly one, the host. BizHawk and the Edge page have none while docked.
+- **After the play lock:** check startup. While the page is opening, Edge's `--app` window ("Ironmon Launcher -
+  Profile 1 - Microsoft Edge") may get its own button for a moment before it's docked. Also check pop out game,
+  where BizHawk getting its own button is expected.
+
+**Q6/Q7 confirmed on the real screen** (`qa\shots\w-015719.png`, 01:57, the owner closing the app):
+- The tab labels run together ("PLAYGAMECONSOLE...").
+- The taskbar shows **two** Ironmon icons side by side: the pinned shortcut and the running window.
+
+### Q8. The close prompt is a stock white Windows dialog over the themed app: open (minor)
+- **Seen:** closing with a game running shows a standard `MessageBox` (#32770): "The game is still open. Close it
+  too?", with Yes/No/Cancel (`qa\shots\w-015719.png`). It's bright white in the middle of the dark or red look.
+- **Suggestion:** a themed in-app prompt (a Tk Toplevel in the current palette, owned by the host, centred, with
+  the same three choices). Low priority: it works.

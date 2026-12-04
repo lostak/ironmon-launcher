@@ -66,6 +66,14 @@ function Tracker.getPokemon(slot, isOwn)
 end
 
 PokemonData = { Pokemon = {} }
+HIDDEN_POWERS = {}   -- personality -> marked Hidden Power type
+MoveData = {
+	Categories = { NONE = "None", PHYSICAL = "Physical", SPECIAL = "Special", STATUS = "Status" },
+	HIDDEN_POWER_NOT_SET = "unknown",
+	Moves = {},       -- tests add { id, name, type, power, category } by numeric id
+}
+function MoveData.isValid(id) return MoveData.Moves[id] ~= nil end
+function Tracker.getHiddenPowerType(p) return HIDDEN_POWERS[(p or {}).personality or 0] or "unknown" end
 function PokemonData.isValid(id) return PokemonData.Pokemon[id] ~= nil end
 
 function loadExtension(path)

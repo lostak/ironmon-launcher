@@ -86,6 +86,51 @@ def ruleset_uses_prereq(game, mode, root=ROOT):
     return None
 
 
+RULESET_NAMES = {"standard": "Standard", "ultimate": "Ultimate", "kaizo": "Kaizo", "survival": "Survival",
+                 "superkaizo": "Super Kaizo"}
+LEGAL_WORDS = {"yes": "Allowed", "personal": "Your own runs only", "no": "Not a counted attempt",
+               "separate": "Separate challenge", "unknown": "Unknown"}
+
+
+def _about(v, entry, names=None):
+    """A ready-made, plain-text summary for an expandable details panel (see INTEGRATION.md 'Mod details')."""
+    game_list = [GAME_NAMES.get(g, g) for g in v["games"]]
+    vers = {}
+    for f in entry.get("files") or []:
+        if f.get("game") is not None and f.get("version") is not None:
+            vers.setdefault(f["game"], set()).add(f["version"])
+    games = []
+    for g in v["games"]:
+        n = GAME_NAMES.get(g, g)
+        if vers.get(g):
+            n += " (" + ", ".join(f"v1.{x}" for x in sorted(vers[g])) + ")"
+        games.append(n)
+    rs = v["rulesets"]
+    rulesets = "All rulesets" if rs == "all" else ", ".join(RULESET_NAMES.get(r, r) for r in rs)
+    legal = LEGAL_WORDS.get(v["legal"], v["legal"])
+    cat_text = v["category_text"]
+    if entry.get("original"):  # our own mods: the Tracker team hasn't reviewed them, so don't claim it
+        cat_text = cat_text.replace(" Verified by the Tracker team.", "")
+    why = " ".join(x for x in (cat_text, v["ironmon_note"]) if x)
+    lic = v["license"]
+    if v["bundled"]:
+        license_text = f"{lic or 'Unknown'} (included with the app)"
+    elif lic and lic != "NOASSERTION":
+        license_text = f"{lic} (not included: get it from the link)"
+    else:
+        license_text = "No license stated, so it isn't included: get it from the link"
+    return {
+        "games": ", ".join(games) if games else "Any game the tracker supports",
+        "game_list": game_list,
+        "rulesets": rulesets,
+        "legality": f"{legal} in {rulesets.lower() if rs == 'all' else rulesets}",
+        "legality_why": why,
+        "conflicts": [(names or {}).get(c, c) for c in v["conflicts_with"]],
+        "author": v["author"] or "Unknown",
+        "license": license_text,
+    }
+
+
 def _info_url(url):
     """A web link as is; a catalog path such as docs/X.md becomes the absolute path of that file."""
     if not url or url.startswith(("https://", "http://")):
@@ -144,7 +189,7 @@ class Library:
     def list(self, kind=None, game=None):
         """Every mod the UI should show: bundled, catalog links and user files, with state.
 
-        kind: "rom_patch" / "tracker_extension" / None. game: only mods for that game (and
+        kind: "rom_patch" / "tracker_extension" / "bizhawk_script" / None. game: only mods for that game (and
         ones for any game). ROM patches come in apply order; enabled first.
         """
         st = self._load()
@@ -211,7 +256,9 @@ class Library:
             "exclusive": bool(entry.get("exclusive")), "tags": list(entry.get("tags") or []),
             "randomizer": entry.get("randomizer"),
             "requires_rom_hack": entry.get("requires_rom_hack", ""),
-            "enabled": bool(st["enabled"].get(mod_id)), "order": None,
+            # an explicit choice wins; otherwise the catalog's "default_on" (e.g. Coverage on for Gen 3)
+            "enabled": bool(st["enabled"][mod_id]) if mod_id in st["enabled"] else bool(entry.get("default_on")),
+            "default_on": bool(entry.get("default_on")), "order": None,
             "available": False, "problems": [],
         }
         if kind == "rom_patch":
@@ -235,6 +282,13 @@ class Library:
                 v["files_expected"] = [f["name"] for f in files]
             if user and v["enabled"] is None:
                 v["enabled"] = False
+        elif kind == "bizhawk_script":
+            # our own BizHawk Lua add-ons for games the Ironmon Tracker doesn't run (Gen 1/2)
+            key = (entry.get("extension") or {}).get("key")
+            pkg = self._bundled_dir(entry) if entry.get("bundled") else None
+            script = os.path.join(pkg, key + ".lua") if pkg and key else None
+            v.update(package=pkg, keys=[key] if key else [], script=script,
+                     available=bool(script and os.path.isfile(script)))
         else:
             key = (entry.get("extension") or {}).get("key")
             pkg = None
@@ -251,13 +305,19 @@ class Library:
                      tracker={"installed": bool(inst),
                               "enabled": any(ini.get(k) for k in keys) if keys else False,
                               "in_settings": any(k in ini for k in keys),
-                              "pending": bool(st.get("pending_tracker")) and bool(st["enabled"].get(mod_id)) != bool(inst and any(ini.get(k) for k in keys))})
+                              "pending": bool(st.get("pending_tracker")) and v["enabled"] != bool(inst and any(ini.get(k) for k in keys))})
             if keys and not inst and any(os.path.exists(os.path.join(self.p["tracker_ext"], k + ".lua")) for k in keys):
                 v["tracker"]["installed_by_hand"] = True
             if v["requires_rom_hack"]:
                 v["problems"].append("Needs its own ROM hack: " + v["requires_rom_hack"])
         if not v["available"] and v["source"] == "catalog":
             v["problems"].append("Not downloaded. Get it from the link and drop the file in the Mods folder.")
+        v["details"] = entry.get("details") or v["description"]
+        v["features"] = list(entry.get("features") or [])
+        shot = entry.get("screenshot")
+        shot = os.path.normpath(os.path.join(MODULE, shot)) if shot else None
+        v["screenshot"] = shot if shot and os.path.isfile(shot) else None
+        v["about"] = _about(v, entry, {i: e.get("name", i) for i, e in cat.by_id(self.catalog_path).items()})
         return v
 
     def _unmanaged_extensions(self, st, views, ini):
@@ -484,6 +544,21 @@ class Library:
                 files[rel] = z.read(i)
             key = os.path.splitext(sorted(n for n in files if "/" not in n and n.lower().endswith(".lua"))[0])[0]
             added.append(self._add_extension_files(key, files, filename))
+        # A release zip with several variants (Shin Pokemon ships 13 patches): when some of them are
+        # official catalog files, add only those and skip the other variants instead of adding
+        # each as an unknown mod.
+        known = []
+        for n, i in patches:
+            data = z.read(i)
+            e, _fe, how = cat.match_patch(n.rsplit("/", 1)[-1], hashlib.sha1(data).hexdigest(), len(data))
+            if e and how == "sha1":
+                known.append((n, i))
+        if known and len(known) < len(patches):
+            for n, i in patches:
+                if (n, i) not in known:
+                    added.append({"id": None, "name": n, "skipped": True,
+                                  "problems": ["Skipped: another variant in the same release (not in the catalog)."]})
+            patches = known
         for n, i in patches:
             try:
                 added.append(self._add_patch(n.rsplit("/", 1)[-1], z.read(i)))
@@ -586,6 +661,40 @@ class Library:
             result["tracker"] = self.sync_tracker(extra=hand)
         return result
 
+    def launch_lua(self, game, base_lua):
+        """The Lua script to start BizHawk with for a Gen 1/2 game.
+
+        With no enabled BizHawk add-on for `game`, returns `base_lua` unchanged. Otherwise writes
+        Mods/built/lua/<game>_launch.lua, which loads each enabled add-on (each only registers frame
+        callbacks) and then runs `base_lua` (the gen12 bridge or the launcher's gb_tracker.lua), and
+        returns its path. Pass that path to EmuHawk's --lua instead.
+        """
+        mods = [m for m in self.list("bizhawk_script", game)
+                if m["enabled"] and m["available"] and (not m["games"] or game in m["games"])]
+        if not mods:
+            return base_lua
+        out_dir = os.path.join(self.p["built"], "lua")
+        os.makedirs(out_dir, exist_ok=True)
+
+        def q(path):
+            return "[==[" + path.replace("\\", "/") + "]==]"
+        lines = [
+            "-- Written by the Ironmon app's mods module (ironmods). Rewritten at each launch: don't edit.",
+            "-- Loads the enabled BizHawk add-ons, then the tracker script.",
+            "IRONMODS_CONFIG = { game = %s, tracker_dir = %s }" % (q(game), q(self.p["tracker"])),
+            "local function log(s) if console and console.log then console.log(s) end end",
+        ]
+        for m in mods:
+            lines.append("do local ok, err = pcall(dofile, %s) if not ok then log(%s .. tostring(err)) end end"
+                         % (q(m["script"]), q(m["name"] + " didn't start: ")))
+        lines.append("dofile(%s)" % q(os.path.abspath(base_lua)))
+        path = os.path.join(out_dir, f"{game}_launch.lua")
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(lines) + "\n")
+        os.replace(tmp, path)
+        return path
+
     def set_order(self, ids):
         """Set the ROM patch apply order (first applied first). Ids not listed keep their relative order after."""
         st = self._load()
@@ -627,7 +736,7 @@ class Library:
         for mod_id, v in views.items():
             if v["source"] == "tracker":
                 continue
-            want = bool(st["enabled"].get(mod_id))
+            want = v["enabled"]
             inst = st["installed"].get(mod_id)
             if want:
                 if not v["available"]:
@@ -804,8 +913,8 @@ class Library:
         if len(prereq_mods) > 1:
             issues.append({"level": "error", "mods": sorted(prereq_mods),
                            "text": "Two enabled patches both contain the 60% prereq levels. Use only one."})
-        for m in [m for m in enabled if m["id"] in active_ids or m["kind"] == "tracker_extension"]:
-            if m["kind"] == "tracker_extension" and m["games"] and game not in m["games"]:
+        for m in [m for m in enabled if m["id"] in active_ids or m["kind"] in ("tracker_extension", "bizhawk_script")]:
+            if m["kind"] in ("tracker_extension", "bizhawk_script") and m["games"] and game not in m["games"]:
                 issues.append({"level": "info", "mods": [m["id"]],
                                "text": f"{m['name']} only does something in {', '.join(GAME_NAMES.get(g, g) for g in m['games'])}."})
                 continue
