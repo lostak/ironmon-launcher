@@ -169,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
         last_ping[0] = time.time()
         try:
             if u.path in ("/", "/index.html"):
-                return self.send(200, open(os.path.join(UI_DIR, "index.html"), "rb").read(), "text/html; charset=utf-8")
+                return self.send(200, core.read_bytes(os.path.join(UI_DIR, "index.html")), "text/html; charset=utf-8")
             if u.path == "/api/stats":
                 attempts.ingest()
                 d = statslink.dashboard(q)
@@ -243,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = os.path.join(DOCS_DIR, "index.json")
                 if not os.path.isfile(path):
                     return self.send(404, {"error": "help not installed"})
-                return self.send(200, open(path, "rb").read(), "application/json; charset=utf-8")
+                return self.send(200, core.read_bytes(path), "application/json; charset=utf-8")
             if u.path.startswith("/api/help/page/"):
                 text = help_page(unquote(u.path[len("/api/help/page/"):]))
                 return self.send(200 if text is not None else 404, {"text": text})
@@ -253,14 +253,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not os.path.isfile(path):
                     return self.send(404, {"error": "not found"})
                 ctype = {"png": "image/png", "ico": "image/x-icon", "svg": "image/svg+xml"}.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
-                return self.send(200, open(path, "rb").read(), ctype)
+                return self.send(200, core.read_bytes(path), ctype)
             if u.path.startswith("/runs/"):
                 name = os.path.basename(unquote(u.path[len("/runs/"):]))
                 path = os.path.join(core.RUNS, name)
                 if not os.path.isfile(path):
                     return self.send(404, {"error": "not found"})
                 ctype = "image/png" if name.lower().endswith(".png") else "text/plain; charset=utf-8"
-                return self.send(200, open(path, "rb").read(), ctype)
+                return self.send(200, core.read_bytes(path), ctype)
             if u.path.startswith("/api/recap/"):
                 text = attempts.recap(unquote(u.path[len("/api/recap/"):]))
                 return self.send(200 if text else 404, {"text": text})
@@ -293,12 +293,18 @@ class Handler(BaseHTTPRequestHandler):
                 rs = catalog.with_run(b["ruleset"], b.get("run") or None)  # an extra run: "<ruleset>@<run id>"
                 ok = start_job(core.launch, b["game"], rs, bool(b.get("newSeed")))
                 return self.send(200 if ok else 409, {"started": ok})
-            if u.path in ("/api/runs/new", "/api/runs/archive", "/api/runs/rename"):
+            if u.path in ("/api/runs/new", "/api/runs/archive", "/api/runs/restore", "/api/runs/rename"):
                 try:
                     if u.path.endswith("/new"):
                         return self.send(200, core.new_run(b["game"], b["ruleset"], b.get("name")))
                     if u.path.endswith("/archive"):
-                        return self.send(200, core.archive_run(str(b["id"])))
+                        res = core.archive_run(str(b["id"]))
+                        attempts.archive_run_attempts(core.run_profile(str(b["id"])))
+                        return self.send(200, res)
+                    if u.path.endswith("/restore"):
+                        res = core.restore_run(str(b["id"]))
+                        attempts.restore_run_attempts(core.run_profile(str(b["id"])))
+                        return self.send(200, res)
                     return self.send(200, core.rename_run(str(b["id"]), b.get("name")))
                 except (core.LaunchError, KeyError) as e:
                     return self.send(409, {"error": str(e)})
@@ -364,6 +370,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve():
+    try:  # runs archived by an older launcher: their attempts leave the log and stats too (QA Q18)
+        attempts.sync_archived_runs(core.archived_run_profiles())
+    except Exception:
+        traceback.print_exc()
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd

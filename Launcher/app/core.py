@@ -309,9 +309,11 @@ def write_rnqs(path, settings_string):
     version = int(settings_string[:3])
     body = settings_string[3:].encode("ascii")
     data = struct.pack(">ii", version, len(body)) + body
-    if not os.path.exists(path) or open(path, "rb").read() != data:
-        with open(path, "wb") as f:
+    if not os.path.exists(path) or read_bytes(path) != data:
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as f:
             f.write(data)
+        os.replace(tmp, path)
     return path
 
 
@@ -369,10 +371,16 @@ def write_atomic(path, data):
     mark_cache(path)
 
 
-def write_text_atomic(path, text):
+def read_bytes(path):
+    """A file's bytes, with the handle closed straight away (an open handle blocks renames on Windows)."""
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_text_atomic(path, text, newline=None):
     """A small text file written through a temp file, so a crash never leaves it half written (SAVES.md #7)."""
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline=newline) as f:
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
@@ -411,7 +419,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
     mods = enabled_rom_mods(game_id)
     if not r["patches"] and not r["prereq"] and not mods:
         return path
-    data = open(path, "rb").read()
+    data = read_bytes(path)
     label = g["name"]
     rt = romtools()
     skip = set()
@@ -435,14 +443,14 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
             if not found:
                 info = catalog.PATCHES[kind]
                 raise LaunchError(f"Missing the {info['label']} for your {g['name']} ROM. {info['why']} Put it in {game_folder(game_id)}")
-            out = os.path.join(CACHE, f"{label} {kind} {file_key(data, open(found[0]['path'], 'rb').read())}{ext}")
+            out = os.path.join(CACHE, f"{label} {kind} {file_key(data, read_bytes(found[0]['path']))}{ext}")
             if not (os.path.exists(out) and rt.identify(out).get("status") == "patched"):
                 progress(f"Applying {catalog.PATCHES[kind]['label']}")
                 try:
                     rt.patch_rom(path, found[0]["path"], out)
                 except rt.PatchError as e:
                     raise LaunchError(f"Couldn't apply {os.path.basename(found[0]['path'])}: {e}")
-            path, data, label = out, open(out, "rb").read(), f"{label} {kind}"
+            path, data, label = out, read_bytes(out), f"{label} {kind}"
         patches_left = []
     else:
         patches_left = r["patches"]
@@ -453,7 +461,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
             if err == "wrong_version":
                 raise LaunchError(f"The {info['label']} in {game_folder(game_id)} is for a different revision of your ROM.")
             raise LaunchError(f"Missing the {info['label']}. {info['why']} Put it in {game_folder(game_id)}")
-        pbytes = open(patch_path, "rb").read()
+        pbytes = read_bytes(patch_path)
         key = file_key(data, pbytes)
         out = os.path.join(CACHE, f"{label} {kind} {key}{ext}")
         if not cache_ok(out):
@@ -463,7 +471,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
             except PatchError as e:
                 raise LaunchError(f"Couldn't apply {os.path.basename(patch_path)}: {e}")
             write_atomic(out, patched)
-        path, data, label = out, open(out, "rb").read(), f"{label} {kind}"
+        path, data, label = out, read_bytes(out), f"{label} {kind}"
     if mods:
         # after the ruleset's patches, before the 60% prereq (modules/mods INTEGRATION.md)
         import ironmods
@@ -475,7 +483,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
         if res.get("changed"):
             progress("Applied mods: " + ", ".join(m["name"] for m in res.get("applied") or []))
             path = res["rom"]
-            data, label = open(path, "rb").read(), f"{label} mods"
+            data, label = read_bytes(path), f"{label} mods"
         if r["prereq"] and res.get("skip_prereq"):
             return path  # the mod already holds the 60% prereq output: running it again doubles the boost
     if r["prereq"]:
@@ -517,7 +525,8 @@ def attempts_count(game_id, rs_id):
     pid = catalog.profile_id(game_id, rs_id)
     if g["gen"] == 3:
         try:
-            return int(open(attempts_file(game_id, rs_id)).read().strip() or 0)
+            with open(attempts_file(game_id, rs_id)) as f:
+                return int(f.read().strip() or 0)
         except (OSError, ValueError):
             return 0
     return state()["profiles"].get(pid, {}).get("attempt", 0)
@@ -571,7 +580,7 @@ def roll(game_id, rs_id, progress=lambda m: None):
             for stale in (out + ".log", out + ".part1.log"):
                 if os.path.exists(stale):
                     os.replace(stale, stale + ".previous")
-            write_atomic(out, open(src, "rb").read())
+            write_atomic(out, read_bytes(src))
         else:
             progress("Randomizing a new seed")
         cur = src
@@ -604,7 +613,7 @@ def roll(game_id, rs_id, progress=lambda m: None):
 # ---------------------------------------------------------------- tracker (Gen 3) wiring
 def ini_set(path, updates):
     """Sets keys in an ini file, keeping every other line as it was. updates = {section: {key: value}}"""
-    lines = open(path, encoding="utf-8-sig").read().splitlines() if os.path.exists(path) else []
+    lines = read_bytes(path).decode("utf-8-sig").splitlines() if os.path.exists(path) else []
     pending = {s: dict(kv) for s, kv in updates.items()}
     out, section = [], None
 
@@ -640,8 +649,7 @@ def ini_set(path, updates):
         out.append(f"[{sec}]")
         flush(sec)
     out.extend(blanks)
-    with open(path, "w", encoding="utf-8", newline="\r\n") as f:
-        f.write("\n".join(out) + "\n")
+    write_text_atomic(path, "\n".join(out) + "\n", newline="\r\n")
 
 
 def configure_tracker(game_id, rs_id, src):
@@ -676,8 +684,7 @@ def configure_tracker(game_id, rs_id, src):
     paths.update({"Settings": settings, "Jar": JAR, "Rom": src,
                   "Tdat": os.path.join(TRACKER, "tracker_notes", f"{name}.tdat")})
     profiles[guid] = prof
-    with open(TRACKER_PROFILES, "w", encoding="utf-8") as f:
-        json.dump(profiles, f, separators=(",", ":"))
+    write_text_atomic(TRACKER_PROFILES, json.dumps(profiles, separators=(",", ":")))
 
     os.makedirs(TRACKER_EXT_DIR, exist_ok=True)
     shutil.copyfile(EXT_SRC, os.path.join(TRACKER_EXT_DIR, "LauncherBridge.lua"))
@@ -694,7 +701,16 @@ def configure_tracker(game_id, rs_id, src):
 
 # ---------------------------------------------------------------- Gen 1/2 tracker wiring
 def lua_str(s):
-    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    """A Lua string literal for any text: backslash, quote, newlines and every other control character escaped."""
+    out = []
+    for ch in str(s):
+        if ch in "\\\"":
+            out.append("\\" + ch)
+        elif ord(ch) < 32 or ord(ch) == 127:
+            out.append("\\%03d" % ord(ch))
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
 
 
 def write_gb_session(game_id, rs_id):
@@ -707,8 +723,7 @@ def write_gb_session(game_id, rs_id):
         "events": GB_EVENTS, "runs": RUNS, "python": console_python(), "launcher": LAUNCHER_SCRIPT,
     }
     body = ",\n".join(f"  {k} = {v if isinstance(v, int) else lua_str(v)}" for k, v in fields.items())
-    with open(GB_SESSION, "w", encoding="utf-8") as f:
-        f.write("return {\n" + body + "\n}\n")
+    write_text_atomic(GB_SESSION, "return {\n" + body + "\n}\n")
 
 
 # ---------------------------------------------------------------- BizHawk controls
@@ -719,7 +734,10 @@ COMMANDS_FILE = os.path.join(DATA, "bizhawk_commands.txt")
 
 
 def send_bizhawk_command(cmd, arg=""):
-    """Asks the tracker extension (or the Gen 1/2 script) inside BizHawk to do something, e.g. speed 200."""
+    """Asks the script inside BizHawk to do something, e.g. "speed 200" or "screenshot". Read by LauncherBridge.lua
+    (Gen 3) and gen12_launcher.lua (Gen 1/2), which both run each new id once."""
+    # written in place on purpose: BizHawk's Lua may have it open (a rename over an open file fails on Windows);
+    # the reader runs each new id once, so a torn write is just skipped
     with open(COMMANDS_FILE, "w", encoding="utf-8") as f:
         f.write(f"{time.time():.3f} {cmd} {arg}".strip() + chr(10))
 
@@ -775,8 +793,7 @@ def save_ui_theme(skin, only_if_changed=False):
         "Upper_box_background": hexes(skin["panel"]), "Lower_box_background": hexes(skin["panel"]),
         "Main_background": hexes(skin["well"]),
     }
-    with open(UI_THEME_FILE, "w", encoding="utf-8") as f:
-        json.dump({"css": css, "tracker": tracker, "t": time.time()}, f, indent=1)
+    write_text_atomic(UI_THEME_FILE, json.dumps({"css": css, "tracker": tracker, "t": time.time()}, indent=1))
     s = state()
     s["trackerThemePending"] = True
     save_state(s)
@@ -801,7 +818,7 @@ def ensure_controls():
     cfg_path = os.path.join(BIZHAWK, "config.ini")
     if not os.path.exists(cfg_path):
         return
-    raw = open(cfg_path, "rb").read()
+    raw = read_bytes(cfg_path)
     bom = raw.startswith(b"\xef\xbb\xbf")
     cfg = json.loads(raw.decode("utf-8-sig"))
     changed = False
@@ -958,7 +975,7 @@ def game_status():
                                       "fix": it.get("fix") or "", "error": it.get("state")})
             for kind in ([] if ready is not None else r["patches"]):
                 if rom and rom["ok"] and data is None:
-                    data = open(rom["path"], "rb").read()
+                    data = read_bytes(rom["path"])
                 p, err = find_patch(g["id"], kind, data, rom["version"] if rom else 0)
                 if not p:
                     info = catalog.PATCHES[kind]
@@ -1079,6 +1096,16 @@ def list_runs(game_id=None, rs_id=None, include_archived=False):
     return out
 
 
+def run_profile(run_id):
+    """The run's profile id (its attempts in the log): "emerald-kaizo" or "emerald-kaizo@r4k2q"."""
+    g, r, _ = _split_run_id(run_id)
+    return catalog.profile_id(g, r)
+
+
+def archived_run_profiles():
+    return [run_profile(rid) for rid, rec in _runs_db()["runs"].items() if rec.get("status") == "archived"]
+
+
 def run_rom(run_id):
     g, r, _ = _split_run_id(run_id)
     return current_rom(g, r)
@@ -1119,21 +1146,51 @@ def archive_run(run_id):
             raise LaunchError("That run is open in BizHawk. Close the game first.")
         rec["status"], rec["archived"] = "archived", int(time.time())
         save_json(RUNS_FILE, db)
-        if last.get("run") == run_id:  # "Last played" falls back to the pair's main run (QA Q14)
+        if last.get("run") == run_id:  # "Last played" falls back to the run played most recently (QA Q14, Q19)
             st = state()
-            st["last"] = dict(st.get("last") or {}, run=None)
+            st["last"] = _fallback_last(last)
             save_state(st)
     return {"ok": True}
 
 
+def _fallback_last(last):
+    """Where "Last played" goes when its run is archived or was never played: the run in progress played most
+    recently (any game or mode), else the main run of the same game and mode."""
+    for x in list_runs():
+        if x["id"] != last.get("run") and (x["hasSeed"] or x["attempt"]):
+            return {"game": x["game"], "ruleset": x["ruleset"], "run": None if x["default"] else x["id"]}
+    return {"game": last.get("game"), "ruleset": last.get("ruleset"), "run": None}
+
+
+def restore_run(run_id):
+    """Puts an archived extra run back on the list, as it was (its seed, save and attempts never left the disk)."""
+    with _runs_lock:
+        db = _runs_db()
+        rec = db["runs"].get(run_id)
+        if not rec:
+            raise LaunchError("That run isn't on record.")
+        rec["status"] = "active"
+        rec.pop("archived", None)
+        save_json(RUNS_FILE, db)
+    return {"ok": True}
+
+
 def fix_last_run():
-    """If "Last played" points at a run that's archived or gone, fall back to its main run (older launchers didn't)."""
+    """If "Last played" points at a run that's archived or gone, or at a main run that was never played (an older
+    launcher sent an archived run's mode there: QA Q19), move it to the run played most recently."""
     st = state()
     last = st.get("last") or {}
-    run = last.get("run")
-    if run and (_runs_db()["runs"].get(run) or {}).get("status", "archived") == "archived":
-        st["last"] = dict(last, run=None)
-        save_state(st)
+    run, game, rs = last.get("run"), last.get("game"), last.get("ruleset")
+    if run:
+        bad = (_runs_db()["runs"].get(run) or {}).get("status", "archived") == "archived"
+    else:
+        bad = bool(game and rs and game in catalog.GAME) and not (
+            os.path.exists(current_rom(game, rs)) or attempts_count(game, rs))
+    if bad:
+        new = _fallback_last(last)
+        if new != last:
+            st["last"] = new
+            save_state(st)
 
 
 def rename_run(run_id, name):

@@ -138,14 +138,16 @@
       "inherits": [],
       "summary": "The unmodified game: no randomizer, no patches, no Ironmon rules.",
       "rules": [
-        {"id": "orig.play", "title": "Play however you like", "text": "Unmodified game, play however you like. Nothing is randomized or patched, and no Ironmon rules apply.", "keywords": ["vanilla", "original", "unmodified", "no rules", "casual", "unrandomized"]}
+        {"id": "orig.play", "title": "Play however you like", "text": "Unmodified game, play however you like. Nothing is randomized or patched, and no Ironmon rules apply.", "keywords": ["vanilla", "original", "unmodified", "no rules", "casual", "unrandomized"]},
+        {"id": "orig.no_rules", "title": "No Ironmon rules", "text": "Catch, shop, heal and box as you like. Faints and blackouts are logged but don't end the run.", "keywords": ["casual", "no rules", "free", "shop", "heal", "box", "faint", "blackout", "potion"]},
+        {"id": "orig.result", "title": "Win or loss", "text": "The run is won when you beat the final boss (see the win condition), and lost if they beat you.", "keywords": ["win", "lose", "champion", "final boss", "elite four", "e4", "finish"]}
       ]
     }
   },
   "game_rules": {
     "rse": [
-      {"id": "rse.win", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"], "title": "Win condition", "text": "Beat the Elite Four and then Steven in Meteor Falls. After the Elite Four, fight no other trainers before Steven.", "games": ["emerald"], "keywords": ["win", "elite four", "e4", "champion", "wallace", "finish", "victory"]},
-      {"id": "rse.win_rs", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"], "games": ["ruby", "sapphire"], "title": "Win condition", "text": "Beat the Elite Four and the Champion, Steven.", "keywords": ["win", "elite four", "e4", "champion", "steven", "finish", "victory"]},
+      {"id": "rse.win", "modes": ["original", "standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"], "title": "Win condition", "text": "Beat the Elite Four and then Steven in Meteor Falls. After the Elite Four, fight no other trainers before Steven.", "games": ["emerald"], "keywords": ["win", "elite four", "e4", "champion", "wallace", "finish", "victory"]},
+      {"id": "rse.win_rs", "modes": ["original", "standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"], "games": ["ruby", "sapphire"], "title": "Win condition", "text": "Beat the Elite Four and the Champion, Steven.", "keywords": ["win", "elite four", "e4", "champion", "steven", "finish", "victory"]},
       {"id": "rse.not_dungeons", "modes": ["ultimate", "kaizo", "survival", "superkaizo", "doubles"], "title": "Not dungeons", "text": "Rusturf Tunnel and Fiery Path are not dungeons and may be re-entered any time.", "keywords": ["dungeon", "not a dungeon", "cave", "heal", "forest"]},
       {"id": "rse.dungeons", "modes": ["ultimate", "kaizo", "survival", "superkaizo", "doubles"], "title": "Dungeons", "text": "All caves (Granite Cave, Shoal Cave...), every building with trainers (Seashore House, Trick House...), Mt. Chimney while the villain team is there (Team Magma in Ruby and Emerald, Team Aqua in Sapphire), the Abandoned Ship, and Meteor Falls (in Emerald, except the final return for Steven).", "keywords": ["dungeon", "cave", "team magma", "team aqua", "hideout", "meteor falls", "granite cave", "mt pyre", "victory road", "seafloor", "sky pillar", "petalburg woods"]},
       {"id": "rse.no_berry_trees", "modes": ["kaizo", "survival", "superkaizo", "doubles"], "title": "No berry trees", "text": "No picking berries from berry trees.", "keywords": ["berry", "berries", "berry tree", "tree", "pick", "harvest", "plant"]},
@@ -158,6 +160,7 @@
       {"id": "rse.sk_pivot", "modes": ["superkaizo"], "title": "Super Kaizo: Safari pivot", "text": "The mid-game pivot happens in the Lilycove Safari Zone, with the same rules as FireRed/LeafGreen; Pokeblocks are banned. The creator marks this as a work in progress and allows forcing a pivot before surfing east of Route 118 instead.", "games": ["emerald"], "keywords": ["safari", "safari zone", "pivot", "super kaizo", "lilycove"]}
     ],
     "frlg": [
+      {"id": "frlg.win", "modes": ["original", "standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"], "title": "Win condition", "text": "Beat the Elite Four and the Champion (your rival) at Indigo Plateau.", "keywords": ["win", "elite four", "e4", "champion", "rival", "gary", "blue", "indigo plateau", "finish", "victory"]},
       {"id": "frlg.ss_anne_rival", "modes": ["ultimate", "kaizo", "superkaizo", "doubles"], "title": "S.S. Anne rival first", "text": "Fight the rival on the S.S. Anne before any other trainer there.", "keywords": ["ss anne", "rival", "ship", "boat", "vermilion", "gary", "blue", "order"]},
       {"id": "frlg.lavender_rival", "modes": ["ultimate", "kaizo", "superkaizo", "doubles"], "title": "Lavender rival", "text": "On your first visit you must fight the rival to leave Lavender Town (come back later for story progress).", "keywords": ["lavender", "pokemon tower", "rival", "tower", "ghost", "gary", "blue"]},
       {"id": "frlg.no_sevii", "modes": ["ultimate", "kaizo", "survival", "doubles"], "title": "No early Sevii Islands", "text": "Do not travel to the Sevii Islands with Bill before beating the Elite 4.", "keywords": ["sevii", "sevii islands", "one island", "islands", "postgame", "ferry"]},

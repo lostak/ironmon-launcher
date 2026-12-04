@@ -226,10 +226,9 @@ def main(argv):
                 wait(1)
             keys("grave")
             wait(1.5)
-            panel = [h for h in probe.all_top(True) if probe.exe_of(h)[1].lower() == "pythonw.exe"
-                     and user32.GetWindowLongW(h, -20) & 0x8 and user32.IsWindowVisible(h)]
+            panel = [h for h in [probe.ironmon_windows()[0]["panel"]] if h]
             fg = user32.GetForegroundWindow()
-            print(f"    panel windows (topmost pythonw): {[probe.rect(h) for h in panel]}; foreground '{probe.text(fg)}' "
+            print(f"    panel windows: {[probe.rect(h) for h in panel]}; foreground '{probe.text(fg)}' "
                   f"panel-has-focus={fg in panel}")
             run.check("quickpanel-open", "` pressed with the game focused")
             for c in "potion":

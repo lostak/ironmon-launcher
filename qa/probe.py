@@ -116,8 +116,9 @@ def ironmon_windows():
         if e in ("python.exe", "pythonw.exe"):
             if t == "Ironmon divider":
                 found["seam"] = h
-            elif cls(h) == "TkTopLevel" and user32.GetWindowLongW(h, -20) & 0x88 and user32.IsWindowVisible(h):
-                found["panel"] = h  # the rules quick-panel (a topmost or tool Tk window), not the host
+            elif cls(h) == "TkTopLevel" and user32.IsWindowVisible(h) and (
+                    user32.GetWindowLongW(h, -20) & 0x88 or user32.GetWindow(h, 4)):
+                found["panel"] = h  # the rules quick-panel (an owned, topmost or tool Tk window), not the host
             elif cls(h) == "TkTopLevel" and (t == "Ironmon" or t.endswith("Ironmon")):
                 if found["host"] is None or (not user32.IsWindowVisible(found["host"]) and user32.IsWindowVisible(h)):
                     found["host"] = h

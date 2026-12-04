@@ -203,6 +203,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .card{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 .card.off{opacity:.5}
 .runs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.rungroup{margin:6px 0 10px}.rungroup>.k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-bottom:2px}.runrow.gone{opacity:.55}
 .runs .k,.otherruns .k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-right:4px}
 .chip.ghost{border-style:dashed;box-shadow:none}
 .chip:disabled{opacity:.5;cursor:default}
@@ -391,6 +392,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
       <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Runs</h3><div id="sRuns"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Every game and mode</h3><div id="sProfiles"></div></div>
       <div class="panel"><h3>Stream overlay</h3><div id="sOverlay"></div></div>
@@ -499,14 +501,14 @@ function renderGo(){
   const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
-  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
-  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">its folder</a>.${helpQ("play.rom","ROM checks")}`}
-  else if(!game.rom.ok){can=false;html+=`${esc(game.rom.name)} doesn't look like Pokemon ${esc(game.name)}. Check the file in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">its folder</a>.`}
+  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" data-folder="${esc(game.folder)}">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
+  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.${helpQ("play.rom","ROM checks")}`}
+  else if(!game.rom.ok){can=false;html+=`${esc(game.rom.name)} doesn't look like Pokemon ${esc(game.name)}. Check the file in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.`}
   else if(r.attempts){html+=`${r.attempts} attempt${r.attempts>1?"s":""} so far.${r.hasSeed?" Continue picks up your current seed.":""}`}
   else html+="No attempts yet. The first launch builds your first seed.";
   html+=`</div>`;
   for(const n of r.needs){can=false;html+=n.fix!==undefined?`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${linkify(n.fix)}${helpQ(needCtx(n.kind,n.error),n.label)}</div>`
-    :`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${n.error==="wrong_version"?"The patch in the folder is for a different ROM revision. ":""}Get it from ${n.link?`<a href="${esc(n.link)}" target="_blank">this page</a>`:"the gist"}, then drop the file into <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">the ${esc(game.name)} folder</a>.</div>`}
+    :`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${n.error==="wrong_version"?"The patch in the folder is for a different ROM revision. ":""}Get it from ${n.link?`<a href="${esc(n.link)}" target="_blank">this page</a>`:"the gist"}, then drop the file into <a href="#" data-folder="${esc(game.folder)}">the ${esc(game.name)} folder</a>.</div>`}
   if(r.id==="superkaizo")html+=`<div class="note" style="margin-top:6px">Super Kaizo rules: <a href="${G.links.superKaizo}" target="_blank">iateyourpie's ruleset</a></div>`;
   html+=`</div>`;
   const busy=G.bizhawkRunning;
@@ -551,6 +553,8 @@ $("gens").onclick=e=>{const b=e.target.closest("[data-gen]");if(b){sel.gen=+b.da
 $("games").onclick=e=>{const b=e.target.closest("[data-game]");if(b){sel.game=b.dataset.game;sel.ruleset=null;renderPlay()}};
 $("rules").onclick=e=>{const b=e.target.closest("[data-rs]");if(b){sel.ruleset=b.dataset.rs;sel.run=null;renderPlay()}};
 async function openFolder(p){await api("/api/open",{path:p})}
+// folder links carry the path in data-folder (no path text inside an inline script)
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-folder]");if(a){e.preventDefault();openFolder(a.dataset.folder)}});
 
 async function doLaunch(game,ruleset,newSeed,run=null){
   const r=await fetch("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game,ruleset,newSeed,run})});
@@ -578,10 +582,10 @@ function bars(el,list,empty){const max=Math.max(1,...list.map(x=>x[1]));el.inner
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
 function renderLog(){
   const d=logData,s=d.stats;
-  if(G&&G.backup)$("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}: <a href="#" onclick="openFolder(G.backup.folder);return false">open backup folder</a>`;
-  const chips=[`<button class="chip ${!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
-    .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n&&!logF.game?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
-    .concat(d.combos.map(c=>`<button class="chip ${logF.game===c.game&&logF.ruleset===c.ruleset?"on":""}" data-f="combo" data-g="${c.game}" data-r="${c.ruleset}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
+  if(G&&G.backup)$("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a>`;
+  const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
+    .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
+    .concat(d.combos.map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
   if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
   $("filters").innerHTML=chips.join("");
   const best=d.rows.find(r=>r.id===s.best);
@@ -605,7 +609,7 @@ function renderLog(){
 }
 const gameGen=id=>(G&&gameById(id)||{}).gen;
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;const f=b.dataset.f;
-  logF=f==="archived"?(logF.archived?{}:{archived:"1"}):f==="all"?{}:f==="gen"?{gen:b.dataset.v}:{game:b.dataset.g,ruleset:b.dataset.r};loadLog()};
+  logF=f==="archived"?(logF.archived?{}:{archived:"1"}):f==="all"?{}:f==="gen"?{gen:b.dataset.v}:{profile:b.dataset.p};loadLog()};
 
 // ---------------------------------------------------------------- edit dialog
 function fillSelects(){
@@ -660,6 +664,7 @@ async function loadStats(){
   const r=await fetch("/api/stats"+(q?"?"+q:""));
   if(!r.ok){$("sKpis").innerHTML=`<div class="empty">The stats module isn't installed (modules\stats).</div>`;return}
   renderStats(await r.json());
+  loadRuns().catch(()=>{});
   renderOverlay(await api("/api/overlay"));
 }
 function runLine(b){if(!b)return"";const where=b.status==="Won"?"Won!":(b.furthest||(b.badges?b.badges+" badge"+(b.badges>1?"s":""):"Early game"));
@@ -679,6 +684,21 @@ function renderStats(d){
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b> · ${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}</span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`).join(""):`<div class="empty">No attempts yet</div>`;
 }
+// Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
+let showArchivedRuns=false;
+async function loadRuns(){
+  const d=await api("/api/runs?archived=1"),busy=G&&G.bizhawkRunning,all=d.runs||[];
+  const runs=all.filter(x=>showArchivedRuns||x.status!=="archived"),archived=all.filter(x=>x.status==="archived").length;
+  if(!runs.length){$("sRuns").innerHTML=`<div class="empty">No runs yet: start one on the Play tab.</div>`;return}
+  const groups={};for(const x of runs){const k=x.gameName+" "+x.rulesetName;(groups[k]=groups[k]||[]).push(x)}
+  const row=x=>{const gone=x.status==="archived",arg=x.default?"null":`'${x.id}'`;
+    return `<div class="bar runrow ${gone?"gone":""}" style="grid-template-columns:minmax(0,1fr) max-content max-content"><span><b>${esc(x.default?"Main run":x.name)}</b>${x.current?' <span class="pill good">Last played</span>':""}${gone?' <span class="pill">Archived</span>':""}</span>
+      <span class="v" style="width:auto">attempt ${x.attempt}${x.lastPlayed?" · "+esc(fmtDate(x.lastPlayed)):x.hasSeed?"":" · not started"}</span>
+      <span class="v" style="width:auto">${gone?`<button onclick="restoreRun('${x.id}')">Restore</button>`:`<button ${busy?"disabled":""} onclick="tab('play');doLaunch('${x.game}','${x.ruleset}',false,${arg})">${x.hasSeed?"Continue":"Start"}</button>`}</span></div>`};
+  $("sRuns").innerHTML=Object.entries(groups).map(([k,xs])=>`<div class="rungroup"><div class="k">${esc(k)}</div>${xs.sort((a,b)=>(a.status==="archived")-(b.status==="archived")||b.default-a.default).map(row).join("")}</div>`).join("")
+    +(archived?`<p><a href="#" onclick="showArchivedRuns=!showArchivedRuns;loadRuns();return false">${showArchivedRuns?"Hide":"Show"} ${archived} archived run${archived>1?"s":""}</a></p>`:"");
+}
+async function restoreRun(id){const r=await api("/api/runs/restore",{id});if(r.error){alert(r.error);return}loadRuns()}
 function renderOverlay(o){
   if(!o.available){$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
   $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>

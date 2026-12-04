@@ -32,8 +32,7 @@ def main(name):
     gr = probe.rect(game)
     hr = probe.rect(host)
     try:
-        panels = [h for h in probe.all_top(True) if probe.exe_of(h)[1].lower() == "pythonw.exe"
-                  and user32.GetWindowLongW(h, -20) & 0x88 and probe.text(h) != "Ironmon divider"]
+        panels = [h for h in [found["panel"]] if h]
         for h in panels:  # a rules panel left open: click its X
             r = probe.rect(h)
             S.click(r[2] - 40, r[1] + 34)

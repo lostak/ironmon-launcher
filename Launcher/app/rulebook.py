@@ -6,6 +6,7 @@ Gen 1/2); the launcher holds no rule text of its own.
 """
 import json
 import os
+import re
 
 from . import catalog, core
 
@@ -39,11 +40,15 @@ def haystack(rule):
     return " ".join([rule.get("title", ""), rule.get("text", ""), rule.get("from", "")] + rule.get("keywords", [])).lower()
 
 
+WORD = re.compile(r"[a-z0-9]+")
+
+
 def matches(rule, query):
-    """True when every word of the query appears in the rule (its text or its keywords)."""
-    hay = haystack(rule)
-    for word in query.lower().split():
-        if word not in hay:
+    """True when every word of the query starts a word of the rule (its text or its keywords): "heal" finds
+    "healing", but "red" no longer finds "required" or "covered" (QA round 10)."""
+    words = WORD.findall(haystack(rule).replace("é", "e"))
+    for q in WORD.findall(query.lower().replace("é", "e")):
+        if not any(w.startswith(q) for w in words):
             return False
     return True
 
@@ -71,16 +76,33 @@ def rules(game_id, mode):
 
     walk(mode)
     merged = {}
+
+    def put(r, source):
+        # same id: the later version replaces the text, keeping the rule's place in the list. "replaces": X puts the
+        # rule in X's place and drops X, so a mode never shows a rule next to the one it overrides (QA Q16).
+        new = _rule(r, source)
+        old = r.get("replaces")
+        olds = old if isinstance(old, list) else [old] if old else []
+        slot = next((o for o in olds if o in merged), None)
+        if slot is not None and r["id"] not in merged:
+            items = [(new["id"], new) if k == slot else (k, v) for k, v in merged.items()]
+            merged.clear()
+            merged.update(items)
+        else:
+            merged[r["id"]] = new
+        for o in olds:
+            if o != r["id"] and o != slot:
+                merged.pop(o, None)
+
     for mid in order:
         for r in modes[mid].get("rules") or []:
-            # same id: the later mode's version replaces the text, keeping the rule's place in the list
-            merged[r["id"]] = _rule(r, modes[mid].get("name", mid))
+            put(r, modes[mid].get("name", mid))
     for r in (data.get("game_rules") or {}).get(FAMILY.get(g["family"], ""), []):
         if mode not in (r.get("modes") or []):
             continue
         if r.get("games") and game_id not in r["games"]:
             continue
-        merged[r["id"]] = _rule(r, g["name"])
+        put(r, g["name"])
     return {"game": g["name"], "mode": mode, "name": m.get("name", mode), "summary": m.get("summary", ""),
             "rules": list(merged.values())}
 

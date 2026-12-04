@@ -265,8 +265,26 @@ class ParallelRuns(SavesBase):
 
     def setUp(self):
         super().setUp()
+        self.clean_runs()
+
+    def tearDown(self):
+        self.clean_runs()
+        super().tearDown()
+
+    @staticmethod
+    def clean_runs():
+        """No run from another test: no registry, seeds, attempt counters or "last played" (list_runs and the
+        "Last played" fallback look at every run in progress)."""
         if os.path.exists(core.RUNS_FILE):
             os.remove(core.RUNS_FILE)
+        for folder in (core.TRACKER, core.SEEDS):
+            if os.path.isdir(folder):
+                for f in os.listdir(folder):
+                    if "AutoRandomized" in f or "PreviousAttempt" in f or f.endswith(" Attempts.txt"):
+                        os.remove(os.path.join(folder, f))
+        st = core.state()
+        st["profiles"], st["last"] = {}, None
+        core.save_state(st)
 
     def run_save(self, run_id):
         rom = core.run_rom(run_id)

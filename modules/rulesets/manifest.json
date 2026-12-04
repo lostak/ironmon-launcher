@@ -1423,7 +1423,9 @@
    "rules": {
     "mode": "standard",
     "inherits": [],
-    "game_rule_ids": []
+    "game_rule_ids": [
+     "frlg.win"
+    ]
    }
   },
   {
@@ -1455,6 +1457,7 @@
      "standard"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"
@@ -1491,6 +1494,7 @@
      "ultimate"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"
@@ -1528,6 +1532,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.no_sevii",
      "frlg.sv_sevii",
      "frlg.sv_rival"
@@ -1577,6 +1582,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.sk_hidden",
@@ -1619,6 +1625,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"
@@ -1674,7 +1681,9 @@
    "rules": {
     "mode": "standard",
     "inherits": [],
-    "game_rule_ids": []
+    "game_rule_ids": [
+     "frlg.win"
+    ]
    }
   },
   {
@@ -1706,6 +1715,7 @@
      "standard"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"
@@ -1742,6 +1752,7 @@
      "ultimate"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"
@@ -1779,6 +1790,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.no_sevii",
      "frlg.sv_sevii",
      "frlg.sv_rival"
@@ -1828,6 +1840,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.sk_hidden",
@@ -1870,6 +1883,7 @@
      "kaizo"
     ],
     "game_rule_ids": [
+     "frlg.win",
      "frlg.ss_anne_rival",
      "frlg.lavender_rival",
      "frlg.no_sevii"

@@ -12,19 +12,36 @@ def ruleset(gen, mode, game=None):
     rules are in reading order: inherited modes first, then the mode's own rules, then game-specific
     rules for that gen (only those for `game`, a game id, when a rule lists its games). Each rule has id, title,
     text, 'keywords' (hidden search words, never shown) and 'from' (the mode it comes from, or 'gen1'/'gen2').
+    A rule with "replaces": "<id>" (or a list of ids) takes the place of that inherited rule, so each game shows
+    one version of it.
     """
     if mode not in RULES["modes"]:
         raise ValueError(f"unknown ruleset {mode!r}; expected one of {', '.join(MODES)}")
     m = RULES["modes"][mode]
     out = []
+
+    def add(rule):
+        gone = rule.get("replaces") or []
+        gone = [gone] if isinstance(gone, str) else list(gone)
+        at = [i for i, x in enumerate(out) if x["id"] in gone or x["id"] == rule["id"]]
+        if at:
+            out[at[0]] = rule
+            for i in reversed(at[1:]):
+                del out[i]
+        else:
+            out.append(rule)
+
     for parent in m["inherits"] + [mode]:
         for r in RULES["modes"][parent]["rules"]:
-            out.append(dict(r, **{"from": parent}))
+            add(dict(r, **{"from": parent}))
     key = f"gen{gen}"
     for r in RULES["game_rules"].get(key, []):
         if mode in r["modes"] and (game is None or game in r.get("games", [game])):
-            out.append({"id": r["id"], "title": r["title"], "text": r["text"], "keywords": r.get("keywords", []),
-                        "from": key})
+            rule = {"id": r["id"], "title": r["title"], "text": r["text"], "keywords": r.get("keywords", []),
+                    "from": key}
+            if r.get("replaces"):
+                rule["replaces"] = r["replaces"]
+            add(rule)
     return {
         "id": mode, "name": m["name"], "official": m["official"], "run_ends": m["run_ends"],
         "summary": m["summary"], "status_note": m.get("status_note"),

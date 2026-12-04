@@ -124,7 +124,8 @@ def force_foreground(hwnd):
 
 
 def dock(hwnd, parent):
-    """Turns a top-level window into a borderless child of `parent`. Returns the old style so undock can restore it."""
+    """Turns a top-level window into a borderless child of `parent` (for good: the Edge page is never undocked).
+    Returns the old style."""
     old = user32.GetWindowLongW(hwnd, GWL_STYLE)
     mask = WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
     style = ((old & 0xFFFFFFFF) & ~mask & 0xFFFFFFFF) | WS_CHILD | WS_VISIBLE
@@ -133,14 +134,6 @@ def dock(hwnd, parent):
     user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED)
     user32.ShowWindow(hwnd, SW_SHOW)
     return old
-
-
-def undock(hwnd, old_style, x=100, y=100, w=900, h=700):
-    if not is_window(hwnd):
-        return
-    user32.SetParent(hwnd, None)
-    user32.SetWindowLongW(hwnd, GWL_STYLE, ctypes.c_long(old_style))
-    user32.SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW)
 
 
 GWLP_HWNDPARENT = -8
@@ -304,11 +297,6 @@ def move(hwnd, x, y, w, h):
 def show(hwnd, visible):
     if is_window(hwnd):
         user32.ShowWindow(hwnd, SW_SHOW if visible else SW_HIDE)
-
-
-def focus(hwnd):
-    if is_window(hwnd):
-        user32.SetFocus(hwnd)
 
 
 def close(hwnd):

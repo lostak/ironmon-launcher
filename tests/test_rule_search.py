@@ -50,5 +50,28 @@ class RuleKeywords(unittest.TestCase):
         self.assertNotIn("sleep", rule["title"].lower() + rule["text"].lower())   # found through a keyword only
 
 
+class MergedRules(unittest.TestCase):
+    """QA Q17: once a game + mode's rules are merged (inherited modes, game rules, "replaces"), the Rules panel
+    shows one version of each rule."""
+
+    def test_no_game_and_mode_shows_a_rule_twice(self):
+        from app import catalog
+        dupes = {}
+        for g in catalog.GAMES:
+            for r in catalog.rulesets_for(g["id"]):
+                got = rulebook.rules(g["id"], r["id"]).get("rules") or []
+                titles = [x["title"].strip().lower() for x in got]
+                twice = sorted({t for t in titles if titles.count(t) > 1})
+                if twice:
+                    dupes[f"{g['id']}-{r['id']}"] = twice
+        self.assertEqual(dupes, {})
+
+    def test_replaced_rules_are_hidden(self):
+        got = {x["id"] for x in rulebook.rules("yellow", "kaizo")["rules"]}
+        self.assertNotIn("std.banned_items", got)
+        self.assertNotIn("std.accidental_kills", got)
+        self.assertIn("kz.accidental_kill", got)
+
+
 if __name__ == "__main__":
     unittest.main()

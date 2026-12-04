@@ -10,7 +10,8 @@ import time
 from . import catalog, core
 
 LOG_FILE = os.path.join(core.DATA, "attempts.json")
-GBDATA = json.load(open(os.path.join(core.APP_DIR, "gbdata.json"), encoding="utf-8"))
+with open(os.path.join(core.APP_DIR, "gbdata.json"), encoding="utf-8") as _f:
+    GBDATA = json.load(_f)
 
 CAUSES = ["Crit", "Bad RNG / miss", "Misplay", "Status (sleep, para, burn, poison)", "Underleveled",
           "Unknown moveset / ability", "Wild Pokemon", "Softlock / reset", "Other"]
@@ -280,6 +281,9 @@ def view(rec):
     out["notes"] = rec.get("notes", "")
     out["gameName"] = (catalog.GAME.get(rec.get("game")) or {}).get("name") or str(rec.get("game") or "Unknown")
     out["rulesetName"] = (catalog.RULESET_INFO.get(rec.get("ruleset")) or (str(rec.get("ruleset") or "Unknown"),))[0]
+    out["runName"] = run_name(rec)
+    if rec.get("run"):  # an extra run says which one everywhere it's listed (QA Q18)
+        out["rulesetName"] += " · " + out["runName"]
     stem = catalog.file_stem(*catalog.split_profile(rec["profile"])) if rec.get("profile") else         catalog.file_stem(rec["game"], rec["ruleset"])
     files = {}
     for key, suffix in (("screenshot", "death.png"), ("seedLog", "seed.log"), ("seedLog1", "seed part1.log")):
@@ -406,6 +410,51 @@ def archive_profile(pid):
     return n
 
 
+def archive_run_attempts(pid):
+    """A run was archived: its attempts leave the log and stats (kept, under "archived"), and one still Running
+    ends as Reset (QA Q18). Marked runArchived so Restore can bring exactly these back."""
+    db = ingest()
+    stamp, n = int(time.time()), 0
+    for rec in db["attempts"].values():
+        if rec.get("profile") == pid and not rec.get("archived"):
+            if rec.get("status") == "Running":
+                rec["status"], rec["ended"] = "Reset", rec.get("lastSeen")
+            rec["archived"], rec["runArchived"] = stamp, True
+            n += 1
+    if n:
+        save(db)
+    return n
+
+
+def restore_run_attempts(pid):
+    """Undo archive_run_attempts (attempts archived by "Reset attempts" stay archived)."""
+    db = ingest()
+    n = 0
+    for rec in db["attempts"].values():
+        if rec.get("profile") == pid and rec.pop("runArchived", None):
+            rec.pop("archived", None)
+            n += 1
+    if n:
+        save(db)
+    return n
+
+
+def sync_archived_runs(pids):
+    """Runs archived before archive_run_attempts existed still had live attempts: archive those now."""
+    return sum(archive_run_attempts(pid) for pid in pids)
+
+
+def run_name(rec):
+    """ "Main run" or the extra run's name, for labels (several runs of one game and mode look alike otherwise)."""
+    run = rec.get("run")
+    if not run:
+        return "Main run"
+    try:
+        return core.run_label(rec["game"], catalog.with_run(rec["ruleset"], run))
+    except Exception:  # a run that's gone from runs.json
+        return "Run " + str(run)[1:].upper()
+
+
 def safe_views(db, archived=False):
     """Every record ready for display; a broken record is skipped instead of breaking the whole log."""
     out = []
@@ -435,7 +484,8 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
     combos = {}
     for r in safe_views(db):
         c = combos.setdefault(r["profile"], {"profile": r["profile"], "game": r["game"], "ruleset": r["ruleset"],
-                                             "gameName": r["gameName"], "rulesetName": r["rulesetName"], "count": 0})
+                                             "gameName": r["gameName"], "rulesetName": r["rulesetName"],
+                                             "run": r.get("run"), "runName": r["runName"], "count": 0})
         c["count"] += 1
     n_archived = sum(1 for r in db["attempts"].values() if r.get("archived"))
     return {"rows": rows, "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,

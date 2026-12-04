@@ -56,7 +56,28 @@ def dashboard(filters):
     allowed = {k: v for k, v in filters.items() if k in ("game", "ruleset", "gen", "profile", "since") and v}
     if "gen" in allowed:
         allowed["gen"] = int(allowed["gen"])
-    return s.dashboard(**allowed)
+    return _name_runs(s.dashboard(**allowed))
+
+
+def _name_runs(obj):
+    """ironstats knows profiles, not parallel runs: an extra run's entries say which run they are
+    ("Kaizo · Run 4K2Q"), so three Emerald Kaizo runs don't look identical (QA Q18)."""
+    if isinstance(obj, list):
+        for x in obj:
+            _name_runs(x)
+    elif isinstance(obj, dict):
+        pid = obj.get("profile")
+        if isinstance(pid, str) and "@" in pid and isinstance(obj.get("rulesetName"), str) and "·" not in obj["rulesetName"]:
+            try:
+                from . import catalog
+                game, rs = catalog.split_profile(pid)
+                obj["rulesetName"] += " · " + core.run_label(game, rs)
+            except Exception:
+                pass
+        for v in obj.values():
+            if isinstance(v, (list, dict)):
+                _name_runs(v)
+    return obj
 
 
 def overlay_status():

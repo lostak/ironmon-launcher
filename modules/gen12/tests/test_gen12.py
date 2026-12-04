@@ -558,6 +558,37 @@ class TestSettingsAndRules(unittest.TestCase):
         self.assertEqual(rules.RULES["sources"]["primary"], "https://ironmon.gg")
         self.assertTrue(rules.RULES.get("checked_against"))
 
+    def test_each_game_shows_one_version_of_each_rule(self):
+        """QA Q17: no game + mode has two rules with the same title once inherited and game rules are merged."""
+        for game, g in games.GAMES.items():
+            for mode, m in rules.RULES["modes"].items():
+                if m.get("games") and game not in m["games"]:
+                    continue
+                with self.subTest(f"{game}-{mode}"):
+                    got = rules.ruleset(g["gen"], mode, game)["rules"]
+                    titles = [r["title"].lower() for r in got]
+                    self.assertEqual(sorted(t for t in set(titles) if titles.count(t) > 1), [])
+                    self.assertEqual(len({r["id"] for r in got}), len(got))
+        ids = {r["id"] for r in rules.ruleset(1, "kaizo", "yellow")["rules"]}
+        self.assertNotIn("std.banned_items", ids)
+        self.assertIn("g1.no_held_items", ids)
+        self.assertNotIn("std.accidental_kills", ids)
+        self.assertIn("kz.accidental_kill", ids)
+        g2 = rules.ruleset(2, "ultimate", "crystal")["rules"]
+        self.assertEqual([r["id"] for r in g2 if "banned items" in r["title"].lower()], ["g2.banned_items", "g2.more_banned_items"])
+
+    def test_replacing_rule_takes_the_old_ones_place(self):
+        got = [r["id"] for r in rules.ruleset(2, "standard", "crystal")["rules"]]
+        std = [r["id"] for r in rules.RULES["modes"]["standard"]["rules"]]
+        self.assertEqual(got.index("g2.banned_items"), std.index("std.banned_items"))
+
+    def test_leader_and_elite_four_searches_find_rules(self):
+        every = [r for m in rules.RULES["modes"].values() for r in m["rules"]]
+        every += [r for lst in rules.RULES["game_rules"].values() for r in lst]
+        for word in ("leader", "gym", "e4", "elite four"):
+            hits = [r["id"] for r in every if word in " ".join(r["keywords"]).lower()]
+            self.assertGreaterEqual(len(hits), 4, word)
+
     def test_every_rule_has_hidden_search_keywords(self):
         every = [r for m in rules.RULES["modes"].values() for r in m["rules"]]
         every += [r for lst in rules.RULES["game_rules"].values() for r in lst]

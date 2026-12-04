@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-04 (afternoon): Runs view, safer files
+
+- **Stats → Runs**: every run of every game and mode in one list, grouped by game and mode (main run first), with its
+  attempt, when it was last played and a Continue/Start button. Archived runs can be shown and put back with Restore
+  (`POST /api/runs/restore`, `core.restore_run`).
+- Every small settings file the launcher writes (tracker profiles, Gen 1/2 session, theme, BizHawk ini, seed-pass
+  ROMs) now goes through a temp file and a rename, so a crash can't leave one half written. The BizHawk commands file
+  stays an in-place write on purpose (the Lua side may hold it open).
+- Files are read with their handles closed straight away (`core.read_bytes`), so Windows never blocks a rename.
+- Folder links on the Play tab carry their path in `data-folder` instead of inline script text; `lua_str` escapes
+  every control character.
+- Rules panel (QA Q16): a rule with `replaces` takes the replaced rule's place, so Survival, Doubles and Super Kaizo
+  no longer show a rule next to the one it overrides. Search matches whole words or word starts ("red" no longer
+  finds "required").
+- Archiving a run (QA Q18, Q19): its attempts leave the log and stats (kept under Archived; one still Running ends as
+  Reset), and Restore brings them back. "Last played" falls back to the run played most recently, not the archived
+  run's mode. Runs archived earlier are tidied at startup. Extra runs are labelled by name in the log and stats
+  ("Kaizo · Run 4K2Q"), and the log's game chips filter by run.
+- Cleanup: unused colour constants, `winutil.undock/focus`, and docstrings that described the window strategy wrong.
+
 ## 2026-12-04 (morning, later): saves you can't lose, parallel runs
 
 - **Parallel runs**: any number of runs in progress at once (other games, other rulesets, or the same game and

@@ -5,9 +5,13 @@ One native window titled "Ironmon" with three tabs:
   Game      BizHawk with the tracker
   Console   BizHawk's Lua Console (tracker messages and errors)
 
-BizHawk's windows are *overlaid*, not re-parented: they become borderless windows owned by this one and are kept
-exactly over the content area. That way they keep normal keyboard focus, and if this window ever dies,
-BizHawk keeps running instead of going down with it. If anything about docking fails, the windows simply stay separate.
+Two strategies, one per kind of window:
+  - The launcher page (Edge) is a true child (SetParent, winutil.dock): it only shows HTML, and as a child it moves,
+    hides and closes with this window for free.
+  - BizHawk's windows are *overlaid*, not re-parented: borderless, unowned, and kept exactly over the content area and
+    just above this window (pin_above). That way they keep normal keyboard focus (a child window loses game input),
+    and if this window ever dies BizHawk keeps running instead of going down with it.
+If anything about docking fails, the windows simply stay separate.
 """
 import ctypes
 import json
@@ -19,7 +23,6 @@ import tkinter as tk
 
 from . import pixfont, skins, winutil as w
 
-BG, BAR, LINE, FG, MUTED, ACCENT = "#14161b", "#0f1115", "#2e333d", "#e9e9ec", "#959aa5", "#ff8a3d"
 TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
 PAGE_BORDER, PAGE_CAPTION = 7, 30  # Edge app-window frame, in 96-dpi pixels
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
@@ -646,7 +649,7 @@ class Host:
         self.paint_tabs()
         if activate:
             if tab == "game" and self.game:
-                w.activate(self.popped and self.game or self.game)
+                w.activate(self.game)
             elif tab == "console" and self.native_console and self.console:
                 w.bring_to_front(self.console)
             elif tab == "console":

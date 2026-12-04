@@ -310,3 +310,51 @@ Restart: "Keep game", then relaunch with `startup_watch`. All probe checks are o
   follower sits a tile above, not overlapping; walking up the follower is below and drawn in front, as it should be
   (`q15-walk.png`).
 - Cleanup: BizHawk closed, run ra3dw archived, Lead Follower off, Coverage still on, Runs shows Main attempt 3 as current.
+
+## Round 10 (06:00 to 06:15), full regression sweep across games and rulesets
+Only `ROM\Emerald\Emerald.gba` exists, so Gen 1/2 games can't start (ROMs are never downloaded). Gen 1/2 was checked
+through the Play tab (in a separate browser view of the launcher page, so no desktop windows were driven), the rules
+API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Emerald Original, Super Kaizo, Doubles, Standard.
+
+- **Original, Gen 1/2: ok.** Red Original shows "Needs ROM", Start is disabled, and both runs (Main, QA) are listed.
+  Launching anyway gives "No Red ROM found. Put yours in ...\ROM\Red" (Crystal: same), and Last played stays Emerald Kaizo.
+- **Original, Gen 3 (Emerald): ok.** The launched ROM is byte-identical to the clean ROM (sha1 match). Window checks
+  (cover, minimize, move, resize, maximize, F11, Ctrl+1/2/3) and the rules panel pass; Esc hands the keyboard back to
+  BizHawk; the speed keys and buttons work. The copy is named "... AutoRandomized.gba" though nothing is randomized (cosmetic).
+- **Seeds: ok.** Emerald Standard and Kaizo Doubles seeds build and boot. Super Kaizo without the patch stops with
+  "Missing the Smart AI patch (.ips) ...", a clear message.
+- **Rules on every game and mode (11 games, 60 rulesets): API ok**, but see Q16 to Q18.
+- **Fixed by QA (my file, modulesulesetsulesules.json):** Gen 3 Original had one rule while Gen 1/2 Original has
+  the result and win condition; FireRed/LeafGreen had no Win condition rule in any mode. Added `orig.no_rules`,
+  `orig.result`, `frlg.win`, and Original to the RSE win rules. verify.py passes; manifest rebuilt.
+- QA scripts: the rules panel is no longer topmost (Q9 fix), so probe.py now finds it as an owned Tk window.
+
+### Q16. The rules panel ignores `replaces`: contradictory rules shown together: open (launcher, rulebook.py)
+- **Repro:** open the rules panel (or `/api/rules?game=emerald&mode=survival`).
+- **Seen:** Survival shows Kaizo's "No healing items outside battle" and Survival's "heal outside gyms" rule that
+  replaces it, plus two "Banned abilities". Doubles shows "One Pokemon at a time" next to the two-pivots rule that
+  replaces it. Super Kaizo shows both banned-moves rules. Same on Ruby, Sapphire, FireRed, LeafGreen.
+- **Expected:** a rule with `replaces: X` takes X's place (INTEGRATION.md says so). In `rulebook.rules()`, when a
+  rule has `replaces`, drop `merged[r["replaces"]]` (or put the new rule in its slot).
+
+### Q17. Gen 1/2 rules: duplicate titles and held items on Gen 1: open (gen12 rules)
+- Gen 1 (Red/Blue/Yellow) shows "Banned items: Some held items are banned (see the game rules)" and "More banned
+  items", but Gen 1 has no held items and no game rule lists any. Gen 2 shows "Banned items" and "More banned items"
+  twice each (the generic one and the game's list). Gen 1/2 Kaizo and Survival show two "Accidental kills" rules
+  (std.accidental_kills and kz.accidental_kill) with different text.
+- Search noise: "red" (the Gen 2 final boss) matches 21 of 58 Red Survival rules, because search is substring
+  (required, covered, transferred...). Gen 1/2 rules have no gym leader or Elite Four keywords ("lance", "whitney": 0 hits).
+
+### Q18. Stats and Attempt log count archived QA runs and don't name parallel runs: open (stats / launcher)
+- **Seen:** Stats "All games" counts 4 attempts, including the archived QA runs "QA follower test" (Tauros) and
+  "QA follower 2" (Lombre), whose attempts are still "Running". The filter chips and "Every game and mode" show three
+  identical "Emerald Kaizo" entries (Main, and the two archived runs). The Attempt log has the same three groups.
+- **Expected:** archived runs leave the totals (or sit under a "show archived" switch), their open attempts end
+  when the run is archived, and each run is labelled by its name ("Main run", ...).
+
+### Q19. Archiving a run leaves the Play selection and the rules panel on the archived run's mode: open (launcher)
+- **Repro:** launch a QA run of Emerald Standard, close BizHawk, archive it, open the Play tab.
+- **Seen:** "Last played: Emerald Kaizo, attempt 3" is right, but the page selects Emerald Standard, Main shows
+  `current: false` in /api/runs, and state.json `last` is `{emerald, standard, run: null}`, so the rules panel
+  (which reads `last`) would show Standard rules.
+- **Expected:** after archiving the last-played run, `last` falls back to the Main run (game, ruleset and run).
