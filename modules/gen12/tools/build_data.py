@@ -23,6 +23,7 @@ GEN1_SYMS = [
     "wObtainedBadges", "wCurMap", "wPlayerName", "wPlayerID", "wPlayerMoney",
     "wPlayTimeHours", "wPlayTimeMaxed", "wPlayTimeMinutes", "wPlayTimeSeconds",
     "wNumBagItems", "wBagItems", "wOptions", "wLinkState",
+    "wPlayerMonStatMods",
 ]
 GEN2_SYMS = [
     "wPartyCount", "wPartySpecies", "wPartyMon1", "wPartyMonOTs", "wPartyMonNicknames",
@@ -33,7 +34,12 @@ GEN2_SYMS = [
     "wJohtoBadges", "wKantoBadges", "wMapGroup", "wMapNumber", "wPlayerName", "wPlayerID", "wMoney",
     "wGameTimeCap", "wGameTimeHours", "wGameTimeMinutes", "wGameTimeSeconds",
     "wNumItems", "wItems", "wNumBalls", "wBalls", "wOptions", "wLinkMode",
+    "wPlayerStatLevels",
 ]
+# ROM tables the info panel reads from the running (randomized) game, so it shows that seed's real move data,
+# growth rates and evolutions. Banks the bridge dumps once per loaded ROM: see ROM_BANKS in lua/gen12_bridge.lua.
+GEN1_ROM = ["Moves", "BaseStats", "MewBaseStats", "EvosMovesPointerTable", "TypeEffects"]
+GEN2_ROM = ["Moves", "BaseData", "EvosAttacksPointers", "TypeMatchups"]
 GAMES = {
     "red": ("pokered.sym", 1), "blue": ("pokeblue.sym", 1), "yellow": ("pokeyellow.sym", 1),
     "gold": ("pokegold.sym", 2), "silver": ("pokesilver.sym", 2),
@@ -46,13 +52,15 @@ def read(path):
         return f.read()
 
 
-def load_sym(name):
+def load_sym(name, rom=False):
+    """WRAM labels -> (bank, addr); with rom=True, ROM labels -> (bank, addr) instead."""
     out = {}
     for line in read(os.path.join(SYM, name)).splitlines():
         m = re.match(r"^([0-9a-f]{2}):([0-9a-f]{4}) (\S+)$", line.strip())
         if m:
             bank, addr, label = int(m.group(1), 16), int(m.group(2), 16), m.group(3)
-            if 0xC000 <= addr < 0xE000 and label not in out:
+            wanted = addr < 0x8000 if rom else 0xC000 <= addr < 0xE000
+            if wanted and label not in out:
                 out[label] = (bank, addr)
     return out
 
@@ -81,9 +89,17 @@ def symbols():
                     if 0 <= off < 64:
                         fields[label[len(prefix):]] = off
             layout[prefix] = fields
-        data[game] = {"gen": gen, "sym": fname, "addr": table, "layout": layout}
+        rom_syms = load_sym(fname, rom=True)
+        rom = {}
+        for s in (GEN1_ROM if gen == 1 else GEN2_ROM):
+            if s == "MewBaseStats" and s not in rom_syms:
+                continue          # Yellow keeps Mew in BaseStats
+            if s not in rom_syms:
+                sys.exit(f"{game}: missing ROM symbol {s}")
+            rom[s] = list(rom_syms[s])
+        data[game] = {"gen": gen, "sym": fname, "addr": table, "layout": layout, "rom": rom}
     # Crystal 1.0 and 1.1 share WRAM: keep one table and prove it
-    if data["crystal"]["addr"] != data["crystal11"]["addr"] or data["crystal"]["layout"] != data["crystal11"]["layout"]:
+    if any(data["crystal"][k] != data["crystal11"][k] for k in ("addr", "layout", "rom")):
         sys.exit("crystal 1.0 / 1.1 WRAM differ; handle versions separately")
     del data["crystal11"]
     return data

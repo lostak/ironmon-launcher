@@ -83,7 +83,7 @@ class ServerSecurity(unittest.TestCase):
     def test_ui_request_without_origin_works(self):
         # Edge's --app window sends no Origin on same-origin GETs; local tools send none at all.
         status, body = self.request("GET", "/api/ping", origin=None)
-        self.assertEqual((status, json.loads(body)), (200, {"ok": True}))
+        self.assertEqual((status, json.loads(body)["ok"]), (200, True))
 
     def test_open_folder_inside_root(self):
         folder = os.path.join(self.box.root, "ROM", "Emerald")

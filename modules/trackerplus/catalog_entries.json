@@ -88,6 +88,47 @@
     "rulesets": "all",
     "note": "Uses only your own Pokemon's moves and the Gen 3 type chart; never looks at the enemy. Hidden Power counts once its type is marked in the Tracker. Complements the Tracker's Coverage Calculator (which counts Pokemon for chosen move types). Not reviewed by the Tracker team."
    }
+  },
+  {
+   "id": "tp_lead_details",
+   "kind": "tracker_extension",
+   "name": "Lead Details",
+   "author": "Ironmon Launcher",
+   "version": "1.0",
+   "description": "Shows your Pokemon's nature (+/- stats), what its ability does, exp to the next level and its evolution and next move level in the tracker's info box, and turns on the Tracker's exp bar and nature-coloured stats.",
+   "homepage": "",
+   "download": "",
+   "license": "MIT",
+   "bundled": true,
+   "bundle_dir": "bundled/tracker/tp_lead_details",
+   "games": [
+    "ruby",
+    "sapphire",
+    "emerald",
+    "firered",
+    "leafgreen"
+   ],
+   "extension": {
+    "key": "TPLeadDetails"
+   },
+   "ironmon": {
+    "category": "info",
+    "rulesets": "all",
+    "note": "Only your own Pokemon, and only what the in-game summary shows (nature, ability, exp) or the Tracker already shows (evolution and move levels). Never names an upcoming move. Not reviewed by the Tracker team."
+   },
+   "info_url": "../trackerplus/INTEGRATION.md",
+   "original": true,
+   "default_on": true,
+   "details": "Lead Details puts more about your Pokemon on the main tracker screen without any clicks. A slot in the info box flips between its nature with the stat it raises and lowers plus a one-line summary of its ability, and its exp to the next level with its evolution and next move level. The first time it runs it also turns on the Tracker's exp bar and nature-coloured stat numbers; you can turn those off again in the Tracker's settings.",
+   "features": [
+    "Nature with its + and - stat",
+    "What the ability does, in a few words",
+    "Exp to the next level and progress",
+    "Evolution level or method and the next move level",
+    "Turns on the exp bar and nature-coloured stats once",
+    "On by default for Gen 3 games"
+   ],
+   "screenshot": null
   }
  ]
 }

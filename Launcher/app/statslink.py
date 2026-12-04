@@ -76,11 +76,16 @@ def _name_runs(obj):
             _name_runs(x)
     elif isinstance(obj, dict):
         pid = obj.get("profile")
-        if isinstance(pid, str) and "@" in pid and isinstance(obj.get("rulesetName"), str) and "·" not in obj["rulesetName"]:
+        custom = isinstance(pid, str) and "-custom" in pid   # Custom: by its setup, main run too
+        if isinstance(pid, str) and ("@" in pid or custom) and isinstance(obj.get("rulesetName"), str)                 and "·" not in obj["rulesetName"]:
             try:
                 from . import catalog
                 game, rs = catalog.split_profile(pid)
-                obj["rulesetName"] += " · " + core.run_label(game, rs)
+                label = core.run_label(game, rs)
+                if custom and label.startswith("Main · "):
+                    label = label[len("Main · "):]
+                if not (custom and label == "Main run"):
+                    obj["rulesetName"] += " · " + label
             except Exception:
                 core.note_error("statslink._name_runs")
         for v in obj.values():

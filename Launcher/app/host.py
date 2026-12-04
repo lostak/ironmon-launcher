@@ -38,6 +38,16 @@ FRAME = 7  # the red shell frame round every tab, in px
 RULES_VK = 0xC0  # the ` key (left of 1): opens the Rules panel. BizHawk binds nothing to it, nor do the game keys
 
 
+def every_few_seconds(playing):
+    """Background chores on the launcher's clock: the play timer and stream mode's OBS text files."""
+    from . import session, stream
+    for job in (lambda: session.tick(playing), stream.tick):
+        try:
+            job()
+        except Exception:
+            core.note_error("host.every_few_seconds")
+
+
 def _exe_of(hwnd):
     try:
         return w._exe(w._pid(hwnd)).lower()
@@ -1048,8 +1058,7 @@ class Host:
             self.paint_tabs()
             if time.time() - getattr(self, "_sess_t", 0) > 5:  # the play timer counts while a game is open
                 self._sess_t = time.time()
-                from . import session
-                threading.Thread(target=session.tick, args=(bool(self.game),), daemon=True).start()
+                threading.Thread(target=every_few_seconds, args=(bool(self.game),), daemon=True).start()
             if self.on_tick:
                 self.on_tick()
             self.check_for_win()

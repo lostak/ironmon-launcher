@@ -20,7 +20,7 @@ GAME_NAMES = {"red": "Red", "blue": "Blue", "yellow": "Yellow", "gold": "Gold", 
 GAME_GEN = {"red": 1, "blue": 1, "yellow": 1, "gold": 2, "silver": 2, "crystal": 2,
             "ruby": 3, "sapphire": 3, "emerald": 3, "firered": 3, "leafgreen": 3}
 RULESET_NAMES = {"standard": "Standard", "ultimate": "Ultimate", "kaizo": "Kaizo", "survival": "Survival",
-                 "superkaizo": "Super Kaizo", "doubles": "Kaizo Doubles"}
+                 "superkaizo": "Super Kaizo", "doubles": "Kaizo Doubles", "original": "Original", "custom": "Custom"}
 EDITABLE = {"cause", "notes", "starter", "level", "badges", "killerTrainer", "killerMon", "furthest", "status", "location"}
 
 
@@ -41,7 +41,16 @@ def view(rec):
         game, rs = out["profile"].split("-", 1)
         out["game"], out["ruleset"] = game, rs
     out["gameName"] = _name(GAME_NAMES, game)
-    out["rulesetName"] = _name(RULESET_NAMES, rs)
+    out["rulesetName"] = _name(RULESET_NAMES, str(rs or "").split("@", 1)[0])
+    # Custom attempts go by the setup they were made with (the owner, 2026-12-04): each setup is its own group
+    setup = rec.get("setup")
+    if str(rs or "").split("@", 1)[0] == "custom" and isinstance(setup, dict) and setup.get("id"):
+        out["setup"] = {"id": str(setup["id"]), "label": str(setup.get("label") or setup["id"])}
+        out["group"] = f"{game}-custom:{out['setup']['id']}"
+        out["rulesetName"] = "Custom · " + out["setup"]["label"]
+    else:
+        out.pop("setup", None)
+        out["group"] = out.get("profile") or f"{game}-{rs}"
     out.setdefault("gen", GAME_GEN.get(game))
     out["milestones"] = rec.get("milestones") or []
     for k in ("badges", "trainers"):

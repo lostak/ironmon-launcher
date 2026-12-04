@@ -36,7 +36,8 @@
    "wNumBagItems": 54045,
    "wBagItems": 54046,
    "wOptions": 54101,
-   "wLinkState": 53547
+   "wLinkState": 53547,
+   "wPlayerMonStatMods": 52506
   },
   "layout": {
    "wPartyMon1": {
@@ -111,6 +112,28 @@
     "ActualCatchRate": 34,
     "BaseExp": 35
    }
+  },
+  "rom": {
+   "Moves": [
+    14,
+    16384
+   ],
+   "BaseStats": [
+    14,
+    17374
+   ],
+   "MewBaseStats": [
+    1,
+    16987
+   ],
+   "EvosMovesPointerTable": [
+    14,
+    28764
+   ],
+   "TypeEffects": [
+    15,
+    25716
+   ]
   }
  },
  "blue": {
@@ -150,7 +173,8 @@
    "wNumBagItems": 54045,
    "wBagItems": 54046,
    "wOptions": 54101,
-   "wLinkState": 53547
+   "wLinkState": 53547,
+   "wPlayerMonStatMods": 52506
   },
   "layout": {
    "wPartyMon1": {
@@ -225,6 +249,28 @@
     "ActualCatchRate": 34,
     "BaseExp": 35
    }
+  },
+  "rom": {
+   "Moves": [
+    14,
+    16384
+   ],
+   "BaseStats": [
+    14,
+    17374
+   ],
+   "MewBaseStats": [
+    1,
+    16987
+   ],
+   "EvosMovesPointerTable": [
+    14,
+    28764
+   ],
+   "TypeEffects": [
+    15,
+    25716
+   ]
   }
  },
  "yellow": {
@@ -264,7 +310,8 @@
    "wNumBagItems": 54044,
    "wBagItems": 54045,
    "wOptions": 54100,
-   "wLinkState": 53546
+   "wLinkState": 53546,
+   "wPlayerMonStatMods": 52506
   },
   "layout": {
    "wPartyMon1": {
@@ -339,6 +386,24 @@
     "ActualCatchRate": 34,
     "BaseExp": 35
    }
+  },
+  "rom": {
+   "Moves": [
+    14,
+    16384
+   ],
+   "BaseStats": [
+    14,
+    17374
+   ],
+   "EvosMovesPointerTable": [
+    14,
+    29157
+   ],
+   "TypeEffects": [
+    15,
+    26106
+   ]
   }
  },
  "gold": {
@@ -381,7 +446,8 @@
    "wNumBalls": 54780,
    "wBalls": 54781,
    "wOptions": 53657,
-   "wLinkMode": 53314
+   "wLinkMode": 53314,
+   "wPlayerStatLevels": 52138
   },
   "layout": {
    "wPartyMon1": {
@@ -464,6 +530,24 @@
     "BaseExp": 38,
     "End": 39
    }
+  },
+  "rom": {
+   "Moves": [
+    16,
+    23294
+   ],
+   "BaseData": [
+    20,
+    23307
+   ],
+   "EvosAttacksPointers": [
+    16,
+    26557
+   ],
+   "TypeMatchups": [
+    13,
+    19713
+   ]
   }
  },
  "silver": {
@@ -506,7 +590,8 @@
    "wNumBalls": 54780,
    "wBalls": 54781,
    "wOptions": 53657,
-   "wLinkMode": 53314
+   "wLinkMode": 53314,
+   "wPlayerStatLevels": 52138
   },
   "layout": {
    "wPartyMon1": {
@@ -589,6 +674,24 @@
     "BaseExp": 38,
     "End": 39
    }
+  },
+  "rom": {
+   "Moves": [
+    16,
+    23294
+   ],
+   "BaseData": [
+    20,
+    23307
+   ],
+   "EvosAttacksPointers": [
+    16,
+    26557
+   ],
+   "TypeMatchups": [
+    13,
+    19713
+   ]
   }
  },
  "crystal": {
@@ -631,7 +734,8 @@
    "wNumBalls": 55511,
    "wBalls": 55512,
    "wOptions": 53196,
-   "wLinkMode": 49884
+   "wLinkMode": 49884,
+   "wPlayerStatLevels": 50892
   },
   "layout": {
    "wPartyMon1": {
@@ -717,6 +821,24 @@
     "BaseExp": 38,
     "End": 39
    }
+  },
+  "rom": {
+   "Moves": [
+    16,
+    23291
+   ],
+   "BaseData": [
+    20,
+    21540
+   ],
+   "EvosAttacksPointers": [
+    16,
+    26033
+   ],
+   "TypeMatchups": [
+    13,
+    19377
+   ]
   }
  }
 }

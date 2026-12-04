@@ -159,6 +159,73 @@ class Charts(unittest.TestCase):
         self.assertIn("Nothing to show yet", svgchart.bars([], "t"))
 
 
+def custom(n, setup, day, badges=0, level=None, profile="emerald-custom", **kw):
+    r = rec(profile, n, "Died", day, badges=badges, level=level, **kw)
+    if setup:
+        r["setup"] = {"id": setup, "label": {"s1": "Mono Water", "s2": "No items"}.get(setup, setup)}
+    return r
+
+
+class CustomSetups(unittest.TestCase):
+    """Custom runs are grouped by the Custom setup they started with, never lumped together (the owner, 2026-12-04)."""
+
+    def rows(self):
+        return rows_of(custom(1, "s1", 1, 2, 20, location="Dewford Gym"), custom(2, "s1", 2, 1, 15, location="Route 104"),
+                       custom(3, "s2", 3, 5, 40, location="Lavaridge Gym"),
+                       custom(4, "s2", 4, 3, 30, profile="emerald-custom@r4k2q", location="Mauville Gym"),
+                       custom(5, None, 5, 1, 10), rec("emerald-kaizo", 1, "Died", 1, badges=1, level=12))
+
+    def test_view_names_the_setup(self):
+        r = self.rows()[0]
+        self.assertEqual((r["group"], r["rulesetName"]), ("emerald-custom:s1", "Custom · Mono Water"))
+        self.assertEqual(self.rows()[4]["group"], "emerald-custom")          # no setup: by profile, as before
+        self.assertEqual(self.rows()[4]["rulesetName"], "Custom")
+        odd = logdata.view({**custom(9, None, 1), "setup": "not a dict"})
+        self.assertNotIn("setup", odd)
+        kz = logdata.view({**rec("emerald-kaizo", 1, "Died", 1), "setup": {"id": "x", "label": "y"}})
+        self.assertNotIn("setup", kz)                                        # only Custom attempts have a setup
+
+    def test_dashboard_groups_and_options(self):
+        d = compute.dashboard(self.rows(), now=NOW)
+        by = {p["profile"]: p for p in d["byProfile"]}
+        self.assertEqual(by["emerald-custom:s1"]["attempts"], 2)
+        self.assertEqual(by["emerald-custom:s2"]["attempts"], 2)             # its parallel run counts with it
+        self.assertEqual(by["emerald-custom:s2"]["rulesetName"], "Custom · No items")
+        self.assertEqual(by["emerald-custom"]["attempts"], 1)
+        opts = {o["profile"]: o for o in d["options"]}
+        self.assertEqual(set(opts), {"emerald-custom:s1", "emerald-custom:s2", "emerald-custom", "emerald-kaizo"})
+        self.assertEqual(opts["emerald-custom:s1"]["setup"]["label"], "Mono Water")
+        one = compute.dashboard(self.rows(), profile="emerald-custom:s1", now=NOW)
+        self.assertEqual(one["overall"]["attempts"], 2)
+        self.assertEqual({x["label"] for x in one["overall"]["charts"]["deathsByLocation"]}, {"Dewford Gym", "Route 104"})
+        self.assertEqual(compute.dashboard(self.rows(), ruleset="custom:s2", now=NOW)["overall"]["attempts"], 2)
+
+    def test_records_and_pbs_per_setup(self):
+        recs = {g["ruleset"]: g for g in compute.records(self.rows(), game="emerald")}
+        self.assertEqual(set(recs), {"custom:s1", "custom:s2", "custom", "kaizo"})
+        self.assertEqual(recs["custom:s1"]["records"]["badges"]["value"], 2)
+        self.assertEqual(recs["custom:s2"]["records"]["badges"]["value"], 5)
+        self.assertEqual(recs["custom:s2"]["rulesetName"], "Custom · No items")
+        self.assertEqual([g["ruleset"] for g in compute.records(self.rows(), ruleset="custom:s1")], ["custom:s1"])
+        rows = self.rows()
+        # s2's first attempt isn't a PB against s1's runs, and s1's second run doesn't beat s1's first
+        self.assertEqual(compute.new_pbs(rows, rows[2]), [])
+        self.assertEqual(compute.new_pbs(rows, rows[1]), [])
+        self.assertEqual(compute.new_pbs(rows, rows[4]), [])                 # no setup: its own group, first attempt
+
+    def test_recap_and_current(self):
+        rows = self.rows()
+        c = compute.recap(rows, rows[3]["id"], NOW)
+        self.assertEqual((c["rank"], c["of"], c["setup"]["label"]), (2, 2, "No items"))
+        self.assertEqual(c["lines"][0], "Attempt 4 · Emerald Custom · No items")
+        live = rows_of(custom(1, "s1", 1, 2, 20), custom(2, "s2", 2, 0, 5))
+        live[1]["status"] = "Running"
+        cur = compute.current(live, None, None, NOW)
+        self.assertEqual(cur["run"]["setup"]["id"], "s2")
+        self.assertEqual(cur["totals"]["attempts"], 1)                       # s1's run isn't counted with s2
+        self.assertEqual(cur["best"]["id"], "emerald-custom#2")              # not s1's further run
+
+
 class Endpoints(unittest.TestCase):
     def test_records_recap_and_chart(self):
         with tempfile.TemporaryDirectory() as d:

@@ -489,19 +489,28 @@ def attempts_file(game_id, rs_id):
     return os.path.join(TRACKER, f"{catalog.file_stem(game_id, rs_id)} Attempts.txt")
 
 
-def roll(game_id, rs_id, progress=lambda m: None):
-    """Makes a brand new seed for this game+ruleset and counts it as a new attempt. Returns (rom, attempt)."""
+def roll(game_id, rs_id, progress=lambda m: None, prebuilt=None):
+    """Makes a brand new seed for this game+ruleset and counts it as a new attempt. Returns (rom, attempt).
+    prebuilt = (rom bytes, seed log text): a seed someone shared (share.py), used as it is instead of randomizing."""
     with _lock:
         g = catalog.GAME[game_id]
-        src = source_rom(game_id, rs_id, progress)
-        steps = settings_files(game_id, rs_id)
+        src = source_rom(game_id, rs_id, progress) if prebuilt is None else None
+        steps = settings_files(game_id, rs_id) if prebuilt is None else []
         out = current_rom(game_id, rs_id)
         if os.path.exists(out):  # keep the last seed around, like the tracker does
             prev = out.replace("AutoRandomized", "PreviousAttempt")
             shutil.copyfile(out, prev)
             if os.path.exists(out + ".log"):
                 shutil.copyfile(out + ".log", prev + ".log")
-        if not steps:  # Original: a fresh copy of the clean ROM (its own file, so its save is its own too)
+        if prebuilt is not None:  # a shared seed: exactly the ROM the friend played
+            progress("Installing the shared seed")
+            for stale in (out + ".log", out + ".part1.log"):
+                if os.path.exists(stale):
+                    os.replace(stale, stale + ".previous")
+            write_atomic(out, prebuilt[0])
+            if prebuilt[1]:
+                write_text_atomic(out + ".log", prebuilt[1])
+        elif not steps:  # Original: a fresh copy of the clean ROM (its own file, so its save is its own too)
             progress("Copying the original game")
             for stale in (out + ".log", out + ".part1.log"):
                 if os.path.exists(stale):
@@ -819,6 +828,9 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         raise LaunchError("BIZHAWK_RUNNING")
     if not os.path.exists(EMUHAWK):
         raise LaunchError(f"BizHawk wasn't found at {EMUHAWK}")
+    if catalog.base_ruleset(rs_id) == "custom":  # the run keeps the setup it starts with (customrules.lock)
+        from . import customrules
+        customrules.lock(game_id, rs_id)
     src = source_rom(game_id, rs_id, progress)
     rom = current_rom(game_id, rs_id)
     attempt = attempts_count(game_id, rs_id)
@@ -1011,10 +1023,14 @@ def _split_run_id(run_id):
 
 def run_label(game_id, rs_id):
     run = catalog.run_of(rs_id)
+    setup = None
+    if catalog.base_ruleset(rs_id) == "custom":  # Custom runs go by their setup ("Everything random")
+        from . import customrules
+        setup = customrules.setup_for(game_id, rs_id)
     if not run:
-        return "Main run"
+        return f"Main · {setup['label']}" if setup else "Main run"
     rec = _runs_db()["runs"].get(run) or {}
-    return rec.get("name") or f"Run {run[1:].upper()}"
+    return rec.get("name") or (setup["label"] if setup else f"Run {run[1:].upper()}")
 
 
 def new_run(game_id, rs_id, name=None):

@@ -32,7 +32,7 @@ def brief(r):
         return None
     return {k: r.get(k) for k in ("id", "profile", "game", "gameName", "ruleset", "rulesetName", "gen", "n", "status",
                                   "starter", "lead", "level", "badges", "furthest", "location", "playtime", "trainers",
-                                  "killerTrainer", "killerMon", "cause", "started", "ended", "seed")} | {
+                                  "killerTrainer", "killerMon", "cause", "started", "ended", "seed", "setup")} | {
         "milestones": [m.get("name") for m in r.get("milestones") or []]}
 
 
@@ -49,14 +49,23 @@ def _strip_level(mon):
     return re.sub(r"\s*\(Lv\.? ?\d+\)$", "", mon or "").strip()
 
 
+def group_key(r):
+    """What a row is counted under: its profile ("emerald-kaizo", a run's "emerald-kaizo@4K2Q"), or for a Custom
+    attempt the setup it was made with ("emerald-custom:<setup id>"), so different Custom setups never mix."""
+    return r.get("group") or r.get("profile") or f"{r.get('game')}-{r.get('ruleset')}"
+
+
 def filter_rows(rows, game=None, ruleset=None, gen=None, profile=None, since=None):
+    """profile matches a row's profile or its group (a Custom setup's "emerald-custom:<id>").
+    ruleset matches exactly, by ruleset without its run ("kaizo" takes "kaizo@4K2Q"), or "custom:<id>" for one setup."""
     out = rows
     if profile:
-        out = [r for r in out if r.get("profile") == profile]
+        out = [r for r in out if r.get("profile") == profile or group_key(r) == profile]
     if game:
         out = [r for r in out if r.get("game") == game]
     if ruleset:
-        out = [r for r in out if r.get("ruleset") == ruleset]
+        out = [r for r in out if r.get("ruleset") == ruleset or base_ruleset(r.get("ruleset")) == ruleset
+               or pb_group(r)[1] == ruleset]
     if gen:
         out = [r for r in out if r.get("gen") == int(gen)]
     if since:
@@ -237,18 +246,19 @@ def dashboard(rows, game=None, ruleset=None, gen=None, profile=None, since=None,
     sel = filter_rows(rows, game, ruleset, gen, profile, since)
     groups = {}
     for r in sel:
-        groups.setdefault(r.get("profile") or f"{r.get('game')}-{r.get('ruleset')}", []).append(r)
+        groups.setdefault(group_key(r), []).append(r)
     per = []
     for pid, rs in groups.items():
         s = summarize(rs, now)
         per.append({"profile": pid, "game": rs[0].get("game"), "gameName": rs[0].get("gameName"),
                     "ruleset": rs[0].get("ruleset"), "rulesetName": rs[0].get("rulesetName"), "gen": rs[0].get("gen"),
-                    **s})
+                    "setup": rs[0].get("setup"), **s})
     per.sort(key=lambda p: -p["attempts"])
     options = {}
     for r in rows:
-        o = options.setdefault(r.get("profile"), {"profile": r.get("profile"), "game": r.get("game"), "gameName": r.get("gameName"),
-                                                 "ruleset": r.get("ruleset"), "rulesetName": r.get("rulesetName"), "count": 0})
+        o = options.setdefault(group_key(r), {"profile": group_key(r), "game": r.get("game"), "gameName": r.get("gameName"),
+                                              "ruleset": r.get("ruleset"), "rulesetName": r.get("rulesetName"),
+                                              "setup": r.get("setup"), "count": 0})
         o["count"] += 1
     by_game = {}
     for r in sel:
@@ -290,7 +300,8 @@ def current(rows, state=None, live=None, now=None):
         pool = running or cands
         run = max(pool, key=lambda r: (r.get("lastSeen") or r.get("started") or 0, r.get("n") or 0))
         profile = run.get("profile")
-    same = [r for r in rows if r.get("profile") == profile]
+    group = group_key(run) if run else profile
+    same = [r for r in rows if group_key(r) == group] if run else [r for r in rows if r.get("profile") == profile]
     best = _best(same)
     today = _day(now)
     todays = [r for r in same if r.get("started") and _day(r["started"]) == today]
@@ -340,6 +351,9 @@ def base_ruleset(rs):
 
 
 def pb_group(r):
+    """(game, ruleset) records are kept under; a Custom attempt's ruleset is "custom:<setup id>"."""
+    if r.get("setup"):
+        return (r.get("game"), "custom:" + r["setup"]["id"])
     return (r.get("game"), base_ruleset(r.get("ruleset")))
 
 
@@ -382,7 +396,7 @@ def records(rows, game=None, ruleset=None):
     [{"game", "gameName", "ruleset", "rulesetName", "attempts", "records": {cat: {"label", "value", "attempt"}}}]."""
     groups = {}
     for r in chrono(rows):
-        if game and r.get("game") != game or ruleset and base_ruleset(r.get("ruleset")) != base_ruleset(ruleset):
+        if game and r.get("game") != game or ruleset and ruleset not in (pb_group(r)[1], base_ruleset(r.get("ruleset"))):
             continue
         groups.setdefault(pb_group(r), []).append(r)
     out = []
@@ -399,7 +413,8 @@ def records(rows, game=None, ruleset=None):
                 recs[cat["id"]] = {"label": cat["label"], "value": list(v) if isinstance(v, tuple) else v,
                                    "text": pb_text(cat["id"], best[1]), "attempt": brief(best[1])}
         out.append({"game": g, "gameName": items[0].get("gameName"), "ruleset": rs,
-                    "rulesetName": logdata_name(rs), "attempts": len(items), "records": recs})
+                    "rulesetName": items[0].get("rulesetName") if items[0].get("setup") else logdata_name(rs),
+                    "setup": items[0].get("setup"), "attempts": len(items), "records": recs})
     out.sort(key=lambda o: -o["attempts"])
     return out
 
@@ -524,7 +539,7 @@ def recap(rows, rec_id=None, now=None):
     card = {
         "id": r.get("id"), "attempt": r.get("n"), "status": status, "headline": headline, "ended": r.get("ended"),
         "game": r.get("game"), "gameName": r.get("gameName"), "ruleset": r.get("ruleset"),
-        "rulesetName": r.get("rulesetName"), "profile": r.get("profile"),
+        "rulesetName": r.get("rulesetName"), "profile": r.get("profile"), "setup": r.get("setup"),
         "killer": {"trainer": r.get("killerTrainer"), "pokemon": r.get("killerMon"), "cause": r.get("cause") or None},
         "location": r.get("location"), "team": team, "starter": r.get("starter"),
         "badges": r.get("badges") or 0, "level": r.get("level"), "trainers": r.get("trainers") or 0,

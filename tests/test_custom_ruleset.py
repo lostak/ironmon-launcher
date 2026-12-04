@@ -140,6 +140,41 @@ class Integration(unittest.TestCase):
             cr.save_preset("", p, "emerald")
 
 
+class Setups(unittest.TestCase):
+    """the owner (2026-12-04): Custom runs are grouped by the setup they started with, not lumped together."""
+    def setUp(self):
+        self.addCleanup(lambda: os.path.exists(cr.STORE) and os.remove(cr.STORE))
+        box.reset_log()
+
+    def test_a_played_run_keeps_its_setup(self):
+        from app import attempts
+        p = dict(cr.builtin_presets("emerald")[0][2])
+        cr.save_picks("emerald", "custom@r1", p)
+        s = cr.lock("emerald", "custom@r1")
+        self.assertEqual(s["label"], cr.builtin_presets("emerald")[0][1])   # a preset goes by its name
+        cr.save_picks("emerald", "custom@r1", p)   # the same picks: fine
+        q = dict(p, typesMod="UNCHANGED")
+        with self.assertRaises(cr.SetupLocked):
+            cr.save_picks("emerald", "custom@r1", q)
+        cr.save_picks("emerald", "custom@r2", q)   # another run: its own setup
+        s2 = cr.lock("emerald", "custom@r2")
+        self.assertNotEqual(s["id"], s2["id"])
+        self.assertTrue(s2["label"].startswith("Random"))
+        db = attempts.load()
+        attempts.apply_event(db, {"profile": "emerald-custom@r1", "attempt": 1, "type": "status"})
+        attempts.apply_event(db, {"profile": "emerald-custom@r2", "attempt": 1, "type": "status"})
+        recs = db["attempts"]
+        self.assertEqual(recs["emerald-custom@r1#1"]["setup"]["id"], s["id"])
+        self.assertEqual(recs["emerald-custom@r2#1"]["setup"]["id"], s2["id"])
+        self.assertTrue(attempts.view(recs["emerald-custom@r2#1"])["rulesetName"].endswith(s2["label"]))
+
+    def test_main_run_label(self):
+        cr.save_picks("emerald", "custom", cr.default_picks("emerald"))
+        self.assertEqual(core.run_label("emerald", "custom"), "Main run")
+        s = cr.lock("emerald", "custom")
+        self.assertEqual(core.run_label("emerald", "custom"), "Main · " + s["label"])
+
+
 @unittest.skipIf(os.environ.get("IRONMON_FAST") or not core.java_path() or not os.path.exists(core.JAR),
                  "IRONMON_FAST, or no Java or randomizer")
 class RealRandomizer(unittest.TestCase):

@@ -268,6 +268,17 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .charts img{width:100%;height:auto;background:var(--bg);border-radius:6px}
 .rectbl{width:100%;border-collapse:collapse;font-size:13px}.rectbl td,.rectbl th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
 .rectbl th{color:var(--mute);font-weight:600;font-size:11px;text-transform:uppercase}
+/* Stream mode */
+.streambtn{margin-left:auto}
+.streambtn[aria-pressed="true"]{background:var(--red,#c33);color:#fff;border-color:var(--red,#c33)}
+.streambtn[aria-pressed="true"]::before{content:"\25CF  "}
+.obsurl{display:flex;gap:8px;align-items:center;margin:4px 0}.obsurl code{flex:1;user-select:all;font-size:12px;word-break:break-all}
+/* Share dialog */
+dialog.share{width:min(640px,94vw)}
+.sharein{padding:18px 20px;display:grid;gap:10px}.sharein h3,.sharein h4{margin:0}.sharein h4{margin-top:8px}
+.sharerow{display:flex;gap:8px;align-items:center}.sharerow input{flex:1;font:12px var(--mono)}
+.sharecode{font:12px var(--mono);word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:6px;max-height:90px;overflow:auto}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-size:13px;color:var(--ink);font-weight:400}
 /* Death recap card */
 dialog.card{width:min(640px,94vw)}
 .cardin{padding:18px 20px;display:grid;gap:12px}
@@ -393,7 +404,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
 <body>
 <header>
   <h1 class="brand"><img src="/assets/logo.png" alt="">Ironmon Launcher</h1>
-  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button></nav>
+  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button><button id="streamBtn" class="streambtn" aria-pressed="false" title="Stream mode: the OBS overlay on, your folder paths hidden, attempt counters for OBS">Stream mode</button></nav>
   <div class="right" id="hdrRight"></div>
 </header>
 <main>
@@ -401,6 +412,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="grow"><b>BizHawk is open.</b> Close it before starting a different game. Your in-game save is kept when it closes normally. <a href="#" class="q" title="Help" onclick="openHelp(HELP&&HELP.contexts['error.bizhawk_running']||'troubleshooting');return false">?</a></div>
     <button id="closeBiz">Close BizHawk</button>
   </div>
+  <div id="buildNote" class="banner warn" role="status" hidden></div>
   <div id="jobBanner" class="banner ok" hidden></div>
 
   <!-- PLAY -->
@@ -444,6 +456,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <button id="addBtn">Log an attempt by hand</button>
       <a href="/api/export.csv"><button>Export CSV</button></a>
     </div>
+    <div class="note" id="updateLine" style="text-align:right;margin-top:6px"></div>
     <div class="note" id="backupNote" style="text-align:right;margin-top:6px">
     </div>
     <div id="tbl"></div>
@@ -523,6 +536,18 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div id="cardBody"></div>
     <div class="acts"><span class="note left" id="cardMsg"></span><button type="button" id="cardCopy">Copy</button>
       <button type="button" id="cardLog">Open in the log</button><button type="button" class="pri" id="cardClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="shareDlg" class="share" aria-labelledby="shareTitle">
+  <div class="sharein">
+    <h3 id="shareTitle">Share a seed</h3>
+    <div id="shareOut"></div>
+    <h4>Play a friend's seed</h4>
+    <div class="note">Paste their code, or pick the .ironseed file they sent. You get a new run of your own; your other runs stay as they are.</div>
+    <div class="sharerow"><input id="shareCode" placeholder="IRON1-…" aria-label="Seed code"><label class="filebtn">Pick a file…<input type="file" id="shareFile" accept=".ironseed" hidden></label></div>
+    <div id="sharePreview" role="status"></div>
+    <div class="acts"><button type="button" id="shareClose">Close</button><button type="button" class="pri" id="shareImport" disabled>Make the run</button></div>
   </div>
 </dialog>
 
@@ -622,8 +647,9 @@ function renderGo(){
   if(r.id==="superkaizo")html+=`<div class="note" style="margin-top:6px">Super Kaizo rules: <a href="${G.links.superKaizo}" target="_blank">iateyourpie's ruleset</a></div>`;
   html+=`</div>`;
   const busy=G.bizhawkRunning;
-  const extras=pairRuns(game.id,r.id);
-  html+=`<div class="runs"><span class="k">Runs</span><button class="chip ${run.id?"":"on"}" onclick="sel.run=null;renderGo()" title="Main run: attempt ${r0.attempts}">Main · #${r0.attempts}</button>${extras.map(x=>`<button class="chip ${run.id===x.id?"on":""}" onclick="sel.run='${x.id}';renderGo()" title="${esc(x.name)}: attempt ${x.attempt}">${esc(x.name)} · #${x.attempt}</button>`).join("")}<button class="chip ghost" ${busy?"disabled":""} title="Another ${esc(game.name)} ${esc(r.name)} run with its own seed, save and attempt count. Your other runs stay as they are." onclick="newRun('${game.id}','${r.id}')">+ New run</button></div>`;
+  const extras=pairRuns(game.id,r.id).slice();
+  if(r.id==="custom")extras.sort((a,b)=>a.name.localeCompare(b.name));  // Custom runs side by side by setup
+  html+=`<div class="runs"><span class="k">Runs</span><button class="chip ${run.id?"":"on"}" onclick="sel.run=null;renderGo()" title="Main run: attempt ${r0.attempts}">Main · #${r0.attempts}</button>${extras.map(x=>`<button class="chip ${run.id===x.id?"on":""}" onclick="sel.run='${x.id}';renderGo()" title="${esc(x.name)}: attempt ${x.attempt}">${esc(x.name)} · #${x.attempt}</button>`).join("")}<button class="chip ghost" ${busy?"disabled":""} title="Another ${esc(game.name)} ${esc(r.name)} run with its own seed, save and attempt count. Your other runs stay as they are." onclick="newRun('${game.id}','${r.id}')">+ New run</button><button class="chip ghost" title="Send a friend these settings or this exact seed, or play one they sent you" onclick="openShare('${game.id}','${r.id}','${run.id||""}')">Share…</button></div>`;
   if(r.hasSeed)html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',false,${runArg})">Continue attempt ${r.attempts}</button><button class="big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">New attempt</button>`;
   else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">Start attempt 1</button>`;
   if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}',${runArg})">Reset attempts</button>`;
@@ -657,7 +683,9 @@ function custOpt(o,disabled){
 function renderCustom(){
   const d=CUST,o=d.options,p=d.picks,box=$("customBox");
   const presetChips=d.presets.map(x=>`<button class="chip" data-preset="${esc(x.id)}" title="Set every option to ${esc(x.name)}">${esc(x.name)}${x.builtin?"":`<span class="x" data-del="${esc(x.name)}" title="Delete this preset">✕</span>`}</button>`).join("");
-  let h=`<h2>4. Your seed</h2><div class="panel">
+  const lk=!!d.setup;
+  let h=`<h2>4. Your seed</h2><div class="panel ${lk?"locked":""}">
+    ${lk?`<div class="banner ok"><div class="grow"><b>This run's setup: ${esc(d.setup.label)}.</b> A run keeps the setup it started with, so its attempts and records stay comparable. To randomize something else, start a new run.</div><button class="pri" onclick="newRun('${d.game.id}','custom')">New run with a different setup</button></div>`:""}
     <div class="cpresets"><span class="k">Start from</span>${presetChips}<button class="chip ghost" id="cSave" title="Keep these picks under a name, for any game">Save as preset…</button></div>
     <div class="note csum" id="cSum" role="status">${esc(d.summary)}</div>
     <div class="cgrid">`;
@@ -677,6 +705,7 @@ function renderCustom(){
     <div><span class="k">Rules</span><div class="note">None. Custom has no Ironmon rules: play however you like.</div></div>
   </div></div>`;
   box.innerHTML=h;box.hidden=false;
+  if(lk)box.querySelectorAll(".panel.locked select,.panel.locked input,.panel.locked .cpresets button").forEach(el=>{el.disabled=true});
 }
 const custOpen=new Set();
 function custChanged(){
@@ -938,6 +967,102 @@ function renderStatsExtras(){
   }).catch(()=>{});
 }
 pollNow();setInterval(pollNow,10000);
+// ---------------------------------------------------------------- version check (QA U1)
+// This page carries the build of the server that sent it. If the launcher restarted since (or an update is on disk
+// waiting for a restart), say so calmly instead of calling routes one side doesn't have.
+const PAGE_BUILD="__LAUNCHER_BUILD__";
+async function checkBuild(){
+  let d;try{d=await api("/api/ping")}catch(e){return}
+  const el=$("buildNote");if(!el||!d)return;
+  if(d.build&&d.build!==PAGE_BUILD&&!PAGE_BUILD.startsWith("__")){
+    el.innerHTML=`The launcher was updated. <a href="#" onclick="location.reload();return false">Reload this page</a> to use the new version.`;el.hidden=false}
+  else if(UPD&&UPD.available){el.innerHTML=`Version ${esc(UPD.latest.version)} of the launcher is out (you have ${esc(UPD.installed)}). ${UPD.needsFull?"It changes a bundled program, so get the full zip from the release page.":`<button onclick="applyUpdate()">Update now</button>`}`;el.hidden=false}
+  else if(d.updateWaiting||PAGE_BUILD.startsWith("__")){el.innerHTML=`An update is ready. Restart the launcher when you're between runs to use it.`;el.hidden=false}
+  else el.hidden=true;
+}
+let UPD=null,JOBKIND="";
+async function loadUpdate(){try{UPD=await api("/api/update");if(UPD.error&&!UPD.installed)UPD=null}catch(e){UPD=null}renderUpdateLine()}
+function renderUpdateLine(){const el=$("updateLine");if(!el)return;
+  if(!UPD){el.innerHTML="";return}
+  if(UPD.dev){el.innerHTML=`<span title="${esc(UPD.message)}">Developer copy (updates with git)</span>`;return}
+  el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:" · up to date"}${UPD.error?` · <span title="${esc(UPD.error)}">updates unavailable</span>`:""} · <a href="#" id="updCheck">check now</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
+async function applyUpdate(){
+  if(!confirm(`Update to ${UPD.latest.version}?\n\nOnly the launcher's own files change. Your ROMs, saves and attempt log stay as they are, and the old version is kept so you can go back.`))return;
+  const r=await api("/api/update/apply",{});if(r.error){alert(r.error);return}JOBKIND="update";
+  pollJob();
+}
+document.addEventListener("click",async e=>{
+  if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";UPD=await api("/api/update/check",{});renderUpdateLine();checkBuild()}
+  if(e.target.id==="updBack"){e.preventDefault();if(!confirm("Go back to the version before the last update? Restart the launcher afterwards."))return;
+    const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();checkBuild()}
+});
+loadUpdate().then(checkBuild);setInterval(checkBuild,60000);setInterval(loadUpdate,30*60000);
+// ---------------------------------------------------------------- seed sharing (idea #3): codes and .ironseed files
+let SHARE={},shareIn=null;
+async function openShare(game,ruleset,run){
+  SHARE={game,ruleset,run};shareIn=null;
+  const g=gameById(game),rname=(g.rulesets.find(x=>x.id===ruleset)||{}).name||ruleset;
+  $("shareTitle").textContent=`Share ${g.name} ${rname}`;
+  $("shareCode").value="";$("shareFile").value="";$("sharePreview").innerHTML="";$("shareImport").disabled=true;
+  $("shareOut").innerHTML=`<div class="note">Loading…</div>`;$("shareDlg").showModal();
+  const d=await api(`/api/share/code?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}${run?"&run="+encodeURIComponent(run):""}`);
+  if(d.error){$("shareOut").innerHTML=`<div class="banner err">${esc(d.error)}</div>`;return}
+  $("shareOut").innerHTML=`<div><b>Same rules, their own seed:</b> send this code.</div>
+    <div class="sharerow"><div class="sharecode grow" id="shareMine">${esc(d.code)}</div><button type="button" id="shareCopy">Copy</button></div>
+    <div><b>The exact seed you're on:</b> make a seed file and send it (about 100 KB; it works with their own clean ROM, no ROM is shared).</div>
+    <div class="sharerow"><button type="button" id="shareSeed" ${ruleset==="original"?"disabled title='Original is not randomized'":""}>Make a seed file</button><span id="shareSeedMsg" class="note"></span></div>`;
+}
+async function sharePreview(body){
+  shareIn=null;$("shareImport").disabled=true;$("sharePreview").innerHTML=`<div class="note">Checking…</div>`;
+  const d=await api("/api/share/inspect",body);
+  if(d.error){$("sharePreview").innerHTML=`<div class="banner err">${esc(d.error)}</div>`;return}
+  shareIn=body;$("shareImport").disabled=false;
+  $("sharePreview").innerHTML=`<div class="banner ok"><div class="grow"><b>${esc(d.gameName)} ${esc(d.rulesetName)}</b>${d.exact?` · the exact seed${d.seed?" "+esc(d.seed):""}`:" · settings only (a fresh seed of your own)"}${d.summary?`<br><span class="note">${esc(d.summary)}</span>`:""}${d.note?`<br><span class="note">${esc(d.note)}</span>`:""}</div></div>`;
+}
+$("shareCode").addEventListener("input",()=>{const v=$("shareCode").value.trim();$("shareFile").value="";if(v.length>10)sharePreview({code:v});else{$("sharePreview").innerHTML="";$("shareImport").disabled=true}});
+$("shareFile").addEventListener("change",()=>{const f=$("shareFile").files[0];if(!f)return;$("shareCode").value="";
+  if(f.size>64*1024*1024){$("sharePreview").innerHTML=`<div class="banner err">That file is too big to be a seed file.</div>`;return}
+  const rd=new FileReader();rd.onload=()=>sharePreview({file:rd.result});rd.readAsDataURL(f)});
+$("shareDlg").addEventListener("click",async e=>{
+  if(e.target.id==="shareCopy"){try{await navigator.clipboard.writeText($("shareMine").textContent);e.target.textContent="Copied"}catch(x){e.target.textContent="Select and copy"}}
+  if(e.target.id==="shareSeed"){e.target.disabled=true;$("shareSeedMsg").textContent="Making it…";
+    const r=await api("/api/share/seed",{game:SHARE.game,ruleset:SHARE.ruleset,run:SHARE.run||null});e.target.disabled=false;
+    if(r.error){$("shareSeedMsg").textContent=r.error;return}
+    $("shareSeedMsg").innerHTML=`Saved as <b>${esc(r.name)}</b>. <a href="#" data-folder="${esc(r.folder)}">Open its folder</a>`}
+});
+$("shareImport").onclick=async()=>{if(!shareIn)return;$("shareImport").disabled=true;$("sharePreview").innerHTML=`<div class="note"><span class="spin"></span>Making the run…</div>`;
+  const r=await api("/api/share/import",shareIn);
+  if(r.error){$("sharePreview").innerHTML=`<div class="banner err">${esc(r.error)}</div>`;$("shareImport").disabled=false;return}
+  $("shareDlg").close();const g=gameById(r.game);sel={gen:g.gen,game:r.game,ruleset:r.ruleset,run:r.run};await loadGames();
+  showJob(`<div class="grow"><b>Ready:</b> ${esc(r.gameName)} ${esc(r.rulesetName)}, ${r.exact?"your friend's exact seed":"your friend's settings"}, as a new run. Press Start when you are.</div><button onclick="showJob('')">OK</button>`,"ok")};
+$("shareClose").onclick=()=>$("shareDlg").close();
+// ---------------------------------------------------------------- stream mode (idea #6): overlay on, paths hidden, OBS text files
+let STREAM=null,streamObs=null;
+function maskText(t){if(!STREAM||!STREAM.on||!t||!STREAM.home)return t;const h=STREAM.home,h2=h.replace(/\\/g,"/");return t.split(h).join("~").split(h2).join("~")}
+function maskNode(root){
+  if(!STREAM||!STREAM.on)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const v=maskText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+  if(root.querySelectorAll)root.querySelectorAll("[title],input[value]").forEach(el=>{
+    if(el.title){const v=maskText(el.title);if(v!==el.title)el.title=v}
+    if(el.tagName==="INPUT"&&el.value){const v=maskText(el.value);if(v!==el.value)el.value=v}});
+}
+function applyStream(){
+  const on=!!(STREAM&&STREAM.on);$("streamBtn").setAttribute("aria-pressed",String(on));document.body.classList.toggle("streaming",on);
+  if(on){maskNode(document.body);if(!streamObs){streamObs=new MutationObserver(ms=>{for(const m of ms){
+      if(m.type==="characterData"){const v=maskText(m.target.nodeValue);if(v!==m.target.nodeValue)m.target.nodeValue=v}
+      else m.addedNodes.forEach(x=>x.nodeType===3?(x.nodeValue=maskText(x.nodeValue)):x.nodeType===1&&maskNode(x))}});
+    streamObs.observe(document.body,{subtree:true,childList:true,characterData:true})}}
+  else if(streamObs){streamObs.disconnect();streamObs=null}
+}
+async function setStream(on){
+  const d=await api("/api/stream",{on});if(d.error){alert(d.error);return}
+  STREAM=d;applyStream();if(!$("stats").hidden)renderOverlay(d.overlay);
+  if(!on)location.reload();   // put the real paths back
+  else showJob(`<div class="grow"><b>Stream mode is on.</b> Your folder paths are hidden and the overlay is running. The OBS addresses are on the Stats tab.</div><button onclick="tab('stats');showJob('')">Show me</button><button onclick="showJob('')">OK</button>`,"ok");
+}
+$("streamBtn").onclick=()=>setStream(!(STREAM&&STREAM.on));
+api("/api/stream").then(d=>{if(d&&!d.error){STREAM=d;applyStream()}}).catch(()=>{});
 // Scoreboard on the Play tab for the picked game and ruleset: attempt, deaths, best badges, the run in progress
 let scoreKey="";
 async function renderScore(game,r,profile){
@@ -991,7 +1116,9 @@ async function pollJob(){
   const j=await api("/api/job");
   if(j.running){showJob(`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
   if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
+  if(j.error&&JOBKIND==="update"){JOBKIND="";showJob(`<div class="grow"><b>Couldn't update.</b> ${esc(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
   if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${esc(j.error).replace(/\n/g,"<br>")}${helpQ(errorCtx(j.error),"what to do")}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
+  if(j.result&&j.result.version){showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart the launcher to finish. Your old version is kept in case you want to go back.</div><button onclick="showJob('')">OK</button>`);loadUpdate();return}
   if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
   loadGames();
 }
@@ -1132,6 +1259,11 @@ async function loadRuns(){
 async function restoreRun(id){const r=await api("/api/runs/restore",{id});if(r.error){alert(r.error);return}loadRuns()}
 function renderOverlay(o){
   if(!o.available){$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
+  if(STREAM&&STREAM.on){const u=STREAM.urls,f=STREAM.files;
+    $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> In OBS add a <b>Browser Source</b> with one of these:</p>
+      <div class="obsurl"><span class="k">Card</span><code>${esc(u.card)}</code></div><div class="obsurl"><span class="k">Bar</span><code>${esc(u.bar)}</code></div>
+      <p>Or a <b>Text</b> source, "Read from file", for just the counters (kept up to date while you play): ${Object.keys(f).map(k=>`<code>${esc(k)}.txt</code>`).join(", ")} in <a href="#" data-folder="${esc(STREAM.folder)}">this folder</a>.</p>
+      <button onclick="setStream(false)">Turn stream mode off</button>`;return}
   $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>
     <p><code style="user-select:all">${esc(o.url)}?bg=transparent</code></p><button onclick="setOverlay(false)">Turn off</button>`
     :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;

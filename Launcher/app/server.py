@@ -11,6 +11,38 @@ from . import attempts, backup, catalog, core, statslink
 
 PORT = int(os.environ.get("IRONMON_PORT") or 47913)
 UI_DIR = os.path.join(core.LAUNCHER, "ui")
+
+
+def code_build():
+    """A short id of the launcher's code as it is on disk now: the page and every Python file of the app."""
+    import hashlib
+    h = hashlib.sha1()
+    app_dir = os.path.dirname(os.path.abspath(__file__))
+    for path in [os.path.join(UI_DIR, "index.html")] + sorted(
+            os.path.join(app_dir, f) for f in os.listdir(app_dir) if f.endswith(".py")):
+        try:
+            st = os.stat(path)
+            h.update(f"{os.path.basename(path)}:{st.st_size}:{int(st.st_mtime)};".encode())
+        except OSError:
+            pass
+    return h.hexdigest()[:10]
+
+
+# QA U1: the page is the one this server started with, not whatever is on disk now. A newer page against an older
+# server called routes it didn't have yet (404s, broken charts). BUILD names this pair; /api/ping also says when the
+# files on disk have moved on (an update waiting for a restart).
+BUILD = code_build()
+try:
+    UI_HTML = core.read_bytes(os.path.join(UI_DIR, "index.html")).replace(b"__LAUNCHER_BUILD__", BUILD.encode())
+except OSError:
+    UI_HTML = b"<!DOCTYPE html><p>The launcher's page (ui/index.html) is missing. Reinstall the launcher.</p>"
+_disk_build = {"t": 0.0, "id": BUILD}
+
+
+def disk_build():
+    if time.time() - _disk_build["t"] > 20:
+        _disk_build.update(t=time.time(), id=code_build())
+    return _disk_build["id"]
 last_ping = [time.time()]
 job = {"running": False, "message": "", "error": None, "result": None, "id": 0}
 job_lock = threading.Lock()
@@ -161,6 +193,14 @@ def help_page(page_id):
     with open(path, encoding="utf-8") as f:
         return f.read()
 
+def apply_update(progress):
+    from . import updater
+    try:
+        return updater.apply(progress)
+    except updater.UpdateError as e:
+        raise core.LaunchError(str(e))
+
+
 def start_job(fn, *args):
     with job_lock:
         if job["running"]:
@@ -227,11 +267,21 @@ class Handler(BaseHTTPRequestHandler):
         last_ping[0] = time.time()
         try:
             if u.path in ("/", "/index.html"):
-                return self.send(200, core.read_bytes(os.path.join(UI_DIR, "index.html")), "text/html; charset=utf-8")
+                return self.send(200, UI_HTML, "text/html; charset=utf-8")
             if u.path == "/api/stats":
                 attempts.ingest()
                 d = statslink.dashboard(q)
                 return self.send(200 if d is not None else 404, d or {"error": "stats module not found"})
+            if u.path == "/api/stream":
+                from . import stream
+                return self.send(200, stream.status())
+            if u.path == "/api/update":  # installed version, the newest release, and whether it can be applied
+                from . import updater
+                return self.send(200, updater.status())
+            if u.path == "/api/share/code":  # the settings code for a game + ruleset (+ run)
+                from . import share
+                game, rs = game_and_ruleset(q)
+                return self.send(200, {"code": share.make_code(game, rs)})
             if u.path == "/api/now":  # the run on screen, its new PBs, and the last run to end (for the recap card)
                 attempts.ingest()
                 cur = statslink.current()
@@ -254,7 +304,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/theme":
                 return self.send(200, core.ui_theme() or {})
             if u.path == "/api/ping":
-                return self.send(200, {"ok": True})
+                return self.send(200, {"ok": True, "build": BUILD, "updateWaiting": disk_build() != BUILD})
             if u.path == "/api/games":
                 core.fix_last_run()
                 return self.send(200, {
@@ -321,6 +371,7 @@ class Handler(BaseHTTPRequestHandler):
                 picks = customrules.picks_for(game, rs)
                 return self.send(200, {"options": customrules.options(game), "picks": picks,
                                        "summary": customrules.summary(game, picks),
+                                       "setup": customrules.setup_for(game, rs),
                                        "presets": customrules.presets(game)})
             if u.path == "/api/rules":
                 from . import rulebook
@@ -455,6 +506,40 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "Not a web link"})
                 os.startfile(url)
                 return self.send(200, {"ok": True})
+            if u.path in ("/api/share/seed", "/api/share/inspect", "/api/share/import"):
+                import base64
+                from . import share
+                data = None
+                if b.get("file"):
+                    try:
+                        data = base64.b64decode(str(b["file"]).split(",")[-1])
+                    except ValueError:
+                        raise BadRequest("That file couldn't be read.")
+                try:
+                    if u.path.endswith("/seed"):
+                        game, rs = game_and_ruleset(b)
+                        out = share.export_seed(game, rs)
+                        return self.send(200, dict(out, folder=os.path.dirname(out["path"])))
+                    if u.path.endswith("/inspect"):
+                        return self.send(200, share.inspect(b.get("code"), data))
+                    return self.send(200, share.import_share(b.get("code"), data))
+                except (share.ShareError, core.LaunchError) as e:
+                    raise BadRequest(str(e))
+            if u.path in ("/api/update/check", "/api/update/apply", "/api/update/rollback"):
+                from . import updater
+                if u.path.endswith("/check"):
+                    return self.send(200, updater.check(force=True))
+                if u.path.endswith("/apply"):
+                    if not start_job(apply_update):
+                        return self.send(409, {"error": "Something else is running. Try again in a moment."})
+                    return self.send(200, {"ok": True})
+                try:
+                    return self.send(200, dict(updater.rollback(), status=updater.status()))
+                except updater.UpdateError as e:
+                    raise BadRequest(str(e))
+            if u.path == "/api/stream":  # {on}: stream mode (overlay, hidden paths, OBS text files)
+                from . import stream
+                return self.send(200, stream.set_on(bool(b.get("on"))))
             if u.path == "/api/note":  # a quick note on the attempt being played (or {id})
                 rec_id = b.get("id") or attempts.running_attempt()
                 if not rec_id:
@@ -562,6 +647,14 @@ def serve():
         traceback.print_exc()
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:  # stream mode left on: the overlay comes back with it
+        from . import stream
+        stream.restore()
+    except Exception:
+        core.note_error("server.stream")
+    if not os.environ.get("IRONMON_NO_UPDATE_CHECK"):
+        from . import updater
+        updater.start_checks()
     if not os.environ.get("IRONMON_NO_NIGHTLY"):
         backup.start_nightly()
     return httpd

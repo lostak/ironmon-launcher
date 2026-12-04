@@ -33,6 +33,12 @@ local frame = 0
 memory = {
   getmemorydomainlist = function() return { "WRAM", "ROM", "System Bus" } end,
   read_bytes_as_array = function(addr, len, domain)
+    if domain == "ROM" then   -- a made-up ROM: byte at a = (a * 7 + a // 0x4000) % 256, so banks differ
+      ROM_READS = (ROM_READS or 0) + 1
+      local t = {}
+      for i = 1, len do local a = addr + i - 1; t[i] = (a * 7 + a // 0x4000) % 256 end
+      return t
+    end
     assert(domain == "WRAM", "expected WRAM domain, got " .. tostring(domain))
     local t = {}
     for i = 1, len do t[i] = wram[addr + i] end
@@ -47,9 +53,11 @@ memory = {
   end,
 }
 joypad = { get = function() if HOLD then return { A = true, B = true, Start = true } end return {} end }
-gui = { text = function() end, cleartext = function() end }
+gui = { text = function() end, cleartext = function() end,
+  drawText = function(x, y, s) DRAWN = DRAWN or {}; DRAWN[#DRAWN + 1] = s end,
+  drawRectangle = function() end }
 console = { clear = function() end }
-client = { openrom = function(p) LOADED = p end }
+client = { openrom = function(p) LOADED = p end, SetGameExtraPadding = function(l, t, r, b) PADDING = r end }
 event = { onexit = function() end }
 emu = { frameadvance = function() frame = frame + 1; if frame >= FRAMES then error("__done__", 0) end end }
 local realdofile = dofile
@@ -69,9 +77,11 @@ def run_bridge(lib, script, out_dir, wram, title, frames=60, hold_combo=False, e
     try:
         def q(s):
             return '"' + s.replace("\\", "/") + '"'
-        cfg = "{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15, saveram_dir = %s, bindings = %s%s }" % (
+        cfg = ("{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15, saveram_dir = %s, bindings = %s, "
+               "panel = %s, romdata = %s%s }") % (
             q(os.path.join(out_dir, "wram.bin")), q(os.path.join(out_dir, "requests.jsonl")), q(os.path.join(out_dir, "overlay.txt")),
             q(os.path.join(out_dir, "load_rom.txt")), q(out_dir), q(os.path.join(out_dir, "bindings.json")),
+            q(os.path.join(out_dir, "panel.txt")), q(os.path.join(out_dir, "romdata.bin")),
             (", " + extra_cfg) if extra_cfg else "")
         driver = (
             "local mock = load([==[" + MOCK + "]==])\n"

@@ -385,10 +385,11 @@ def _load():
         if isinstance(d, dict):
             d.setdefault("picks", {})
             d.setdefault("presets", {})
+            d.setdefault("setups", {})
             return d
     except (OSError, ValueError):
         pass
-    return {"version": 1, "picks": {}, "presets": {}, "last": None}
+    return {"version": 1, "picks": {}, "presets": {}, "setups": {}, "last": None}
 
 
 def _save(d):
@@ -415,6 +416,10 @@ def save_picks(game_id, rs_id, picks):
     build(game_id, p)  # refuse picks that can't make a settings string
     with _lock:
         d = _load()
+        locked = d["setups"].get(catalog.profile_id(game_id, rs_id))
+        if locked and locked["id"] != setup_id(p):
+            raise SetupLocked(f"This run already uses the setup \"{locked['label']}\". To randomize something "
+                              "else, start a new run: each Custom setup keeps its own runs, attempts and records.")
         d["picks"][catalog.profile_id(game_id, rs_id)] = p
         d["last"] = p
         _save(d)
@@ -496,3 +501,59 @@ def options(game_id):
                                     if o["kind"] == "enum" else dict(o)) for o in g["details"] if keep(o)]})
     return {"groups": groups, "tweaks": [{"id": t, "label": TWEAK_LABELS.get(t, t)} for t in tweaks_for(game_id)],
             "gameOver": [{"v": v, "label": l} for v, l in GAME_OVER]}
+
+
+# ---------------------------------------------------------------- setups: runs grouped by the picks they started with
+# the owner (2026-12-04): Custom runs are sorted by the setup they started with, not lumped together. A run's picks
+# are locked the first time it's played (lock()); its attempts carry {"id", "label"} of that setup, and the log,
+# stats, PBs and runs list group by it. A different setup means a new run.
+class SetupLocked(ValueError):
+    pass
+
+
+def setup_id(picks):
+    import hashlib
+    return "s" + hashlib.sha1(json.dumps(picks, sort_keys=True).encode()).hexdigest()[:6]
+
+
+def setup_label(game_id, picks):
+    """The preset these picks are (its name), or a short "Random: starters, wild + 3 more"."""
+    for x in presets(game_id):
+        if x["picks"] == picks:
+            return x["name"]
+    gen = _gen(game_id)
+    on = [g["label"] for g in GROUPS if gen in g.get("gens", ALL) and (
+        (g["mode"] and picks.get(g["mode"]["field"], "UNCHANGED") != "UNCHANGED")
+        or (not g["mode"] and any(picks.get(o["field"]) for o in g["details"])))]
+    if not on:
+        return "Nothing random"
+    return "Random " + ", ".join(on[:2]).lower() + (f" + {len(on) - 2} more" if len(on) > 2 else "")
+
+
+def setup_for(game_id, rs_id):
+    """{"id", "label", "picks", "t"} this run is locked to, or None if it hasn't been played yet."""
+    with _lock:
+        return _load()["setups"].get(catalog.profile_id(game_id, rs_id))
+
+
+def lock(game_id, rs_id):
+    """Locks this run to its current picks (first launch). Returns its setup."""
+    with _lock:
+        d = _load()
+        pid = catalog.profile_id(game_id, rs_id)
+        if pid not in d["setups"]:
+            p = picks_for(game_id, rs_id)
+            d["picks"][pid] = p
+            d["setups"][pid] = {"id": setup_id(p), "label": setup_label(game_id, p), "picks": p,
+                                "t": int(__import__("time").time())}
+            _save(d)
+        return d["setups"][pid]
+
+
+def setup_brief(game_id, rs_id):
+    """What an attempt records: {"id", "label"} of the run's setup (locked, else its current picks)."""
+    s = setup_for(game_id, rs_id)
+    if s:
+        return {"id": s["id"], "label": s["label"]}
+    p = picks_for(game_id, rs_id)
+    return {"id": setup_id(p), "label": setup_label(game_id, p)}

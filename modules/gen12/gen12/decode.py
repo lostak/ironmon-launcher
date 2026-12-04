@@ -245,6 +245,12 @@ class Decoder:
             b["player_slot"] = self.u8("wCurBattleMon") + 1
             b["enemy_slot"] = self.u8("wCurOTMon") + 1
         b["player_mon"] = self.battle_mon("player")
+        # stat stages, 7 = unchanged: Gen 1 atk def spe spc acc eva, Gen 2 atk def spe spa spd acc eva
+        names = ["atk", "def", "spe", "spc", "acc", "eva"] if self.gen == 1 else ["atk", "def", "spe", "spa", "spd", "acc", "eva"]
+        sym = "wPlayerMonStatMods" if self.gen == 1 else "wPlayerStatLevels"
+        if sym in self.a:
+            raw = self.blk(sym, len(names))
+            b["player_stages"] = {n: raw[i] - 7 for i, n in enumerate(names) if 1 <= raw[i] <= 13}
         b["enemy_mon"] = self.battle_mon("enemy")
         if kind == "trainer":
             if self.gen == 1:

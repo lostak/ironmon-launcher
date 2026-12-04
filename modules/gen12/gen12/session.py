@@ -12,7 +12,9 @@ poll() also keeps <runtime_dir>/state.json (latest snapshot + run summary) and a
 """
 import json, os
 
-from . import games, memory
+import time
+
+from . import games, memory, panel, romdata
 from .tracker import Tracker
 
 
@@ -24,7 +26,8 @@ def _title_game(title):
 
 
 class Session:
-    def __init__(self, runtime_dir, ruleset="kaizo", attempt=None, game=None, write_files=True, run_ends=None):
+    def __init__(self, runtime_dir, ruleset="kaizo", attempt=None, game=None, write_files=True, run_ends=None,
+                 show_panel=True, tracker_settings=None):
         self.dir = runtime_dir
         os.makedirs(runtime_dir, exist_ok=True)
         self.dump = memory.DumpFile(os.path.join(runtime_dir, "wram.bin"))
@@ -37,6 +40,12 @@ class Session:
         self.write_files = write_files
         self.run_ends = run_ends
         self.tracker = None
+        # the info panel beside the game (panel.py): drawn by the bridge from panel.txt
+        self.show_panel = show_panel
+        self.panel_path = os.path.join(runtime_dir, "panel.txt")
+        self.rom = romdata.RomFile(os.path.join(runtime_dir, "romdata.bin"))
+        self.tracker_settings = tracker_settings or panel.TRACKER_SETTINGS
+        self._theme, self._theme_at, self._panel_text = None, 0, None
         self._req_offset = os.path.getsize(self.requests_path) if os.path.exists(self.requests_path) else 0
 
     # -- events --------------------------------------------------------------
@@ -63,7 +72,28 @@ class Session:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.tracker.state(), f, ensure_ascii=False)
             os.replace(tmp, self.state_path)
+            if self.show_panel:
+                try:
+                    self.write_panel()
+                except Exception:      # the panel is extra: never let it stop tracking
+                    pass
         return events
+
+    def write_panel(self):
+        """Writes panel.txt for the bridge from the latest snapshot (only when it changed)."""
+        if not self.tracker or not self.tracker.last:
+            return None
+        if self._theme is None or time.monotonic() - self._theme_at > 10:
+            self._theme, self._theme_at = panel.theme(self.tracker_settings), time.monotonic()
+        rom = self.rom.data(self.tracker.game.id)
+        text = panel.render(panel.build(self.tracker.last, rom, self._theme), self._theme)
+        if text != self._panel_text:
+            tmp = self.panel_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.replace(tmp, self.panel_path)
+            self._panel_text = text
+        return text
 
     def new_attempt(self, attempt=None, ruleset=None):
         """Call after loading a new seed. Returns the events that reset produced."""

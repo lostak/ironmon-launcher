@@ -12,6 +12,8 @@ modules/gen12/
     games.py          game detection, addresses, names
     settings.py       randomizer strings, seed recipes, make_seed()
     rules.py          rule text per gen + ruleset
+    panel.py          the info panel beside the game (your Pokemon's moves, stats, exp, evolution)
+    romdata.py        move / base-stat / evolution / type-chart tables read from the running seed's ROM
     data/             symbols.json (addresses), names.json (species, moves, items, maps, classes)
   lua/gen12_bridge.lua  BizHawk script: dumps WRAM, roll combo, on-screen text, ROM loading
   settings/*.rnqs     Randomizer ZX settings files (from the official gist)
@@ -59,6 +61,8 @@ Files in the runtime folder:
 | `load_rom.txt` | app | a ROM path, and `keep` on a second line to keep its save; the bridge opens it and deletes the file |
 | `state.json` | Session | `{"snapshot", "summary", "over"}` (see below), rewritten atomically each poll |
 | `events.jsonl` | Session | every event, one JSON object per line |
+| `romdata.bin` | bridge | the ROM banks holding the move, base-stat, evolution and type tables, once per loaded ROM (`romdata` setting) |
+| `panel.txt` | Session | the info panel's draw list (`panel` setting; `panel = false` turns the panel off) |
 
 The new-seed combo is the one picked in the launcher: the bridge reads `"combo"` from `Launcher/data/bindings.json`
 (the `bindings` setting) every ~5 seconds, so a rebind applies without restarting BizHawk. It falls back to A + B + Start
@@ -67,6 +71,25 @@ when there's no file, or the combo isn't 2 to 4 different Game Boy buttons (L an
 
 `bridge_config(roll_command=...)` can also make the bridge run a shell command itself on the combo,
 if you prefer that to polling `requests()`. The launcher polls `requests()` (Launcher/app/gen12_link.py).
+
+### Info panel
+
+Like the Gen 3 Ironmon Tracker, the bridge widens BizHawk's screen by 150 pixels and draws a panel to the right of
+the game, with no clicks needed. It shows the Pokemon you're using (your lead, or the one out in battle):
+
+- name, level, types, HP with a bar coloured by how much is left, status, held item (Gen 2)
+- exp to the next level with a bar, the level it evolves at (or the item, trade or happiness it needs) and the next
+  level it learns a move (never which move)
+- its stats, and in battle its stat stages ("Atk+1 Spe-2", green up, red down)
+- each move's type, PP left / max (PP Ups counted), power and accuracy. In battle the power is green when the move is
+  super effective against the opponent's types, red when resisted and grey when it has no effect.
+
+Move, growth-rate, evolution and type-chart data are read from the seed's own ROM (the randomizer rewrites those
+tables in place), so they're the seed's real values. The bridge copies the three ROM banks that hold them to
+`romdata.bin` when a ROM loads; `Session.poll()` builds the panel (`gen12/panel.py`) and writes `panel.txt`, which the
+bridge reads every 10 frames. Colours come from the Ironmon Tracker's `[theme]` in its `Settings.ini`, which the
+launcher keeps in step with its look, so Gen 1/2 matches Gen 3. `Session(..., show_panel=False)` stops writing it.
+Ironmon-fair: only your own Pokemon and the opponent's types the battle shows; never an enemy party or a trainer's team.
 
 ### Saves
 

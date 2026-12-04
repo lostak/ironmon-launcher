@@ -9,6 +9,9 @@
 --   * keeps the in-game save safe: BizHawk only writes SaveRAM to disk when the ROM closes, so a crash or
 --     a hard kill would lose every in-game save since. The bridge watches cartridge RAM and, once a change
 --     has settled for a second, asks BizHawk to write it (client.saveram).
+--   * shows an info panel beside the game (like the Gen 3 Ironmon Tracker): the Python side writes panel.txt
+--     (gen12/panel.py) and the bridge widens the screen and draws it. For it the bridge also copies the ROM banks
+--     that hold the move, base-stat, evolution and type tables to romdata.bin once per loaded ROM.
 --   * gives each new seed a blank save: seeds reuse one ROM file name, so before opening the new one it
 --     closes the old ROM (BizHawk writes its save), and moves that save aside. Nothing is ever deleted:
 --     the last save becomes <name>.SaveRAM.previous and an older .previous gets a date stamp.
@@ -33,7 +36,9 @@ local cfg = { dump = runtime .. "wram.bin", requests = runtime .. "requests.json
 	-- BizHawk's Game Boy save folder (GB_GBC_SGB: ./Gameboy/SaveRAM) in the usual Ironmon layout
 	saveram_dir = here .. "../../../BizHawk/Gameboy/SaveRAM/", flush_every = 60, flush_fallback = 1800,
 	-- the launcher's control bindings; its "combo" is the new-seed combo
-	bindings = here .. "../../../Launcher/data/bindings.json", combo = nil }
+	bindings = here .. "../../../Launcher/data/bindings.json", combo = nil,
+	-- info panel beside the game (panel = false turns it off) and the ROM tables it needs
+	panel = runtime .. "panel.txt", romdata = runtime .. "romdata.bin" }
 do
 	local ok, user = pcall(dofile, here .. "gen12_bridge_config.lua")
 	if ok and type(user) == "table" then
@@ -300,6 +305,7 @@ local function checkLoad()
 		client.openrom(path)
 		title = romTitle()
 		resetFlush()
+		pcall(dumpRomTables, true)
 	end
 end
 
@@ -322,6 +328,114 @@ local function drawOverlay()
 	end
 end
 
+-- ------------------------------------------------------------- ROM tables for the info panel
+-- Banks with the move, base-stat, evolution and type tables (gen12/romdata.py ROM_BANKS; pret symbol files)
+local ROM_BANKS = { [1] = { 0x01, 0x0E, 0x0F }, [2] = { 0x0D, 0x10, 0x14 } }
+local function titleGen(t)
+	if t:find("^POKEMON RED") or t:find("^POKEMON BLUE") or t:find("^POKEMON YELLOW") then return 1 end
+	if t:find("^POKEMON_GLD") or t:find("^POKEMON_SLV") or t:find("^PM_CRYSTAL") then return 2 end
+	return nil
+end
+
+local function readRom(addr, len)
+	local a = memory.read_bytes_as_array(addr, len, "ROM")
+	if a[0] ~= nil then   -- 0-based in some BizHawk versions
+		local t = {}
+		for k = 0, len - 1 do t[k + 1] = a[k] end
+		return t
+	end
+	return a
+end
+
+local function bytesToString(arr, len)
+	local parts, i = {}, 1
+	while i <= len do
+		local j = math.min(i + 1023, len)
+		local chunk = {}
+		for k = i, j do chunk[#chunk + 1] = arr[k] or 0 end
+		parts[#parts + 1] = string.char(unpack(chunk))
+		i = j + 1
+	end
+	return table.concat(parts)
+end
+
+local romKey = nil
+local function currentRomKey()
+	if gameinfo and gameinfo.getromhash then
+		local ok, h = pcall(gameinfo.getromhash)
+		if ok and h and h ~= "" then return title .. "|" .. h end
+	end
+	return title
+end
+
+-- Writes romdata.bin when the loaded ROM changed (force: always)
+local function dumpRomTables(force)
+	if not cfg.romdata or not memory.read_bytes_as_array then return false end
+	local key = currentRomKey()
+	if not force and key == romKey then return false end
+	local gen = titleGen(title)
+	if not gen then return false end
+	local parts = { "G12R", string.char(1), string.char(#ROM_BANKS[gen]) }
+	for _, bank in ipairs(ROM_BANKS[gen]) do
+		parts[#parts + 1] = string.char(bank)
+		parts[#parts + 1] = bytesToString(readRom(bank * 0x4000, 0x4000), 0x4000)
+	end
+	local tmp = cfg.romdata .. ".tmp"
+	local f = io.open(tmp, "wb")
+	if not f then return false end
+	f:write(table.concat(parts))
+	f:close()
+	os.remove(cfg.romdata)
+	os.rename(tmp, cfg.romdata)
+	romKey = key
+	return true
+end
+
+-- ------------------------------------------------------------- info panel
+local GB_W = 160
+local panelItems, panelW, panelH, panelBg, panelBorder, padded = nil, 0, 0, nil, nil, false
+local function color(hex)
+	return 0xFF000000 + (tonumber(hex or "", 16) or 0xFFFFFF)
+end
+
+local function readPanel()
+	local f = cfg.panel and io.open(cfg.panel, "r")
+	if not f then panelItems = nil return end
+	local items, head = {}, nil
+	for line in f:lines() do
+		local p = {}
+		for field in (line .. "|"):gmatch("(.-)|") do p[#p + 1] = field end
+		if p[1] == "G12P" then
+			head = p
+		elseif p[1] == "T" and #p >= 5 then
+			items[#items + 1] = { "T", tonumber(p[2]) or 0, tonumber(p[3]) or 0, color(p[4]), table.concat(p, "|", 5) }
+		elseif p[1] == "R" and #p >= 6 then
+			items[#items + 1] = { "R", tonumber(p[2]) or 0, tonumber(p[3]) or 0, tonumber(p[4]) or 0, tonumber(p[5]) or 0, color(p[6]) }
+		end
+	end
+	f:close()
+	if not head then panelItems = nil return end
+	panelW, panelH = tonumber(head[3]) or 150, tonumber(head[4]) or 144
+	panelBg, panelBorder = color(head[5]), color(head[6])
+	panelItems = items
+end
+
+local function drawPanel()
+	if not panelItems then
+		if padded then client.SetGameExtraPadding(0, 0, 0, 0); padded = false end
+		return
+	end
+	if not padded then client.SetGameExtraPadding(0, 0, panelW, 0); padded = true end
+	gui.drawRectangle(GB_W, 0, panelW - 1, panelH - 1, panelBorder, panelBg)
+	for _, it in ipairs(panelItems) do
+		if it[1] == "T" then
+			gui.drawText(GB_W + it[2], it[3], it[5], it[4], nil, 9, "Franklin Gothic Medium")
+		elseif it[4] > 0 and it[5] > 0 then
+			gui.drawRectangle(GB_W + it[2], it[3], it[4] - 1, it[5] - 1, it[6], it[6])
+		end
+	end
+end
+
 -- ------------------------------------------------------------- main loop
 pickDomain()
 normalise()
@@ -330,15 +444,20 @@ title = romTitle()
 console.clear()
 print("[gen12] Ironmon Gen 1/2 bridge: " .. title .. " via " .. domain)
 print("[gen12] Snapshot file: " .. cfg.dump)
-print("[gen12] Hold J + K + Enter (B + A + Start) for about a second to ask for a new seed.")
+print("[gen12] Hold the new-seed combo for about a second to ask for a new seed.")
+pcall(dumpRomTables, true)
 appendRequest("bridge_started")
 
-event.onexit(function() appendRequest("bridge_stopped") end)
+event.onexit(function()
+	appendRequest("bridge_stopped")
+	if padded then pcall(client.SetGameExtraPadding, 0, 0, 0, 0) end
+end)
 
 while true do
 	frameNo = frameNo + 1
 	if frameNo % 300 == 0 then
 		pcall(function() title = romTitle() end)  -- a new seed may have been loaded
+		pcall(dumpRomTables, false)
 	end
 	if frameNo % cfg.every == 0 then
 		local ok, err = pcall(writeDump)
@@ -348,5 +467,10 @@ while true do
 	if not okFlush then print("[gen12] save flush: " .. tostring(errFlush)) end
 	checkCombo()
 	drawOverlay()
+	if cfg.panel and frameNo % 10 == 0 then
+		pcall(readPanel)
+		local okPanel, errPanel = pcall(drawPanel)
+		if not okPanel then print("[gen12] panel: " .. tostring(errPanel)) end
+	end
 	emu.frameadvance()
 end

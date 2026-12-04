@@ -118,6 +118,15 @@ Killer Pokemon drop the "(Lv N)" suffix so the same species groups together.
 `current()` also has `newPbs` (the records the run on screen is breaking, live values included) and `lastEnded`
 (`{id, n, status, ended}` of the latest run of that game and ruleset to end, still there after the next attempt starts).
 
+### Custom setups
+
+A Custom attempt carries `setup: {id, label}` (the launcher's customrules). `view()` then sets `group` to
+`"<game>-custom:<setup id>"` and `rulesetName` to `"Custom · <label>"`, and everything counts per setup, never all
+Custom runs together: `dashboard()` blocks and filter options (`profile` is the group), records and PBs (ruleset
+`"custom:<setup id>"`), charts, `recap()` and `current()`. A setup's parallel runs count with it. Filters:
+`profile="emerald-custom:<id>"` or `ruleset="custom:<id>"` for one setup, `ruleset="custom"` for all of them.
+Rows without a setup stay grouped by profile.
+
 ### Personal bests: `records()`, `new_pbs()`
 
 Per game and ruleset; parallel runs (`kaizo@4K2Q`) count toward their ruleset. Categories: `furthest` (won, then
@@ -168,8 +177,8 @@ From modules/stats: `python -m ironstats serve [--port 47920]`, `python -m irons
 
 ## Verified
 
-27 tests (tests/test_ironstats.py, tests/test_runs_features.py): personal bests, new-PB detection (ties, fastest
-win, parallel runs, live values), recap card and lines, run notes, charts and badge names, SVG escaping, the new routes;
+31 tests (tests/test_ironstats.py, tests/test_runs_features.py): personal bests, new-PB detection (ties, fastest
+win, parallel runs, live values), recap card and lines, run notes, charts and badge names, SVG escaping, the new routes, Custom setups grouped apart;
 log reading (edits applied like the launcher's `view()`, missing and half-written files), every stat on a
 sample log, streaks and personal bests, filters, the current-run choice (state.json, live values), and the HTTP
 server (all routes, theme merge, live push, plain-text POST refused, localhost only). The module also runs against

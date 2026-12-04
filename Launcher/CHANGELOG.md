@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-04 (night): ideas 1-9, no more console flash
+
+- **No Lua Console flash** (the owner: nothing else may pop up). BizHawk opens its Lua Console as its own window and the
+  launcher used to hide it a moment later. Now BizHawk's config parks it at the screen's last pixel (it only restores
+  a saved position that's on screen) and a WinEvent hook hides it the instant it's shown
+  (`winutil.hide_when_shown`; Win32 only, never Tk). Showing BizHawk's own console from the Console tab brings it
+  back into view. Tests: `tests/test_lua_console_hidden.py` (a real window is hidden as it appears).
+- **Death recap card** (#1): when a run ends, a card shows what ended it, your team, badges, level, time, rank, your
+  notes and any new personal bests. It opens once on its own and from every attempt's Recap button. The team comes
+  from the tracker bridge (Gen 3) and the Gen 1/2 snapshot and is stored on the attempt.
+- **Personal bests** (#2): under the Play scoreboard, and a table on the Stats tab; "New PB!" flashes on the recap.
+- **Seed sharing** (#3): Share… beside the runs list. A settings code (IRON1-…) gives a friend the same rules on a
+  seed of their own; a seed file (.ironseed, ~100 KB) gives them your exact seed: it's a patch from the clean ROM,
+  rebuilt on their own ROM (checked by CRC), so no ROM is shared. Importing makes a new run.
+- **Today** (#4): play time today, this session and this week (counted while a game is open), attempts today, and a
+  daily goal (beat a leader, reach N badges, play N attempts or minutes, or anything) that ticks itself off.
+- **Nightly snapshot** (#5): once a day a zip of the attempt log, the launcher's settings and every in-game save goes
+  to the OneDrive backup folder (`nightly\`, last 14 kept). "back up now" under the log.
+- **Stream mode** (#6): one button at the top right. The OBS overlay starts, your folder paths are hidden on the
+  page, and attempt/deaths/best/run text files are kept for OBS Text sources. The addresses are on the Stats tab.
+- **Run notes** (#7): a Note box in Today while a run is going, stamped with the in-game time and place.
+- **Charts** (#8): deaths by location, by badge and the last big fight before the end, on the Stats tab.
+- **Updates** (#9): an installed copy checks GitHub releases (through the gh CLI, no tokens kept), offers "Update
+  now", replaces only the app's own files after checking the SHA-256, and keeps the old files to go back. A copy
+  run from the git folder never updates itself. A runtime change asks for the full zip instead.
+- **Custom runs by setup**: a Custom run keeps the picks it started with; attempts, the log, stats and the runs list
+  group by that setup ("Custom · Everything random"). A different setup is a new run.
+- **Page and server always match** (QA U1): the server serves the page it started with and stamps it with a build
+  id; a page from another build, or an update waiting on disk, gets a calm "reload" or "restart" notice.
+- Gen 1/2 games use the new-seed combo from Change controls too (a combo with L or R falls back to A + B + Start).
+- Tests: `test_session_backup`, `test_recap_notes`, `test_share`, `test_stream_mode`, `test_updater`,
+  `test_build_id`, `test_lua_console_hidden`; Custom setups in `test_custom_ruleset`.
+
 ## 2026-12-04 (evening): Custom ruleset and changeable controls
 
 - **Custom ruleset** (every game, Gen 1/2 too): pick exactly what the randomizer changes, with no Ironmon rules.

@@ -439,10 +439,90 @@ class TestCatalog(unittest.TestCase):
                 export_for_mods.export(d)
 
 
+class TestLeadDetails(LuaCase):
+    def test_nature_and_ability_lines(self):
+        out = self.lua('''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            return table.concat({ d.natureLine(3), d.natureLine(0), d.natureLine(24), d.natureLine(10), d.natureLine(16),
+                d.natureLine(3, { "H", "L", "B", "Hardi" }), tostring(d.natureLine(25)), tostring(d.natureLine(nil)),
+                d.abilityLine(22, "Intimidate"), d.abilityLine(200, "Made Up"), tostring(d.abilityLine(22, nil)) }, "|")''')
+        self.assertEqual(out.split("|"), ["Adamant: +Atk -SpA", "Hardy: neutral", "Quirky: neutral", "Timid: +Spe -Atk",
+                                          "Mild: +SpA -Def", "Hardi: +Atk -SpA", "nil", "nil",
+                                          "Intimidate: foe Atk -1 on entry", "Made Up", "nil"])
+
+    def test_every_ability_line_fits(self):
+        if not os.path.isdir(TRACKER):
+            self.skipTest("Ironmon Tracker not installed")
+        with open(os.path.join(TRACKER, "data", "AbilityData.lua"), encoding="utf-8") as f:
+            names = {int(i): n for i, n in re.findall(r'id = (\d+),\s*name = "([^"]+)"', f.read()) if int(i) > 0}
+        self.assertEqual(len(names), 76)
+        table = "{" + ",".join(f'[{i}]="{n}"' for i, n in names.items()) + "}"
+        out = self.lua(f'''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            local bad, count = {{}}, 0
+            for id, name in pairs({table}) do
+                count = count + 1
+                local line = d.abilityLine(id, name)
+                if not d.ABILITY_SHORT[id] or #line > 34 or not line:find(":") then table.insert(bad, line) end
+            end
+            for n = 0, 24 do if #d.natureLine(n) > 34 then table.insert(bad, d.natureLine(n)) end end
+            return count .. "|" .. table.concat(bad, ";")''')
+        self.assertEqual(out, "76|")
+
+    def test_pages_and_flipping(self):
+        out = self.lua('''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            PokemonData.Pokemon[4] = { name = "Charmander", evolution = "16", movelvls = { { 7, 13, 19 } }, abilities = { 66, 66 } }
+            AbilityData.Abilities[66] = { id = 66, name = "Blaze" }
+            PARTY[1] = { pokemonID = 4, level = 14, currentExp = 120, totalExp = 400, nature = 15, abilityNum = 0 }
+            local out = {}
+            for _, t in ipairs({ 0, 3, 4, 8 }) do
+                d.now = function() return t end
+                local l = d.getLines(); table.insert(out, l[1] .. " / " .. l[2])
+            end
+            PARTY[1] = nil
+            local l = d.getLines(); table.insert(out, l[1] .. " / " .. l[2])
+            return table.concat(out, "|")''')
+        self.assertEqual(out.split("|"), [
+            "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP", "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP",
+            "Lv 14: 280 exp to Lv 15 (30%) / Evolves Lv 16, move Lv 19", "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP",
+            "Lead Details: / no Pokemon in your party yet"])
+
+    def test_turns_on_built_ins_once(self):
+        out = self.lua('''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            Options["Show experience points bar"] = false
+            Options["Color stat numbers by nature"] = false
+            local first = d.enableBuiltIns()
+            local after = tostring(Options["Show experience points bar"]) .. tostring(Options["Color stat numbers by nature"])
+            EXT_SETTINGS.builtInsOn = SAVED.builtInsOn          -- as the Tracker would read it back
+            Options["Show experience points bar"] = false       -- the player turns it off again
+            local second = d.enableBuiltIns()
+            return table.concat({ tostring(first), after, tostring(second), tostring(Options["Show experience points bar"]),
+                SETTINGS_SAVED }, "|")''')
+        self.assertEqual(out, "true|truetrue|false|false|1")
+
+    def test_carousel_in_and_out_of_battle(self):
+        out = self.lua('''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            d.startup()
+            local idx = #TrackerScreen.CarouselItems
+            local item = TrackerScreen.CarouselItems[idx]
+            local a = tostring(item:canShow()); IN_BATTLE = true; local b = tostring(item:canShow())
+            Battle.isViewingOwn = false; local c = tostring(item:canShow()); Battle.isViewingOwn = true
+            TrackerScreen.carouselIndex = idx
+            d.afterRedraw()
+            local drawn = #DRAWN
+            d.unload()
+            return table.concat({ a, b, c, drawn, tostring(TrackerScreen.CarouselItems[idx]) }, "|")''')
+        self.assertEqual(out, "true|true|false|2|nil")
+
+
 class TestTrackerCompatibility(unittest.TestCase):
     """Every Tracker global the extensions call must exist in the installed Ironmon Tracker."""
     GLOBALS = ["TrackerAPI", "Tracker", "Program", "Battle", "TrackerScreen", "Drawing", "Utils", "Theme", "Constants",
-               "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData", "MoveData"]
+               "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData", "MoveData",
+               "AbilityData"]
 
     def test_api_exists(self):
         if not os.path.isdir(TRACKER):

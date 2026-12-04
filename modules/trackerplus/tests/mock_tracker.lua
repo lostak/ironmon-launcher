@@ -75,6 +75,15 @@ MoveData = {
 function MoveData.isValid(id) return MoveData.Moves[id] ~= nil end
 function Tracker.getHiddenPowerType(p) return HIDDEN_POWERS[(p or {}).personality or 0] or "unknown" end
 function PokemonData.isValid(id) return PokemonData.Pokemon[id] ~= nil end
+function PokemonData.getAbilityId(id, num)
+	local mon = PokemonData.Pokemon[id]
+	if num == nil or not mon then return 0 end
+	return (mon.abilities or {})[num + 1] or 0
+end
+AbilityData = { Abilities = { [22] = { id = 22, name = "Intimidate" }, [14] = { id = 14, name = "Compound Eyes" },
+	[200] = { id = 200, name = "Made Up" } } }
+SETTINGS_SAVED = 0
+Main.SaveSettings = function() SETTINGS_SAVED = SETTINGS_SAVED + 1 end
 
 function loadExtension(path)
 	local chunk = assert(loadfile(path))

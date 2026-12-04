@@ -65,11 +65,27 @@ def _new(pid, n, t):
     }
 
 
+def _setup_of(pid):
+    """A Custom attempt's setup {"id", "label"} (customrules), or None for every other ruleset."""
+    game_id, rs_id = catalog.split_profile(pid)
+    if catalog.base_ruleset(rs_id) != "custom":
+        return None
+    try:
+        from . import customrules
+        return customrules.setup_brief(game_id, rs_id)
+    except Exception:
+        core.note_error("attempts._setup_of")
+        return None
+
+
 def _get(db, pid, n, t):
     key = f"{pid}#{n}"
     rec = db["attempts"].get(key)
     if rec is None:
         rec = _new(pid, n, t)
+        setup = _setup_of(pid)
+        if setup:
+            rec["setup"] = setup
         db["attempts"][key] = rec
         # Any older attempt of this profile that never recorded a death was reset/abandoned
         for other in db["attempts"].values():
@@ -244,7 +260,11 @@ def view(rec):
     out["gameName"] = (catalog.GAME.get(rec.get("game")) or {}).get("name") or str(rec.get("game") or "Unknown")
     out["rulesetName"] = (catalog.RULESET_INFO.get(rec.get("ruleset")) or (str(rec.get("ruleset") or "Unknown"),))[0]
     out["runName"] = run_name(rec)
-    if rec.get("run"):  # an extra run says which one everywhere it's listed (QA Q18)
+    if rec.get("ruleset") == "custom":  # Custom attempts go by their setup (the owner, 2026-12-04)
+        out["setup"] = rec.get("setup") or (_setup_of(rec["profile"]) if rec.get("profile") else None)
+        if out["setup"]:
+            out["rulesetName"] += " · " + out["setup"]["label"]
+    elif rec.get("run"):  # an extra run says which one everywhere it's listed (QA Q18)
         out["rulesetName"] += " · " + out["runName"]
     stem = catalog.file_stem(*catalog.split_profile(rec["profile"])) if rec.get("profile") else         catalog.file_stem(rec["game"], rec["ruleset"])
     files = {}
