@@ -29,6 +29,8 @@
   group by that setup ("Custom · Everything random"). A different setup is a new run.
 - **Page and server always match** (QA U1): the server serves the page it started with and stamps it with a build
   id; a page from another build, or an update waiting on disk, gets a calm "reload" or "restart" notice.
+- Gen 1/2: the game frame sizes to the Game Boy screen plus the tracker's new 150 px side panel, and follows it
+  when it comes or goes (the "hide tracker" option clips it like Gen 3's). Test: `tests/test_gb_panel.py`.
 - Gen 1/2 games use the new-seed combo from Change controls too (a combo with L or R falls back to A + B + Start).
 - Tests: `test_session_backup`, `test_recap_notes`, `test_share`, `test_stream_mode`, `test_updater`,
   `test_build_id`, `test_lua_console_hidden`; Custom setups in `test_custom_ruleset`.

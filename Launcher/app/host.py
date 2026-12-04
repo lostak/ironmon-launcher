@@ -1040,6 +1040,11 @@ class Host:
             self.update_title()
             if self.game:
                 self.sync_speed()
+                if self.game_aspect == 10 / 9 and self.aspect:   # Game Boy: the tracker's panel may come or go
+                    a = (160 + self.gb_panel_width()) / 144
+                    if abs(a - self.aspect) > 0.01:
+                        self.aspect = a
+                        self.layout()
             for hwnd in others:  # tracker dialogs and BizHawk tool windows: bring new ones to the front once
                 if hwnd not in self.owned:
                     self.owned.add(hwnd)
@@ -1104,6 +1109,27 @@ class Host:
         if self.game:
             w.activate(self.game)
 
+    def gb_panel_width(self):
+        """Width of the Gen 1/2 tracker's info panel beside the Game Boy screen (modules/gen12 panel.py: the bridge
+        pads BizHawk's picture by it), or 0 when there's no panel. Read from the panel file's header
+        ("G12P|v|width|height|..."), cached by its modification time."""
+        path = os.path.join(core.DATA, "gen12", "panel.txt")
+        try:
+            mt = os.path.getmtime(path)
+        except OSError:
+            return 0
+        if getattr(self, "_panel_mt", None) != mt:
+            width = 0
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    head = f.readline().strip().split("|")
+                if head[0] == "G12P":
+                    width = max(0, min(400, int(float(head[2])) if len(head) > 2 and head[2] else 150))
+            except (OSError, ValueError):
+                width = 0
+            self._panel_mt, self._panel_w = mt, width
+        return self._panel_w
+
     def picture_shape(self, hwnd):
         """(whole picture aspect, game screen aspect) from BizHawk's title, e.g. '... [Gameboy Advance] - BizHawk'.
         The Gen 3 Ironmon Tracker adds a 150-pixel panel to the right of the 240x160 GBA screen."""
@@ -1111,7 +1137,7 @@ class Host:
         if "Gameboy Advance" in title or "GBA" in title:
             return (240 + 150) / 160, 1.5
         if "Gameboy" in title or "GBC" in title or "[GB" in title:
-            return 10 / 9, 10 / 9
+            return (160 + self.gb_panel_width()) / 144, 10 / 9
         cw, ch = w.client_size(hwnd)
         a = (cw / ch) if cw > 50 and ch > 50 else None
         return a, (1.5 if (a or 0) > 1.3 else 10 / 9)

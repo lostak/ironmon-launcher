@@ -734,8 +734,9 @@ class TrackerTests(LibCase):
             self.lib.uninstall_extension("death_quotes")
         self.running = False
         r = ironmods.prepare_launch("emerald", "kaizo", self.rom, lib=self.lib)
-        # Coverage is on by default, so it goes in with the first sync too
-        self.assertEqual(sorted(r["tracker"]["enabled"]), ["death_quotes", "tp_coverage"])
+        # default-on mods (Coverage, Lead Details) go in with the first sync too
+        defaults = sorted(m["id"] for m in ironmods.catalog.entries() if m.get("default_on"))
+        self.assertEqual(sorted(r["tracker"]["enabled"]), sorted(["death_quotes"] + defaults))
         self.assertIn("DeathQuotes=true", self.ini())
         self.assertEqual(r["rom"], self.rom)
 

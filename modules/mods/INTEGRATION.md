@@ -83,8 +83,8 @@ Extensions add `keys` (Lua file names) and `tracker` (`installed`, `enabled`, `p
 ### Mod details (the expandable panel)
 
 `default_on` (catalog field, also in the mod dict): the mod counts as enabled until the user makes
-a choice for it, so it's installed at the next tracker sync. Only Coverage (`tp_coverage`, Gen 3
-games) has it today. An explicit `set_enabled(id, False)` sticks.
+a choice for it, so it's installed at the next tracker sync. Coverage (`tp_coverage`) and Lead
+Details (`tp_lead_details`), both Gen 3, have it today. An explicit `set_enabled(id, False)` sticks.
 
 Every mod dict also carries what an expandable "details" panel needs, so the tab never has to
 link out to explain a mod:
