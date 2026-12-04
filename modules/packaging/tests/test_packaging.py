@@ -321,7 +321,8 @@ print(json.dumps(out))
         for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log", "/api/help", "/api/help/page/getting-started",
                       "/api/rules?game=crystal&mode=kaizo"]:
             self.assertEqual(out[route][0], 200, route)
-            self.assertGreater(out[route][1], 50, route)                       # the Help tab and Rules panel have content
+        for route in ["/api/help", "/api/help/page/getting-started", "/api/rules?game=crystal&mode=kaizo"]:
+            self.assertGreater(out[route][1], 500, route)                      # the Help tab and Rules panel have content
         self.assertGreater(out["/"][1], 1000)
         games = json.dumps(out["games"])
         self.assertNotIn(LIVE.replace("\\", "\\\\"), games)                  # paths point into the build, not the live install

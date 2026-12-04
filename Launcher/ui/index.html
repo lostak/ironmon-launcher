@@ -6,6 +6,7 @@
 <link rel="icon" href="/assets/icon.ico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+/* first paint only (the Dex palette): the real colours come from /api/theme, derived in app/skins.py (REVIEW #13) */
 :root{
   --bg:#0d1116;--panel:#16212b;--ink:#eef5f8;--mute:#8fa6b8;--line:#2b3a48;--soft:#1c2935;
   --em:#ffcc1a;--em2:#ffd84d;--red:#ff4b3a;--gold:#ffd23a;--blue:#4d86f0;
@@ -309,9 +310,16 @@ details.mdet .mdoc{margin:0 10px 10px;padding:4px 16px 10px;box-shadow:none;bord
 .card b,.card small{overflow-wrap:anywhere}
 .g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .g6{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}  /* 3+3, never 5+1 (QA V2) */
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 td{overflow-wrap:anywhere}
+/* attempt table: scroll sideways when narrow instead of squeezing names letter by letter (QA V1) */
+#tbl{overflow-x:auto}
+#tbl table{min-width:980px}
+#tbl td:nth-child(2),#tbl .seed{white-space:nowrap}
+#tbl td:nth-child(11){min-width:120px}
 .go .what{overflow-wrap:anywhere}
 /* breathing room at the top of every page */
 body.embedded main{padding-top:30px}
@@ -464,7 +472,10 @@ function renderPlay(){
   const game=gameById(sel.game);
   $("gameNote").innerHTML=game.note?esc(game.note):"";
   if(!game.rulesets.some(r=>r.id===sel.ruleset)){sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;sel.run=null}
-  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">${r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"}</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span>`:""}</button>`).join("");
+  // the card's name for screen readers and QA's accessibility checks: title, description and every badge (QA round 13)
+  const rsLabel=r=>[r.name,r.desc,r.attempts?`${r.attempts} attempt${r.attempts>1?"s":""}`:"",r.prereq?"60% level boost":"",r.twoStep?"2-pass seed":"",
+    r.needs.length?(r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"):"",r.status==="unofficial"?"Unofficial":r.status==="adapted"?"Adapted settings":""].filter(Boolean).map(x=>String(x).replace(/[.\s]+$/,"")).join(". ")+".";
+  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}" aria-label="${esc(rsLabel(r))}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">${r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"}</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span>`:""}</button>`).join("");
   renderGo();
 }
 
@@ -484,7 +495,7 @@ function renderInProgress(){
   const label=x=>`${esc(x.gameName)} ${esc(x.rulesetName)}${x.default?"":" · "+esc(x.name)}`;
   const go=(x,n)=>`doLaunch('${x.game}','${x.ruleset}',${n},${x.default?"null":`'${x.id}'`})`;
   const others=runs.filter(x=>x!==cur).slice(0,6);
-  return `<div class="banner ok inprog"><div class="grow">Last played: <b>${label(cur)}</b>, attempt ${cur.attempt}.${others.length?`<div class="otherruns"><span class="k">Also in progress:</span>${others.map(x=>`<button class="chip" ${busy?"disabled":""} title="Continue ${label(x)}, attempt ${x.attempt}" onclick="${go(x,false)}">${label(x)} · #${x.attempt} ▸</button>`).join("")}</div>`:""}</div><button class="pri" ${busy?"disabled":""} onclick="${go(cur,false)}">Continue</button><button ${busy?"disabled":""} onclick="${go(cur,true)}">New attempt</button></div>`;
+  return `<div class="banner ok inprog"><div class="grow" role="status" aria-label="Last played: ${esc(`${cur.gameName} ${cur.rulesetName}${cur.default?"":" · "+cur.name}`)}, attempt ${cur.attempt}.">Last played: <b>${label(cur)}</b>, attempt ${cur.attempt}.${others.length?`<div class="otherruns"><span class="k">Also in progress:</span>${others.map(x=>`<button class="chip" ${busy?"disabled":""} title="Continue ${label(x)}, attempt ${x.attempt}" onclick="${go(x,false)}">${label(x)} · #${x.attempt} ▸</button>`).join("")}</div>`:""}</div><button class="pri" ${busy?"disabled":""} onclick="${go(cur,false)}">Continue</button><button ${busy?"disabled":""} onclick="${go(cur,true)}">New attempt</button></div>`;
 }
 async function newRun(game,ruleset){
   const res=await api("/api/runs/new",{game,ruleset});
@@ -608,7 +619,7 @@ function renderLog(){
     <td><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td>${esc(r.starter||"")}</td><td class="num">${esc(r.level||"")}</td><td class="num">${esc(r.badges||0)}</td>
     <td>${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
     <td>${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
-    <td class="num">${fmtTime(r.playtime)}</td><td>${esc(r.notes||"")}${r.seed?`<br><small class="note">Seed ${esc(r.seed)}</small>`:""}</td>
+    <td class="num">${fmtTime(r.playtime)}</td><td>${esc(r.notes||"")}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
     <td style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
 }

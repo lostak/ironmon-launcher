@@ -725,7 +725,7 @@ class Library:
 
         With no enabled BizHawk add-on for `game`, returns `base_lua` unchanged. Otherwise writes
         Mods/built/lua/<game>_launch.lua, which loads each enabled add-on (each only registers frame
-        callbacks) and then runs `base_lua` (the gen12 bridge or the launcher's gb_tracker.lua), and
+        callbacks) and then runs `base_lua` (the launcher's gen12 wrapper around the gen12 bridge), and
         returns its path. Pass that path to EmuHawk's --lua instead.
         """
         mods = [m for m in self.list("bizhawk_script", game)

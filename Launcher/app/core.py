@@ -1,5 +1,4 @@
 """Paths, ROM detection, seed building and launching BizHawk."""
-import glob
 import hashlib
 import json
 import os
@@ -9,10 +8,8 @@ import subprocess
 import sys
 import threading
 import time
-import zlib
 
-from . import catalog
-from .patcher import apply_patch, bps_source_crc, PatchError
+from . import catalog, skins
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 LAUNCHER = os.path.dirname(APP_DIR)
@@ -33,15 +30,12 @@ SETTINGS_DIR = os.path.join(DATA, "settings")
 EVENTS_DIR = os.path.join(DATA, "events")
 STATE_FILE = os.path.join(DATA, "state.json")
 RUNS = os.path.join(DATA, "runs")  # per-attempt seed logs and death screenshots
-GB_SESSION = os.path.join(DATA, "gb_session.lua")
-GB_LUA = os.path.join(LAUNCHER, "lua", "gb_tracker.lua")
 EXT_SRC = os.path.join(LAUNCHER, "lua", "LauncherBridge.lua")
 TRACKER_EVENTS = os.path.join(EVENTS_DIR, "tracker.jsonl")
 GB_EVENTS = os.path.join(EVENTS_DIR, "gb.jsonl")
 LAUNCHER_SCRIPT = os.path.join(LAUNCHER, "ironmon_launcher.pyw")
 
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
-SKIP_WORDS = ("source", "autorandomized", "previousattempt", "patched")
 
 for d in (DATA, CACHE, SEEDS, SETTINGS_DIR, EVENTS_DIR, RUNS):
     os.makedirs(d, exist_ok=True)
@@ -96,17 +90,12 @@ def note_rolls(rolls):
 
 
 def java_path():
-    portable = os.path.join(ROOT, "Java", "bin", "java.exe")  # the portable Java setup installs, if any
+    """The portable Java setup installs (Ironmon\\Java), else romtools' search (PATH, then the usual install folders)."""
+    portable = os.path.join(ROOT, "Java", "bin", "java.exe")
     if os.path.exists(portable):
         return portable
-    j = shutil.which("java")
-    if j:
-        return j
-    for pattern in [r"C:\Program Files\Eclipse Adoptium\*\bin\java.exe", r"C:\Program Files\Java\*\bin\java.exe"]:
-        hits = sorted(glob.glob(pattern))
-        if hits:
-            return hits[-1]
-    return None
+    rt = romtools()
+    return rt.ready.find_java() if rt else shutil.which("java")
 
 
 def console_python():
@@ -154,26 +143,6 @@ def ensure_rom_folders():
             with open(note, "w") as f:
                 f.write(f"Put your own Pokemon {g['name']} (USA) ROM in this folder ({' or '.join(g['exts'])}).\n"
                         "Any file name works. Patches the launcher asks for go here too.\n")
-
-
-def read_header(path):
-    with open(path, "rb") as f:
-        head = f.read(0x200)
-    return {
-        "code": head[0xAC:0xB0].decode("latin-1", "replace"),
-        "gba_version": head[0xBC] if len(head) > 0xBC else 0,
-        "title": head[0x134:0x144].replace(b"\0", b"").decode("latin-1", "replace"),
-        "gb_version": head[0x14C] if len(head) > 0x14C else 0,
-    }
-
-
-def check_header(game_id, path):
-    g = catalog.GAME[game_id]
-    kind, want = g["header"]
-    h = read_header(path)
-    if kind == "code":
-        return h["code"].startswith(want), h["gba_version"]
-    return h["title"].startswith(want), h["gb_version"]
 
 
 _romtools = None
@@ -262,67 +231,26 @@ def romtools():
     return _romtools or None
 
 
-def find_rom(game_id):
+ROMTOOLS_MISSING = ("The ROM tools module (modules\\romtools) is missing, so ROMs and patches can't be checked. "
+                    "Reinstall the Ironmon folder or copy that module back.")
+
+
+def require_romtools():
+    """romtools does every ROM and patch check (clean-ROM hashes, revisions, safe patching): REVIEW #8."""
     rt = romtools()
-    if rt:
-        try:
-            hits = rt.find_roms(game_folder(game_id), game_id)
-        except Exception:
-            hits = None
-        if hits is not None:
-            if not hits:
-                return None
-            h = hits[0]
-            return {"path": h["path"], "ok": bool(h.get("ok")), "version": h.get("version") or 0,
-                    "name": os.path.basename(h["path"]), "status": h.get("status"), "problems": h.get("problems") or []}
-    return _find_rom_by_header(game_id)
+    if not rt:
+        raise LaunchError(ROMTOOLS_MISSING)
+    return rt
 
 
-def _find_rom_by_header(game_id):
-    """Returns dict(path, ok, version) for the user's ROM of this game, or None."""
-    g = catalog.GAME[game_id]
-    folder = game_folder(game_id)
-    if not os.path.isdir(folder):
-        return None
-    candidates = []
-    for name in sorted(os.listdir(folder)):
-        low = name.lower()
-        if os.path.splitext(low)[1] not in g["exts"] or any(w in low for w in SKIP_WORDS):
-            continue
-        path = os.path.join(folder, name)
-        ok, version = check_header(game_id, path)
-        candidates.append({"path": path, "ok": ok, "version": version, "name": name})
-    candidates.sort(key=lambda c: not c["ok"])
-    return candidates[0] if candidates else None
-
-
-def find_patch(game_id, kind, rom_bytes=None, version=0):
-    """Finds the user's patch file for this game. Returns (path, error)."""
-    info = catalog.PATCHES[kind]
-    folder = game_folder(game_id)
-    hits = []
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        low = name.lower()
-        if os.path.splitext(low)[1] in (".ips", ".bps") and any(k in low for k in info["keywords"]):
-            hits.append(os.path.join(folder, name))
+def find_rom(game_id):
+    """The user's ROM of this game (clean ROMs first, zips too), or None. romtools caches it by path, size and mtime."""
+    hits = require_romtools().find_roms(game_folder(game_id), game_id)
     if not hits:
-        return None, "missing"
-    if rom_bytes is not None:
-        crc = zlib.crc32(rom_bytes)
-        bps = [h for h in hits if h.lower().endswith(".bps")]
-        for h in bps:
-            with open(h, "rb") as f:
-                if bps_source_crc(f.read()) == crc:
-                    return h, None
-        if bps and len(bps) == len(hits):
-            return None, "wrong_version"
-    if len(hits) > 1:
-        # IPS patches carry no checksum: pick the one named for this ROM revision (v1.0 / v1.1)
-        tag = "1.1" if version == 1 else "1.0"
-        named = [h for h in hits if tag in os.path.basename(h)]
-        if named:
-            return named[0], None
-    return hits[0], None
+        return None
+    h = hits[0]
+    return {"path": h["path"], "ok": bool(h.get("ok")), "version": h.get("version") or 0,
+            "name": os.path.basename(h["path"]), "status": h.get("status"), "problems": h.get("problems") or []}
 
 
 # ---------------------------------------------------------------- randomizer
@@ -430,9 +358,9 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
     r = catalog.ruleset(game_id, rs_id)
     rom = find_rom(game_id)
     if not rom:
-        raise LaunchError(f"No {g['name']} ROM found. Put yours in {game_folder(game_id)}")
+        raise LaunchError(f"No {g['name']} ROM found. Put yours in {game_folder(game_id)} (any file name works).")
     if not rom["ok"]:
-        raise LaunchError(f"{rom['name']} doesn't look like Pokemon {g['name']}. Check the ROM in {game_folder(game_id)}")
+        raise LaunchError(f"{rom['name']} doesn't look like Pokemon {g['name']}. Check the ROM in {game_folder(game_id)}.")
     path = rom["path"]
     ext = os.path.splitext(path)[1].lower()
     if r.get("vanilla"):  # Original: the ROM exactly as it is (no ruleset patches, no ROM mods)
@@ -442,16 +370,14 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
         return path
     data = read_bytes(path)
     label = g["name"]
-    rt = romtools()
+    rt = require_romtools()
     skip = set()
     if mods:
-        if not rt:
-            raise LaunchError("ROM mods need the romtools module (modules/romtools), which isn't installed. Turn the mods off on the Mods tab to play without them.")
         try:
             skip = set(mods_lib().check(game_id, rs_id).get("skip_ruleset_patches") or [])
         except Exception:
             skip = set()
-    if rt and r["patches"]:
+    if r["patches"]:
         # romtools checks the patch fits this exact ROM revision, verifies checksums and writes atomically
         for kind in r["patches"]:
             want = _romtools_patch_id(game_id, kind)
@@ -463,7 +389,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
                      any(t["game"] == game_id and t["version"] == rom["version"] for t in c.get("targets") or [])]
             if not found:
                 info = catalog.PATCHES[kind]
-                raise LaunchError(f"Missing the {info['label']} for your {g['name']} ROM. {info['why']} Put it in {game_folder(game_id)}")
+                raise LaunchError(f"Missing the {info['label']} for your {g['name']} ROM. {info['why']} Put it in {game_folder(game_id)}.")
             out = os.path.join(CACHE, f"{label} {kind} {file_key(data, read_bytes(found[0]['path']))}{ext}")
             if not (os.path.exists(out) and rt.identify(out).get("status") == "patched"):
                 progress(f"Applying {catalog.PATCHES[kind]['label']}")
@@ -472,27 +398,6 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
                 except rt.PatchError as e:
                     raise LaunchError(f"Couldn't apply {os.path.basename(found[0]['path'])}: {e}")
             path, data, label = out, read_bytes(out), f"{label} {kind}"
-        patches_left = []
-    else:
-        patches_left = r["patches"]
-    for kind in patches_left:
-        patch_path, err = find_patch(game_id, kind, data, rom["version"])
-        if not patch_path:
-            info = catalog.PATCHES[kind]
-            if err == "wrong_version":
-                raise LaunchError(f"The {info['label']} in {game_folder(game_id)} is for a different revision of your ROM.")
-            raise LaunchError(f"Missing the {info['label']}. {info['why']} Put it in {game_folder(game_id)}")
-        pbytes = read_bytes(patch_path)
-        key = file_key(data, pbytes)
-        out = os.path.join(CACHE, f"{label} {kind} {key}{ext}")
-        if not cache_ok(out):
-            progress(f"Applying {catalog.PATCHES[kind]['label']}")
-            try:
-                patched = apply_patch(data, pbytes)
-            except PatchError as e:
-                raise LaunchError(f"Couldn't apply {os.path.basename(patch_path)}: {e}")
-            write_atomic(out, patched)
-        path, data, label = out, read_bytes(out), f"{label} {kind}"
     if mods:
         # after the ruleset's patches, before the 60% prereq (modules/mods INTEGRATION.md)
         import ironmods
@@ -626,8 +531,6 @@ def roll(game_id, rs_id, progress=lambda m: None):
         save_state(s)
         from . import attempts  # local import to avoid a cycle
         attempts.record_roll(pid, n, p["seed"])
-        if g["gen"] != 3:
-            write_gb_session(game_id, rs_id)
         return out, n
 
 
@@ -734,19 +637,6 @@ def lua_str(s):
     return '"' + "".join(out) + '"'
 
 
-def write_gb_session(game_id, rs_id):
-    g = catalog.GAME[game_id]
-    pid = catalog.profile_id(game_id, rs_id)
-    variant = {"red": "rb", "blue": "rb", "yellow": "y", "gold": "gs", "silver": "gs", "crystal": "c"}[game_id]
-    fields = {
-        "profile": pid, "name": catalog.file_stem(game_id, rs_id), "gen": g["gen"], "variant": variant,
-        "attempt": attempts_count(game_id, rs_id), "rom": current_rom(game_id, rs_id),
-        "events": GB_EVENTS, "runs": RUNS, "python": console_python(), "launcher": LAUNCHER_SCRIPT,
-    }
-    body = ",\n".join(f"  {k} = {v if isinstance(v, int) else lua_str(v)}" for k, v in fields.items())
-    write_text_atomic(GB_SESSION, "return {\n" + body + "\n}\n")
-
-
 # ---------------------------------------------------------------- BizHawk controls
 GB_KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "Start": "Enter", "Select": "Space", "B": "J", "A": "K"}
 
@@ -766,13 +656,9 @@ def send_bizhawk_command(cmd, arg=""):
 BIZHAWK_LOOK = {"DispChromeMenuWindowed": False, "DispChromeStatusBarWindowed": False, "AcceptBackgroundInput": False,
                 "SpeedPercent": 100}  # it had been left at 25%, which makes the game crawl
 
-# Tracker colours that match the launcher (applied once; change it in the tracker's settings any time)
-TRACKER_THEME = {
-    "Default_text": "E9E9EC", "Lower_box_text": "E9E9EC", "Header_text": "FF8A3D",
-    "Positive_text": "7ED36F", "Negative_text": "EF5B55", "Intermediate_text": "E0B84A",
-    "Upper_box_border": "2E333D", "Lower_box_border": "2E333D",
-    "Upper_box_background": "1C1F26", "Lower_box_background": "1C1F26", "Main_background": "14161B",
-}
+# Tracker colours that match the launcher's default look (applied once; change it in the tracker's settings any time).
+# Every colour comes from skins.py (REVIEW #13).
+TRACKER_THEME = skins.tracker_theme(skins.merged(None))
 
 
 UI_THEME_FILE = os.path.join(DATA, "ui_theme.json")
@@ -787,33 +673,17 @@ def ui_theme():
 
 
 def ui_theme_css(skin):
-    """CSS variables for the launcher page from a Game tab look (see skins.PALETTES)."""
-    from .skins import shade
-    shell = skin.get("shell") or shade(skin["bg"], -0.35)
-    return {
-        "--bg": skin["bg"], "--panel": skin["panel"], "--ink": skin["ink"], "--mute": skin["mute"],
-        "--line": shade(skin["panel"], 0.12), "--soft": shade(skin["panel"], 0.06),
-        "--em": skin["accent"], "--em2": shade(skin["accent"], 0.2), "--bar": shade(skin["bg"], -0.35),
-        "--well": skin["well"], "--shell": shell, "--shellink": skin.get("shellink") or skin["ink"],
-        "--hot": skin.get("hot") or "#e8372c", "--blue": skin.get("blue") or "#4d86f0",
-    }
+    """CSS variables for the launcher page from a Game tab look (skins.page_css)."""
+    return skins.page_css(skin)
 
 
 def save_ui_theme(skin, only_if_changed=False):
     """Called when the user picks a look on the Game tab: the launcher page and the tracker follow it.
     only_if_changed: at startup, rewrite only when the look changed (e.g. a new default palette)."""
-    from .skins import shade
     css = ui_theme_css(skin)
     if only_if_changed and (ui_theme() or {}).get("css") == css:
         return
-    hexes = lambda c: c.lstrip("#").upper()
-    tracker = {
-        "Default_text": hexes(skin["ink"]), "Lower_box_text": hexes(skin["ink"]), "Header_text": hexes(skin["accent"]),
-        "Positive_text": "7ED36F", "Negative_text": "EF5B55", "Intermediate_text": "E0B84A",
-        "Upper_box_border": hexes(shade(skin["panel"], 0.12)), "Lower_box_border": hexes(shade(skin["panel"], 0.12)),
-        "Upper_box_background": hexes(skin["panel"]), "Lower_box_background": hexes(skin["panel"]),
-        "Main_background": hexes(skin["well"]),
-    }
+    tracker = skins.tracker_theme(skin)
     write_text_atomic(UI_THEME_FILE, json.dumps({"css": css, "tracker": tracker, "t": time.time()}, indent=1))
     s = state()
     s["trackerThemePending"] = True
@@ -929,11 +799,10 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         lua = TRACKER_LUA
     else:
         from . import gen12_link
-        if gen12_link.available():
-            lua = gen12_link.start(game_id, rs_id)
-        else:  # older built-in Gen 1/2 tracker
-            write_gb_session(game_id, rs_id)
-            lua = GB_LUA
+        if not gen12_link.available():
+            raise LaunchError("Gen 1 and 2 tracking (modules\\gen12) is missing. Reinstall the Ironmon folder or copy "
+                              "that module back.")
+        lua = gen12_link.start(game_id, rs_id)
         lib = mods_lib()
         if lib:  # Gen 1/2 BizHawk add-ons (e.g. Lead Follower): a wrapper script that loads them, then the bridge
             try:
@@ -977,32 +846,25 @@ def _raise_when_open(pid, timeout=60):
 def game_status():
     """Everything the UI needs to draw the pickers."""
     out = []
+    rt = romtools()
     for g in catalog.GAMES:
-        rom = find_rom(g["id"])
+        rom = find_rom(g["id"]) if rt else None
         rulesets = []
-        rt = romtools()
         for r in catalog.rulesets_for(g["id"]):
             needs = []
-            data = None
             ready = None
-            if rt:
+            if not rt:
+                needs.append({"kind": "module", "label": "ROM tools", "why": ROMTOOLS_MISSING, "fix": "", "error": "missing"})
+            else:
                 try:
                     ready = rt.readiness(g["id"], r["id"])
                 except Exception:
-                    ready = None
+                    note_error("core.game_status")
             if ready is not None:
                 for it in ready.get("items") or []:
                     if it.get("state") in ("missing", "error") and it.get("id") != "rom":
                         needs.append({"kind": it.get("id"), "label": it.get("label"), "why": it.get("detail") or "",
                                       "fix": it.get("fix") or "", "error": it.get("state")})
-            for kind in ([] if ready is not None else r["patches"]):
-                if rom and rom["ok"] and data is None:
-                    data = read_bytes(rom["path"])
-                p, err = find_patch(g["id"], kind, data, rom["version"] if rom else 0)
-                if not p:
-                    info = catalog.PATCHES[kind]
-                    needs.append({"kind": kind, "label": info["label"], "why": info["why"],
-                                  "link": info["links"].get(g["id"]), "error": err})
             rulesets.append({
                 "id": r["id"], "name": r["name"], "desc": r["desc"], "needs": needs,
                 "prereq": bool(r["prereq"]), "twoStep": len(r["steps"]) > 1,
@@ -1053,7 +915,7 @@ def _split_run_id(run_id):
         g, r = catalog.split_profile(run_id)
         if g in catalog.GAME and catalog.ruleset(g, r):
             return g, catalog.base_ruleset(r), None
-    raise LaunchError(f"No run called {run_id}.")
+    raise LaunchError(f"There's no run called {run_id} any more: it may have been removed. Pick another on the Play tab.")
 
 
 def run_label(game_id, rs_id):

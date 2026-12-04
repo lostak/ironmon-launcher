@@ -157,8 +157,8 @@ class Host:
         self.root.bind("<Map>", lambda e: self.root.after(50, self.show_current))
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.bind("<Escape>", lambda e: self.toggle_fullscreen(False) if self.fullscreen else None)
-        for i, (key, _) in enumerate(TABS, 1):
-            self.root.bind(f"<Control-Key-{i}>", lambda e, k=key: self.pick(k))
+        # Ctrl+1..7 are read in poll_keys (QA V3): a Tk binding only fires while Tk itself has the keyboard, not while
+        # the docked page or BizHawk does, so the same keys did different things depending on what had focus.
         self.paint_tabs()
 
     # ------------------------------------------------------------ chrome
@@ -557,7 +557,11 @@ class Host:
                 f11 = w.user32.GetAsyncKeyState(0x7A) & 1
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
                 grave = w.user32.GetAsyncKeyState(RULES_VK) & 1
-                if grave and time.time() - getattr(self, "rules_closed_at", 0) > 0.5:
+                digits = [w.user32.GetAsyncKeyState(0x31 + i) & 1 for i in range(len(TABS))]  # 1..7, pressed since last poll
+                ctrl = w.user32.GetAsyncKeyState(0x11) & 0x8000
+                if ctrl and any(digits):
+                    self.pick(TABS[digits.index(1)][0])
+                elif grave and time.time() - getattr(self, "rules_closed_at", 0) > 0.5:
                     self.toggle_rules()
                 elif f11:
                     self.toggle_fullscreen()
@@ -567,6 +571,8 @@ class Host:
                 w.user32.GetAsyncKeyState(0x7A)
                 w.user32.GetAsyncKeyState(0x1B)
                 w.user32.GetAsyncKeyState(RULES_VK)
+                for i in range(len(TABS)):
+                    w.user32.GetAsyncKeyState(0x31 + i)
         except Exception:
             self.log_error("poll")
         self.root.after(80, self.poll_keys)

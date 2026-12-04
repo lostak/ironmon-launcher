@@ -248,8 +248,8 @@ if r["prereq"] and res["skip_prereq"]:
 Also change the early `if not r["patches"] and not r["prereq"]: return path` so it doesn't return
 before the mods step when mods are enabled. The 60% prereq cache key already uses the ROM bytes, so
 a modded ROM gets its own prereq output. `build_rom` needs its input to be a clean ROM or a
-romtools-patched one (with its `.romtools.json` sidecar): the launcher's romtools path already
-writes those; its fallback `patcher.py` path doesn't, so mods should require romtools.
+romtools-patched one (with its `.romtools.json` sidecar). The launcher patches only through
+romtools, which writes those.
 Turn `ModsError` into a `LaunchError` with the same text.
 
 The modded ROM verifies as `patched` with `romtools.identify`, and the Gen 3 settings were checked
@@ -272,7 +272,7 @@ ZX (measured, see their `randomizer.evidence`), so for now they're link-only `ro
 
 ### 2b. Gen 1/2 BizHawk add-ons
 
-In `core.py`, where the Gen 1/2 Lua is chosen (`lua = gen12_link.start(...)` or `lua = GB_LUA`),
+In `core.py`, where the Gen 1/2 Lua is chosen (`lua = gen12_link.start(...)`),
 add one line before `subprocess.Popen`:
 
 ```python

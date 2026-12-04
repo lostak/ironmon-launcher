@@ -10,28 +10,10 @@ import time
 from . import catalog, core
 
 LOG_FILE = os.path.join(core.DATA, "attempts.json")
-with open(os.path.join(core.APP_DIR, "gbdata.json"), encoding="utf-8") as _f:
-    GBDATA = json.load(_f)
 
 CAUSES = ["Crit", "Bad RNG / miss", "Misplay", "Status (sleep, para, burn, poison)", "Underleveled",
           "Unknown moveset / ability", "Wild Pokemon", "Softlock / reset", "Other"]
 MILESTONE_GROUPS = ("Gym", "Elite 4", "Rival", "Boss")
-# Gen 1/2 trainer classes that count as milestones (gyms, E4, champion, rivals, bosses)
-GB_MILESTONES = {
-    1: {"Brock": "Gym", "Misty": "Gym", "Lt Surge": "Gym", "Erika": "Gym", "Koga": "Gym", "Sabrina": "Gym", "Blaine": "Gym",
-        "Giovanni": "Boss", "Lorelei": "Elite 4", "Bruno": "Elite 4", "Agatha": "Elite 4", "Lance": "Elite 4",
-        "Rival1": "Rival", "Rival2": "Rival", "Rival3": "Elite 4"},
-    2: {"Falkner": "Gym", "Bugsy": "Gym", "Whitney": "Gym", "Morty": "Gym", "Chuck": "Gym", "Jasmine": "Gym", "Pryce": "Gym",
-        "Clair": "Gym", "Brock": "Gym", "Misty": "Gym", "Lt Surge": "Gym", "Erika": "Gym", "Janine": "Gym", "Sabrina": "Gym",
-        "Blaine": "Gym", "Blue": "Gym", "Will": "Elite 4", "Koga": "Elite 4", "Bruno": "Elite 4", "Karen": "Elite 4",
-        "Champion": "Elite 4", "Rival1": "Rival", "Rival2": "Rival", "Red": "Boss"},
-}
-CLASS_RENAME = {"Rival1": "Rival", "Rival2": "Rival", "Rival3": "Champion (Rival)", "Champion": "Champion Lance",
-                "Lt Surge": "Lt. Surge", "Pokemon Prof": "Prof. Oak", "Cooltrainerm": "Cooltrainer", "Cooltrainerf": "Cooltrainer",
-                "Gruntm": "Rocket Grunt", "Gruntf": "Rocket Grunt", "Executivem": "Rocket Executive",
-                "Executivef": "Rocket Executive", "Psychic T": "Psychic", "Blackbelt T": "Blackbelt",
-                "Swimmerm": "Swimmer", "Swimmerf": "Swimmer", "Pokefanm": "Pokefan", "Pokefanf": "Pokefan",
-                "Mysticalman": "Mystical Man"}
 LEGACY_PROFILES = {"RSE Kaizo": "emerald-kaizo"}
 
 _lock = threading.RLock()
@@ -97,47 +79,17 @@ def _get(db, pid, n, t):
     return rec
 
 
-# ---------------------------------------------------------------- name lookups for Gen 1/2 raw ids
-def _gbtable(ev):
-    if ev.get("gen") == 1:
-        return GBDATA["gen1"]
-    return GBDATA["gen2_crystal"] if ev.get("variant") == "c" else GBDATA["gen2_gold"]
-
-
-def _gb_species(ev, sid):
-    return _gbtable(ev)["species"].get(str(sid)) if sid else None
-
-
-def _gb_location(ev):
-    tbl = _gbtable(ev)["maps"]
-    if ev.get("gen") == 1:
-        return tbl.get(str(ev.get("mapId")))
-    return tbl.get(f"{ev.get('mapGroup')}:{ev.get('mapId')}")
-
-
-def _gb_class(ev, cid):
-    raw = _gbtable(ev)["classes"].get(str(cid))
-    return raw
-
-
 def normalize(ev):
-    """Turns a Gen 1/2 event (raw ids) into the same shape the Gen 3 tracker bridge writes."""
+    """Gen 1/2 events come from modules/gen12 (gen12_link) with names already filled in. An event with only raw ids
+    (written by the launcher's old built-in Gen 1/2 tracker, now removed: REVIEW #9/#10) still counts, unnamed."""
     if ev.get("gen") not in (1, 2) or ev.get("src") == "gen12":
         return ev
     lead = ev.get("lead")
-    if lead:
-        lead["species"] = _gb_species(ev, lead.get("speciesId")) or f"#{lead.get('speciesId')}"
-    if "mapId" in ev:
-        ev["location"] = _gb_location(ev)
+    if lead and not lead.get("species"):
+        lead["species"] = f"#{lead.get('speciesId')}"
     b = ev.get("battle")
-    if b:
-        enemy = _gb_species(ev, b.get("enemyId"))
-        if enemy:
-            b["enemy"] = {"species": enemy, "level": b.get("enemyLevel")}
-        if not b.get("wild"):
-            raw = _gb_class(ev, b.get("classId")) or "Trainer"
-            b["group"] = GB_MILESTONES[ev["gen"]].get(raw, "Other")
-            b["trainer"] = CLASS_RENAME.get(raw, raw)
+    if b and not b.get("wild") and not b.get("trainer"):
+        b["trainer"], b["group"] = "Trainer", "Other"
     return ev
 
 
@@ -364,6 +316,26 @@ def progress_score(r):
 
 
 def stats(rows):
+    """The Log tab's summary. Worked out by the stats module (ironstats.compute.summarize) when it's installed, so the
+    Log tab, the Stats tab and the stream overlay can't disagree (REVIEW #12); the launcher's own sums otherwise."""
+    from . import statslink
+    c = statslink.compute()
+    if c is None:
+        return _local_stats(rows)
+    s = c.summarize(rows)
+    pairs = lambda items, n=6: [(x["name"], x["count"]) for x in items if x["name"] != "Not recorded"][:n]
+    best = s["best"][0]["id"] if s["best"] else None
+    return {
+        "attempts": s["attempts"], "deaths": s["deaths"], "wins": s["wins"], "running": s["running"],
+        "best": best, "mostBadges": s["mostBadges"], "avgLevel": s["avgDeathLevel"],
+        "avgPlaytime": s["time"]["avgRunPlaytime"], "badgeDeaths": s["deathsByBadges"],
+        "causes": pairs(s["causes"]), "trainers": pairs(s["killerTrainers"]), "killers": pairs(s["killerPokemon"]),
+        "starters": [(x["name"], x["count"]) for x in s["starters"]][:6],
+    }
+
+
+def _local_stats(rows):
+    """Fallback when modules/stats isn't installed."""
     done = [r for r in rows if r["status"] in ("Died", "Won", "Reset")]
     died = [r for r in rows if r["status"] == "Died"]
     best = max(rows, key=progress_score) if rows else None
@@ -471,7 +443,8 @@ def safe_views(db, archived=False):
 def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
     """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run)."""
     db = ingest()
-    rows = safe_views(db, archived)
+    live = safe_views(db)  # each record is viewed once (REVIEW #12)
+    rows = safe_views(db, True) if archived else list(live)
     if profile:
         rows = [r for r in rows if r.get("profile") == profile]
     if gen:
@@ -482,7 +455,7 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
         rows = [r for r in rows if r["ruleset"] == ruleset]
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
-    for r in safe_views(db):
+    for r in live:
         c = combos.setdefault(r["profile"], {"profile": r["profile"], "game": r["game"], "ruleset": r["ruleset"],
                                              "gameName": r["gameName"], "rulesetName": r["rulesetName"],
                                              "run": r.get("run"), "runName": r["runName"], "count": 0})

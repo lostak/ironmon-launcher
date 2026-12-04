@@ -61,7 +61,7 @@ Files in the runtime folder:
 | `events.jsonl` | Session | every event, one JSON object per line |
 
 `bridge_config(roll_command=...)` can also make the bridge run a shell command itself on the combo,
-which is how the launcher's current `gb_tracker.lua` works, if you prefer that to polling `requests()`.
+if you prefer that to polling `requests()`. The launcher polls `requests()` (Launcher/app/gen12_link.py).
 
 ## 2. Tracking with an embedded emulator
 

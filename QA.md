@@ -386,3 +386,40 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
   shopping) carry `keywords_by_game` so "brock" never finds a rule on Emerald. `tools	est_keywords.py`: 707
   searches, 0 failures. In the app, "sidney" finds the win condition, but leader names on shared rules (e.g.
   "roxanne" on Emerald) find nothing until the launcher's rulebook reads `keywords_by_game` (open, launcher).
+
+## Round 13 (06:30 to 07:30), visual pass and rough-edge batch
+- Visual pass (`qa\visual_pass.py`, every tab at 900x600, 1280x720 and maximized, top and bottom): Play, Console,
+  Stats and Help look right at all three sizes; the header switches to a compact font under about 1100 px.
+- **V1. Attempt log table squeezed at 900x600 (open, launcher UI).** With the page about 880 px wide the Game column
+  gets 45 px and Notes 53 px while Started has 139 px, so "Emerald Kaizo" breaks letter by letter (Eme/ral/d/Kai/zo)
+  and "Seed 188133633345540" wraps over four lines; each row is 121 px tall. Seen in the window and in a browser at
+  880 px. Fix: give Game and Notes a min-width or nowrap, or hide empty columns (Starter, Furthest, Ended by) when narrow.
+- **V2. Orphan KPI tile (nit).** Under about 1000 px, the six KPI tiles wrap 5 + 1 ("AVG RUN TIME" alone on the
+  Attempt log, "TIME PLAYED" alone on Stats). A 3 + 3 grid would look tidier.
+- **V3. Ctrl+number tab keys unreliable (needs a real keyboard check).** With injected keys (scan codes, Ironmon in
+  front) Ctrl+1/3/5/7 switched correctly but Ctrl+2/4/6 landed on Stats/Console/Game, and a second shortcut right after
+  a switch often did nothing. Clicking tabs always works. May be my injection; worth a 10-second check by hand.
+- Rough-edge batch: `?tab=mods` loads the mods list (no "Loading mods..." hang). Attempt log "Deadliest Pokemon"
+  says "Nothing has beaten you yet". Keyboard on Play: Tab reaches the nav and each card, arrows move within a row,
+  Enter picks, focus stays on the picked card, dashed outline shown. Launch errors end cleanly ("... (any file name
+  works)." / "... ROM\Emerald."). The page re-reads the theme on visibilitychange and focus, plus every 15 s.
+- launcher.log: only one entry (02:05 mods sync). Bad requests are answered with raw Python messages and not logged,
+  e.g. POST /api/mods/enable {"changes":"x"} -> "'str' object has no attribute 'items'" (nit). /api/rules with an
+  unknown game says "Pick a game and ruleset first." (nit).
+- Super Kaizo card shows "Needs patch" and "Unofficial" and the side panel names the Smart AI patch with its link.
+  (The two badges are missing from the accessibility tree, a11y nit.) Log KPIs match Stats (2 attempts, 0 wins, 0 badges).
+- modules\romtools\INTEGRATION.md: patcher.py note updated (asked by the coordinator).
+
+## Round 14 (07:30 to 07:45), recheck of round 13 and New attempt in a QA run
+- New attempt on a QA run (`QA swap test`, r472j), API launch with newSeed twice: attempt 1 then 2, each a new seed
+  (49962094184335 vs 202990904871881, ROM bytes differ, PreviousAttempt kept), attempt 1 marked Reset in the log,
+  per-run settings and seed logs written under Launcher\data, cached 60% source (`data\cache\Emerald 60 Source 025c284f.gba`) reused. OK.
+- V2 FIXED: the six KPI tiles are 3 + 3 at 880 px.
+- V1 PARTLY FIXED: the Attempt log table now keeps its width (Game 246 px) and scrolls sideways, so "Emerald Kaizo" no
+  longer breaks. Rows are still 80 to 101 px tall because the seed in Notes (120 px wide) wraps over 3 lines. Fix: nowrap the seed.
+- Unknown game on /api/rules: 404 "There's no game called 'zzz'." FIXED. Bad mods input: now logged to launcher.log with a
+  friendly message, but the status is 500, not 400 (nit; the handler error is caught generically, not validated).
+- a11y: cards have aria-labels now, but the Super Kaizo label leaves out "Needs patch" / "Unofficial", and labels have a
+  double period ("...very limited healing.. 3 attempts.", "...mid-game pivot.. 60% level boost."). The Continue banner reads
+  "Last played: , attempt 2." (the run name is missing from its label).
+- V3: not rechecked yet (PC in use). host.py now reads Ctrl+1..7 in poll_keys.

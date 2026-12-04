@@ -16,6 +16,24 @@ S.VK.update({str(n): 0x30 + n for n in range(10)})
 TABS = ["play", "game", "console", "log", "stats", "mods", "help"]
 
 
+BIG = [240, 313, 402, 535, 655, 733, 805]     # header label centres from the window's left edge, wide window
+SMALL = [78, 150, 240, 372, 492, 570, 642]    # the compact header (window under about 1100 px wide)
+
+
+def tab_spots(host):
+    r = probe.rect(host)
+    xs = SMALL if r[2] - r[0] < 1100 else BIG
+    return [(max(r[0], 0) + x, max(r[1], 0) + 57) for x in xs]
+
+
+def highlighted(host, spot):
+    """True when the tab under spot has the yellow highlight."""
+    from PIL import Image
+    probe.screenshot(probe.SHOTS + "/_hdr.png")
+    p = Image.open(probe.SHOTS + "/_hdr.png").convert("RGB").getpixel((spot[0], spot[1] - 9))
+    return p[0] > 200 and p[1] > 170 and p[2] < 100
+
+
 def main(name, sizes):
     need = float(os.environ.get("QA_IDLE", "120"))
     if S.idle_seconds() < need:
@@ -41,10 +59,15 @@ def main(name, sizes):
             S.wait(2)
             r = probe.rect(host)
             print(size, "->", r)
+            spots = tab_spots(host)
+            print("  tab label centres:", spots)
             for i, tab in enumerate(TABS, 1):
                 S.force_foreground(host)
                 S.wait(0.3)
-                S.keys("ctrl", str(i))
+                S.click(*spots[i - 1])
+                S.wait(0.8)
+                if not highlighted(host, spots[i - 1]):
+                    print("  tab not highlighted after click:", tab)
                 S.wait(1.8)
                 probe.screenshot(f"{probe.SHOTS}/{name}-{size}-{tab}-top.png")
                 if tab != "game":

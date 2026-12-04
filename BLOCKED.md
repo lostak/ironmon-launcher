@@ -29,3 +29,14 @@ then start "Ironmon Launcher" again (it picks the running game back up). To let 
   starter events into your attempt log.
 - **To check:** next time you play past picking your starter, glance behind your character and at the tracker's info
   box. Or tell the QA thread it may start a throwaway game.
+
+## Doc mentions of deleted launcher files in other modules (2026-12-04, 14:30)
+- **What:** after the launcher deleted gb_tracker.lua, gbdata.json and patcher.py, four doc lines in other owners'
+  modules still mention them:
+  - `modules\mods\ironmods\library.py:728` docstring: "the gen12 bridge or the launcher's gb_tracker.lua" should become
+    "the launcher's gen12 wrapper around the gen12 bridge".
+  - `modules\mods\INTEGRATION.md:252`: drop "its fallback `patcher.py` path doesn't"; romtools is the only patcher.
+  - `modules\mods\INTEGRATION.md:275`: drop "or `lua = GB_LUA`".
+  - `modules\romtools\INTEGRATION.md:117`: `patcher.py` is gone; the launcher patches only through romtools.
+- **Why blocked:** auto mode refused my edit to modules owned by other threads. These are comments only; nothing breaks.
+- **To fix:** ask the mods and romtools threads to make these edits, or approve me doing it.

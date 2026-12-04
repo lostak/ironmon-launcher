@@ -49,6 +49,14 @@ def stats():
     return _stats or None
 
 
+def compute():
+    """ironstats.compute (the one place the stats math lives: Log tab, Stats tab and overlay agree), or None."""
+    if not stats():
+        return None
+    from ironstats import compute as c
+    return c
+
+
 def dashboard(filters):
     s = stats()
     if not s:

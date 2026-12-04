@@ -189,21 +189,15 @@ class AllRulesets(unittest.TestCase):
 
 class Gen12Tracker(unittest.TestCase):
     def test_gen12_bizhawk_script_reads_launcher_commands(self):
-        # The Gen 1/2 script the launcher starts must read the command file.
-        try:
-            from app import gen12_link
-        except ImportError:
-            gen12_link = None
-        if gen12_link and gen12_link.available():
-            # gen12_launcher.lua wraps the module's bridge; its config names the command file
-            gen12_link.write_wrapper_config()
-            script, needle = gen12_link.WRAPPER, "cfg.commands"
-            with open(gen12_link.WRAPPER_CONFIG, encoding="utf-8") as f:
-                self.assertIn(os.path.basename(core.COMMANDS_FILE), f.read())
-        else:
-            script, needle = core.GB_LUA, os.path.basename(core.COMMANDS_FILE)
-        with open(script, encoding="utf-8") as f:
-            self.assertIn(needle, f.read(), os.path.basename(script))
+        # The Gen 1/2 script the launcher starts (gen12_launcher.lua, which wraps the module's bridge) must read
+        # the command file; its config names that file. gen12 is the only Gen 1/2 path now, so it must be there.
+        from app import gen12_link
+        self.assertTrue(gen12_link.available(), "modules/gen12 is missing")
+        gen12_link.write_wrapper_config()
+        with open(gen12_link.WRAPPER_CONFIG, encoding="utf-8") as f:
+            self.assertIn(os.path.basename(core.COMMANDS_FILE), f.read())
+        with open(gen12_link.WRAPPER, encoding="utf-8") as f:
+            self.assertIn("cfg.commands", f.read(), os.path.basename(gen12_link.WRAPPER))
 
 
 if __name__ == "__main__":

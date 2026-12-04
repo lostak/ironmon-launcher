@@ -114,8 +114,8 @@ Also checked by hand: patching the real 16 MB Emerald ROM and identifying the re
 
 ## Notes for the launcher
 
-- `Launcher\app\patcher.py` can be replaced by `romtools.apply_patch` / `patch_rom`. The new
-  one adds bounds checks, an IPS truncated-file check, game/version matching and the sidecar.
+- `Launcher\app\patcher.py` is gone: the launcher patches and checks ROMs only through romtools
+  (`apply_patch` / `patch_rom`: bounds checks, an IPS truncated-file check, game/version matching and the sidecar).
 - Status today: Emerald Standard, Ultimate, Kaizo, Survival and Doubles are ready. Emerald
   Super Kaizo needs the Smart AI patch. All other games need their ROMs, and Crystal also needs
   its patch.

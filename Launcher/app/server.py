@@ -55,6 +55,9 @@ def mods_post(action, b):
     if not lib:
         return 404, {"error": "The mods module isn't installed (modules/mods)."}
     import ironmods
+    for key, kind, label in (("changes", dict, "an object of mod id -> on/off"), ("ids", list, "a list of mod ids")):
+        if key in b and b[key] is not None and not isinstance(b[key], kind):
+            return 400, {"error": f"'{key}' should be {label}."}
     try:
         if action == "enable":
             changes = {str(k): bool(v) for k, v in (b.get("changes") or {}).items()}
@@ -78,7 +81,8 @@ def mods_post(action, b):
             return getmod.open_terminal(b.get("id"))
     except ironmods.ModsError as e:
         return 400, {"error": str(e)}
-    except (ValueError, KeyError, TypeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        core.note_error(f"server mods {action}")
         return 400, {"error": f"That didn't work: {e}"}
     return 404, {"error": "unknown action"}
 
@@ -236,6 +240,8 @@ class Handler(BaseHTTPRequestHandler):
                 from . import rulebook
                 last = core.state().get("last") or {}
                 game, mode = q.get("game") or last.get("game"), q.get("mode") or last.get("ruleset")
+                if q.get("game") and q["game"] not in catalog.GAME:
+                    return self.send(404, {"rules": [], "error": f"There's no game called {q['game']!r}."})
                 if game not in catalog.GAME or not mode:
                     return self.send(200, {"rules": [], "error": "Pick a game and ruleset first."})
                 return self.send(200, rulebook.rules(game, mode))
@@ -276,8 +282,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(data)
             self.send(404, {"error": "not found"})
         except Exception as e:
-            traceback.print_exc()
-            self.send(500, {"error": str(e)})
+            self.fail(e)
+
+    def fail(self, e):
+        """A request that broke: bad input (a missing or wrong-typed field) is a friendly 400, anything else a 500.
+        Both are logged to data/launcher.log, never shown as raw Python text (QA round 13)."""
+        bad_input = isinstance(e, (KeyError, ValueError, TypeError, json.JSONDecodeError))
+        core.note_error(f"server {self.command} {urlparse(self.path).path}")
+        try:
+            if bad_input:
+                what = f" (missing {e.args[0]!r})" if isinstance(e, KeyError) and e.args else ""
+                return self.send(400, {"error": f"That request is missing something or has a wrong value{what}."})
+            return self.send(500, {"error": "Something went wrong in the launcher. Details are in data\launcher.log."})
+        except OSError:
+            pass  # the page went away mid-reply
 
     def do_POST(self):
         if not self.host_ok():
@@ -365,8 +383,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200 if rec else 404, rec or {"error": "not found"})
             self.send(404, {"error": "not found"})
         except Exception as e:
-            traceback.print_exc()
-            self.send(500, {"error": str(e)})
+            self.fail(e)
 
 
 def serve():

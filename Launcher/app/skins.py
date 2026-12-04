@@ -190,3 +190,36 @@ def _draw_dex(cv, W, H, s, gx, gy, gw, gh, caption):
     # slim frame: hard shadow, shell-coloured line, then the well
     cv.create_rectangle(gx - 6 + 5, gy - 6 + 5, gx + gw + 6 + 5, gy + gh + 6 + 5, fill="#000000", outline="")
     cv.create_rectangle(gx - 6, gy - 6, gx + gw + 6, gy + gh + 6, fill=s["well"], outline=shell, width=4)
+
+
+# ---------------------------------------------------------------- one palette for everything (REVIEW #13)
+# The Game tab look is the only place colours are chosen. The launcher page's CSS variables and the Ironmon
+# Tracker's theme are both derived from it here; ui/index.html's :root values are just the first paint (Dex).
+STATUS_COLOURS = {"good": "#7ed36f", "bad": "#ef5b55", "warn": "#e0b84a"}
+
+
+def page_css(skin):
+    """CSS variables for the launcher page from a Game tab look."""
+    return {
+        "--bg": skin["bg"], "--panel": skin["panel"], "--ink": skin["ink"], "--mute": skin["mute"],
+        "--line": shade(skin["panel"], 0.12), "--soft": shade(skin["panel"], 0.06),
+        "--em": skin["accent"], "--em2": shade(skin["accent"], 0.2), "--bar": shade(skin["bg"], -0.35),
+        "--well": skin["well"], "--shell": skin.get("shell") or shade(skin["bg"], -0.35),
+        "--shellink": skin.get("shellink") or skin["ink"],
+        "--hot": skin.get("hot") or "#e8372c", "--blue": skin.get("blue") or "#4d86f0",
+    }
+
+
+def tracker_theme(skin):
+    """The Ironmon Tracker's Settings.ini [Theme] colours (RRGGBB, no #) from a Game tab look."""
+    def h(c):
+        return c.lstrip("#").upper()
+    border = h(shade(skin["panel"], 0.12))
+    return {
+        "Default_text": h(skin["ink"]), "Lower_box_text": h(skin["ink"]), "Header_text": h(skin["accent"]),
+        "Positive_text": h(STATUS_COLOURS["good"]), "Negative_text": h(STATUS_COLOURS["bad"]),
+        "Intermediate_text": h(STATUS_COLOURS["warn"]),
+        "Upper_box_border": border, "Lower_box_border": border,
+        "Upper_box_background": h(skin["panel"]), "Lower_box_background": h(skin["panel"]),
+        "Main_background": h(skin["well"]),
+    }

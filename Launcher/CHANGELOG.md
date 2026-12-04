@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-04 (afternoon, module swaps): one copy of everything
+
+- QA round 13: the attempt table scrolls sideways when narrow instead of squeezing names; the six tiles wrap 3+3;
+  Ctrl+1..7 work whatever has the keyboard (read in the window's key poll); bad API requests get a friendly 400 and
+  are logged; `/api/rules` names an unknown game; ruleset cards carry an aria-label with every badge.
+
+- **One palette** (REVIEW #13): `skins.py` owns every colour. The page's CSS variables (`skins.page_css`) and the
+  Ironmon Tracker's theme (`skins.tracker_theme`) are derived from the Game tab look; `core.TRACKER_THEME` is the
+  default look run through the same function.
+- **One stats engine** (REVIEW #12): the Attempt log's summary comes from `ironstats.compute.summarize` when the stats
+  module is installed, so the Log tab, the Stats tab and the overlay agree (the launcher's own sums remain only as the
+  fallback without the module). Each record is viewed once per request instead of twice.
+- **ROMs and patches only through romtools** (REVIEW #8): the launcher's header check, patch finder and its own
+  IPS/BPS code (`patcher.py`) are gone. A missing romtools module now says so instead of silently using weaker checks.
+  `java_path` uses romtools' search after the portable Java.
+- **Gen 1/2 only through gen12** (REVIEW #9/#10): the built-in Gen 1/2 tracker (`gb_tracker.lua`), its name tables
+  (`gbdata.json`, `tools/build_gbdata.py`) and `write_gb_session` are removed. A missing gen12 module is a clear
+  launch error. Old raw-id events (none exist on this PC) still count, unnamed.
+
+## 2026-12-04 (afternoon, later): rough edges
+
+- Unexpected errors in the window's loops are written to `data/launcher.log` (once a minute per place, rotating at
+  1 MB) instead of vanishing (REVIEW #14). The page checks the look you picked when it comes back into view rather
+  than every 3 s.
+- Play tab: a ruleset card says "Needs setup" (not "Needs patch") when BizHawk or the tracker is what's missing.
+  Arrow keys move between cards in a row, Enter or Space picks one, and the focus stays on the picked card; every
+  control shows a focus outline when you use the keyboard.
+- Mods tab opened directly no longer sticks on "Loading mods…", and says mods are optional when the module is missing.
+  Attempt log: "Deadliest Pokemon" has a proper empty message. Launch error messages end cleanly and say where to
+  put files.
+- Help: Stats → Runs, archived runs and the rules key are covered.
+
 ## 2026-12-04 (afternoon): Runs view, safer files
 
 - **Stats → Runs**: every run of every game and mode in one list, grouped by game and mode (main run first), with its
