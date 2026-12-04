@@ -91,6 +91,8 @@ Each folder keeps its original `LICENSE` file. Details and file hashes are in
 | [HP Ruler](https://github.com/WaffleSmacker/IronmonHpRuler-IronmonExtension) | 1.63 | WaffleSmacker | MIT |
 | [Favorites As Sources](https://github.com/UTDZac/FavoritesAsSources-IronmonExtension) | 1.0 | UTDZac (Zeke) | MIT |
 | [Pixel Font](https://github.com/Leopardly/PixelFontExtension) | 1.4 | Leopardly | MIT |
+| [Lab Puddles](https://github.com/WaffleSmacker/LabPuddles-IronmonExtension) | 1.1 | WaffleSmacker | MIT |
+| [Encounter Details](https://github.com/jwunderl/EncounterDetails-IronmonExtension) | 2.0 | Joey Wunderlich (jwunderl) | MIT |
 
 The same folder also holds this project's own extensions (Lead Follower, Boss Level Check, Level Planner,
 Run Timeline, Coverage and Lead Details, plus the Lead Follower (Game Boy) BizHawk script in `modules/mods/bundled/bizhawk/`), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
@@ -116,6 +118,12 @@ Where no license is published, the files can't be redistributed, so they never a
 | [Pokémon Yellow Legacy](https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy), [Pokémon Crystal Legacy](https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy) | TheSmithPlays (cRz-Shadows) | none published |
 | [Polished Crystal](https://github.com/Rangi42/polishedcrystal) | Rangi42 | none published |
 | [Red Speedchoice](https://github.com/Dabomstew/pokered-speedchoice), [Crystal Speedchoice](https://github.com/Dabomstew/pokecrystal-speedchoice) | Dabomstew | none published |
+| [Overworld Items](https://github.com/jwunderl/OverworldItems-IronmonExtension) | jwunderl | none published |
+| [Auto Nicknamer](https://github.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension) | Mixone | MIT |
+| [Soullink Tracker](https://github.com/stableneo/Soullink-Tracker-IronmonExtension) | stableneo | none published |
+| [Discord Alerts](https://github.com/WaffleSmacker/DiscordAlerts-IronmonExtension) | WaffleSmacker | MIT |
+| [Ironmon Rivals](https://github.com/WaffleSmacker/IronmonRivals-IronmonExtension) | WaffleSmacker | MIT |
+| [Ironmon VS](https://github.com/WaffleSmacker/IronmonVS-IronmonExtension) | WaffleSmacker | MIT |
 | [Emerald Smart AI](https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai) | CyanSMP64 | none published |
 | [FireRed Smart AI](https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2) | tom-overton | none published |
 | [Crystal Kaizo patches](https://www.stealmylyrics.com/kaizo/patch/) | stealmylyrics.com | none published |

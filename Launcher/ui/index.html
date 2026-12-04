@@ -279,6 +279,20 @@ dialog.share{width:min(640px,94vw)}
 .sharerow{display:flex;gap:8px;align-items:center}.sharerow input{flex:1;font:12px var(--mono)}
 .sharecode{font:12px var(--mono);word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:6px;max-height:90px;overflow:auto}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-size:13px;color:var(--ink);font-weight:400}
+/* Mods presets */
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.presets .plabel{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+.pchip{border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.pchip.on{background:var(--goodbg);border-color:var(--goodline)}.pchip:hover{border-color:var(--goodline)}
+.pchip .pneed{font-size:11px;opacity:.75;margin-left:4px}
+.pmiss{display:flex;gap:8px;align-items:center;margin-top:6px}.pmiss span{flex:1}
+/* What's new card */
+dialog.news{width:min(680px,94vw)}
+.newsin{padding:18px 20px;display:grid;gap:12px}.newsin h3{margin:0}
+.newsin ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:60vh;overflow:auto}
+.newsin li{background:var(--bg);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start}
+.newsin li b{font-size:14px}.newsin li span{grid-column:1;color:var(--mute);font-size:13px;line-height:1.4}
+.newsin li button{grid-column:2;grid-row:1/span 2;align-self:center;font-size:12px;padding:4px 10px}
 /* Death recap card */
 dialog.card{width:min(640px,94vw)}
 .cardin{padding:18px 20px;display:grid;gap:12px}
@@ -536,6 +550,14 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div id="cardBody"></div>
     <div class="acts"><span class="note left" id="cardMsg"></span><button type="button" id="cardCopy">Copy</button>
       <button type="button" id="cardLog">Open in the log</button><button type="button" class="pri" id="cardClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="newsDlg" class="news" aria-labelledby="newsTitle">
+  <div class="newsin">
+    <h3 id="newsTitle">New since you last played</h3>
+    <div id="newsBody"></div>
+    <div class="acts"><button type="button" class="pri" id="newsClose">Got it</button></div>
   </div>
 </dialog>
 
@@ -928,6 +950,23 @@ async function openCard(id){
 $("cardClose").onclick=()=>$("cardDlg").close();
 $("cardLog").onclick=()=>{$("cardDlg").close();tab("log")};
 $("cardCopy").onclick=async()=>{if(!cardRec)return;try{await navigator.clipboard.writeText((cardRec.lines||[cardRec.headline]).join("\n"));$("cardMsg").textContent="Copied."}catch(e){$("cardMsg").textContent="Couldn't copy."}};
+// "New since you last played": once after an update or restart brings something new (app/whatsnew.py)
+let NEWS=[];
+async function checkNews(tries){
+  let r;try{r=await api("/api/whatsnew")}catch(e){return}
+  NEWS=(r&&r.entries)||[];if(!NEWS.length)return;
+  if(document.querySelector("dialog[open]")){if((tries||0)<20)setTimeout(()=>checkNews((tries||0)+1),15000);return}  // after the recap
+  const TABN={play:"Play",log:"Attempt log",stats:"Stats",mods:"Mods",help:"Help"};
+  $("newsTitle").textContent=NEWS[0].title||"What's new";
+  $("newsBody").innerHTML="<ul>"+NEWS.flatMap(e=>e.items).map(i=>`<li><b>${esc(i.title)}</b>${i.tab&&TABN[i.tab]?
+    `<button type="button" data-tab="${esc(i.tab)}">${esc(TABN[i.tab])}</button>`:""}<span>${esc(i.text)}</span></li>`).join("")+"</ul>";
+  $("newsDlg").showModal();
+}
+function closeNews(){if($("newsDlg").open)$("newsDlg").close()}
+$("newsDlg").addEventListener("close",()=>{if(NEWS.length)api("/api/whatsnew/seen",{id:NEWS[0].id}).catch(()=>{});NEWS=[]});
+$("newsClose").onclick=closeNews;
+$("newsBody").onclick=e=>{const b=e.target.closest("button[data-tab]");if(b){closeNews();tab(b.dataset.tab)}};
+setTimeout(()=>checkNews(0),2500);
 // quick note during a run: stamped with the in-game time and place, kept with that attempt
 function renderNoteBox(){
   const el=$("today");if(!el)return;let box=$("noteBox");
@@ -1460,6 +1499,7 @@ function renderMods(){
     <button onclick="openFolder(MODS.folder)">Open Mods folder</button>
     <label class="btnlike">Add mod…<input type="file" id="mFile" multiple accept=".ips,.bps,.ups,.lua,.zip" hidden></label>
   </div>`;
+  h+=presetRow(d.presets||[]);
   for(const i of [...errs,...warns,...infos])h+=`<div class="banner ${i.level==="error"?"err":i.level==="warn"?"":"ok"}"><div class="grow">${esc(i.text)}</div></div>`;
   if(d.bizhawkRunning)h+=`<div class="note" style="margin:-4px 0 10px">BizHawk is open: tracker extension changes apply when BizHawk closes. ROM patches apply to the next new seed.</div>`;
   for(const e of (d.scan&&d.scan.errors)||[])h+=`<div class="banner err"><div class="grow"><b>${esc(e.file)}</b>: ${esc(e.error)}</div></div>`;
@@ -1491,6 +1531,28 @@ function renderMods(){
   dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()=>dz.classList.remove("over");
   dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");modUpload([...e.dataTransfer.files])};
 }
+// Presets: one-click mod sets from the mods module (Fast start, Know your lead, ...). Lit when all its mods are on.
+let PRESET_MISSING=null;  // {name, mods:[...]} after a preset found mods that aren't downloaded yet
+function presetRow(ps){
+  if(!ps.length)return "";
+  let h=`<div class="presets"><span class="plabel">Presets</span>${ps.map(p=>{
+    const need=p.mods.filter(m=>!m.available).length;
+    const tip=p.description+"\n\n"+p.mods.map(m=>`${m.enabled?"✓":m.available?"○":"↓"} ${m.name}`).join("\n")+(need?`\n\n↓ = not downloaded yet`:"");
+    return `<button type="button" class="pchip ${p.on?"on":""}" data-preset="${esc(p.id)}" aria-pressed="${p.on?"true":"false"}" title="${esc(tip)}">${p.on?"✓ ":""}${esc(p.name)}${need?` <span class="pneed">${need} to get</span>`:""}</button>`}).join("")}</div>`;
+  if(PRESET_MISSING&&PRESET_MISSING.mods.length){
+    h+=`<div class="banner"><div class="grow"><b>${esc(PRESET_MISSING.name)}</b>: turned on what you have. ${PRESET_MISSING.mods.length===1?"This one needs":"These need"} downloading first, then pick the preset again:
+      ${PRESET_MISSING.mods.map(m=>`<div class="pmiss"><span>${esc(m.name||modName(m.id))}</span>${getCmdBtn(m)}${(m.get_it&&m.get_it.release_page)||m.download?`<button class="ghost rowbtn" data-url="${esc((m.get_it&&m.get_it.release_page)||m.download)}" onclick="openUrl(this.dataset.url)">Page ↗</button>`:""}</div>`).join("")}</div>
+      <button class="ghost rowbtn" onclick="PRESET_MISSING=null;renderMods()">Dismiss</button></div>`}
+  return h;
+}
+async function applyPreset(id){
+  const p=(MODS.presets||[]).find(x=>x.id===id);if(!p)return;
+  const r=await api("/api/mods/preset",{id,game:modSel.game,mode:modSel.mode,on:!p.on});
+  if(r&&r.error){alert(r.error);return}
+  PRESET_MISSING=!p.on&&r&&r.missing&&r.missing.length?{name:p.name,mods:r.missing}:null;
+  await loadMods();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-preset]");if(b)applyPreset(b.dataset.preset)});
 function modCard(m){
   const targetPick=m.source==="user"&&m.kind==="rom_patch"&&!(m.target&&m.target.game)?`<label class="inl">For<select onchange="modTarget('${m.id}',this.value)"><option value="">pick the game…</option>${G.games.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>`:"";
   return `<div class="mcard"><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}

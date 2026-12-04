@@ -64,6 +64,18 @@
    "sha256": "f42d442b892bb38113c8b8107b6616252a325de34f881c0359bcf5986578a4d0"
   }
  ],
+ "tracker/encounter_details": [
+  {
+   "path": "LICENSE",
+   "size": 1072,
+   "sha256": "9c112c4c20045a4a1bcac912340a3b1a2fa732fb82672c5264bf8ee05cf91739"
+  },
+  {
+   "path": "files/EncounterDetails.lua",
+   "size": 112608,
+   "sha256": "53a86b70bfcbe7821de8eaebaa875f5480671c40f7b52afa0aff47a3e3249626"
+  }
+ ],
  "tracker/favorites_as_sources": [
   {
    "path": "LICENSE",
@@ -98,6 +110,18 @@
    "path": "files/ImAttachedExtension.lua",
    "size": 8321,
    "sha256": "8e7d3f5aca83da68dba8542000a5f3533acfafc5e027754524858c7ce556b178"
+  }
+ ],
+ "tracker/lab_puddles": [
+  {
+   "path": "LICENSE",
+   "size": 1070,
+   "sha256": "763136cbe3be4f201a4cbe24418ecb27fce54ed519f1f1c291dd4de519911cf3"
+  },
+  {
+   "path": "files/LabPuddles.lua",
+   "size": 31581,
+   "sha256": "647ee7596cf33686162eb5ddda03812a6a4e38c6b9907049f6a448218e0873ee"
   }
  ],
  "tracker/lead_follower": [

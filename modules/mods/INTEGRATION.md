@@ -50,6 +50,8 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 | `lib.list(kind=None, game=None)` | List of mod dicts (below). ROM patches first in apply order, enabled ones numbered. |
 | `lib.get(id)` | One mod dict. |
 | `lib.scan(settle=1)` | Imports files dropped in `Mods\`. `{"added": [mod], "errors": [{"file","error"}]}`. Call when the tab opens. Leaves files changed in the last `settle` seconds and partial downloads (`.part`, `.crdownload`...) for the next scan; a folder with a `.lua` in it is added as one extension package. |
+| `lib.presets(game, mode)` | One-click mod sets from `data/presets.json` (Fast start, Know your lead, Battle math, Just for fun, Streaming), resolved for the game and ruleset: only allowed mods for that game, the right Faster patch, never two that conflict. `[{"id","name","description","mods":[{"id","name","enabled","available","get_it"}],"ready","on"}]`. |
+| `lib.apply_preset(id, game, mode, on=True)` | Turns a preset's available mods on (or all off with `on=False`). Returns `set_enabled_many`'s result plus `"missing"`: mods that need downloading first, each with its `get_it`. |
 | `lib.add_file(path)` / `lib.add_bytes(name, data)` | Add a picked / uploaded file. `{"added": [mod, ...]}` (a zip can hold an extension and a patch). |
 | `lib.set_enabled(id, on)` / `lib.set_enabled_many({id: bool})` | Turn mods on/off together. Extensions are installed/enabled in the tracker at once if BizHawk is closed; otherwise `result["tracker"]["pending"]` is true and they go in on the next `sync_tracker()`. |
 | `lib.move(id, index)` / `lib.set_order([ids])` | ROM patch order (index 0 = applied first). |
@@ -307,6 +309,9 @@ already in `ui/index.html` (`--panel`, `--line`, `--ink`, `--mute`, `--gold`, `-
 - **Add mod**: a drop area plus a file picker that POSTs the file (`add_bytes`), and an "Open Mods
   folder" button (`/api/open` on `C:\Users\<you>\Ironmon\Mods`), then `scan()`.
 - Multi-select: checkboxes + "Turn on" / "Turn off" call `set_enabled_many` once.
+- **Presets** row at the top: one chip per `presets(game, mode)` entry, lit when `on`. Clicking calls
+  `apply_preset` (or `on=False` when lit); if `missing` comes back, offer each one's "Download in a
+  terminal" button.
 
 Suggested endpoints, following the existing `server.py` JSON + Origin checks:
 `GET /api/mods?game=&mode=` -> `{"mods": lib.list(), "check": lib.check(game, mode), "scan": lib.scan()}`;
@@ -365,5 +370,12 @@ hand-installed files, user edits kept on uninstall, tampered bundle refused).
   `bundled/tracker/<id>/files/`, its license in `LICENSE`, add a row to `THIRD_PARTY.md`, set
   `"bundled": true, "bundle_dir"`, then run `python tools\index_bundled.py`. The tests fail if the
   index or attribution is stale.
+- Community extensions that aren't on the Tracker wiki's add-on list
+  (https://github.com/besteon/Ironmon-Tracker/wiki/Tracker-Add-ons) get `"unlisted": true`: their
+  details then say nobody reviewed them instead of "Verified by the Tracker team". Found with
+  `gh search repos IronmonExtension` on 2026-12-04: Lab Puddles and Encounter Details (bundled, MIT),
+  Overworld Items, Auto Nicknamer (writes nicknames into the game), Soullink Tracker, Discord Alerts,
+  Ironmon Rivals, Ironmon VS. Skipped: Infinite Repel and IronMob (no description or license),
+  Lab Gamba Time and Ironmon Bingo (no release files), jwunderl's HP Ruler (a copy of HP Ruler).
 - Checked 2026-12-04: Faster FireRed 1.3.2, Faster Emerald 1.3.2, Faster FireRed Super Kaizo 1.0.2,
   NatDex 1.2.2 were the latest releases.

@@ -168,6 +168,17 @@ class Setups(unittest.TestCase):
         self.assertEqual(recs["emerald-custom@r2#1"]["setup"]["id"], s2["id"])
         self.assertTrue(attempts.view(recs["emerald-custom@r2#1"])["rulesetName"].endswith(s2["label"]))
 
+    def test_attempts_from_before_setups_join_the_run(self):
+        from app import attempts
+        db = attempts.load()
+        attempts.apply_event(db, {"profile": "emerald-custom@r3", "attempt": 1, "type": "status"})
+        db["attempts"]["emerald-custom@r3#1"].pop("setup", None)   # played before setups existed
+        attempts.save(db)
+        s = cr.lock("emerald", "custom@r3")
+        self.assertEqual(attempts.stamp_setup("emerald-custom@r3", s), 1)
+        self.assertEqual(attempts.load()["attempts"]["emerald-custom@r3#1"]["setup"]["id"], s["id"])
+        self.assertEqual(attempts.stamp_setup("emerald-custom@r3", s), 0)   # once only
+
     def test_main_run_label(self):
         cr.save_picks("emerald", "custom", cr.default_picks("emerald"))
         self.assertEqual(core.run_label("emerald", "custom"), "Main run")

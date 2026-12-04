@@ -1,7 +1,26 @@
 # Changelog
 
+## 2026-12-04 (midday): hotkeys fixed, what's new card
+
+- **F11, Rules (`), Esc and Ctrl+1..7 work again.** Since the Controls change, the key poll hit an UnboundLocalError
+  (`server` imported only inside one branch of `host.poll_keys`) every 80 ms whenever the game or the launcher had
+  focus, so those keys did nothing unless the Rules panel had been opened first. New test
+  `tests/test_local_imports.py` walks every app module for that pattern; it also caught a latent one in
+  `check_for_win`.
+- **"New since you last played"** card: once, on the first page load after an update or restart brings something
+  new, with a button to the tab each feature lives on (`app/whatsnew.py`, `/api/whatsnew`). Add an entry there for
+  each batch. Test: `tests/test_whatsnew.py`.
+- Custom attempts played before setups existed are stamped with the run's setup when it's next launched, so they
+  stay with the run in the log and stats instead of a separate "Custom" group.
+- **Mod presets** on the Mods tab: a chip row for the mods module's one-click sets (Fast start, Know your lead,
+  Battle math, Just for fun, Streaming), lit when all its mods are on. Anything not downloaded yet is listed with
+  "Download in a terminal". `/api/mods` returns `presets`; `POST /api/mods/preset`. Test: `test_mods_presets`.
+- A page that closes mid-reply no longer writes a traceback to launcher.log, and a wrong-typed field is a 400.
+
 ## 2026-12-04 (night): ideas 1-9, no more console flash
 
+- **No MON logo on the top bar** (the owner): the lid keeps the lens, the lights and IRONMON; the taskbar and window
+  icons are unchanged.
 - **No Lua Console flash** (the owner: nothing else may pop up). BizHawk opens its Lua Console as its own window and the
   launcher used to hide it a moment later. Now BizHawk's config parks it at the screen's last pixel (it only restores
   a saved position that's on screen) and a WinEvent hook hides it the instant it's shown

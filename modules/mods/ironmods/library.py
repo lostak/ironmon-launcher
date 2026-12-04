@@ -135,8 +135,11 @@ def _about(v, entry, names=None):
     rulesets = "All rulesets" if rs == "all" else ", ".join(RULESET_NAMES.get(r, r) for r in rs)
     legal = LEGAL_WORDS.get(v["legal"], v["legal"])
     cat_text = v["category_text"]
-    if entry.get("original"):  # our own mods: the Tracker team hasn't reviewed them, so don't claim it
+    if entry.get("original") or entry.get("unlisted"):
+        # our own mods, and community ones not on the Tracker's add-on list: nobody reviewed them, so don't claim it
         cat_text = cat_text.replace(" Verified by the Tracker team.", "")
+    if entry.get("unlisted"):
+        cat_text += " Not on the Ironmon Tracker's official add-on list: it's a community extension found on GitHub."
     why = " ".join(x for x in (cat_text, v["ironmon_note"]) if x)
     lic = v["license"]
     if v["bundled"]:
@@ -771,6 +774,52 @@ class Library:
         return {"ok": True, "moved_to": moved}
 
     # ------------------------------------------------------------ enabling and order
+    def presets(self, game, mode=None, views=None):
+        """One-click mod sets (data/presets.json) resolved for a game and ruleset.
+
+        Returns [{"id", "name", "description", "mods": [{"id", "name", "enabled", "available", "get_it"}],
+        "ready" (every picked mod is available), "on" (every picked mod is enabled)}]. Presets with no mod
+        for this game are left out."""
+        path = os.path.join(os.path.dirname(self.catalog_path), "presets.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return []
+        views = views or {m["id"]: m for m in self.list()}
+        out = []
+        for p in data.get("presets", []):
+            picked = []
+            for mod_id in p.get("mods", []):
+                v = views.get(mod_id)
+                if not v or v["legal"] != "yes" or game not in v["games"]:
+                    continue
+                if mode and v["rulesets"] != "all" and mode not in v["rulesets"]:
+                    continue
+                if any(mod_id in x["conflicts_with"] or x["id"] in v["conflicts_with"] for x in picked):
+                    continue
+                picked.append(v)
+            if not picked:
+                continue
+            mods = [{"id": v["id"], "name": v["name"], "enabled": v["enabled"], "available": v["available"],
+                     "get_it": v.get("get_it")} for v in picked]
+            out.append({"id": p["id"], "name": p["name"], "description": p.get("description", ""), "mods": mods,
+                        "ready": all(m["available"] for m in mods), "on": all(m["enabled"] for m in mods)})
+        return out
+
+    def apply_preset(self, preset_id, game, mode=None, on=True):
+        """Turn a preset's mods on (or off with on=False). Mods that aren't downloaded yet are skipped and
+        returned in "missing" with their get_it plan. Returns set_enabled_many's result plus "missing"."""
+        views = {m["id"]: m for m in self.list()}
+        p = next((x for x in self.presets(game, mode, views) if x["id"] == preset_id), None)
+        if p is None:
+            raise ModsError(f"No preset called {preset_id} for {GAME_NAMES.get(game, game)}.")
+        changes = {m["id"]: bool(on) for m in p["mods"] if m["available"] or not on}
+        res = self.set_enabled_many(changes) if changes else {}
+        res = dict(res or {})
+        res["missing"] = [m for m in p["mods"] if not m["available"]] if on else []
+        return res
+
     def set_enabled(self, mod_id, on=True):
         return self.set_enabled_many({mod_id: on})
 

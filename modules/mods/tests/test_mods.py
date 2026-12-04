@@ -232,6 +232,10 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(hp["legality"].startswith("Allowed in all rulesets"))
         self.assertIn("Emerald", hp["games"])
         self.assertNotIn("Verified by the Tracker team", mods["tp_coverage"]["about"]["legality_why"])
+        ed = mods["encounter_details"]["about"]["legality_why"]
+        self.assertNotIn("Verified by the Tracker team", ed)
+        self.assertIn("official add-on list", ed)
+        self.assertIn("Verified by the Tracker team", mods["calc_atk"]["about"]["legality_why"])
         for m in mods.values():
             for k in ("games", "rulesets", "legality", "legality_why", "conflicts", "author", "license"):
                 self.assertIn(k, m["about"], m["id"])
@@ -717,6 +721,41 @@ class TrackerTests(LibCase):
         self.assertFalse(os.path.exists(self.ext_dir("CalcAtk.lua")))
         self.assertNotIn("CalcAtk", self.ini())
         self.assertIn("LauncherBridge=true", self.ini())
+
+    def test_presets_resolve_per_game_and_ruleset(self):
+        by = lambda g, m: {p["id"]: [x["id"] for x in p["mods"]] for p in self.lib.presets(g, m)}
+        self.assertEqual(by("emerald", "kaizo")["fast_start"], ["faster_emerald"])
+        self.assertEqual(by("emerald", "standard")["fast_start"], ["faster_emerald_121"])
+        self.assertEqual(by("firered", "superkaizo")["fast_start"], ["faster_firered_super_kaizo"])
+        self.assertEqual(by("firered", "kaizo")["fast_start"], ["faster_firered"], "one Faster patch, never both")
+        self.assertIn("overworld_items", by("firered", "kaizo")["battle_math"])
+        self.assertNotIn("overworld_items", by("emerald", "kaizo")["battle_math"], "FRLG only")
+        self.assertEqual(by("crystal", None), {"just_for_fun": ["lead_follower_gb"]})
+        with open(os.path.join(MODULE, "data", "presets.json"), encoding="utf-8") as fh:
+            presets = json.load(fh)["presets"]
+        cat_by = ironmods.catalog.by_id()
+        cats = ironmods.catalog.categories()
+        for p in presets:
+            for mod_id in p["mods"]:
+                self.assertIn(mod_id, cat_by, p["id"])
+                self.assertEqual(cats[cat_by[mod_id]["ironmon"]["category"]]["legal"], "yes", mod_id)
+
+    def test_apply_preset_turns_on_available_and_lists_missing(self):
+        r = self.lib.apply_preset("battle_math", "emerald", "kaizo")
+        self.assertEqual(r["missing"], [])
+        for mod_id in ("calc_atk", "hp_ruler", "encounter_details"):
+            self.assertTrue(self.lib.get(mod_id)["enabled"], mod_id)
+        self.assertIn("EncounterDetails=true", self.ini())
+        p = next(x for x in self.lib.presets("emerald", "kaizo") if x["id"] == "battle_math")
+        self.assertTrue(p["on"])
+        r = self.lib.apply_preset("streaming", "emerald", "kaizo")
+        self.assertTrue(r["missing"] and all(m["get_it"] for m in r["missing"]))
+        self.assertTrue(self.lib.get("favorites_as_sources")["enabled"])
+        self.assertFalse(self.lib.get("ironmon_connect")["enabled"], "not downloaded: left off")
+        self.lib.apply_preset("battle_math", "emerald", "kaizo", on=False)
+        self.assertFalse(self.lib.get("calc_atk")["enabled"])
+        with self.assertRaises(ironmods.ModsError):
+            self.lib.apply_preset("fast_start", "crystal")
 
     def test_folder_package_installs_subfolders(self):
         self.lib.set_enabled("smacker_tracker", True)

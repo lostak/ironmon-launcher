@@ -353,17 +353,11 @@ class Host:
 
     def paint_badge(self):
         """The lid's raised section, like the Pokedex: the big blue lens in a white ring, three small lights (red,
-        yellow, green), 'IRONMON' in the pixel font under the lights and the MON logo. Compact windows drop the
-        wordmark. Redraws the bar shape too, since the step sits right after this section."""
+        yellow, green), 'IRONMON' in the pixel font under the lights. Compact windows drop the wordmark. Redraws the bar shape too, since the step sits right after this section."""
         c, C = self.badge, self.C
         c.delete("all")
         c.configure(bg=C["bar"])
         h = BAR_H - 10
-        if not getattr(self, "logo", None):
-            try:
-                self.logo = tk.PhotoImage(file=os.path.join(ASSETS, "logo-36.png"))
-            except Exception:
-                self.logo = None
         # lens: dark rim, white ring, blue glass with a highlight
         cx, cy, r = 30, h // 2, 25
         c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=C["shadow"], outline="")
@@ -385,13 +379,9 @@ class Host:
             self.word_img = pixfont.image("IRONMON", word, 3, shadow=C["shadow"])
             c.create_image(x - 2, h - 8, image=self.word_img, anchor="sw")
             right = max(right, x - 2 + self.word_img.width())
-        if self.logo and getattr(self, "compact", False):  # narrow: the logo takes the wordmark's place under the lights
-            c.create_image(x - 2, h - 3, image=self.logo, anchor="sw")
-            right = max(right, x - 2 + self.logo.width())
-        elif self.logo:
-            c.create_image(right + 12, cy, image=self.logo, anchor="w")
-            right += 12 + self.logo.width()
-        c.configure(width=right + 6)
+        # no MON logo on the lid (the owner, 2026-12-04): the lens, the lights and IRONMON are enough. The taskbar and
+        # window icons keep it.
+        c.configure(width=right + 10)
         self.paint_bar()
 
     def paint_bar(self):
@@ -778,11 +768,11 @@ class Host:
     def poll_keys(self):
         """F11 / Esc work even while BizHawk has the keyboard (its window is a separate process). The Rules and
         fullscreen keys are the player's (Controls panel); Esc and Ctrl+1..7 are fixed."""
+        from . import server  # up here: an import inside the branch below left `server` unbound for the key checks
         try:
             fg = w.user32.GetForegroundWindow()
             self.sync_stacking(fg)
             if getattr(self, "rules_win", None) is not None and getattr(self, "rules_target", None):
-                from . import server
                 if server.rules_target() != self.rules_target:  # the pick changed while it's open: show the new rules
                     self.close_rules(refocus=False)
                     self.toggle_rules()
@@ -1081,7 +1071,7 @@ class Host:
             return
         self.last_win_check = time.time()
         try:
-            from . import attempts, core
+            from . import attempts
             db = attempts.load()
             st = core.state()
             seen = set(st.get("celebrated") or [])

@@ -829,8 +829,12 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     if not os.path.exists(EMUHAWK):
         raise LaunchError(f"BizHawk wasn't found at {EMUHAWK}")
     if catalog.base_ruleset(rs_id) == "custom":  # the run keeps the setup it starts with (customrules.lock)
-        from . import customrules
-        customrules.lock(game_id, rs_id)
+        from . import attempts, customrules
+        setup = customrules.lock(game_id, rs_id)
+        try:  # attempts played before setups existed belong to this run's setup too
+            attempts.stamp_setup(catalog.profile_id(game_id, rs_id), setup)
+        except Exception:
+            note_error("core.launch stamp_setup")
     src = source_rom(game_id, rs_id, progress)
     rom = current_rom(game_id, rs_id)
     attempt = attempts_count(game_id, rs_id)

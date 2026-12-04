@@ -16,6 +16,8 @@ permission notice to travel with the files: keep each LICENSE next to its files 
 | HP Ruler | 1.63 | 2026 WaffleSmacker | https://github.com/WaffleSmacker/IronmonHpRuler-IronmonExtension | MIT |
 | Favorites As Sources | 1.0 | 2026 UTDZac (Zeke) | https://github.com/UTDZac/FavoritesAsSources-IronmonExtension | MIT |
 | Pixel Font | 1.4 | 2026 Leopardly | https://github.com/Leopardly/PixelFontExtension | MIT |
+| Lab Puddles | 1.1 | 2026 WaffleSmacker | https://github.com/WaffleSmacker/LabPuddles-IronmonExtension | MIT |
+| Encounter Details | 2.0 | 2023 Joey Wunderlich (jwunderl) | https://github.com/jwunderl/EncounterDetails-IronmonExtension | MIT |
 
 `bundled/tracker/lead_follower` (Lead Follower), `bundled/bizhawk/lead_follower_gb` (Lead Follower for Game Boy) and `tp_boss_check`, `tp_level_planner`, `tp_timeline` (Boss Level
 Check, Level Planner, Run Timeline, exported from `modules/trackerplus`) are our own code, MIT, not third-party.

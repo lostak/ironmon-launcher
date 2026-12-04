@@ -1769,6 +1769,371 @@
       "screenshot": null
     },
     {
+      "id": "lab_puddles",
+      "kind": "tracker_extension",
+      "name": "Lab Puddles",
+      "author": "WaffleSmacker",
+      "version": "1.1",
+      "description": "Marks the spots where your last few runs ended with a puddle showing the Pokemon that fell there.",
+      "homepage": "https://github.com/WaffleSmacker/LabPuddles-IronmonExtension",
+      "info_url": "https://github.com/WaffleSmacker/LabPuddles-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/LabPuddles-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "games": [],
+      "extension": {
+        "key": "LabPuddles"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      },
+      "unlisted": true,
+      "details": "Lab Puddles remembers where each of your recent runs ended. When you walk past that spot in a later run you see a puddle with the Pokemon, its nickname and its level. It keeps everything on your PC and you choose how many past runs to show.",
+      "features": [
+        "Puddles where recent runs ended",
+        "Shows the Pokemon, nickname and level",
+        "Choose how many past runs to keep",
+        "Local only: nothing is sent online"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/LabPuddles-IronmonExtension",
+        "tag": "v1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "LabPuddles.zip",
+            "url": "https://github.com/WaffleSmacker/LabPuddles-IronmonExtension/releases/download/v1.1/LabPuddles.zip",
+            "size": 11018,
+            "sha1": "0df7e0f5931c6ac788fff360ffaf3636e445f1a0",
+            "sha256": "0ed39f89e82595136dcc3f3bd068751eade6d096c00ada17bd518d7e4d2fab7c"
+          }
+        ]
+      },
+      "bundle_dir": "bundled/tracker/lab_puddles"
+    },
+    {
+      "id": "encounter_details",
+      "kind": "tracker_extension",
+      "name": "Encounter Details",
+      "author": "jwunderl",
+      "version": "2.0",
+      "description": "Keeps a history of every encounter with a step-by-step battle log you can replay.",
+      "homepage": "https://github.com/jwunderl/EncounterDetails-IronmonExtension",
+      "info_url": "https://github.com/jwunderl/EncounterDetails-IronmonExtension",
+      "download": "https://github.com/jwunderl/EncounterDetails-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "games": [],
+      "extension": {
+        "key": "EncounterDetails"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Records only what you saw in battle; it never shows exact enemy HP."
+      },
+      "unlisted": true,
+      "details": "Encounter Details records every Pokemon you meet and a timeline of each battle: every action in order, HP bars, weather and stat changes. Open a Pokemon's encounter history and step through a past battle to see what happened. You can limit it to trainer battles or turn off the battle log.",
+      "features": [
+        "Encounter history for every Pokemon",
+        "Step-through battle log for each fight",
+        "HP bars on the HP Ruler's 48-pixel scale",
+        "Shows weather and stat stages",
+        "Option to track trainers only"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jwunderl/EncounterDetails-IronmonExtension",
+        "tag": "v2.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "EncounterDetails.lua",
+            "url": "https://github.com/jwunderl/EncounterDetails-IronmonExtension/releases/download/v2.0/EncounterDetails.lua",
+            "size": 112608,
+            "sha1": "2892ecce69887dfeb58d43120178b722c379729e",
+            "sha256": "53a86b70bfcbe7821de8eaebaa875f5480671c40f7b52afa0aff47a3e3249626"
+          }
+        ]
+      },
+      "bundle_dir": "bundled/tracker/encounter_details"
+    },
+    {
+      "id": "overworld_items",
+      "kind": "tracker_extension",
+      "name": "Overworld Items",
+      "author": "jwunderl",
+      "version": "1.1",
+      "description": "Adds an Items checklist beside the trainer list: item balls and hidden items per floor or dungeon.",
+      "homepage": "https://github.com/jwunderl/OverworldItems-IronmonExtension",
+      "info_url": "https://github.com/jwunderl/OverworldItems-IronmonExtension",
+      "download": "https://github.com/jwunderl/OverworldItems-IronmonExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "OverworldItems"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Like the community FRLG Ironmon map, it shows where items are; names stay hidden by default. No license is stated, so it isn't included."
+      },
+      "unlisted": true,
+      "details": "Overworld Items adds an Items tab next to the Tracker's trainer list for FireRed and LeafGreen. It lists the item balls and hidden items on the current floor or across a whole dungeon, ticks off the ones you've picked up from your save, and can show what's left. Item names stay hidden until you collect them unless you choose to reveal them.",
+      "features": [
+        "Items tab beside the trainer list",
+        "Per floor or whole-dungeon checklist",
+        "Ticks off collected items from your save",
+        "Hides item names until collected (optional)",
+        "Map coordinates for each pickup"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jwunderl/OverworldItems-IronmonExtension",
+        "tag": "v1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "OverworldItems.lua",
+            "url": "https://github.com/jwunderl/OverworldItems-IronmonExtension/releases/download/v1.1/OverworldItems.lua",
+            "size": 56482,
+            "sha1": "e7e6b3b1578e15079fd2f5888e9a99ca7bb1e10c",
+            "sha256": "a94395aeef52deb7394da320bf28cf8e08ae84355ea5c5162b04af9cd0eb0451"
+          }
+        ]
+      }
+    },
+    {
+      "id": "auto_nicknamer",
+      "kind": "tracker_extension",
+      "name": "Auto Nicknamer",
+      "author": "Mixone",
+      "version": "1.0",
+      "description": "Gives each Pokemon you catch a nickname from your own list in nicknames.txt.",
+      "homepage": "https://github.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension",
+      "info_url": "https://github.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension",
+      "download": "https://github.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "AutoNicknamerExtension"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "It writes the nickname into the game's memory; nothing else in the game changes."
+      },
+      "unlisted": true,
+      "details": "Auto Nicknamer names each newly caught Pokemon from a list you write in nicknames.txt. Pokemon you nickname yourself keep their name, and the starter isn't renamed. Names must be 2 to 10 plain English letters or numbers.",
+      "features": [
+        "Nicknames from your own list",
+        "Keeps names you give by hand",
+        "Skips the starter",
+        "Letters and numbers only, 2 to 10 long"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "Mixone-FinallyHere/AutoNicknamer-IronmonExtension",
+        "tag": "v1.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "AutoNicknamer-IronmonExtension.zip",
+            "url": "https://github.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension/releases/download/v1.0/AutoNicknamer-IronmonExtension.zip",
+            "size": 2220,
+            "sha1": "1cb2049b3b0b306d416aa79873b8516f7da055cb",
+            "sha256": "e35991ceb6e8e474060e2c87913c318d933823e7046c3eef03b23b8d41a3c90f"
+          }
+        ]
+      }
+    },
+    {
+      "id": "soullink_tracker",
+      "kind": "tracker_extension",
+      "name": "Soullink Tracker",
+      "author": "stableneo",
+      "version": "1.0",
+      "description": "Tracks a Soullink challenge inside the Tracker: links, a ban list and an optional level cap.",
+      "homepage": "https://github.com/stableneo/Soullink-Tracker-IronmonExtension",
+      "info_url": "https://github.com/stableneo/Soullink-Tracker-IronmonExtension",
+      "download": "https://github.com/stableneo/Soullink-Tracker-IronmonExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "SoullinkTracker"
+      },
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "A different challenge with its own rules. The level cap part is marked as not fully tested by its author."
+      },
+      "unlisted": true,
+      "details": "Soullink Tracker adds the bookkeeping for a Soullink challenge to the Tracker, so you don't need a website or nickname tricks. You record linked Pokemon, keep a ban list of Pokemon and routes, and can show the current level cap and whether a route is already used. It's tested on FireRed and LeafGreen.",
+      "features": [
+        "Add and review Soullinks",
+        "Ban list for Pokemon and routes",
+        "Optional level cap display",
+        "Route indicators for used or banned routes"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "stableneo/Soullink-Tracker-IronmonExtension",
+        "tag": "v1.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Soullink-Tracker-IronmonExtension.v1_0.zip",
+            "url": "https://github.com/stableneo/Soullink-Tracker-IronmonExtension/releases/download/v1.0/Soullink-Tracker-IronmonExtension.v1_0.zip",
+            "size": 17535,
+            "sha1": "aef4806b56ab88a9f3a32cf49d6613cf9b25916b",
+            "sha256": "d36b4af7fa5e6f2c2ff5e96cddbfa1fb27b04ab19a99ebba95cd1b9a9db5215a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "discord_alerts",
+      "kind": "tracker_extension",
+      "name": "Discord Alerts",
+      "author": "WaffleSmacker",
+      "version": "0.9",
+      "description": "Posts to Discord when you reach the Elite Four or the Safari Zone, through Streamer.bot.",
+      "homepage": "https://github.com/WaffleSmacker/DiscordAlerts-IronmonExtension",
+      "info_url": "https://github.com/WaffleSmacker/DiscordAlerts-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/DiscordAlerts-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "DiscordAlerts"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "Needs Streamer.bot and a Discord webhook set up by you."
+      },
+      "unlisted": true,
+      "details": "Discord Alerts sends a message to your Discord when a run reaches the Elite Four or the Safari Zone. It works through Streamer.bot, which you set up with the author's import code and a Discord webhook. Without Streamer.bot it does nothing.",
+      "features": [
+        "Alert when you reach the Elite Four",
+        "Alert when you reach the Safari Zone",
+        "Sends through Streamer.bot to Discord webhooks"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/DiscordAlerts-IronmonExtension",
+        "tag": "v0.9",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "DiscordAlerts.lua",
+            "url": "https://github.com/WaffleSmacker/DiscordAlerts-IronmonExtension/releases/download/v0.9/DiscordAlerts.lua",
+            "size": 5379,
+            "sha1": "176f5e71f3dc91cc6476443e8f366a418b0eed55",
+            "sha256": "654cba2911327fc0fc5f26604937c5d1a38dd73c63aa7b084326e01f916663c4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ironmon_rivals",
+      "kind": "tracker_extension",
+      "name": "Ironmon Rivals",
+      "author": "WaffleSmacker",
+      "version": "1.2",
+      "description": "The official extension for competing in Ironmon Rivals.",
+      "homepage": "https://github.com/WaffleSmacker/IronmonRivals-IronmonExtension",
+      "info_url": "https://github.com/WaffleSmacker/IronmonRivals-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/IronmonRivals-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "IronmonRivals"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "Sends run data to the competition. Only for Rivals entrants."
+      },
+      "unlisted": true,
+      "details": "Ironmon Rivals is the extension used to take part in the Ironmon Rivals competition. It reports your run's progress for the event. Only install it if you're entering Rivals.",
+      "features": [
+        "Required for the Ironmon Rivals competition",
+        "Reports run progress for the event"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/IronmonRivals-IronmonExtension",
+        "tag": "v1.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "IronmonRivals.zip",
+            "url": "https://github.com/WaffleSmacker/IronmonRivals-IronmonExtension/releases/download/v1.2/IronmonRivals.zip",
+            "size": 16172961,
+            "sha1": null,
+            "sha256": "d2cdd9da261f3f53efc401e9de55f26fa442a95997f4d055670305b15825991b"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ironmon_vs",
+      "kind": "tracker_extension",
+      "name": "Ironmon VS",
+      "author": "WaffleSmacker",
+      "version": "1.50",
+      "description": "The extension for the Ironmon VS competition.",
+      "homepage": "https://github.com/WaffleSmacker/IronmonVS-IronmonExtension",
+      "info_url": "https://github.com/WaffleSmacker/IronmonVS-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/IronmonVS-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "IronmonVS"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "Sends run data to the competition. Only for VS entrants."
+      },
+      "unlisted": true,
+      "details": "Ironmon VS is the extension used in the Ironmon VS competition, where players race their runs against each other. It reports run progress for the event, and it's where Lab Puddles came from. Only install it if you're entering VS.",
+      "features": [
+        "Required for the Ironmon VS competition",
+        "Reports run progress for the event"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/IronmonVS-IronmonExtension",
+        "tag": "v1.50",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "IronmonVS-v1.50.zip",
+            "url": "https://github.com/WaffleSmacker/IronmonVS-IronmonExtension/releases/download/v1.50/IronmonVS-v1.50.zip",
+            "size": 19937970,
+            "sha1": null,
+            "sha256": "ca64c0cb640297389389279c4de4410485074da6ab007b6a9e6e76957efe76ef"
+          }
+        ]
+      }
+    },
+    {
       "id": "lead_follower",
       "kind": "tracker_extension",
       "name": "Lead Follower",

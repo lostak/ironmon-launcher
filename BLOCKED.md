@@ -44,3 +44,21 @@ then start "Ironmon Launcher" again (it picks the running game back up). To let 
 ## 2026-12-04 — small fixes for other owners (found by the warnings sweep)
 - Launcher\app\server.py:334 — `"...Details are in data\launcher.log."` has an invalid escape (`\l`); Python 3.14 warns (SyntaxWarning), a later Python will refuse it. Fix: double the backslash. Launcher owner.
 - modules\rulesets\tools\zxsettings.py — opens zx_fields.json without closing it (ResourceWarning in -X dev). Fix: `with open(...) as f`. Rulesets owner.
+
+## Mods: live recheck of Lead Follower 1.1 (start menu + player in front)
+- **What:** check in BizHawk that the follower hides while the start menu is open and no longer covers your head or back (QA Q15).
+- **Why blocked:** starting BizHawk from the mods thread was refused by the automatic permission check, so the check wasn't run. The fix is covered by 20 Lua tests against a mock game, not a live game.
+- **To check:** turn Lead Follower on in the Mods tab, play a few steps, open the start menu, and walk down and left. Or let the QA thread recheck Q15 (it drives the launcher itself).
+
+## 2026-12-04 11:15 (stats/gen12/trackerplus thread): restore 2 small Tracker files after my live check
+My live check ran in a separate copy (C:\Users\<you>\IronmonLiveCheck), but the Tracker copy followed its
+`ironmon_tracker\knownworkingdir.txt` back to the real `C:\Users\<you>\Ironmon\Ironmon-Tracker` and saved there
+(fixed in the copy now). Auto mode blocked me from copying the originals back. Nothing in the launcher, attempts or
+events changed; Settings.ini only got its keys reordered (same values).
+- `Ironmon-Tracker\tracker_notes\LeafGreen Custom.tdat`: it now holds notes for the PREVIOUS LeafGreen Custom seed.
+  The Tracker resets notes when the ROM hash differs, so the current run should be unaffected; the original was empty
+  (no hash). Original: `C:\Users\<you>\IronmonLiveCheck\Ironmon-Tracker\tracker_notes\LeafGreen Custom.tdat`.
+- `gachamon\LeafGreen Custom RecentGachaMons.gccg` (was 0 bytes), plus Tracker log files (errorlog, crashreport,
+  network\Requests.json): originals are in the same place under the copy.
+To restore all of them: copy each file from `C:\Users\<you>\IronmonLiveCheck\Ironmon-Tracker\...` back over the
+matching file in `C:\Users\<you>\Ironmon\Ironmon-Tracker\...` while BizHawk is closed.

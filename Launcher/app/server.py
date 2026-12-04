@@ -162,6 +162,13 @@ def mods_post(action, b):
             return 200, {"ok": True, "result": lib.set_target(str(b.get("id")), b.get("game"), b.get("version"))}
         if action == "sync":
             return 200, lib.sync_tracker()
+        if action == "preset":  # {id, game, mode, on}: turn a preset's mods on (or its mods off)
+            if not hasattr(lib, "apply_preset"):
+                return 400, {"error": "This mods module has no presets."}
+            game = str(b.get("game") or "")
+            if game not in catalog.GAME:
+                return 400, {"error": "Pick a game first."}
+            return 200, lib.apply_preset(str(b["id"]), game, b.get("mode") or None, on=bool(b.get("on", True)))
         if action == "getcmd":
             from . import getmod
             return getmod.open_terminal(b.get("id"))
@@ -355,8 +362,17 @@ class Handler(BaseHTTPRequestHandler):
                 scan = lib.scan()
                 if dl_notes:
                     scan.setdefault("errors", []).extend(dl_notes)
+                try:  # one-click mod sets (modules/mods data/presets.json); an older mods module has none
+                    presets = lib.presets(game, mode) if hasattr(lib, "presets") else []
+                except Exception:
+                    core.note_error("server mods presets")
+                    presets = []
                 return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
+                                       "presets": presets, "game": game, "mode": mode,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
+            if u.path == "/api/whatsnew":  # the "New since you last played" card (app/whatsnew.py)
+                from . import whatsnew
+                return self.send(200, {"entries": whatsnew.unseen()})
             if u.path == "/api/session":  # the play timer and today's goal
                 from . import session
                 return self.send(200, session.status(attempts.safe_views(attempts.load())))
@@ -424,7 +440,9 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self, e):
         """A request that broke: bad input (a missing or wrong-typed field) is a friendly 400, anything else a 500.
         Both are logged to data/launcher.log, never shown as raw Python text (QA round 13)."""
-        bad_input = isinstance(e, (KeyError, ValueError, TypeError, json.JSONDecodeError))
+        bad_input = isinstance(e, (KeyError, ValueError, TypeError, AttributeError, json.JSONDecodeError))
+        if isinstance(e, ConnectionError):
+            return  # the page closed or reloaded mid-reply: nothing broke, nothing to log
         if isinstance(e, BadRequest):
             try:
                 return self.send(400, {"error": str(e)})
@@ -551,6 +569,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not rec:
                     raise BadRequest("That attempt isn't in the log.")
                 return self.send(200, {"ok": True, "attempt": rec["id"], "notes": rec["notes"]})
+            if u.path == "/api/whatsnew/seen":  # {id}: the card was closed
+                from . import whatsnew
+                return self.send(200, whatsnew.mark_seen(str(b.get("id") or "")))
             if u.path == "/api/session/goal":  # {goal: {kind, target}} sets today's goal; {clear} / {done} end it
                 from . import session
                 if b.get("clear") or b.get("done"):

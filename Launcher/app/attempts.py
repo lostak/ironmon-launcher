@@ -607,3 +607,20 @@ def recap(rec_id):
         lines.append("")
         lines.append("Notes: " + r["notes"])
     return chr(10).join(lines)
+
+
+def stamp_setup(pid, setup):
+    """Gives this profile's attempts that predate Custom setups (no "setup" yet) the setup its run is locked to, so
+    the log and stats keep them with the rest of the run instead of in a separate, unlabelled group. Returns how
+    many were stamped."""
+    if not setup:
+        return 0
+    brief = {"id": setup["id"], "label": setup["label"]}
+    with _lock:
+        db = load()
+        todo = [r for r in db["attempts"].values() if r.get("profile") == pid and not r.get("setup")]
+        for r in todo:
+            r["setup"] = dict(brief)
+        if todo:
+            save(db)
+        return len(todo)
