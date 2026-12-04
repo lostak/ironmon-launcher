@@ -6,7 +6,8 @@ One place holds every binding, saved in data/bindings.json:
   * hotkeys  - BizHawk's own speed keys (fast forward, faster, slower): written into its HotkeyBindings.
   * launcher - keys the launcher window reads itself (Rules panel, game fullscreen): see host.poll_keys.
   * combo    - the buttons held for a new seed. The Gen 3 Ironmon Tracker reads it from its Settings.ini
-               (Load_next_seed); the Gen 1/2 bridge (modules/gen12) is fixed at A + B + Start for now.
+               (Load_next_seed); the Gen 1/2 bridge (modules/gen12) reads it from data/bindings.json, and uses
+               A + B + Start when the combo has L or R (a Game Boy has no shoulder buttons).
 
 Keys use BizHawk's key names ("W", "Enter", "Number1", "Backtick", "LeftBracket", "Keypad8"); hotkeys may add
 modifiers ("Shift+R"). Controller buttons use BizHawk's XInput names ("X1 A", "X1 DpadUp")."""

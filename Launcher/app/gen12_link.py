@@ -88,6 +88,8 @@ def translate(ev, snap, pid, attempt):
     base = {"t": ev.get("t") or int(time.time()), "profile": pid, "attempt": attempt, "gen": None, "src": "gen12"}
     if snap:
         base["lead"] = _lead(snap)
+        base["team"] = [{"name": (m.get("species") or {}).get("name"), "level": m.get("level")}
+                        for m in (snap.get("party") or []) if (m.get("species") or {}).get("name")]
         base["badges"] = (snap.get("badges") or {}).get("count")
         base["location"] = (snap.get("location") or {}).get("name")
         base["playtime"] = snap.get("playtime")

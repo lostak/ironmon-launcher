@@ -32,6 +32,7 @@ Each zip has one top folder, `Ironmon/`, with the same layout as an install.
  "version": "2026.12.4.1",
  "tag": "v2026.12.4.1",
  "commit": "<full sha>",
+ "dirty": false,
  "built": "2026-12-04T16:29:52+00:00",
  "repo": "lostak/ironmon-launcher",
  "previous": "v2026.12.3.2",

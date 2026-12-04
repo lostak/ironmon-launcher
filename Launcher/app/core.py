@@ -719,6 +719,31 @@ def ensure_tracker_theme():
     save_state(s)
 
 
+LUA_CONSOLE_TOOL = "BizHawk.Client.EmuHawk.LuaConsole"
+
+
+def hide_lua_console(cfg):
+    """BizHawk opens its Lua Console (it runs the tracker) as a window of its own, and the launcher only hides it a
+    moment later: a flash every time a game starts (the owner, 2026-12-04). BizHawk puts a tool window where it was
+    last saved if that corner is on a screen, so the console is saved at the bottom-right pixel of the screen: it
+    opens all but one pixel off screen, under the taskbar, and the launcher's window hook hides it on its first
+    frame. Showing BizHawk's own console from the Console tab moves it back into view."""
+    from . import winutil
+    tools = cfg.setdefault("CommonToolSettings", {})
+    lua = tools.setdefault(LUA_CONSOLE_TOOL, {"Width": 1229, "Height": 634, "TopMost": False,
+                                              "FloatingWindow": True, "AutoLoad": False})
+    try:
+        x, y = winutil.hidden_corner(int(lua.get("Width") or 1229), int(lua.get("Height") or 634))
+    except Exception:
+        note_error("core.hide_lua_console")
+        return False
+    want = {"_wndx": x, "_wndy": y, "SaveWindowPosition": True}
+    if all(lua.get(k) == v for k, v in want.items()):
+        return False
+    lua.update(want)
+    return True
+
+
 def ensure_controls():
     """Writes the player's bindings (bindings.py) into BizHawk's config before it opens: the GBA and Game Boy
     controllers, and the speed hotkeys. Also the launcher's look settings for BizHawk (no menu or status bar)."""
@@ -737,6 +762,8 @@ def ensure_controls():
             cfg[key] = val
             changed = True
     if bindings.apply_to_bizhawk(cfg, bindings.load()):
+        changed = True
+    if hide_lua_console(cfg):
         changed = True
     for ctrl in ("Gameboy Controller", "Gameboy Controller H"):
         auto = cfg.get("AllTrollersAutoFire", {}).get(ctrl)

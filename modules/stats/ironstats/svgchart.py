@@ -25,6 +25,8 @@ def bars(items, title="", width=None, empty="Nothing to show yet"):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {h}" width="{width}" height="{h}" '
            f'role="img" aria-label="{escape(title or "chart", {chr(34): "&quot;"})}" '
            'font-family="Segoe UI, system-ui, sans-serif" font-size="12">']
+    # the launcher's panel colour behind it, so the chart reads the same inlined or opened on its own
+    out.append(f'<rect width="{width}" height="{h}" rx="4" fill="var(--panel, #1c1f26)"/>')
     if title:
         out.append(f'<text x="{PAD}" y="17" font-size="13" font-weight="600" fill="var(--ink, #e9e9ec)">{escape(title)}</text>')
     if not items:

@@ -18,8 +18,8 @@
   (e.g. F, frame advance) is flagged yellow. Reset to defaults gives back WASD, K=A, J=B, U/O=L/R, Enter=Start,
   Space=Select. Saved in `data/bindings.json`; written into BizHawk's config and the tracker's new-seed buttons when
   a game opens; the launcher's own keys change at once and the top bar's buttons show them. While a box waits for a
-  key the launcher's hotkeys stand down, so F11 or ` can be bound. Gen 1/2's new-seed combo stays A + B + Start (the
-  Gen 1/2 script has it built in). Tests: `tests/test_bindings.py`.
+  key the launcher's hotkeys stand down, so F11 or ` can be bound. Gen 1/2 games use the same combo (the Gen 1/2 bridge
+  reads it), except a combo with L or R, which they can't press: those use A + B + Start, and the panel says so. Tests: `tests/test_bindings.py`.
 
 ## 2026-12-04 (late afternoon): the lid is the title bar
 

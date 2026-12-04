@@ -23,12 +23,13 @@ def _current_only(ironstats, path):
                 return self._rows
             if mtime != self._mtime:
                 try:
-                    with open(self.path, encoding="utf-8") as f:
+                    with open(self.path, encoding="utf-8-sig") as f:   # a BOM from a hand edit is fine
                         db = json.load(f)
                 except (OSError, ValueError):
                     return self._rows
-                self._rows = [logdata.view(r) for r in (db.get("attempts") or {}).values()
-                              if isinstance(r, dict) and not r.get("archived")]
+                recs = db.get("attempts") if isinstance(db, dict) else db
+                recs = recs.values() if isinstance(recs, dict) else (recs if isinstance(recs, list) else [])
+                self._rows = [logdata.view(r) for r in recs if isinstance(r, dict) and not r.get("archived")]
                 self._mtime = mtime
             return self._rows
     return CurrentLog(path)
@@ -114,3 +115,34 @@ def set_overlay(on):
         finally:
             _overlay = None
     return overlay_status()
+
+
+# ---------------------------------------------------------------- personal bests, death recap, charts (ideas #1 #2 #8)
+def current():
+    s = stats()
+    return _name_runs(s.current()) if s else None
+
+
+def records(game=None, ruleset=None):
+    s = stats()
+    return _name_runs(s.records(game=game or None, ruleset=ruleset or None)) if s else None
+
+
+def recap(rec_id=None):
+    s = stats()
+    if not s:
+        return None
+    try:
+        return _name_runs(s.recap(rec_id or None))
+    except (KeyError, ValueError):
+        return None
+
+
+def chart_svg(name, filters):
+    s = stats()
+    if not s:
+        return None
+    allowed = {k: v for k, v in filters.items() if k in ("game", "ruleset", "gen", "profile", "since") and v}
+    if "gen" in allowed:
+        allowed["gen"] = int(allowed["gen"])
+    return s.chart_svg(name, **allowed)

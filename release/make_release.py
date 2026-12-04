@@ -133,7 +133,7 @@ def main(argv=None):
     prev_tag = json.loads(prev.stdout)[0]["tagName"] if prev.returncode == 0 and prev.stdout.strip() not in ("", "[]") else None
     rng = f"{prev_tag}..{commit}" if prev_tag and git("tag", "--list", prev_tag) else commit
     log = git("log", "--format=- %s", rng, "--max-count=40")
-    manifest = {"schema": SCHEMA, "version": version, "tag": tag, "commit": commit, "built": built, "repo": REPO,
+    manifest = {"schema": SCHEMA, "version": version, "tag": tag, "commit": commit, "dirty": bool(dirty), "built": built, "repo": REPO,
                 "previous": prev_tag, "components": info["components"], "assets": assets}
     mpath = os.path.join(OUT, "release.json")
     with open(mpath, "w", encoding="utf-8") as f:

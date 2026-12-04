@@ -35,6 +35,10 @@ local function LauncherBridge()
 		if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "null" or tostring(v) end
 		if t == "table" then
 			local parts = {}
+			if #v > 0 then   -- a list (the team): [a, b, ...]
+				for _, val in ipairs(v) do table.insert(parts, encode(val)) end
+				return "[" .. table.concat(parts, ",") .. "]"
+			end
 			for k, val in pairs(v) do
 				table.insert(parts, esc(k) .. ":" .. encode(val))
 			end
@@ -80,9 +84,20 @@ local function LauncherBridge()
 		return nil
 	end
 
+	-- the whole party, for the death recap's team line: [{name, level}]
+	local function team()
+		local out = {}
+		for i = 1, 6 do
+			local m = monInfo(Tracker.getPokemon(i, true))
+			if m and m.species then table.insert(out, { name = m.species, level = m.level }) end
+		end
+		return out
+	end
+
 	local function snapshot()
 		return {
 			lead = monInfo(Tracker.getPokemon(1, true)),
+			team = team(),
 			badges = badgeCount(),
 			location = location(),
 			playtime = Tracker.Data and Tracker.Data.playtime or nil,

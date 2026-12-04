@@ -115,6 +115,14 @@ def clean_event(ev):
             del ev[k]
     if "badges" in ev and (isinstance(ev["badges"], bool) or not isinstance(ev["badges"], int)):
         del ev["badges"]
+    if "team" in ev:  # the party, for the death recap: [{name, level}]; an empty Lua table arrives as {}
+        team = ev["team"] if isinstance(ev["team"], list) else []
+        team = [{"name": str(m["name"])[:40], "level": m.get("level") if isinstance(m.get("level"), int) else None}
+                for m in team if isinstance(m, dict) and isinstance(m.get("name"), str) and m["name"]][:6]
+        if team:
+            ev["team"] = team
+        else:
+            del ev["team"]
     if "t" in ev and (isinstance(ev["t"], bool) or not isinstance(ev["t"], (int, float))):
         del ev["t"]
     return ev
@@ -143,6 +151,8 @@ def apply_event(db, ev):
             rec["level"] = lead["level"]
     if isinstance(ev.get("badges"), int):
         rec["badges"] = max(rec["badges"] or 0, ev["badges"])
+    if ev.get("team") and rec["status"] == "Running":  # the team as the run ended (kept after the game over)
+        rec["team"] = ev["team"]
     if ev.get("location"):
         rec["location"] = ev["location"]
     if ev.get("playtime"):
@@ -244,6 +254,36 @@ def view(rec):
             files[key] = os.path.basename(path)
     out["files"] = files
     return out
+
+
+def running_attempt():
+    """The id of the attempt being played now (the newest Running one), or None."""
+    db = load()
+    live = [r for r in db["attempts"].values() if r.get("status") == "Running" and not r.get("archived")]
+    return max(live, key=lambda r: r.get("lastSeen") or 0)["id"] if live else None
+
+
+def add_note(rec_id, text):
+    """A quick note on an attempt (idea #7), stamped with the in-game time and place: "[1:02:05 · Pewter Gym] ...".
+    Returns the updated record (view), or None for an unknown attempt."""
+    text = " ".join(str(text or "").split())[:300]
+    if not text:
+        raise ValueError("Type a note first.")
+    with _lock:
+        db = load()
+        rec = db["attempts"].get(rec_id)
+        if not rec:
+            return None
+        from . import statslink
+        c = statslink.compute()
+        old = rec.get("notes") or ""
+        if c and hasattr(c, "add_note"):
+            notes = c.add_note(old, text, playtime=rec.get("playtime"), location=rec.get("location"))
+        else:
+            notes = (old + "\n" if old else "") + text
+        rec["notes"] = notes
+        save(db)
+        return view(rec)
 
 
 def update(rec_id, fields):

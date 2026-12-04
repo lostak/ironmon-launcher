@@ -142,11 +142,11 @@ function renderRecap(c) {
 async function tick() {
   try {
     const d = await (await fetch("/api/current", {cache: "no-store"})).json();
-    const r = d.run, now = d.generated || Date.now() / 1000;
-    if (RECAP_S && r && (r.status === "Died" || r.status === "Won") && r.ended && now - r.ended < RECAP_S && recapFor !== r.id) {
-      recapFor = r.id;
-      recapUntil = r.ended + RECAP_S;
-      const c = await (await fetch("/api/recap?id=" + encodeURIComponent(r.id), {cache: "no-store"})).json();
+    const e = d.lastEnded, now = d.generated || Date.now() / 1000;
+    if (RECAP_S && e && e.ended && now - e.ended < RECAP_S && recapFor !== e.id) {
+      recapFor = e.id;
+      recapUntil = e.ended + RECAP_S;
+      const c = await (await fetch("/api/recap?id=" + encodeURIComponent(e.id), {cache: "no-store"})).json();
       if (c && c.headline) { renderRecap(c); return; }
     }
     if (now < recapUntil) return;

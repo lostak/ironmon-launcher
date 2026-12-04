@@ -294,6 +294,8 @@ def current(rows, state=None, live=None, now=None):
     best = _best(same)
     today = _day(now)
     todays = [r for r in same if r.get("started") and _day(r["started"]) == today]
+    ended = [r for r in same if r.get("status") in ("Died", "Won") and r.get("ended")]
+    last_ended = max(ended, key=lambda r: r["ended"], default=None)
     cur = brief(run)
     if cur and live:
         for k in ("lead", "level", "badges", "location", "playtime", "hp", "maxHp", "status", "n", "starter"):
@@ -306,6 +308,10 @@ def current(rows, state=None, live=None, now=None):
         "best": brief(best),
         "newPbs": new_pbs(rows, {**run, **{k: v for k, v in (cur or {}).items() if k in ("level", "badges", "playtime", "status")}})
         if run else [],
+        # the latest run of this game and ruleset to end, even once the next attempt has started: the overlay shows
+        # its recap for a while, and a new seed usually comes seconds after a faint
+        "lastEnded": {"id": last_ended.get("id"), "n": last_ended.get("n"), "status": last_ended.get("status"),
+                      "ended": last_ended.get("ended")} if last_ended else None,
         "isBest": bool(run and best and run.get("id") == best.get("id") and progress_key(run) > (0, 0, 0, 0, 0)),
         "totals": {"attempts": len(same), "wins": sum(r.get("status") == "Won" for r in same),
                    "deaths": sum(r.get("status") == "Died" for r in same)},

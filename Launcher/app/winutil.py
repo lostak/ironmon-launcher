@@ -408,3 +408,76 @@ def normal_frame(hwnd):
     user32.SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0)
     user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE)
     return True
+
+
+def monitors():
+    """[(monitor rect, work-area rect)] of every screen, in physical pixels: rects are (left, top, right, bottom)."""
+    class MI(ctypes.Structure):
+        _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+    out = []
+    PROC = ctypes.WINFUNCTYPE(wt.BOOL, wt.HMONITOR, wt.HDC, ctypes.POINTER(wt.RECT), wt.LPARAM)
+
+    def each(hmon, hdc, rc, lp):
+        mi = MI()
+        mi.cbSize = ctypes.sizeof(MI)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            m, k = mi.rcMonitor, mi.rcWork
+            out.append(((m.left, m.top, m.right, m.bottom), (k.left, k.top, k.right, k.bottom)))
+        return True
+    user32.EnumDisplayMonitors(None, None, PROC(each), 0)
+    return out
+
+
+def hidden_corner(width, height, screens=None):
+    """A top-left point that is still inside a screen's work area (BizHawk only restores a tool window's saved
+    position when its corner is on a screen) but puts a width x height window all but one pixel off every screen:
+    the bottom-right corner of the screen with nothing to its right and below."""
+    screens = screens if screens is not None else monitors()
+    best = None
+    for _, (l, t, r, b) in screens:
+        x, y = r - 1, b - 1
+        seen = 0
+        for (ml, mt, mr, mb), _ in screens:
+            ox = max(0, min(x + width, mr) - max(x, ml))
+            oy = max(0, min(y + height, mb) - max(y, mt))
+            seen += ox * oy
+        if best is None or seen < best[0]:
+            best = (seen, x, y)
+    return (best[1], best[2]) if best else (0, 0)
+
+
+_WINEVENTPROC = ctypes.WINFUNCTYPE(None, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_long,
+                                   ctypes.c_long, ctypes.c_uint32, ctypes.c_uint32)
+_hooks = []   # (hook handle, callback): the callbacks must outlive the hooks
+
+
+def hide_when_shown(title_part, exe_name, skip=lambda: False):
+    """Hides any other process's top-level window whose title has title_part and whose program is exe_name, the
+    moment it's shown (an EVENT_OBJECT_SHOW WinEvent hook, delivered through this thread's message loop, so the
+    thread must pump messages: Tk's mainloop does). The callback is Win32 only and must stay that way: a Tk call
+    from inside it would crash the launcher (see titlebar.py). Returns the hook handle (None if it failed)."""
+    exe_name = exe_name.lower()
+    buf = ctypes.create_unicode_buffer(256)
+
+    def on_show(hook, event, hwnd, obj, child, thread, when):
+        try:
+            if obj != 0 or not hwnd or skip():   # OBJID_WINDOW only
+                return
+            if user32.GetAncestor(ctypes.c_void_p(hwnd), 2) != hwnd:   # GA_ROOT: top-level windows only
+                return
+            user32.GetWindowTextW(ctypes.c_void_p(hwnd), buf, 256)
+            if title_part not in buf.value or not _exe(_pid(hwnd)).lower().endswith(exe_name):
+                return
+            user32.ShowWindow(ctypes.c_void_p(hwnd), 0)   # SW_HIDE
+        except Exception:
+            pass
+    proc = _WINEVENTPROC(on_show)
+    set_hook = ctypes.windll.user32.SetWinEventHook
+    set_hook.restype = ctypes.c_void_p
+    set_hook.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, _WINEVENTPROC, ctypes.c_uint32,
+                         ctypes.c_uint32, ctypes.c_uint32]
+    # EVENT_OBJECT_SHOW, every process and thread, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
+    h = set_hook(0x8002, 0x8002, None, proc, 0, 0, 0x0002)
+    if h:
+        _hooks.append((h, proc))
+    return h

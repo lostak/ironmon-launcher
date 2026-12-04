@@ -1,0 +1,194 @@
+"""Death recap, personal bests, run notes and the where-runs-end charts (the owner's picks #1, #2, #7, #8)."""
+import json, os, sys, tempfile, unittest, urllib.error, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import ironstats  # noqa: E402
+from ironstats import compute, logdata, svgchart  # noqa: E402
+from test_ironstats import NOW, rec, sample_db  # noqa: E402
+
+
+def rows_of(*recs):
+    return [logdata.view(r) for r in recs]
+
+
+def sample():
+    return [logdata.view(r) for r in sample_db()["attempts"].values()]
+
+
+class PersonalBests(unittest.TestCase):
+    def test_records_per_game_and_ruleset(self):
+        by = {(g["game"], g["ruleset"]): g for g in compute.records(sample())}
+        em = by[("emerald", "kaizo")]["records"]
+        self.assertEqual(em["badges"]["value"], 2)
+        self.assertEqual(em["level"]["text"], "Lv 26")                       # the player's correction counts
+        self.assertEqual(em["playtime"]["text"], "1:30:00")
+        self.assertEqual(em["furthest"]["attempt"]["n"], 4)
+        self.assertNotIn("fastestWin", em)                                   # no win yet
+        cr = by[("crystal", "kaizo")]["records"]
+        self.assertEqual((cr["furthest"]["text"], cr["fastestWin"]["text"]), ("Won", "16:40:00"))
+        self.assertEqual([g["game"] for g in compute.records(sample(), game="crystal")], ["crystal"])
+
+    def test_parallel_runs_share_records(self):
+        rows = rows_of(rec("emerald-kaizo", 1, "Died", 1, badges=3, level=30),
+                       rec("emerald-kaizo@4K2Q", 1, "Died", 2, badges=4, level=31))
+        groups = compute.records(rows)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["ruleset"], "kaizo")
+        self.assertEqual(groups[0]["records"]["badges"]["value"], 4)
+        self.assertEqual([p["id"] for p in compute.new_pbs(rows, rows[1])], ["furthest", "badges", "level"])
+
+    def test_new_pbs(self):
+        rows = sample()
+        by = {r["id"]: r for r in rows}
+        self.assertEqual(compute.new_pbs(rows, by["emerald-kaizo#1"]), [])     # a first attempt doesn't flash
+        pbs = {p["id"]: p for p in compute.new_pbs(rows, by["emerald-kaizo#4"])}
+        self.assertEqual(set(pbs), {"furthest", "badges", "level", "trainers", "playtime"})
+        self.assertEqual((pbs["badges"]["previous"], pbs["badges"]["previousAttempt"]), (1, 2))
+        self.assertEqual(pbs["level"]["previousText"], "Lv 18")
+        self.assertEqual(compute.new_pbs(rows, by["emerald-kaizo#3"]), [])     # a reset that got nowhere
+        self.assertEqual(compute.new_pbs(rows, None), [])
+
+    def test_ties_and_fastest_win(self):
+        rows = rows_of(rec("crystal-kaizo", 1, "Won", 1, badges=16, level=70, playtime=9000),
+                       rec("crystal-kaizo", 2, "Won", 2, badges=16, level=70, playtime=8000),
+                       rec("crystal-kaizo", 3, "Won", 3, badges=16, level=70, playtime=8500))
+        self.assertEqual([p["id"] for p in compute.new_pbs(rows, rows[1])], ["fastestWin"])   # equal is not a PB
+        self.assertEqual(compute.new_pbs(rows, rows[2]), [])
+        self.assertEqual(compute.records(rows)[0]["records"]["fastestWin"]["attempt"]["n"], 2)
+
+    def test_live_run_shows_new_pbs(self):
+        rows = sample()
+        live = {"profile": "emerald-kaizo", "n": 5, "badges": 3, "level": 12}
+        db = sample_db()
+        db["attempts"]["emerald-kaizo#5"] = rec("emerald-kaizo", 5, "Running", 5, badges=0, level=5)
+        rows = [logdata.view(r) for r in db["attempts"].values()]
+        self.assertEqual(compute.current(rows, None, None, NOW)["newPbs"], [])
+        cur = compute.current(rows, None, live, NOW)
+        self.assertEqual([p["id"] for p in cur["newPbs"]], ["furthest", "badges"])
+        # the recap of the attempt that just ended stays reachable while the next one runs
+        self.assertEqual(cur["lastEnded"]["id"], "emerald-kaizo#4")
+        self.assertIsNone(compute.current(rows_of(rec("yellow-kaizo", 1, "Running", 1)), None, None, NOW)["lastEnded"])
+
+
+class Notes(unittest.TestCase):
+    def test_note_lines(self):
+        self.assertEqual(compute.note_line("  Brock has\nMega Punch ", 3725, "Pewter Gym"),
+                         "[1:02:05 · Pewter Gym] Brock has Mega Punch")
+        self.assertEqual(compute.note_line("plain"), "plain")
+        self.assertEqual(compute.note_line("x", 5, "Odd ] place"), "[0:00:05 · Odd ) place] x")
+        self.assertEqual(compute.note_line("   "), "")
+
+    def test_add_and_parse(self):
+        n = compute.add_note("", "Rival has a Spearow", 600, "Route 22")
+        n = compute.add_note(n, "Bought 5 potions", 900)
+        n = compute.add_note(n, "")                                          # nothing to add
+        n = compute.add_note(n + "\n\n", "typed by hand, no time")
+        self.assertEqual(compute.parse_notes(n), [
+            {"time": "0:10:00", "where": "Route 22", "text": "Rival has a Spearow"},
+            {"time": "0:15:00", "where": None, "text": "Bought 5 potions"},
+            {"time": None, "where": None, "text": "typed by hand, no time"}])
+        self.assertEqual(compute.parse_notes(None), [])
+
+
+class Recap(unittest.TestCase):
+    def test_death_recap(self):
+        db = sample_db()
+        r = db["attempts"]["emerald-kaizo#4"]
+        r["notes"] = compute.add_note("", "Zubat confused me twice", 5000, "Granite Cave")
+        r["team"] = [{"name": "Marshtomp", "level": 26}, {"name": "Zigzagoon", "level": 12}, {"bad": 1}]
+        rows = [logdata.view(x) for x in db["attempts"].values()]
+        c = compute.recap(rows, "emerald-kaizo#4", NOW)
+        self.assertEqual(c["headline"], "Knocked out by Wild Pokemon's Zubat (Lv 20) at Granite Cave")
+        self.assertEqual(c["team"], [{"name": "Marshtomp", "level": 26}, {"name": "Zigzagoon", "level": 12}])
+        self.assertEqual((c["badges"], c["rank"], c["of"]), (2, 1, 4))
+        self.assertEqual(c["time"]["playtimeText"], "1:30:00")
+        self.assertEqual(c["vsAverage"]["level"], 12.5)                       # 26 vs the other deaths' 9 and 18
+        self.assertIsNone(c["killer"]["cause"])                              # cause lives in "cause", not in edits
+        self.assertTrue(c["newPbs"])
+        self.assertEqual(c["notes"][0]["text"], "Zubat confused me twice")
+        lines = c["lines"]
+        self.assertEqual(lines[0], "Attempt 4 · Emerald Kaizo")
+        self.assertIn("Team: Marshtomp Lv 26, Zigzagoon Lv 12", lines)
+        self.assertIn("Run 1 of 4 for this game and ruleset", lines)
+        self.assertTrue(any(x.startswith("New PB: furthest run") for x in lines))
+        self.assertEqual(lines[-1], "Note: Zubat confused me twice")
+
+    def test_default_is_latest_finished_and_team_falls_back_to_lead(self):
+        c = compute.recap(sample(), now=NOW)
+        self.assertEqual((c["id"], c["headline"]), ("crystal-kaizo#1", "You beat the game!"))
+        self.assertEqual(c["team"], [{"name": "Totodile", "level": 80}])
+        self.assertIsNone(compute.recap(sample(), "nope"))
+        self.assertIsNone(compute.recap([]))
+        only = rows_of(rec("yellow-standard", 1, "Died", 1))
+        c = compute.recap(only)
+        self.assertEqual((c["headline"], c["team"], c["newPbs"]), ("Knocked out", [], []))
+        self.assertEqual(c["vsAverage"], {"level": None, "playtime": None})
+
+
+class Charts(unittest.TestCase):
+    def test_where_runs_end(self):
+        ch = compute.charts([r for r in sample() if r["game"] == "emerald"])
+        self.assertEqual([x["label"] for x in ch["deathsByBadge"]],
+                         ["No badges", "1 badge (after Roxanne)", "2 badges (after Brawly)"])
+        self.assertEqual(sum(x["count"] for x in ch["deathsByLocation"]), 3)
+        self.assertEqual({x["label"] for x in ch["endedAfter"]}, {"Before any big fight", "Leader Roxanne", "Leader Brawly"})
+        self.assertIn("charts", compute.summarize(sample(), NOW))
+
+    def test_badge_labels(self):
+        self.assertEqual(compute.badge_label(8, "emerald"), "8 badges (after Juan)")
+        self.assertEqual(compute.badge_label(8, "sapphire"), "8 badges (after Wallace)")
+        self.assertEqual(compute.badge_label(16, "crystal"), "16 badges (after Blue)")
+        self.assertEqual(compute.badge_label(5, "firered"), "5 badges (after Koga)")
+        self.assertEqual(compute.badge_label(3, None), "3 badges")           # several games mixed: no names
+        self.assertEqual(compute.badge_label(99, "red"), "99 badges")
+        for g, leaders in compute.LEADERS.items():
+            self.assertEqual(len(leaders), 16 if g in ("gold", "silver", "crystal") else 8, g)
+        self.assertEqual(compute.charts([])["deathsByBadge"], [])
+
+    def test_svg(self):
+        svg = svgchart.bars([{"label": "<Route & 1>", "count": 3}, {"label": "x" * 50, "count": 0}], 'Deaths "here"')
+        self.assertTrue(svg.startswith("<svg") and svg.endswith("</svg>"))
+        self.assertIn("&lt;Route &amp; 1&gt;", svg)
+        self.assertNotIn("<Route", svg)
+        self.assertIn('aria-label="Deaths &quot;here&quot;"', svg)
+        self.assertIn("…", svg)
+        import xml.dom.minidom
+        xml.dom.minidom.parseString(svg)                                     # well-formed
+        self.assertIn("Nothing to show yet", svgchart.bars([], "t"))
+
+
+class Endpoints(unittest.TestCase):
+    def test_records_recap_and_chart(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "attempts.json")
+            with open(log, "w", encoding="utf-8") as f:
+                json.dump(sample_db(), f)
+            srv = ironstats.OverlayServer(ironstats.Stats(log, os.path.join(d, "s.json"), os.path.join(d, "t.json")), port=0)
+            url = srv.start()
+            try:
+                def get(p):
+                    with urllib.request.urlopen(url + p, timeout=5) as r:
+                        return r.headers.get("Content-Type"), r.read()
+                ct, body = get("api/records?game=emerald")
+                self.assertEqual([g["game"] for g in json.loads(body)], ["emerald"])
+                ct, body = get("api/recap?id=" + urllib.request.quote("emerald-kaizo#2"))
+                self.assertEqual(json.loads(body)["attempt"], 2)
+                ct, body = get("api/chart/deathsByBadge.svg?game=emerald")
+                self.assertTrue(ct.startswith("image/svg+xml"))
+                self.assertIn(b"after Roxanne", body)
+                for bad in ("api/chart/nope.svg", "api/recap?id=nope"):
+                    with self.assertRaises(urllib.error.HTTPError) as e:
+                        get(bad)
+                    self.assertEqual(e.exception.code, 404)
+                    e.exception.close()
+                _, page = get("")
+                self.assertIn(b"/api/recap", page)
+                self.assertIn(b"New PB!", page)
+            finally:
+                srv.stop()
+
+
+if __name__ == "__main__":
+    unittest.main()

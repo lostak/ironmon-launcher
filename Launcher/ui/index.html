@@ -260,6 +260,35 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .pright{position:sticky;top:12px;display:grid;gap:18px;margin-top:20px}
 .g5{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .score{padding:12px 16px}
+.score .pbs{margin-top:8px;font-size:12px;color:var(--mute);display:grid;gap:2px}
+.score .pbs b{color:var(--ink);font-weight:600}
+/* Stats: charts and records */
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.charts figure{margin:0}.charts figcaption{font-size:12px;color:var(--mute);margin-bottom:4px}
+.charts img{width:100%;height:auto;background:var(--bg);border-radius:6px}
+.rectbl{width:100%;border-collapse:collapse;font-size:13px}.rectbl td,.rectbl th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
+.rectbl th{color:var(--mute);font-weight:600;font-size:11px;text-transform:uppercase}
+/* Death recap card */
+dialog.card{width:min(640px,94vw)}
+.cardin{padding:18px 20px;display:grid;gap:12px}
+.cardhead{display:flex;align-items:center;gap:12px}.cardhead h3{margin:0;flex:1}
+.cardin .headline{font-size:16px;font-weight:600}
+.cardin .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cardin .facts div{background:var(--bg);border-radius:8px;padding:8px 10px}.cardin .facts .k{font-size:11px;color:var(--mute);text-transform:uppercase;display:block}
+.cardin .team{display:flex;flex-wrap:wrap;gap:6px}.cardin .team span{background:var(--bg);border-radius:999px;padding:3px 10px;font-size:13px}
+.pbflash{background:var(--hot,var(--gold));color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
+@keyframes pbpulse{50%{transform:scale(1.12)}}
+.today .note-in{display:flex;gap:6px;align-items:center}.today .note-in input{flex:1;padding:4px 8px;font-size:13px}
+/* Today: play timer and the day's goal */
+.today{padding:10px 16px;margin-bottom:12px;display:grid;gap:6px}
+.today .trow{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline}
+.today .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
+.today .v{font:15px var(--mono)}
+.today .goal{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.today .goal.met b{color:var(--good,var(--em))}
+.today .goal select,.today .goal input{width:auto;padding:4px 7px;font-size:13px}
+.today .goal input{width:150px}
+.today button{padding:3px 10px;font-size:12px}
 .score .srow{display:flex;justify-content:space-between;align-items:flex-end;padding:7px 0;border-bottom:3px dotted var(--line)}
 .score .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .v.volt{color:var(--em);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--em) 55%,transparent))}
@@ -386,6 +415,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <h2>3. Ruleset</h2>
     <div class="grid g6" id="rules"></div>
     </div><div class="pright">
+    <div class="panel today" id="today" aria-live="polite"></div>
     <div class="panel score" id="score"></div>
     <div class="go" id="go"></div>
     </div></div>
@@ -437,6 +467,8 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
       <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Personal bests</h3><div id="sRecords"></div></div>
+    <div class="panel" style="margin-top:16px"><h3>Where runs end</h3><div class="charts" id="sCharts"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Runs</h3><div id="sRuns"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Every game and mode</h3><div id="sProfiles"></div></div>
@@ -482,6 +514,15 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <button type="button" id="ctlCancel">Cancel</button>
       <button type="button" class="pri" id="ctlSave">Save</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="cardDlg" class="card" aria-labelledby="cardTitle">
+  <div class="cardin">
+    <div class="cardhead"><h3 id="cardTitle">Run over</h3><span id="cardPb"></span></div>
+    <div id="cardBody"></div>
+    <div class="acts"><span class="note left" id="cardMsg"></span><button type="button" id="cardCopy">Copy</button>
+      <button type="button" id="cardLog">Open in the log</button><button type="button" class="pri" id="cardClose">Close</button></div>
   </div>
 </dialog>
 
@@ -725,7 +766,7 @@ function renderControls(){
     <div class="ctlsec"><h4>Speed (BizHawk)</h4>${rows("hotkeys",cat.hotkeys,false)}</div>
     <div class="ctlsec"><h4>Launcher</h4>${rows("launcher",cat.launcher,true)}</div>
     <div class="ctlsec"><h4>New seed after a death (hold together)</h4><div class="combo">${combo}</div>
-      <div class="note" style="grid-column:1/-1">Right now: ${esc(CTL.b.combo.map(x=>prettyKey(CTL.b.buttons[x].key)).join(" + "))}. Gen 3 games use these buttons; Red, Blue, Yellow, Gold, Silver and Crystal always use A + B + Start (on your keys above).</div></div>`;
+      <div class="note" style="grid-column:1/-1">Right now: ${esc(CTL.b.combo.map(x=>prettyKey(CTL.b.buttons[x].key)).join(" + "))}. Every game uses these buttons.${CTL.b.combo.some(x=>x==="L"||x==="R")?` <span style="color:var(--gold)">! A Game Boy has no L or R: Red, Blue, Yellow, Gold, Silver and Crystal use A + B + Start instead.</span>`:""}</div></div>`;
   $("ctlMsg").innerHTML=c.map(x=>`<span class="${x.level==="error"?"e":"w"}">${x.level==="error"?"✕":"!"} ${esc(x.text)}</span>`).join("");
   $("ctlSave").disabled=c.some(x=>x.level==="error");
 }
@@ -789,6 +830,114 @@ function renderKeysRow(d){
     <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
 }
 api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
+// ---------------------------------------------------------------- Today: play time (while a game is open) and a goal
+let TODAY=null,todayEdit=false;
+function fmtDur(s){s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`}
+async function loadToday(){try{TODAY=await api("/api/session")}catch(e){return}if(!TODAY.error&&!todayEdit)renderToday()}
+function renderToday(){
+  const t=TODAY,el=$("today");if(!el||!t)return;
+  let goal;
+  if(todayEdit){const sg=t.suggest||{kind:"badges",target:1};
+    goal=`<span class="k">Goal</span><select id="gKind" aria-label="Kind of goal">${t.kinds.map(k=>`<option value="${k.id}" ${k.id===sg.kind?"selected":""}>${esc(k.label)}</option>`).join("")}</select>
+      <input id="gTarget" aria-label="Goal" value="${esc(String(sg.target))}" placeholder="e.g. Roxanne"><button id="gSet" class="pri">Set</button><button id="gCancel">Cancel</button>`}
+  else if(t.goal)goal=`<span class="k">Today's goal</span><b>${t.goal.met?"✓ ":""}${esc(t.goal.text)}</b>${t.goal.met?" done!":""}
+      ${t.goal.met||t.goal.kind!=="text"?"":`<button id="gDone">Done</button>`}<button id="gClear" title="Drop this goal">${t.goal.met?"New goal":"Change"}</button>`;
+  else goal=`<span class="k">Today's goal</span><span class="note">None yet.</span><button id="gNew">Set a goal</button>`;
+  el.innerHTML=`<div class="trow"><span><span class="k">Today</span><span class="v">${fmtDur(t.today)}</span></span>
+    <span><span class="k">${t.playing?"This session":"Last session"}</span><span class="v">${fmtDur(t.session)}</span></span>
+    <span><span class="k">This week</span><span class="v">${fmtDur(t.week)}</span></span>
+    <span><span class="k">Attempts today</span><span class="v">${t.attemptsToday}</span></span></div>
+    <div class="goal ${t.goal&&t.goal.met?"met":""}">${goal}</div>`;renderNoteBox();
+  if(todayEdit){const k=$("gKind"),i=$("gTarget");const ph=()=>{i.type=["badges","attempts","minutes"].includes(k.value)?"number":"text";
+    i.placeholder={beat:"e.g. Roxanne",text:"anything",badges:"badges",attempts:"attempts",minutes:"minutes"}[k.value]};
+    k.onchange=()=>{ph();i.value=k.value==="badges"?(t.suggest.kind==="badges"?t.suggest.target:1):k.value==="attempts"?3:k.value==="minutes"?60:"";i.focus()};ph();}
+}
+$("today").addEventListener("click",async e=>{
+  const id=e.target.id;if(!id)return;
+  if(id==="gNew"||id==="gClear"){todayEdit=true;renderToday();const i=$("gTarget");if(i)i.focus();return}
+  if(id==="gCancel"){todayEdit=false;renderToday();return}
+  if(id==="gDone"){TODAY=await api("/api/session/goal",{done:true});renderToday();return}
+  if(id==="gSet"){const r=await api("/api/session/goal",{goal:{kind:$("gKind").value,target:$("gTarget").value}});
+    if(r.error){showJob(`<div class="grow"><b>Couldn't set that goal.</b> ${esc(r.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
+    TODAY=r;todayEdit=false;renderToday()}
+});
+$("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
+loadToday();setInterval(loadToday,30000);
+// ---------------------------------------------------------------- death recap card, PBs, quick notes, charts (ideas #1 #2 #7 #8)
+// The numbers come from modules/stats (ironstats): /api/now, /api/recap, /api/records, /api/chart/<name>.svg.
+const SEEN_KEY="ironmon.recapSeen";
+let NOW=null,cardRec=null;
+function pbText(list){return (list||[]).map(p=>`${p.label}: ${p.text}`).join(" · ")}
+async function pollNow(){
+  let d;try{d=await api("/api/now")}catch(e){return}
+  if(!d||d.error)return;NOW=d;
+  const le=d.lastEnded;
+  if(le&&le.id&&localStorage.getItem(SEEN_KEY)!==le.id){
+    localStorage.setItem(SEEN_KEY,le.id);
+    if(le.ended&&Date.now()/1000-le.ended<900&&!document.querySelector("dialog[open]"))openCard(le.id);
+  }
+  renderNoteBox();
+}
+async function openCard(id){
+  let r;try{r=await api("/api/recap?id="+encodeURIComponent(id))}catch(e){return}
+  if(!r||r.error){if(id)showRecap(id);return}  // no stats module: the plain-text recap
+  cardRec=r;
+  const won=r.status==="Won";
+  $("cardTitle").textContent=`${r.gameName} ${r.rulesetName} · attempt ${r.attempt}: ${won?"won!":r.status==="Died"?"run over":r.status}`;
+  $("cardPb").innerHTML=r.newPbs&&r.newPbs.length?`<span class="pbflash" title="${esc(pbText(r.newPbs))}">New PB!</span>`:"";
+  const f=(k,v)=>v||v===0?`<div><span class="k">${k}</span>${esc(String(v))}</div>`:"";
+  const notes=(r.notes||[]).map(n=>`<li>${n.time?`<b>${esc(n.time)}</b> `:""}${n.where?esc(n.where)+": ":""}${esc(n.text)}</li>`).join("");
+  $("cardBody").innerHTML=`<div class="headline">${esc(r.headline||"")}</div>
+    ${r.team&&r.team.length?`<div class="team">${r.team.map(m=>`<span>${esc(m.name)}${m.level?" Lv "+m.level:""}</span>`).join("")}</div>`:""}
+    <div class="facts">${f("Badges",r.badges)}${f("Level",r.level)}${f("Trainers beaten",r.trainers)}${f("Furthest",r.furthest)}
+      ${f("Play time",r.time&&r.time.playtimeText)}${f("Real time",r.time&&r.time.wallClockText)}${r.rank?f("Rank",`#${r.rank} of ${r.of}`):""}</div>
+    ${r.newPbs&&r.newPbs.length?`<div class="note"><b>New personal best${r.newPbs.length>1?"s":""}:</b> ${esc(pbText(r.newPbs))}</div>`:""}
+    ${notes?`<div><span class="k">Notes</span><ul>${notes}</ul></div>`:""}`;
+  $("cardMsg").textContent="Saved in the attempt log.";
+  $("cardDlg").showModal();
+}
+$("cardClose").onclick=()=>$("cardDlg").close();
+$("cardLog").onclick=()=>{$("cardDlg").close();tab("log")};
+$("cardCopy").onclick=async()=>{if(!cardRec)return;try{await navigator.clipboard.writeText((cardRec.lines||[cardRec.headline]).join("\n"));$("cardMsg").textContent="Copied."}catch(e){$("cardMsg").textContent="Couldn't copy."}};
+// quick note during a run: stamped with the in-game time and place, kept with that attempt
+function renderNoteBox(){
+  const el=$("today");if(!el)return;let box=$("noteBox");
+  const run=NOW&&NOW.run&&NOW.run.status==="Running"?NOW.run:null;
+  if(!run){if(box)box.remove();return}
+  if(!box){box=document.createElement("div");box.id="noteBox";box.className="note-in";
+    box.innerHTML=`<span class="k">Note</span><input id="noteText" maxlength="300" aria-label="Quick note for this attempt" placeholder="e.g. Brock has Mega Punch"><button id="noteAdd">Add</button>`;el.appendChild(box)}
+  $("noteText").placeholder=`Note for ${run.gameName} #${run.n}, e.g. Brock has Mega Punch`;
+}
+$("today").addEventListener("click",async e=>{if(e.target.id!=="noteAdd")return;const i=$("noteText"),t=i.value.trim();if(!t)return;
+  const r=await api("/api/note",{text:t});
+  if(r.error){showJob(`<div class="grow"><b>Couldn't add the note.</b> ${esc(r.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  i.value="";i.placeholder="Saved. Another note?"});
+$("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="noteText"){e.preventDefault();$("noteAdd").click()}});
+// PBs under the scoreboard
+async function renderPbs(game,ruleset,key){
+  let d;try{d=await api(`/api/records?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`)}catch(e){return}
+  if(scoreKey!==key||!d||!d.records)return;
+  const r=d.records[0];if(!r)return;
+  const order=["furthest","playtime","fastestWin","level"],rec=r.records||{};
+  const lines=order.filter(k=>rec[k]).map(k=>`<div>${esc(rec[k].label)}: <b>${esc(rec[k].text)}</b>${rec[k].attempt?` <span>(#${rec[k].attempt.n})</span>`:""}</div>`);
+  if(!lines.length)return;
+  const box=document.createElement("div");box.className="pbs";box.innerHTML=`<span class="k">Personal bests</span>${lines.join("")}`;
+  $("score").appendChild(box);
+}
+// Stats tab
+function renderStatsExtras(){
+  const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
+  const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight before the end"]];
+  $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></figure>`).join("");
+  let game=null,ruleset=null;if(statsF.profile){const p=statsF.profile.split("@")[0],i=p.indexOf("-");game=p.slice(0,i);ruleset=p.slice(i+1)}
+  api("/api/records"+(game?`?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`:"")).then(d=>{
+    if(!d||!d.records){$("sRecords").innerHTML=`<div class="empty">No records yet.</div>`;return}
+    const cats=["furthest","badges","level","trainers","playtime","fastestWin"];
+    const lab={furthest:"Furthest",badges:"Badges",level:"Level",trainers:"Trainers",playtime:"Longest run",fastestWin:"Fastest win"};
+    $("sRecords").innerHTML=d.records.length?`<table class="rectbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${d.records.map(r=>`<tr><td><b>${esc(r.gameName)}</b> ${esc(r.rulesetName)}</td>${cats.map(c=>{const x=(r.records||{})[c];return `<td>${x?esc(x.text)+(x.attempt?` <small>#${x.attempt.n}</small>`:""):"–"}</td>`}).join("")}</tr>`).join("")}</table>`:`<div class="empty">No records yet.</div>`;
+  }).catch(()=>{});
+}
+pollNow();setInterval(pollNow,10000);
 // Scoreboard on the Play tab for the picked game and ruleset: attempt, deaths, best badges, the run in progress
 let scoreKey="";
 async function renderScore(game,r,profile){
@@ -804,6 +953,7 @@ async function renderScore(game,r,profile){
     <div class="srow"><span class="k">Best badges</span><span class="v blue" data-pix="4">${s.mostBadges||0}</span></div>
     <div class="pips" title="${run?"Badges this run":"Best badges"}"><span class="k">${run?"This run":"Best"}</span>${Array.from({length:maxB},(_,i)=>`<i class="${i<badges?"on":""}"></i>`).join("")}${run&&run.level?`<span class="lv">Lv ${run.level}</span>`:""}</div>
     ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
+  renderPbs(game.id,r.id,key);
 }
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
 async function resetAttempts(game,ruleset,run=null){
@@ -912,7 +1062,7 @@ function openEdit(r){
   $("fLoc").value=v.location||"";$("fNotes").value=v.notes||"";
   $("dlg").showModal();
 }
-$("tbl").onclick=e=>{const b=e.target.closest("[data-e]");if(b)openEdit(logData.rows.find(r=>r.id===b.dataset.e));const c=e.target.closest("[data-recap]");if(c)showRecap(c.dataset.recap)};
+$("tbl").onclick=e=>{const b=e.target.closest("[data-e]");if(b)openEdit(logData.rows.find(r=>r.id===b.dataset.e));const c=e.target.closest("[data-recap]");if(c)openCard(c.dataset.recap)};
 async function showRecap(id){
   const r=await api("/api/recap/"+encodeURIComponent(id));
   $("recapText").value=r.text||"";$("recapMsg").textContent="";$("recapDlg").showModal();
@@ -944,6 +1094,7 @@ async function loadStats(){
   const r=await fetch("/api/stats"+(q?"?"+q:""));
   if(!r.ok){$("sKpis").innerHTML=`<div class="empty">The stats module isn't installed (modules\stats).</div>`;return}
   renderStats(await r.json());
+  renderStatsExtras();
   loadRuns().catch(()=>{});
   renderOverlay(await api("/api/overlay"));
 }

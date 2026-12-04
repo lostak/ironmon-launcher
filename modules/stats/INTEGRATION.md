@@ -28,6 +28,16 @@ stats = ironstats.Stats()                          # default paths: Launcher/dat
 stats.dashboard()                                  # all games
 stats.dashboard(game="emerald", ruleset="kaizo")   # filters: game, ruleset, gen, profile ("emerald-kaizo"), since (unix time)
 stats.current()                                    # the run on screen right now
+stats.records(game="emerald", ruleset="kaizo")     # personal bests per game and ruleset (both optional)
+stats.recap("emerald-kaizo#12")                    # end-of-run card; no id: the latest finished attempt
+stats.chart_svg("deathsByLocation", game="emerald")  # an SVG bar chart (deathsByLocation | deathsByBadge | endedAfter)
+
+from ironstats import compute                      # pure functions over view()ed rows, for the launcher's own code
+compute.new_pbs(rows, rec)                         # the records rec breaks, vs earlier attempts of its game+ruleset
+compute.add_note(rec["notes"], "Brock has Mega Punch", playtime=3725, location="Pewter Gym")
+                                                   # -> notes + "
+[1:02:05 · Pewter Gym] Brock has Mega Punch"
+compute.parse_notes(rec["notes"])                  # [{"time": "1:02:05", "where": "Pewter Gym", "text": ...}]
 
 srv = ironstats.OverlayServer(stats)               # port 47920 by default; port=0 picks a free one
 url = srv.start()                                  # background thread; srv.stop() on exit
@@ -59,6 +69,9 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /api/current` | `current()` below |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/theme` | `{"css": {"--bg": ..., "--em": ...}, "t": ...}` from `ui_theme.json`, launcher defaults otherwise |
+| `GET /api/records?game=&ruleset=` | `records()` below |
+| `GET /api/recap?id=` | `recap()` below; 404 for an unknown id |
+| `GET /api/chart/<name>.svg?game=&ruleset=&gen=&profile=&since=` | bar chart; names `deathsByLocation`, `deathsByBadge`, `endedAfter` |
 | `POST /api/live`, `DELETE /api/live` | set or clear live values (JSON content type required, so web pages can't post; body up to 64 KB) |
 
 The server binds to 127.0.0.1 only and sends no CORS headers.
@@ -102,6 +115,41 @@ Killer Pokemon drop the "(Lv N)" suffix so the same species groups together.
  totals: {attempts, wins, deaths}  (this game+mode),  today: {attempts, deaths, best}, generated}
 ```
 `best` is null until some attempt has made progress (a badge, a big fight, a level or a trainer).
+`current()` also has `newPbs` (the records the run on screen is breaking, live values included) and `lastEnded`
+(`{id, n, status, ended}` of the latest run of that game and ruleset to end, still there after the next attempt starts).
+
+### Personal bests: `records()`, `new_pbs()`
+
+Per game and ruleset; parallel runs (`kaizo@4K2Q`) count toward their ruleset. Categories: `furthest` (won, then
+badges, big fights, level, trainers), `badges`, `level`, `trainers`, `playtime` (longest run) and `fastestWin`
+(lowest play time among wins).
+```
+records(): [{game, gameName, ruleset, rulesetName, attempts, records: {cat: {label, value, text, attempt: brief}}}]
+new_pbs(): [{id, label, value, text, previous, previousText, previousAttempt}]   strictly better; [] for a first attempt
+```
+
+### Death recap: `recap()`
+
+```
+{id, attempt, status, headline ("Knocked out by Leader Brawly's Makuhita (Lv 24) at Dewford Gym"), ended,
+ game, gameName, ruleset, rulesetName, profile, killer: {trainer, pokemon, cause}, location,
+ team: [{name, level}]   (the record's "team" when the launcher stores one, else its lead), starter,
+ badges, level, trainers, milestones, furthest, time: {playtime, playtimeText, wallClock, wallClockText},
+ rank, of (this run's place among the game+ruleset's attempts), vsAverage: {level, playtime} (vs other deaths),
+ newPbs, notes: parse_notes(), lines: [ready-to-show text lines]}
+```
+
+### Run notes
+
+Notes stay in the attempt's own `notes` text (the launcher's log), one note a line. `add_note()` stamps a line with
+the in-game time and place, `parse_notes()` reads them back; hand-typed lines without a stamp are kept as they are.
+
+### Charts
+
+`summarize()` (so every `dashboard()` block) has `charts`: `deathsByLocation`, `deathsByBadge` (0 up to the most badges
+reached, named after the leader when one game is shown: "3 badges (after Wattson)") and `endedAfter` (last big
+fight beaten), each `[{label, count}]`. `svgchart.bars(items, title)` draws one as SVG using the launcher's CSS
+variables, so it can be inlined in the Stats tab.
 
 ## Look
 
@@ -109,6 +157,9 @@ The overlay uses the launcher's palette (`--bg`, `--panel`, `--ink`, `--mute`, `
 and re-reads `ui_theme.json` every 10 seconds, so changing the look in the launcher changes the overlay too. The arcade
 feel comes from a stepped border with an accent glow, faint scanlines, letter-spaced caps labels and monospace numbers.
 Badge pips show 8 (or 16 for Gen 2, Kanto ones smaller). Tags: LIVE, NEW BEST (blinks), FAINTED, CHAMPION.
+When the run breaks a record a "New PB!" line appears and the card flashes once per record. When a run ends the card
+shows its recap for 25 seconds, even if the next attempt has already started (`?recap=40` changes the time, `?recap=0`
+turns it off).
 
 ## CLI
 
@@ -117,7 +168,9 @@ From modules/stats: `python -m ironstats serve [--port 47920]`, `python -m irons
 
 ## Verified
 
-12 tests: log reading (edits applied like the launcher's `view()`, missing and half-written files), every stat on a
+27 tests (tests/test_ironstats.py, tests/test_runs_features.py): personal bests, new-PB detection (ties, fastest
+win, parallel runs, live values), recap card and lines, run notes, charts and badge names, SVG escaping, the new routes;
+log reading (edits applied like the launcher's `view()`, missing and half-written files), every stat on a
 sample log, streaks and personal bests, filters, the current-run choice (state.json, live values), and the HTTP
 server (all routes, theme merge, live push, plain-text POST refused, localhost only). The module also runs against
 the real attempts.json, and the overlay was checked in a browser (docs/overlay-card.png, docs/overlay-bar.png).

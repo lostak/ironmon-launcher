@@ -232,6 +232,23 @@ class Handler(BaseHTTPRequestHandler):
                 attempts.ingest()
                 d = statslink.dashboard(q)
                 return self.send(200 if d is not None else 404, d or {"error": "stats module not found"})
+            if u.path == "/api/now":  # the run on screen, its new PBs, and the last run to end (for the recap card)
+                attempts.ingest()
+                cur = statslink.current()
+                return self.send(200 if cur is not None else 404, cur or {"error": "stats module not found"})
+            if u.path == "/api/records":
+                d = statslink.records(q.get("game"), q.get("ruleset"))
+                if d is None:
+                    return self.send(404, {"error": "stats module not found"})
+                return self.send(200, {"records": d})
+            if u.path == "/api/recap":  # the death recap card's data; ?id= or the latest finished attempt
+                d = statslink.recap(q.get("id"))
+                return self.send(200 if d else 404, d or {"error": "No finished attempt with that id."})
+            if u.path.startswith("/api/chart/") and u.path.endswith(".svg"):
+                svg = statslink.chart_svg(u.path[len("/api/chart/"):-4], q)
+                if svg is None:
+                    return self.send(404, {"error": "no such chart"})
+                return self.send(200, svg, "image/svg+xml; charset=utf-8")
             if u.path == "/api/overlay":
                 return self.send(200, statslink.overlay_status())
             if u.path == "/api/theme":
@@ -290,6 +307,9 @@ class Handler(BaseHTTPRequestHandler):
                     scan.setdefault("errors", []).extend(dl_notes)
                 return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
+            if u.path == "/api/session":  # the play timer and today's goal
+                from . import session
+                return self.send(200, session.status(attempts.safe_views(attempts.load())))
             if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
                 return self.send(200, bindings_view())
             if u.path == "/api/custom":  # the Custom ruleset's options, this run's picks and the presets
@@ -435,6 +455,27 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "Not a web link"})
                 os.startfile(url)
                 return self.send(200, {"ok": True})
+            if u.path == "/api/note":  # a quick note on the attempt being played (or {id})
+                rec_id = b.get("id") or attempts.running_attempt()
+                if not rec_id:
+                    raise BadRequest("There's no run going to add a note to.")
+                try:
+                    rec = attempts.add_note(rec_id, b.get("text"))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                if not rec:
+                    raise BadRequest("That attempt isn't in the log.")
+                return self.send(200, {"ok": True, "attempt": rec["id"], "notes": rec["notes"]})
+            if u.path == "/api/session/goal":  # {goal: {kind, target}} sets today's goal; {clear} / {done} end it
+                from . import session
+                if b.get("clear") or b.get("done"):
+                    session.clear_goal(done_by_hand=bool(b.get("done")))
+                else:
+                    try:
+                        session.set_goal(b.get("goal"))
+                    except ValueError as e:
+                        raise BadRequest(str(e))
+                return self.send(200, session.status(attempts.safe_views(attempts.load())))
             if u.path == "/api/backup/now":  # the log, the saves and today's snapshot zip, right away
                 backup.run()
                 path = backup.nightly(force=True)

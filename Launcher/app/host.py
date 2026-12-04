@@ -14,6 +14,7 @@ Two strategies, one per kind of window:
 If anything about docking fails, the windows simply stay separate.
 """
 import ctypes
+import ctypes.wintypes as wt
 import json
 import os
 import sys
@@ -148,6 +149,7 @@ class Host:
         except Exception:
             self.titlebar = None
             core.note_error("host.titlebar")
+        self.hook_lua_console()
         self.body = tk.Frame(self.root, bg=self.C["bg"])
         # a thin frame of the shell colour (the window's own background) round every tab's content
         self.body.pack(side="top", fill="both", expand=True, padx=FRAME, pady=(0, FRAME))
@@ -965,6 +967,16 @@ class Host:
             w.restore_overlay(hwnd, saved, x, y, ww, hh)
         self.record_docked()
 
+    def hook_lua_console(self):
+        """Hides BizHawk's Lua Console the moment it's shown (winutil.hide_when_shown), not at the next tick: no
+        flash when a game starts. Showing it from the Console tab (native_console) turns that off."""
+        try:
+            self._lua_hook = w.hide_when_shown("Lua Console", os.environ.get("IRONMON_GAME_EXE") or "emuhawk.exe",
+                                               skip=lambda: self.native_console)
+        except Exception:
+            self._lua_hook = None
+            core.note_error("host.hook_lua_console")
+
     def scan_emuhawk(self):
         main = console = None
         others = []
@@ -1034,6 +1046,10 @@ class Host:
                 core.note_error("host.tick")
             self.layout()
             self.paint_tabs()
+            if time.time() - getattr(self, "_sess_t", 0) > 5:  # the play timer counts while a game is open
+                self._sess_t = time.time()
+                from . import session
+                threading.Thread(target=session.tick, args=(bool(self.game),), daemon=True).start()
             if self.on_tick:
                 self.on_tick()
             self.check_for_win()
@@ -1278,12 +1294,25 @@ class Host:
         self.root.wait_window(d)
         return result["v"]
 
+    def console_into_view(self):
+        """BizHawk's console opens parked off screen (core.hide_lua_console): bring it over the launcher to show it."""
+        try:
+            r, c = wt.RECT(), wt.RECT()
+            w.user32.GetWindowRect(self.top, ctypes.byref(r))
+            w.user32.GetWindowRect(self.console, ctypes.byref(c))
+            cw, ch = min(c.right - c.left, r.right - r.left - 80), min(c.bottom - c.top, r.bottom - r.top - 80)
+            x, y = r.left + (r.right - r.left - cw) // 2, r.top + (r.bottom - r.top - ch) // 2
+            w.user32.SetWindowPos(self.console, 0, x, y, max(cw, 400), max(ch, 300), 0x0014)  # NOZORDER|NOACTIVATE
+        except Exception:
+            core.note_error("host.console_into_view")
+
     def toggle_native_console(self, on=None):
         """Shows BizHawk's own Lua Console window (for its script list and menus), or hides it again."""
         if not self.console:
             return
         self.native_console = (not self.native_console) if on is None else on
         if self.native_console:
+            self.console_into_view()
             w.show(self.console, True)
             w.bring_to_front(self.console)
         else:
@@ -1292,6 +1321,7 @@ class Host:
 
     def release_all(self):
         if self.console and w.is_window(self.console):
+            self.console_into_view()
             w.show(self.console, True)  # don't leave BizHawk with an invisible console
         try:
             x, y, W, H = self.body_rect()
