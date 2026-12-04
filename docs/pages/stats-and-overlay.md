@@ -1,0 +1,58 @@
+# Attempt log, stats and the stream overlay
+
+## How attempts are logged
+
+You don't need to write anything down while you play. The tracker reports your starter, your lead Pokemon and its level, your badges, your location, the trainers you beat and how the run ended. The app turns this into one record per attempt.
+
+| Status | Meaning |
+| --- | --- |
+| **Running** | The attempt in progress. |
+| **Died** | The run ended in a loss. The app records the trainer or wild Pokemon that ended it. |
+| **Won** | You reached the win condition. |
+| **Reset** | You started a new attempt before this one ended. |
+
+Gym Leaders, the Elite Four, your rival and other bosses you beat are listed as milestones. The furthest one becomes the run's **Furthest** entry.
+
+## Attempt log tab
+
+- **Filters:** the chips at the top show one game and mode, or all of them. **Archived** shows attempts set aside with **Reset attempts**.
+- **Summary:** total attempts, wins, best run, most badges, average level at death and average run time, plus a chart of deaths by badge count.
+- **Recap:** a short written summary of an attempt, including the milestones and what ended it.
+- **Edit** or **Add cause:** record why a run ended. The choices are Crit, Bad RNG / miss, Misplay, Status (sleep, para, burn, poison), Underleveled, Unknown moveset / ability, Wild Pokemon, Softlock / reset, or Other. You can also add notes, or correct a level, badge count, Pokemon or location the tracker got wrong. Your edits sit on top of the tracker's values, so clearing a field brings the tracker's value back.
+- **Files:** the edit window shows the screenshot taken when the run ended and the seed log for that attempt.
+- **Log an attempt by hand:** add a run you played without the app.
+- **Export CSV:** download every attempt as a spreadsheet.
+
+### Backups
+
+The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about 20 seconds after each change, and a dated copy is kept for each of the last 30 days. **Open backup folder** at the bottom of the log goes there.
+
+## Stats tab
+
+- **Best runs:** your furthest attempts. A win ranks first, then the most badges, then the most big fights beaten, then level.
+- **Streaks:** days played in a row, wins in a row, runs in a row that reached the first badge, and attempts since your best run, each with your record.
+- **Deaths by badges:** where runs tend to end.
+- **Who ends runs:** the trainers and Pokemon that beat you most.
+- **Every game and mode:** attempts, wins and best run for each game and ruleset.
+
+Use the filters at the top to look at one game or mode.
+
+## Stream overlay
+
+The overlay is a small web page that shows the current run, the attempt number and your best run. It's made for OBS and uses the palette you picked under **Look ▾**.
+
+1. On the **Stats** tab, click **Turn on the overlay**.
+2. In OBS, add a **Browser Source** with the address shown, for example `http://127.0.0.1:47920/?bg=transparent`.
+3. Size it to taste.
+
+Options you can add to the address:
+
+| Option | Effect |
+| --- | --- |
+| `bg=transparent` | No background, for laying over the game |
+| `layout=bar` | One thin strip instead of a card |
+| `scale=1.5` | Bigger text (any number) |
+
+Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
+
+The overlay only works on this PC, and only while it's turned on. Turn it off from the same panel. It updates whenever the tracker logs something, such as a level-up, a badge or a battle.

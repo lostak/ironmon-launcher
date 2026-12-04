@@ -1,0 +1,31 @@
+"""Rule text and per-mode behaviour for Gen 1/2 Ironmon (from rules/rules.json)."""
+import json, os
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RULES = json.load(open(os.path.join(_ROOT, "rules", "rules.json"), encoding="utf-8"))
+MODES = list(RULES["modes"])
+
+
+def ruleset(gen, mode):
+    """Rules for one gen + mode: {'id','name','official','run_ends','summary','rules': [...]}.
+
+    rules are in reading order: inherited modes first, then the mode's own rules, then game-specific
+    rules for that gen. Each rule has id, title, text and 'from' (the mode it comes from, or 'gen1'/'gen2').
+    """
+    if mode not in RULES["modes"]:
+        raise ValueError(f"unknown ruleset {mode!r}; expected one of {', '.join(MODES)}")
+    m = RULES["modes"][mode]
+    out = []
+    for parent in m["inherits"] + [mode]:
+        for r in RULES["modes"][parent]["rules"]:
+            out.append(dict(r, **{"from": parent}))
+    key = f"gen{gen}"
+    for r in RULES["game_rules"].get(key, []):
+        if mode in r["modes"]:
+            out.append({"id": r["id"], "title": r["title"], "text": r["text"], "from": key})
+    return {
+        "id": mode, "name": m["name"], "official": m["official"], "run_ends": m["run_ends"],
+        "summary": m["summary"], "status_note": m.get("status_note"),
+        "seed_supported": m.get("seed_supported", True), "games": m.get("games"),
+        "rules": out,
+    }

@@ -1,0 +1,94 @@
+# Ironmon launcher: mirrors modules/packaging/build.py's exclude list.
+# Nothing personal, no ROMs, no third-party installs. modules/packaging fetches those on first run.
+
+# ---- Third-party installs and personal randomizer settings (build.py NEVER_TOP) ----
+/BizHawk/
+/Ironmon-Tracker/
+/Randomizer/
+/Settings/
+/Java/
+
+# ---- ROMs, saves, savestates, patches, logs, binaries (build.py DENY_EXT) ----
+*.gba
+*.gb
+*.gbc
+*.nds
+*.sav
+*.srm
+*.sa1
+*.state
+*.bps
+*.ips
+*.ups
+*.log
+*.pyc
+*.pyo
+*.zip
+*.7z
+*.exe
+*.dll
+*.jar
+*.tmp
+*.bak
+*.part
+
+# ROM folder: keep the per-game folders and their PUT_ROM_HERE notes, nothing else
+/ROM/**
+!/ROM/*/
+!/ROM/**/PUT_*ROM_HERE.txt
+!/ROM/**/.gitkeep
+!/ROM/README.txt
+
+# Generated "Source" and seed ROMs, wherever they land
+*Source.gba
+*[Ss]eed*.gba
+
+# ---- Personal data files (build.py DENY_NAMES) ----
+attempts.json
+state.json
+ui_theme.json
+events.jsonl
+Settings.ini
+launcher.log
+gb_session.lua
+bizhawk_commands.txt
+desktop.ini
+Thumbs.db
+
+# ---- Launcher personal data: attempt log, seeds, settings, events, window profile, OneDrive backups ----
+/Launcher/data/
+/Launcher/PROGRESS.md
+/Launcher/REQUESTS.md
+
+# ---- Module working folders and notes (build.py MODULE_SKIP_DIRS / MODULE_SKIP_FILES) ----
+/modules/*/runtime/
+/modules/*/_src/
+/modules/*/sources/
+/modules/*/validation/
+/modules/*/cache/
+/modules/*/dist/
+/modules/*/seedwork/
+/modules/*/PROGRESS.md
+gen12_bridge_config.lua
+/modules/packaging/payload/setup/downloads/
+
+# ---- QA screenshots and run output ----
+/qa/shots/
+*.png.tmp
+
+# ---- Python / tooling ----
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+*.key
+*.pem
+.vscode/
+.idea/
+.claude/
+
+# ---- Local-only files build.py also leaves out ----
+/Play Ironmon.bat
+/REVIEW.md

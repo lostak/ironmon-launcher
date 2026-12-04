@@ -1,0 +1,9 @@
+# Commit-time scrub of the local user folder in paths (filter lives in .git/config, see scrub-home.sh)
+*.py   filter=scrubhome
+*.pyw  filter=scrubhome
+*.md   filter=scrubhome
+*.json filter=scrubhome
+*.html filter=scrubhome
+*.lua  filter=scrubhome
+*.txt  filter=scrubhome
+*.bat  filter=scrubhome

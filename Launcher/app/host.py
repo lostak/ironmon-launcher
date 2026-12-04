@@ -1,0 +1,789 @@
+"""The all-in-one window.
+
+One native window titled "Ironmon" with three tabs:
+  Launcher  the launcher page (the Edge app window, docked inside as a true child)
+  Game      BizHawk with the tracker
+  Console   BizHawk's Lua Console (tracker messages and errors)
+
+BizHawk's windows are *overlaid*, not re-parented: they become borderless windows owned by this one and are kept
+exactly over the content area. That way they keep normal keyboard focus, and if this window ever dies,
+BizHawk keeps running instead of going down with it. If anything about docking fails, the windows simply stay separate.
+"""
+import ctypes
+import json
+import os
+import sys
+import threading
+import time
+import tkinter as tk
+
+from . import skins, winutil as w
+
+BG, BAR, LINE, FG, MUTED, ACCENT = "#14161b", "#0f1115", "#2e333d", "#e9e9ec", "#959aa5", "#ff8a3d"
+TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
+PAGE_BORDER, PAGE_CAPTION = 7, 30  # Edge app-window frame, in 96-dpi pixels
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+TABS = (("launcher", "Launcher"), ("game", "Game"), ("console", "Console"))
+
+
+def dpi_aware():
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def _lum(c):
+    h = c.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def chrome_colours(skin):
+    """Window chrome (tab bar, toolbar) colours derived from the Game tab palette."""
+    bar = skins.shade(skin["bg"], -0.35)
+    fg = skin["ink"] if _lum(skin["ink"]) - _lum(bar) > 0.35 else skins.shade(skin["panel"], 0.6)
+    muted = skin["mute"] if _lum(skin["mute"]) - _lum(bar) > 0.25 else skins.shade(fg, -0.35)
+    return {"bg": skin["bg"], "bar": bar, "line": skins.shade(skin["panel"], 0.12), "fg": fg, "muted": muted,
+            "accent": skin["accent"], "onaccent": skin["bg"] if _lum(skin["accent"]) > 0.45 else "#ffffff"}
+
+
+class Host:
+    def __init__(self, page_title, open_page, on_tick=None):
+        self.page_title = page_title
+        self.open_page = open_page
+        self.on_tick = on_tick
+        self.page = None        # docked Edge hwnd (child)
+        self.game = None        # BizHawk main window (overlay)
+        self.console = None     # BizHawk's Lua Console (hidden; the Console tab shows our own view of it)
+        self.native_console = False  # the user asked for BizHawk's own console window
+        self.cap = ""           # 'Emerald · Kaizo · Attempt 3' while a game runs
+        self.saved = {}         # hwnd -> (style, owner) to restore
+        self.owned = set()      # other EmuHawk windows (tracker dialogs) kept above this window
+        self.aspect = None      # BizHawk's own width/height when it opened (game + tracker panel)
+        self.game_aspect = 1.5
+        self.placed = None      # BizHawk's client size right after we last placed it
+        self.fullscreen = False
+        self.hide_tracker = False
+        self.popped = False     # the user chose to keep the game in its own window
+        self.tab = "launcher"
+        self.started = time.time()
+        self.speed = 100
+        self.skin_saved = self._state().get("skin") or {}
+        self.skin = skins.merged(self.skin_saved)
+        self.C = chrome_colours(self.skin)
+        try:
+            from . import core
+            if core.ui_theme() is None:
+                core.save_ui_theme(self.skin)
+        except Exception:
+            pass
+        self.seam = None        # thin window covering the line between the game and the tracker panel
+
+        w.set_app_id("Ironmon.Launcher")
+        dpi_aware()
+        self.root = tk.Tk()
+        self.root.title(TITLE)
+        try:
+            self.root.iconbitmap(default=os.path.join(ASSETS, "icon.ico"))
+        except Exception:
+            pass
+        self.root.configure(bg=self.C["bg"])
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        ww, wh = min(1400, int(sw * 0.9)), min(940, int(sh * 0.88))
+        self.root.geometry(f"{ww}x{wh}+{(sw - ww) // 2}+{max(0, (sh - wh) // 2 - 20)}")
+        self.root.minsize(820, 560)
+        self.root.update_idletasks()
+        self.top = w.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
+        try:  # dark title bar to match the app
+            v = ctypes.c_int(1)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(self.top, 20, ctypes.byref(v), ctypes.sizeof(v))
+        except Exception:
+            pass
+
+        self.build_bar()
+        self.body = tk.Frame(self.root, bg=self.C["bg"])
+        self.body.pack(side="top", fill="both", expand=True)
+        self.build_stage()
+        from .luaconsole import ConsoleView
+        try:
+            from . import core
+            log = os.path.join(core.DATA, "lua_output.log")
+        except Exception:
+            log = None
+        self.console_view = ConsoleView(self.body, self.C, log, on_native=self.toggle_native_console)
+        self.placeholder = tk.Label(self.body, text="Opening the launcher...", bg=self.C["bg"], fg=self.C["muted"], font=("Segoe UI", 12), justify="center")
+        self.placeholder.place(relx=0.5, rely=0.5, anchor="center")
+        self.placeholder.bind("<Button-1>", lambda e: self.toggle_native_console(False) if self.tab == "console" and self.native_console else None)
+        self.body.bind("<Configure>", lambda e: self.layout())
+        self.root.bind("<Configure>", lambda e: self.layout())
+        self.root.bind("<Map>", lambda e: self.root.after(50, self.show_current))
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.root.bind("<Escape>", lambda e: self.toggle_fullscreen(False) if self.fullscreen else None)
+        for i, (key, _) in enumerate(TABS, 1):
+            self.root.bind(f"<Control-Key-{i}>", lambda e, k=key: self.show(k))
+        self.paint_tabs()
+
+    # ------------------------------------------------------------ chrome
+    def build_bar(self):
+        bar = self.topbar = tk.Frame(self.root, bg=self.C["bar"], height=40)
+        bar.pack(side="top", fill="x")
+        bar.pack_propagate(False)
+        self.topline = tk.Frame(self.root, bg=self.C["line"], height=1)
+        self.topline.pack(side="top", fill="x")
+        try:
+            self.logo = tk.PhotoImage(file=os.path.join(ASSETS, "logo-24.png"))
+            tk.Label(bar, image=self.logo, bg=self.C["bar"]).pack(side="left", padx=(12, 4))
+        except Exception:
+            pass
+        self.tabs = {}
+        for key, label in TABS:
+            f = tk.Frame(bar, bg=self.C["bar"])
+            f.pack(side="left", fill="y", padx=(6, 0))
+            lab = tk.Label(f, text=label, bg=self.C["bar"], fg=self.C["muted"], padx=12, font=("Segoe UI Semibold", 10), cursor="hand2")
+            lab.pack(side="top", fill="both", expand=True)
+            line = tk.Frame(f, bg=self.C["bar"], height=2)
+            line.pack(side="bottom", fill="x")
+            for wdg in (f, lab):
+                wdg.bind("<Button-1>", lambda e, k=key: self.show(k))
+                wdg.bind("<Enter>", lambda e, l=lab, k=key: l.configure(fg=self.C["fg"]) if k != self.tab else None)
+                wdg.bind("<Leave>", lambda e: self.paint_tabs())
+            self.tabs[key] = (lab, line)
+        self.actions = tk.Frame(bar, bg=self.C["bar"])
+        self.actions.pack(side="right", padx=8)
+        self.popout = self.action("Pop out", self.toggle_popout)
+        self.full = self.action("Game fullscreen  F11", self.toggle_fullscreen)
+        self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9))
+        self.status.pack(side="right")
+
+    # ------------------------------------------------------------ game stage (frame + toolbar)
+    def _state(self):
+        try:
+            from . import core
+            return core.state()
+        except Exception:
+            return {}
+
+    def _save_skin(self):
+        try:
+            from . import core
+            st = core.state()
+            st["skin"] = self.skin_saved
+            core.save_state(st)
+        except Exception:
+            pass
+
+    def recolour(self, old, new):
+        """Swaps every chrome colour on every widget from the old palette to the new one."""
+        swap = {old[k].lower(): new[k] for k in old if old[k].lower() != new[k].lower()}
+
+        def walk(wdg):
+            for opt in ("bg", "fg", "activebackground"):
+                try:
+                    v = str(wdg.cget(opt)).lower()
+                except tk.TclError:
+                    continue
+                if v in swap:
+                    wdg.configure(**{opt: swap[v]})
+            for ch in wdg.winfo_children():
+                walk(ch)
+        walk(self.root)
+
+    def build_stage(self):
+        self.stage = tk.Frame(self.body, bg=self.C["bg"])
+        self.canvas = tk.Canvas(self.stage, bg=self.C["bg"], highlightthickness=0, bd=0)
+        self.canvas.pack(side="top", fill="both", expand=True)
+        tb = self.toolbar = tk.Frame(self.stage, bg=self.C["bar"], height=46)
+        tb.pack(side="bottom", fill="x")
+        tb.pack_propagate(False)
+        self.toolline = tk.Frame(self.stage, bg=self.C["line"], height=1)
+        self.toolline.pack(side="bottom", fill="x")
+        tk.Label(tb, text="SPEED", bg=self.C["bar"], fg=self.C["muted"], font=("Segoe UI Semibold", 8), padx=14).pack(side="left")
+        self.speed_buttons = {}
+        for pct, label in ((50, "½×"), (100, "1×"), (200, "2×"), (300, "3×"), (400, "4×"), (800, "8×"), (6400, "Max")):
+            b = tk.Label(tb, text=label, bg=self.C["bar"], fg=self.C["muted"], width=4, pady=5, font=("Segoe UI Semibold", 10), cursor="hand2")
+            b.pack(side="left", padx=2, pady=8)
+            b.bind("<Button-1>", lambda e, p=pct: self.set_speed(p))
+            self.speed_buttons[pct] = b
+        tk.Label(tb, text="Hold Tab to fast-forward  ·  - / = to step speed  ·  right-click the game for BizHawk's menu",
+                 bg=self.C["bar"], fg=self.C["muted"], font=("Segoe UI", 9), padx=18).pack(side="left")
+        self.tracker_btn = tk.Label(tb, text="Tracker: on", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+        self.tracker_btn.bind("<Button-1>", lambda e: self.toggle_tracker())
+        fs = tk.Label(tb, text="Fullscreen", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+        fs.bind("<Button-1>", lambda e: self.toggle_fullscreen())
+        skin_btn = tk.Label(tb, text="Look ▾", bg=self.C["bar"], fg=self.C["fg"], padx=14, pady=5, font=("Segoe UI Semibold", 10), cursor="hand2")
+        skin_btn.pack(side="right", padx=8)
+        skin_btn.bind("<Button-1>", lambda e: self.skin_menu(e))
+        fs.pack(side="right")
+        self.tracker_btn.pack(side="right")
+        shot = tk.Label(tb, text="Screenshot", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=("Segoe UI", 9), cursor="hand2")
+        shot.pack(side="right")
+        shot.bind("<Button-1>", lambda e: self.command("screenshot"))
+        self.canvas.bind("<Configure>", lambda e: self.layout())
+        self.paint_speed()
+
+    def caption(self):
+        return self.cap
+
+    def update_title(self):
+        """While a game runs the window (and taskbar) title is the game and mode, e.g. 'Emerald · Kaizo · Attempt 3'."""
+        self.cap = self.read_caption() if self.game else ""
+        title = f"{self.cap}  —  {TITLE}" if self.cap else TITLE
+        if self.root.title() != title:
+            self.root.title(title)
+
+    def read_caption(self):
+        """e.g. 'Emerald · Kaizo · Attempt 4' for the frame's header."""
+        try:
+            from . import catalog, core
+            last = core.state().get("last") or {}
+            g, r = last.get("game"), last.get("ruleset")
+            if not g or not r:
+                return ""
+            n = core.attempts_count(g, r)
+            return f"{catalog.GAME[g]['name']}  ·  {catalog.RULESET_INFO[r][0]}" + (f"  ·  Attempt {n}" if n else "")
+        except Exception:
+            return ""
+
+    def command(self, cmd, arg=""):
+        try:
+            from . import core
+            core.send_bizhawk_command(cmd, arg)
+        except Exception:
+            pass
+
+    def set_speed(self, pct):
+        self.speed = pct
+        self.command("speed", pct)
+        self.paint_speed()
+        if self.game:
+            w.activate(self.game)
+
+    def paint_speed(self):
+        for pct, b in self.speed_buttons.items():
+            on = pct == self.speed
+            b.configure(bg=self.C["accent"] if on else self.C["bar"], fg=self.C["onaccent"] if on else self.C["fg"])
+
+    def skin_menu(self, e):
+        m = tk.Menu(self.root, tearoff=0, bg=self.C["bar"], fg=self.C["fg"], activebackground=self.C["accent"],
+                    activeforeground=self.C["onaccent"], bd=0, font=("Segoe UI", 10))
+        pal = tk.StringVar(value=self.skin["palette"])
+        sty = tk.StringVar(value=self.skin["style"])
+        m.add_command(label="PALETTE", state="disabled")
+        for key, p in skins.PALETTES.items():
+            m.add_radiobutton(label="   " + p["name"], variable=pal, value=key, command=lambda k=key: self.set_skin(palette=k))
+        m.add_separator()
+        m.add_command(label="FRAME", state="disabled")
+        for key, label in skins.STYLES.items():
+            m.add_radiobutton(label="   " + label, variable=sty, value=key, command=lambda k=key: self.set_skin(style=k))
+        m.add_separator()
+        m.add_command(label="CUSTOM COLOURS", state="disabled")
+        for key, label in (("accent", "Accent"), ("panel", "Panel"), ("well", "Screen surround"), ("bg", "Background"), ("ink", "Text")):
+            m.add_command(label=f"   {label}...", command=lambda k=key: self.pick_colour(k))
+        m.add_command(label="   Reset to palette", command=lambda: self.set_skin(palette=self.skin["palette"]))
+        m.tk_popup(e.x_root, e.y_root)
+
+    def pick_colour(self, key):
+        from tkinter import colorchooser
+        c = colorchooser.askcolor(color=self.skin[key], parent=self.root, title="Pick a colour")
+        if c and c[1]:
+            self.set_skin(**{key: c[1]})
+
+    def set_skin(self, **kw):
+        custom = dict(self.skin_saved.get("custom") or {})
+        if "palette" in kw:
+            custom = {}  # picking a palette starts from its own colours
+        for k in skins.COLOUR_KEYS:
+            if k in kw:
+                custom[k] = kw.pop(k)
+        self.skin_saved.update(kw)
+        self.skin_saved["custom"] = custom
+        self.skin = skins.merged(self.skin_saved)
+        old, self.C = self.C, chrome_colours(self.skin)
+        self.recolour(old, self.C)
+        self.console_view.restyle(self.C)
+        self.root.configure(bg=self.C["bg"])
+        self._save_skin()
+        self.paint_tabs()
+        self.paint_speed()
+        self.layout()
+        try:
+            from . import core
+            core.save_ui_theme(self.skin)
+        except Exception:
+            pass
+
+    def ensure_seam(self):
+        if self.seam is None:
+            self.seam = tk.Toplevel(self.root)
+            self.seam.title("Ironmon divider")
+            self.seam.overrideredirect(True)
+            self.seam.withdraw()
+            self.seam_owner = None
+        return self.seam
+
+    def place_seam(self, rect):
+        """Covers the line between the game and the tracker panel with a strip of the frame colour.
+        The strip is owned by BizHawk's window so it always sits on top of it."""
+        try:
+            if not rect or not self.game or self.popped or self.tab != "game":
+                if self.seam is not None:
+                    self.seam.withdraw()
+                return
+            seam = self.ensure_seam()
+            seam.configure(bg=self.skin["well"])
+            x, y, sw, sh = rect
+            if seam.geometry() != f"{sw}x{sh}+{x}+{y}":
+                seam.geometry(f"{sw}x{sh}+{x}+{y}")
+            hwnd = w.user32.GetParent(seam.winfo_id()) or seam.winfo_id()
+            self.seam_hwnd = hwnd
+            if seam.state() != "normal":
+                # deiconify raises the window above every app, so only when it was hidden, and then put it
+                # straight back where it belongs: just above the game, which is just above this window
+                seam.deiconify()
+                w.pin_above(self.game, self.top)
+            w.pin_above(hwnd, self.game)
+        except tk.TclError:
+            self.seam = None
+
+    def action(self, text, fn):
+        b = tk.Label(self.actions, text=text, bg=self.C["bar"], fg=self.C["muted"], padx=10, pady=4, font=("Segoe UI", 9), cursor="hand2")
+        b.bind("<Button-1>", lambda e: fn())
+        b.bind("<Enter>", lambda e: b.configure(fg=self.C["fg"]))
+        b.bind("<Leave>", lambda e: b.configure(fg=self.C["muted"]))
+        b.pack(side="right")
+        return b
+
+    def paint_tabs(self):
+        for k, (lab, line) in self.tabs.items():
+            on = k == self.tab
+            lab.configure(fg=self.C["fg"] if on else self.C["muted"])
+            line.configure(bg=self.C["accent"] if on else self.C["bar"])
+            if k == "console":
+                n = self.console_view.errors_unseen
+                lab.configure(text=f"Console  ● {n}" if n else "Console", fg=("#ff6b6b" if n else lab.cget("fg")))
+        self.popout.configure(text="Dock game" if self.popped else "Pop out game")
+        if self.game:
+            self.popout.pack(side="right")
+        else:
+            self.popout.pack_forget()
+        self.status.configure(text="● Game running" if self.game else "", fg=self.C["accent"] if self.game else self.C["muted"])
+
+    def toggle_fullscreen(self, on=None):
+        """Game fullscreen: just the game (and tracker, if shown) filling the screen. F11 toggles, Esc leaves."""
+        on = (not self.fullscreen) if on is None else on
+        if on and not self.game:
+            return
+        self.fullscreen = on
+        if on:
+            self.topbar.pack_forget()
+            self.topline.pack_forget()
+            self.toolbar.pack_forget()
+            self.toolline.pack_forget()
+            # Not Tk's -fullscreen: that re-creates the window, which would lose track of the game
+            self.saved_frame = (w.get_style(self.top), w.window_rect(self.top))
+            w.set_style(self.top, self.saved_frame[0] & ~(w.WS_CAPTION | w.WS_THICKFRAME))
+            w.place(self.top, *w.monitor_rect(self.top))
+            if self.tab != "game":
+                self.show("game")
+        else:
+            style, (l, t, r, btm) = self.saved_frame
+            w.set_style(self.top, style)
+            w.place(self.top, l, t, r - l, btm - t)
+            self.topbar.pack(side="top", fill="x", before=self.body)
+            self.topline.pack(side="top", fill="x", before=self.body)
+            self.toolbar.pack(side="bottom", fill="x")
+            self.toolline.pack(side="bottom", fill="x")
+        self.root.update_idletasks()
+        self.layout()
+        if self.game:
+            w.activate(self.game)
+
+    def toggle_tracker(self):
+        self.hide_tracker = not self.hide_tracker
+        self.tracker_btn.configure(text="Tracker: off" if self.hide_tracker else "Tracker: on")
+        self.layout()
+        if self.game:
+            w.activate(self.game)
+
+    def sync_stacking(self, fg):
+        """The game window isn't owned by ours (an owner taking it down would close BizHawk mid-run), so its
+        stacking is kept by hand, every poll, whatever app is in front: the game sits directly above this
+        window (and the divider above the game), so another app that covers the launcher covers the game
+        too. When the game itself is clicked, this window is pulled up right beneath it. Nothing is ever
+        made topmost. When this window is minimized the game hides with it."""
+        iconic = bool(w.user32.IsIconic(self.top))
+        if iconic != getattr(self, "was_iconic", False):
+            self.was_iconic = iconic
+            self.show(self.tab, activate=False)
+        if iconic or self.popped or not (self.tab == "game" and self.game):
+            return
+        if fg == self.game:
+            w.keep_above(self.game, self.top)       # host right beneath the game the user just clicked
+        else:
+            w.pin_above(self.game, self.top)        # game right above the host, under any other app
+        seam = getattr(self, "seam_hwnd", None)
+        if seam and self.seam is not None and w.user32.IsWindowVisible(seam):
+            w.pin_above(seam, self.game)
+
+    def poll_keys(self):
+        """F11 / Esc work even while BizHawk has the keyboard (its window is a separate process)."""
+        try:
+            fg = w.user32.GetForegroundWindow()
+            self.sync_stacking(fg)
+            if fg in (self.game, self.top):
+                f11 = w.user32.GetAsyncKeyState(0x7A) & 1
+                esc = w.user32.GetAsyncKeyState(0x1B) & 1
+                if f11:
+                    self.toggle_fullscreen()
+                elif esc and self.fullscreen:
+                    self.toggle_fullscreen(False)
+            else:
+                w.user32.GetAsyncKeyState(0x7A)
+                w.user32.GetAsyncKeyState(0x1B)
+        except Exception:
+            self.log_error("poll")
+        self.root.after(80, self.poll_keys)
+
+    # ------------------------------------------------------------ layout
+    def body_rect(self):
+        return self.body.winfo_rootx(), self.body.winfo_rooty(), self.body.winfo_width(), self.body.winfo_height()
+
+    def layout(self):
+        x, y, W, H = self.body_rect()
+        if self.page:
+            # Edge draws its own title bar inside the window: push it just above the visible area
+            k = w.user32.GetDpiForWindow(self.page) / 96 if w.is_window(self.page) else 1
+            bx, cap = round(PAGE_BORDER * k), round(PAGE_CAPTION * k)
+            w.move(self.page, -bx, -cap, W + 2 * bx, H + cap + bx)
+        if self.tab == "game" and self.game and not self.popped:
+            cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
+            skin = dict(self.skin_saved, style="none") if self.fullscreen else self.skin_saved
+            split = self.aspect and self.game_aspect and self.aspect > self.game_aspect * 1.08
+            hide = self.hide_tracker and split
+            (gx, gy, gw, gh), seam, _ = skins.draw(self.canvas, cw, ch, skin, self.game_aspect if hide else self.aspect,
+                                                   self.game_aspect, self.caption())
+            cx, cy = self.canvas.winfo_rootx(), self.canvas.winfo_rooty()
+            if hide:
+                # BizHawk still draws the tracker; size it so the game fills the frame and clip the rest away
+                full_w = round(gh * self.aspect)
+                w.place(self.game, cx + gx, cy + gy, full_w, gh)
+                w.clip(self.game, gw, gh)
+                seam = None
+            else:
+                w.place(self.game, cx + gx, cy + gy, gw, gh)
+                w.clip(self.game, None, None)
+            self.placed = None if hide else w.client_size(self.game)
+            self.place_seam((cx + seam[0], cy + seam[1], seam[2], seam[3]) if seam else None)
+        else:
+            self.place_seam(None)
+
+    def show_current(self):
+        self.show(self.tab, activate=False)
+
+    def show(self, tab, activate=True):
+        self.tab = tab
+        minimized = bool(w.user32.IsIconic(self.top))
+        w.show(self.page, tab == "launcher")
+        if tab == "game" and self.game and not self.popped:
+            self.stage.place(x=0, y=0, relwidth=1, relheight=1)
+            self.stage.lift()
+            self.root.update_idletasks()
+        else:
+            self.stage.place_forget()
+        if self.game and not self.popped:
+            w.show(self.game, tab == "game" and not minimized)
+        if tab == "console" and not self.native_console:
+            self.console_view.frame.place(x=0, y=0, relwidth=1, relheight=1)
+            self.console_view.frame.lift()
+        else:
+            self.console_view.frame.place_forget()
+        self.console_view.set_visible(tab == "console")
+        msg = ""
+        if tab == "game" and not self.game:
+            msg = "No game running.\nPick a game on the Launcher tab and press Play: it opens here."
+        elif tab == "game" and self.popped:
+            msg = "The game is in its own window.\nUse \"Dock game\" at the top right to bring it back."
+        elif tab == "console" and self.native_console:
+            msg = "BizHawk's own Lua Console is open in its own window.\nDon't close it (that stops the tracker): click here to tuck it away again."
+        elif tab == "launcher" and not self.page:
+            msg = "Opening the launcher..."
+        self.placeholder.configure(text=msg)
+        if msg:
+            self.placeholder.place(relx=0.5, rely=0.5, anchor="center")
+        else:
+            self.placeholder.place_forget()
+        self.layout()
+        self.paint_tabs()
+        if activate:
+            if tab == "game" and self.game:
+                w.activate(self.popped and self.game or self.game)
+            elif tab == "console" and self.native_console and self.console:
+                w.bring_to_front(self.console)
+            elif tab == "console":
+                self.console_view.entry.focus_set()
+
+    # ------------------------------------------------------------ docking
+    def dock_page(self):
+        hwnd = w.find_window(exe_name="msedge.exe", title=self.page_title)
+        if hwnd:
+            w.dock(hwnd, self.body.winfo_id())
+            self.page = hwnd
+            self.close_stray_pages()
+            self.record_docked()
+            self.show(self.tab, activate=False)
+
+    def close_stray_pages(self):
+        """Closes copies of the launcher page that aren't docked here: left behind by a launcher that was
+        killed, or the one Edge opened for us when an old copy got docked first."""
+        for h, t, c, pid, exe in w.top_windows(False):
+            if h != self.page and t == self.page_title and exe.lower().endswith("msedge.exe") and not w.user32.GetParent(h):
+                w.close(h)
+
+    def adopt(self, hwnd):
+        if hwnd not in self.saved:
+            prior = None
+            if not (w.get_style(hwnd) & w.WS_CAPTION):
+                # still borderless from a launcher that died: use the style it saved, not the borderless one
+                try:
+                    from . import watchdog
+                    prior = ((watchdog.load() or {}).get("windows") or {}).get(str(hwnd))
+                except Exception:
+                    prior = None
+            caption = bool(w.get_style(hwnd) & w.WS_CAPTION)
+            saved = w.overlay(hwnd)
+            if not prior and not caption:  # borderless with nothing saved: give it a normal window back later
+                style, owner, ex = saved
+                prior = ((style & ~w.WS_POPUP) | 0x00CF0000, 0, (ex & ~w.WS_EX_TOOLWINDOW) | w.WS_EX_APPWINDOW)
+            self.saved[hwnd] = tuple(prior) if prior else saved
+            self.record_docked()
+
+    def record_docked(self):
+        """Writes what this window has borrowed to data/docked.json, so the watchdog can give it back if this
+        process dies without cleaning up."""
+        try:
+            from . import watchdog
+            d = {"pid": os.getpid(), "windows": {str(h): list(v) for h, v in self.saved.items()},
+                 "page": self.page, "console": self.console}
+            if not self.saved and not self.console:
+                watchdog.clear()
+                return
+            tmp = watchdog.STATE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+            os.replace(tmp, watchdog.STATE)
+        except Exception:
+            pass
+
+    def start_watchdog(self):
+        try:
+            import subprocess
+            exe = sys.executable
+            if exe.lower().endswith("python.exe") and os.path.exists(exe[:-10] + "pythonw.exe"):
+                exe = exe[:-10] + "pythonw.exe"
+            subprocess.Popen([exe, os.path.join(os.path.dirname(os.path.abspath(__file__)), "watchdog.py"), str(os.getpid())],
+                             creationflags=0x00000008 | 0x08000000, close_fds=True)  # DETACHED_PROCESS | CREATE_NO_WINDOW
+        except Exception:
+            self.log_error("watchdog")
+
+    def release(self, hwnd, x=120, y=80, ww=1100, hh=760):
+        saved = self.saved.pop(hwnd, None)
+        if saved:
+            w.restore_overlay(hwnd, saved, x, y, ww, hh)
+        self.record_docked()
+
+    def scan_emuhawk(self):
+        main = console = None
+        others = []
+        for hwnd, title in w.emuhawk_windows(os.environ.get("IRONMON_GAME_EXE") or "emuhawk.exe"):
+            if "Lua Console" in title:
+                console = console or hwnd
+            elif "BizHawk" in title and not main:
+                main = hwnd
+            elif w.user32.IsWindowVisible(hwnd) and not os.environ.get("IRONMON_GAME_EXE"):
+                others.append(hwnd)
+        return main, console, others
+
+    def tick(self):
+        try:
+            if not w.is_window(self.page):
+                self.page = None
+                if time.time() - self.started < 90:
+                    self.dock_page()
+            elif time.time() - self.started < 90 and int(time.time() * 2) % 4 == 0:
+                self.close_stray_pages()
+            main, console, others = self.scan_emuhawk() if not os.environ.get("IRONMON_NO_GAME") else (None, None, [])
+            if main and main != self.game:
+                self.aspect, self.game_aspect = self.picture_shape(main)
+                self.game, self.popped = main, False
+                self.adopt(main)
+                fg = w.user32.GetForegroundWindow()
+                self.show("game", activate=fg in (self.top, main))  # don't pull the game over another app
+            elif not main and self.game:
+                self.saved.pop(self.game, None)
+                self.record_docked()
+                self.game, self.aspect, self.popped = None, None, False
+                if self.tab in ("game", "console"):
+                    self.show("launcher", activate=False)
+            if console != self.console:
+                self.console = console
+                if console:
+                    w.normal_frame(console)  # an older launcher may have left it borderless
+                self.record_docked()
+                self.native_console = False
+                self.console_view.attach(console)
+                self.show(self.tab, activate=False)
+            if console and not self.native_console and w.user32.IsWindowVisible(console):
+                w.show(console, False)  # it stays open (closing it stops the tracker), just out of sight
+            self.console_view.poll()
+            self.update_title()
+            for hwnd in others:  # tracker dialogs and BizHawk tool windows: bring new ones to the front once
+                if hwnd not in self.owned:
+                    self.owned.add(hwnd)
+                    if w.user32.GetForegroundWindow() in (self.top, self.game):  # never over another app
+                        w.bring_to_front(hwnd)
+            self.owned = {h for h in self.owned if w.is_window(h)}
+            self.layout()
+            self.paint_tabs()
+            if self.on_tick:
+                self.on_tick()
+            self.check_for_win()
+        except Exception:
+            self.log_error("tick")
+        self.root.after(400 if not self.game else 700, self.tick)
+
+    def log_error(self, where):
+        """Notes an unexpected error in data/launcher.log once per minute per place (the loops keep going)."""
+        import traceback
+        last = getattr(self, "_logged", {})
+        self._logged = last
+        if time.time() - last.get(where, 0) < 60:
+            return
+        last[where] = time.time()
+        try:
+            from . import core
+            with open(os.path.join(core.DATA, "launcher.log"), "a", encoding="utf-8") as f:
+                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + f"host {where}: " + traceback.format_exc() + "\n")
+        except Exception:
+            pass
+
+    def check_for_win(self):
+        """Shows the win screen once for each completed run."""
+        if time.time() - getattr(self, "last_win_check", 0) < 4 or getattr(self, "celebrating", None):
+            return
+        self.last_win_check = time.time()
+        try:
+            from . import attempts, core
+            db = attempts.load()
+            st = core.state()
+            seen = set(st.get("celebrated") or [])
+            wins = [r for r in db["attempts"].values() if r.get("status") == "Won" and r.get("id") not in seen]
+            if not wins:
+                return
+            rec = max(wins, key=lambda r: r.get("ended") or 0)
+            st["celebrated"] = sorted(seen | {r.get("id") for r in wins})
+            core.save_state(st)
+            if (rec.get("ended") or 0) < time.time() - 6 * 3600:
+                return  # an old win (e.g. imported or edited): don't throw a party for it now
+            self.celebrate(attempts.view(rec))
+        except Exception:
+            pass
+
+    def celebrate(self, rec):
+        from .celebrate import Celebration
+        if self.tab != "game" and self.game:
+            self.show("game", activate=False)
+        x, y, W, H = self.body_rect()
+        self.celebrating = Celebration(self.root, (x, y, W, H), self.skin_saved, rec, on_close=self.after_celebrate)
+
+    def after_celebrate(self):
+        self.celebrating = None
+        if self.game:
+            w.activate(self.game)
+
+    def picture_shape(self, hwnd):
+        """(whole picture aspect, game screen aspect) from BizHawk's title, e.g. '... [Gameboy Advance] - BizHawk'.
+        The Gen 3 Ironmon Tracker adds a 150-pixel panel to the right of the 240x160 GBA screen."""
+        title = w._text(hwnd)
+        if "Gameboy Advance" in title or "GBA" in title:
+            return (240 + 150) / 160, 1.5
+        if "Gameboy" in title or "GBC" in title or "[GB" in title:
+            return 10 / 9, 10 / 9
+        cw, ch = w.client_size(hwnd)
+        a = (cw / ch) if cw > 50 and ch > 50 else None
+        return a, (1.5 if (a or 0) > 1.3 else 10 / 9)
+
+    def toggle_popout(self):
+        if not self.game:
+            return
+        if not self.popped:
+            x, y, W, H = self.body_rect()
+            self.release(self.game, x + 40, y + 40, min(W, 1100), min(H, 760))
+            self.popped = True
+            w.bring_to_front(self.game)
+        else:
+            self.popped = False
+            self.adopt(self.game)
+            self.show("game")
+        self.paint_tabs()
+
+    # ------------------------------------------------------------ lifecycle
+    def on_close(self):
+        if self.game and w.is_window(self.game):
+            from tkinter import messagebox
+            ans = messagebox.askyesnocancel(
+                TITLE, "The game is still open. Close it too?\n\nYes closes BizHawk (the game saves as usual).\n"
+                       "No keeps BizHawk open in its own window.")
+            if ans is None:
+                return
+            if ans:
+                w.close(self.game)
+        self.release_all()
+        if self.page:
+            w.close(self.page)
+        self.root.destroy()
+
+    def toggle_native_console(self, on=None):
+        """Shows BizHawk's own Lua Console window (for its script list and menus), or hides it again."""
+        if not self.console:
+            return
+        self.native_console = (not self.native_console) if on is None else on
+        if self.native_console:
+            w.show(self.console, True)
+            w.bring_to_front(self.console)
+        else:
+            w.show(self.console, False)
+        self.show("console", activate=False)
+
+    def release_all(self):
+        if self.console and w.is_window(self.console):
+            w.show(self.console, True)  # don't leave BizHawk with an invisible console
+        try:
+            x, y, W, H = self.body_rect()
+        except tk.TclError:  # the window is already gone
+            x, y, W, H = 80, 40, 1100, 760
+        for hwnd in list(self.saved):
+            self.release(hwnd, x + 40, y + 40, min(W, 1100), min(H, 760))
+            w.show(hwnd, True)
+        try:
+            from . import watchdog
+            watchdog.clear()
+        except Exception:
+            pass
+
+
+    def run(self):
+        threading.Thread(target=self.open_page, daemon=True).start()
+        self.start_watchdog()
+        self.root.after(300, self.tick)
+        self.root.after(500, self.poll_keys)
+        try:
+            self.root.mainloop()
+        finally:
+            try:
+                self.release_all()
+            except Exception:
+                pass

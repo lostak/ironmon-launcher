@@ -1,0 +1,30 @@
+{
+  "_about": "Clean (unmodified, good-dump) ROMs the Ironmon tools support. SHA-1 values come from the pret disassembly projects' sha1 files (copies in ..\\..\\sources\\pret_sha1.txt, fetched 2026-12-04); those projects rebuild the retail ROMs byte for byte, so the hashes are the clean No-Intro dumps. The Emerald entry was also confirmed against the owner's own ROM.",
+  "roms": [
+    {"game": "red",       "name": "Pokemon Red (USA, Europe)",          "platform": "gb",  "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "ea9bcae617fdf159b045185467ae58b2e4a48b9a", "source": "pret/pokered roms.sha1"},
+    {"game": "blue",      "name": "Pokemon Blue (USA, Europe)",         "platform": "gb",  "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", "source": "pret/pokered roms.sha1"},
+    {"game": "yellow",    "name": "Pokemon Yellow (USA, Europe)",       "platform": "gb",  "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", "source": "pret/pokeyellow roms.sha1"},
+    {"game": "gold",      "name": "Pokemon Gold (USA, Europe)",         "platform": "gbc", "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "d8b8a3600a465308c9953dfa04f0081c05bdcb94", "source": "pret/pokegold roms.sha1"},
+    {"game": "silver",    "name": "Pokemon Silver (USA, Europe)",       "platform": "gbc", "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "49b163f7e57702bc939d642a18f591de55d92dae", "source": "pret/pokegold roms.sha1"},
+    {"game": "crystal",   "name": "Pokemon Crystal (USA, Europe)",      "platform": "gbc", "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", "source": "pret/pokecrystal roms.sha1"},
+    {"game": "crystal",   "name": "Pokemon Crystal (USA, Europe) (Rev 1)", "platform": "gbc", "region": "USA/Europe", "version": 1, "label": "1.1", "sha1": "f2f52230b536214ef7c9924f483392993e226cfb", "source": "pret/pokecrystal roms.sha1"},
+    {"game": "ruby",      "name": "Pokemon Ruby (USA)",                 "platform": "gba", "region": "USA", "version": 0, "label": "1.0", "sha1": "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e", "source": "pret/pokeruby ruby.sha1"},
+    {"game": "ruby",      "name": "Pokemon Ruby (USA, Europe) (Rev 1)", "platform": "gba", "region": "USA/Europe", "version": 1, "label": "1.1", "sha1": "610b96a9c9a7d03d2bafb655e7560ccff1a6d894", "source": "pret/pokeruby ruby_rev1.sha1"},
+    {"game": "ruby",      "name": "Pokemon Ruby (USA, Europe) (Rev 2)", "platform": "gba", "region": "USA/Europe", "version": 2, "label": "1.2", "sha1": "5b64eacf892920518db4ec664e62a086dd5f5bc8", "source": "pret/pokeruby ruby_rev2.sha1"},
+    {"game": "sapphire",  "name": "Pokemon Sapphire (USA)",             "platform": "gba", "region": "USA", "version": 0, "label": "1.0", "sha1": "3ccbbd45f8553c36463f13b938e833f652b793e4", "source": "pret/pokeruby sapphire.sha1"},
+    {"game": "sapphire",  "name": "Pokemon Sapphire (USA, Europe) (Rev 1)", "platform": "gba", "region": "USA/Europe", "version": 1, "label": "1.1", "sha1": "4722efb8cd45772ca32555b98fd3b9719f8e60a9", "source": "pret/pokeruby sapphire_rev1.sha1"},
+    {"game": "sapphire",  "name": "Pokemon Sapphire (USA, Europe) (Rev 2)", "platform": "gba", "region": "USA/Europe", "version": 2, "label": "1.2", "sha1": "89b45fb172e6b55d51fc0e61989775187f6fe63c", "source": "pret/pokeruby sapphire_rev2.sha1"},
+    {"game": "emerald",   "name": "Pokemon Emerald (USA, Europe)",      "platform": "gba", "region": "USA/Europe", "version": 0, "label": "1.0", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "source": "pret/pokeemerald rom.sha1; matches ROM\\Emerald\\Emerald.gba"},
+    {"game": "firered",   "name": "Pokemon FireRed (USA)",              "platform": "gba", "region": "USA", "version": 0, "label": "1.0", "sha1": "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc", "source": "pret/pokefirered firered.sha1"},
+    {"game": "firered",   "name": "Pokemon FireRed (USA) (Rev 1)",      "platform": "gba", "region": "USA", "version": 1, "label": "1.1", "sha1": "dd5945db9b930750cb39d00c84da8571feebf417", "source": "pret/pokefirered firered_rev1.sha1"},
+    {"game": "leafgreen", "name": "Pokemon LeafGreen (USA)",            "platform": "gba", "region": "USA", "version": 0, "label": "1.0", "sha1": "574fa542ffebb14be69902d1d36f1ec0a4afd71e", "source": "pret/pokefirered leafgreen.sha1"},
+    {"game": "leafgreen", "name": "Pokemon LeafGreen (USA) (Rev 1)",    "platform": "gba", "region": "USA", "version": 1, "label": "1.1", "sha1": "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e", "source": "pret/pokefirered leafgreen_rev1.sha1"}
+  ],
+  "headers": {
+    "_about": "How to recognise each game from its header when the hash is unknown (modified, other region, or bad dump). GBA: 4-char game code at 0xAC, last letter = region. GB/GBC: title at 0x134.",
+    "gba_codes": {"AXV": "ruby", "AXP": "sapphire", "BPE": "emerald", "BPR": "firered", "BPG": "leafgreen"},
+    "gba_regions": {"E": "USA/Europe (English)", "P": "Europe (English)", "J": "Japan", "D": "Germany", "F": "France", "I": "Italy", "S": "Spain"},
+    "gb_titles": {"POKEMON RED": "red", "POKEMON BLUE": "blue", "POKEMON YELLOW": "yellow", "POKEMON_GLD": "gold", "POKEMON_SLV": "silver", "PM_CRYSTAL": "crystal"},
+    "supported_regions": {"gba": ["E"], "gb": [1]}
+  }
+}

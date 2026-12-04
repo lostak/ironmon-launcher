@@ -1,0 +1,1207 @@
+{
+  "schema": 1,
+  "checked": "2026-12-04",
+  "_about": "Known Ironmon mods. 'bundled: true' entries ship in modules\\mods\\bundled (MIT licensed, attribution in THIRD_PARTY.md). Every other entry is a catalog link: the user downloads the file from 'download' and drops it in the Mods folder; it is matched by sha1 (from the official release, checked 2026-12-04), then by file name. ROMs are never downloaded. Game ids and ruleset mode ids are the launcher's. ROM versions use romtools' numbering (FireRed v1.1 = version 1).",
+  "categories": {
+    "qol": {
+      "label": "QoL",
+      "legal": "yes",
+      "text": "Speed-ups and convenience only. Widely used in Ironmon runs."
+    },
+    "house_rule": {
+      "label": "House rule",
+      "legal": "personal",
+      "text": "Changes difficulty or a rule. Fine for your own runs; say so if you share the run."
+    },
+    "ruleset": {
+      "label": "Ruleset patch",
+      "legal": "yes",
+      "text": "Part of a published ruleset (only for the rulesets listed)."
+    },
+    "casual": {
+      "label": "Casual",
+      "legal": "no",
+      "text": "Makes the challenge much easier. Not an Ironmon attempt by the official rules; the author asks that it isn't streamed."
+    },
+    "separate_challenge": {
+      "label": "Separate challenge",
+      "legal": "separate",
+      "text": "A different game or ROM hack with its own rules and setup."
+    },
+    "display": {
+      "label": "Display",
+      "legal": "yes",
+      "text": "Changes only what the tracker shows. Does not change the game."
+    },
+    "info": {
+      "label": "Info aid",
+      "legal": "yes",
+      "text": "Shows information the tracker or the game already lets you work out. Verified by the Tracker team."
+    },
+    "stream": {
+      "label": "Stream",
+      "legal": "yes",
+      "text": "Streaming and chat features. Does not change the game."
+    },
+    "automation": {
+      "label": "Automation",
+      "legal": "personal",
+      "text": "Plays part of the game for you. Check your ruleset before using it in a counted attempt."
+    },
+    "rom_hack": {
+      "label": "ROM hack",
+      "legal": "separate",
+      "text": "A whole rebuilt game, not a patch on Emerald/FireRed. The Ironmon randomizer and tracker can't use it; play it on its own."
+    }
+  },
+  "mods": [
+    {
+      "id": "faster_firered",
+      "kind": "rom_patch",
+      "name": "Faster FireRed",
+      "author": "DrMaple",
+      "version": "1.3.2",
+      "description": "QoL for FireRed Ironmon: shorter intro and Oak's Parcel, instant PC heal, Name Raters in PokeCenters, repel re-use prompt, guaranteed step items, marked hidden items, a nurse in Viridian Forest.",
+      "homepage": "https://github.com/DrMaple/Faster-FireRed",
+      "download": "https://github.com/DrMaple/Faster-FireRed/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "Faster.FireRed.1.3.2.ips",
+          "format": "ips",
+          "size": 218467,
+          "sha1": "110dad83070970d3acc652661a2f8501a153a5a1",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "firered"
+        ],
+        "none": [
+          "kaizo"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": [
+          "standard",
+          "ultimate",
+          "kaizo",
+          "survival"
+        ],
+        "note": "FireRed v1.1 only. A Viridian City NPC gives a one-time friendship boost; the author says using it is against the spirit of the challenge. For Super Kaizo use Faster FireRed Super Kaizo instead."
+      },
+      "conflicts_with": [
+        "faster_firered_super_kaizo",
+        "kaizo_for_busy_people"
+      ]
+    },
+    {
+      "id": "faster_firered_super_kaizo",
+      "kind": "rom_patch",
+      "name": "Faster FireRed Super Kaizo",
+      "author": "DrMaple",
+      "version": "1.0.2",
+      "description": "Faster FireRed's QoL for the Super Kaizo ruleset, with Smart AI included. 'No Blocks' variant removes the roadblocks.",
+      "homepage": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo",
+      "download": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "Faster.FireRed.Super.Kaizo.1.0.2.ips",
+          "format": "ips",
+          "size": 225818,
+          "sha1": "fc6e93c5039b3451b9cef95cc67ab13694849a0f",
+          "game": "firered",
+          "version": 1
+        },
+        {
+          "name": "Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips",
+          "format": "ips",
+          "size": 235494,
+          "sha1": "65920aa4acfc0bac67d474c689bfd325e763d1d8",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "super",
+          "kaizo"
+        ]
+      },
+      "ironmon": {
+        "category": "ruleset",
+        "rulesets": [
+          "superkaizo"
+        ],
+        "note": "FireRed v1.1 only. Includes Smart AI, so it replaces the ruleset's Smart AI patch (don't apply both)."
+      },
+      "replaces_ruleset_patch": "smart_ai_frlg",
+      "conflicts_with": [
+        "faster_firered",
+        "kaizo_for_busy_people"
+      ]
+    },
+    {
+      "id": "faster_emerald",
+      "kind": "rom_patch",
+      "name": "Faster Emerald (Kaizo/Survival/Super Kaizo)",
+      "author": "DrMaple",
+      "version": "1.3.2",
+      "description": "QoL for Emerald Ironmon: most of the intro removed, starter bag right after the clock, instant PokeCenters, Name Raters, repel prompt, both bikes, faster fishing and diving, no HM cut-ins, marked hidden items, two extra nurses, a friendship NPC in Oldale.",
+      "homepage": "https://github.com/DrMaple/Faster-Emerald",
+      "download": "https://github.com/DrMaple/Faster-Emerald/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [
+        {
+          "name": "Faster.Emerald.v1.3.2.-.The.Friendship.and.Xs.Update.ups",
+          "format": "ups",
+          "size": 355756,
+          "sha1": "cc6be0004bc055540312888eccf523f1481f918f",
+          "game": "emerald",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "emerald",
+          "1.3"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": [
+          "kaizo",
+          "survival",
+          "superkaizo"
+        ],
+        "note": "Already contains the Kaizo/Survival/Super Kaizo '60% prereq' step (+6% trainer and wild levels, base stat and move updates), checked byte for byte, so the launcher skips that step when this patch is on. Running the prereq on top would raise levels about 12% instead of 6%. Standard and Ultimate don't use that step: use Faster Emerald 1.2.1 for them. The Oldale friendship NPC is optional."
+      },
+      "conflicts_with": [
+        "faster_emerald_121",
+        "faster_emerald_121_6pct"
+      ],
+      "contains_prereq": {
+        "step": "60pct_prereq",
+        "verified": "2026-12-04",
+        "evidence": "Applied to the owner's clean Emerald, this patch reproduces 7,208 of the 7,212 bytes the 'RSE 60 Percent Prereq' ZX run changes (all trainer and wild levels identical; the other 4 bytes are the patch's own code edits). Roxanne: clean 12/12/15, prereq 13/13/16, this patch 13/13/16, this patch + prereq 14/14/17."
+      }
+    },
+    {
+      "id": "faster_emerald_121",
+      "kind": "rom_patch",
+      "name": "Faster Emerald 1.2.1 (Standard / Ultimate)",
+      "author": "DrMaple",
+      "version": "1.2.1",
+      "description": "The Bike Update: Faster Emerald's QoL without the 6% level increase. Has none of the 1.3.x additions.",
+      "homepage": "https://github.com/DrMaple/Faster-Emerald",
+      "download": "https://github.com/DrMaple/ironmon-patches/releases/tag/FasterEmeraldv1.2.1",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [
+        {
+          "name": "Faster.Emerald.v1.2.1.-.The.Bike.Update.ips",
+          "format": "ips",
+          "size": 25536,
+          "sha1": "f9677fdcbe36bb6bdae8ff0bbeb96f1a2d266d95",
+          "game": "emerald",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "emerald",
+          "1.2"
+        ],
+        "none": [
+          "percent",
+          "6pct"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "No level changes, so it suits Standard and Ultimate. On Kaizo, Survival or Super Kaizo it works too: the ruleset's 60% prereq step still runs."
+      },
+      "conflicts_with": [
+        "faster_emerald",
+        "faster_emerald_121_6pct"
+      ]
+    },
+    {
+      "id": "faster_emerald_121_6pct",
+      "kind": "rom_patch",
+      "name": "Faster Emerald 1.2.1 with 6% level increase",
+      "author": "DrMaple",
+      "version": "1.2.1",
+      "description": "The Bike Update with the 6% level increase, for Kaizo-style rulesets. Superseded by 1.3.2.",
+      "homepage": "https://github.com/DrMaple/Faster-Emerald",
+      "download": "https://github.com/DrMaple/ironmon-patches/releases/tag/FasterEmeraldv1.2.1",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [
+        {
+          "name": "Faster.Emerald.v1.2.1.-.The.Bike.Update.with.6.Percent.Increase.ips",
+          "format": "ips",
+          "size": 59888,
+          "sha1": "ebaa89e3b7d8665883019a868aa48092445e7e47",
+          "game": "emerald",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "emerald",
+          "percent"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": [
+          "kaizo",
+          "survival",
+          "superkaizo"
+        ],
+        "note": "Already contains the Kaizo/Survival/Super Kaizo '60% prereq' step (+6% trainer and wild levels, base stat and move updates), checked byte for byte, so the launcher skips that step when this patch is on. Running the prereq on top would raise levels about 12% instead of 6%. Standard and Ultimate don't use that step: use Faster Emerald 1.2.1 for them."
+      },
+      "conflicts_with": [
+        "faster_emerald",
+        "faster_emerald_121"
+      ],
+      "contains_prereq": {
+        "step": "60pct_prereq",
+        "verified": "2026-12-04",
+        "evidence": "Applied to the owner's clean Emerald, this patch reproduces 7,208 of the 7,212 bytes the 'RSE 60 Percent Prereq' ZX run changes (all trainer and wild levels identical; the other 4 bytes are the patch's own code edits). Roxanne: clean 12/12/15, prereq 13/13/16, this patch 13/13/16, this patch + prereq 14/14/17."
+      }
+    },
+    {
+      "id": "faster_sapphire",
+      "kind": "rom_patch",
+      "name": "Faster Sapphire",
+      "author": "DrMaple",
+      "version": "1.0",
+      "description": "Faster Emerald's intro and PokeCenter speed-ups for Sapphire.",
+      "homepage": "https://github.com/DrMaple/ironmon-patches",
+      "download": "https://github.com/DrMaple/ironmon-patches/releases/tag/FasterSapphirev1.0",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "sapphire"
+      ],
+      "files": [
+        {
+          "name": "Faster.Sapphire.V1.0.ips",
+          "format": "ips",
+          "size": 12209,
+          "sha1": "ca9da8e26ee35a831dea7fe4a8e9960692cf8b63",
+          "game": "sapphire",
+          "version": null
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "sapphire"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "The release doesn't say which Sapphire revision it targets; v1.0 is the usual one. Test a seed before a counted attempt."
+      }
+    },
+    {
+      "id": "majora_emerald_qol",
+      "kind": "rom_patch",
+      "name": "Ironmon QoL (Emerald)",
+      "author": "FDMajora",
+      "version": "1.0.3",
+      "description": "100% run-away chance from wild battles, forgettable HMs, Granite Cave and Victory Road lit without Flash.",
+      "homepage": "https://github.com/FDMajora/ironmonqol",
+      "download": "https://github.com/FDMajora/ironmonqol/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [
+        {
+          "name": "Emerald_Ironmon_QOL_Fixed.bps",
+          "format": "bps",
+          "size": 75,
+          "sha1": "8167a04306d75eafa0013ee87c4ae4bd8c963375",
+          "game": "emerald",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "emerald",
+          "qol"
+        ],
+        "none": [
+          "faster"
+        ]
+      },
+      "ironmon": {
+        "category": "house_rule",
+        "rulesets": "all",
+        "note": "Guaranteed escapes make wild deaths optional, which is easier than the official rules. Written for Something Smart's randomizer fork. The author says apply it before Faster Emerald."
+      },
+      "apply_before": [
+        "faster_emerald",
+        "faster_emerald_121",
+        "faster_emerald_121_6pct"
+      ]
+    },
+    {
+      "id": "majora_firered_qol",
+      "kind": "rom_patch",
+      "name": "Ironmon QoL (FireRed)",
+      "author": "FDMajora",
+      "version": "1.0.3",
+      "description": "Guaranteed step items (Underground Pass, Routes 20-21, Sevii, all 6 Mt. Moon spots), 100% run-away chance, Rock Tunnel lit, forgettable HMs.",
+      "homepage": "https://github.com/FDMajora/ironmonqol",
+      "download": "https://github.com/FDMajora/ironmonqol/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "FR_Ironmon_QOL.bps",
+          "format": "bps",
+          "size": 101,
+          "sha1": "1ce8b48cfae0ab695b3f6d61cd919b1c54e0efb8",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "fr",
+          "qol"
+        ],
+        "none": [
+          "norun",
+          "surge"
+        ]
+      },
+      "ironmon": {
+        "category": "house_rule",
+        "rulesets": "all",
+        "note": "FireRed v1.1. Guaranteed escapes are easier than the official rules. Written for Something Smart's randomizer fork; the author says use it in place of Maple's step-item patch and apply an intro patch first."
+      },
+      "conflicts_with": [
+        "majora_firered_qol_norun"
+      ]
+    },
+    {
+      "id": "majora_firered_qol_norun",
+      "kind": "rom_patch",
+      "name": "Ironmon QoL (FireRed, normal run-away)",
+      "author": "FDMajora",
+      "version": "1.0.3",
+      "description": "The FireRed QoL patch without the 100% run-away change.",
+      "homepage": "https://github.com/FDMajora/ironmonqol",
+      "download": "https://github.com/FDMajora/ironmonqol/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "FireRed_QOL_NoRunAway.bps",
+          "format": "bps",
+          "size": 100,
+          "sha1": "380846bf610f27754ac3b2f6cb49b9ba9dd026ec",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "qol",
+          "norun"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "FireRed v1.1. Forgettable HMs and the lit Rock Tunnel remain; decide whether your runs allow them."
+      },
+      "conflicts_with": [
+        "majora_firered_qol"
+      ]
+    },
+    {
+      "id": "majora_firered_no_surge_puzzle",
+      "kind": "rom_patch",
+      "name": "No Lt. Surge trash-can puzzle",
+      "author": "FDMajora",
+      "version": "1.0.3",
+      "description": "Removes the switch puzzle in Lt. Surge's gym.",
+      "homepage": "https://github.com/FDMajora/ironmonqol",
+      "download": "https://github.com/FDMajora/ironmonqol/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "FireRed.No.Surge.Puzzle.bps",
+          "format": "bps",
+          "size": 71,
+          "sha1": "1a43aba71def134b1cc1bd5c259671fa74340e07",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "surge"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "FireRed v1.1."
+      }
+    },
+    {
+      "id": "firered_intro_skip",
+      "kind": "rom_patch",
+      "name": "FireRed Intro Patch",
+      "author": "DrSeil",
+      "version": "7.6",
+      "description": "Skips the FireRed intro and early-game busywork.",
+      "homepage": "https://github.com/DrSeil/FireRed-Intro-Patch",
+      "download": "https://github.com/DrSeil/FireRed-Intro-Patch/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "pokefirered_7.6.bps",
+          "format": "bps",
+          "size": 899302,
+          "sha1": "65d113411dfed0133ad42309d679798666215570",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "pokefirered"
+        ]
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "FireRed v1.1. Overlaps Faster FireRed's intro changes: use one or the other (the conflict check will tell you)."
+      },
+      "apply_before": [
+        "majora_firered_qol",
+        "majora_firered_qol_norun"
+      ]
+    },
+    {
+      "id": "kaizo_for_busy_people",
+      "kind": "rom_patch",
+      "name": "Kaizo Ironmon (For Busy People)",
+      "author": "WaffleSmacker",
+      "version": "main (2026)",
+      "description": "Faster FireRed plus big time-savers: encounter cycling and area Poke Balls on early routes, HEAL on the Start menu, HMs usable from the bag, Fly from the Town Map, +1 Master Ball.",
+      "homepage": "https://github.com/WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch",
+      "download": "https://github.com/WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch",
+      "license": "MIT",
+      "bundled": false,
+      "not_bundled_why": "The patch is MIT, but it contains Faster FireRed, which has no license, so redistribution isn't clearly allowed.",
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "Kaizo Ironmon.ips",
+          "format": "ips",
+          "size": 344876,
+          "sha1": "9f32189cfbb973091ca5d59bc3c2cec10664b899",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "kaizo",
+          "ironmon"
+        ],
+        "none": [
+          "faster",
+          "smart"
+        ]
+      },
+      "ironmon": {
+        "category": "casual",
+        "rulesets": [
+          "kaizo"
+        ],
+        "note": "FireRed v1.1. Built for casual Kaizo play when you're short on time; the author asks that it not be streamed. Already includes Faster FireRed."
+      },
+      "includes": [
+        "faster_firered"
+      ],
+      "conflicts_with": [
+        "faster_firered",
+        "faster_firered_super_kaizo"
+      ]
+    },
+    {
+      "id": "natdex",
+      "kind": "tracker_extension",
+      "name": "Emerald & FireRed Nat. Dex",
+      "author": "CyanSMP64",
+      "version": "1.2.2",
+      "description": "National Dex ROM hack (1,209 Pokemon) made for Ironmon, with the tracker extension that supports it.",
+      "homepage": "https://github.com/CyanSMP64/NatDexExtension",
+      "download": "https://github.com/CyanSMP64/NatDexExtension/releases/latest",
+      "wiki": "https://github.com/CyanSMP64/NatDexExtension/wiki",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald",
+        "firered"
+      ],
+      "extension": {
+        "key": "NatDexExtension"
+      },
+      "requires_rom_hack": "The Nat. Dex ROM hack and its randomizer build, set up as its wiki describes (the release zip is about 42 MB).",
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "Needs its own patched ROM and randomizer; don't stack other ROM patches on it."
+      }
+    },
+    {
+      "id": "roguemon",
+      "kind": "tracker_extension",
+      "name": "Roguemon",
+      "author": "Crozwords & something_smart",
+      "version": null,
+      "description": "Tracks and automates Roguemon rewards and level caps.",
+      "homepage": "https://github.com/something-smart/Roguemon-IronmonExtension",
+      "download": "https://github.com/something-smart/Roguemon-IronmonExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "RoguemonTracker"
+      },
+      "requires_rom_hack": "A Roguemon ROM made with the Roguemon randomizer (https://github.com/something-smart/ironmon-randomizer releases, 'roguemon_randomizer'). Rules: https://roguemon.gg",
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "A roguelike variant with its own rules."
+      }
+    },
+    {
+      "id": "emerald_archipelago",
+      "kind": "tracker_extension",
+      "name": "Emerald Archipelago",
+      "author": "WollyTD",
+      "version": null,
+      "description": "Makes the tracker work with Emerald ROMs generated by Archipelago.",
+      "homepage": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension",
+      "download": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "extension": {
+        "key": "ArchipelagoEmeraldExtension"
+      },
+      "requires_rom_hack": "An Emerald ROM generated through Archipelago.",
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "ironmon_connect",
+      "kind": "tracker_extension",
+      "name": "Ironmon Connect",
+      "author": "WaffleSmacker",
+      "version": null,
+      "description": "Real-time run tracking for streamers and viewers on ironmonconnect.com.",
+      "homepage": "https://github.com/WaffleSmacker/IronmonConnect-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/IronmonConnect-IronmonExtension/releases/latest",
+      "license": "NOASSERTION",
+      "bundled": false,
+      "not_bundled_why": "Custom license.",
+      "games": [],
+      "extension": {
+        "key": "ironmonConnect"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "Sends run data to an online service."
+      }
+    },
+    {
+      "id": "smacker_tracker",
+      "kind": "tracker_extension",
+      "name": "Smacker Tracker",
+      "author": "WaffleSmacker",
+      "version": "1.4",
+      "description": "Keeps data from every seed and shows it in an HTML dashboard, updated when a run ends.",
+      "homepage": "https://github.com/WaffleSmacker/SmackerTracker-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/SmackerTracker-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/smacker_tracker",
+      "games": [],
+      "extension": {
+        "key": "SmackerTracker"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Overlaps the launcher's own attempt log and stats; harmless to run both."
+      }
+    },
+    {
+      "id": "auto_pokemon_themes",
+      "kind": "tracker_extension",
+      "name": "Auto Pokemon Themes",
+      "author": "Fellshadow",
+      "version": "1.2",
+      "description": "Switches the tracker theme to match your lead Pokemon.",
+      "homepage": "https://github.com/Fellshadow/Ironmon-Tracker-AutoPokemonThemes",
+      "download": "https://github.com/Fellshadow/Ironmon-Tracker-AutoPokemonThemes/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/auto_pokemon_themes",
+      "games": [],
+      "extension": {
+        "key": "AutoThemes"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "BizHawk only."
+      }
+    },
+    {
+      "id": "pokemon_stadium_brows",
+      "kind": "tracker_extension",
+      "name": "Pokemon Stadium Brows",
+      "author": "ninjafriend",
+      "version": "1.2",
+      "description": "Gives the Pokemon on the tracker screen eyebrows.",
+      "homepage": "https://github.com/jtigues/BrowsTrackerAddOn",
+      "download": "https://github.com/jtigues/BrowsTrackerAddOn/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "Brows"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "walking_pixel_pokemon",
+      "kind": "tracker_extension",
+      "name": "Walking Pixel Pokemon",
+      "author": "eiphzor",
+      "version": "2.1",
+      "description": "Swaps the Animated Pokemon pop-out for HGSS walking sprites.",
+      "homepage": "https://github.com/UTDZac/IronmonTracker-WalkingPixelPokemon",
+      "download": "https://github.com/UTDZac/IronmonTracker-WalkingPixelPokemon/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "not_bundled_why": "The code is MIT, but the 17 MB of sprites are game art the license can't cover.",
+      "games": [],
+      "extension": {
+        "key": "WalkingPixelPokemon"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "Needs the Animated Pokemon pop-out add-on."
+      }
+    },
+    {
+      "id": "im_attached",
+      "kind": "tracker_extension",
+      "name": "I'm Attached!",
+      "author": "UTDZac",
+      "version": "1.3",
+      "description": "Adds a heart button to the tracker screen.",
+      "homepage": "https://github.com/UTDZac/ImAttached-IronmonExtension",
+      "download": "https://github.com/UTDZac/ImAttached-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/im_attached",
+      "games": [],
+      "extension": {
+        "key": "ImAttachedExtension"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "auto_pedometer",
+      "kind": "tracker_extension",
+      "name": "Auto-Pedometer",
+      "author": "ninjafriend",
+      "version": null,
+      "description": "Turns on the tracker's pedometer in Mt. Moon and the Underground Tunnels.",
+      "homepage": "https://github.com/jtigues/AutoPedometerTrackerExtension",
+      "download": "https://github.com/jtigues/AutoPedometerTrackerExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "AutoPedometer"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "crozwords_tourney",
+      "kind": "tracker_extension",
+      "name": "Tourney Point Tracker",
+      "author": "UTDZac",
+      "version": "3.3",
+      "description": "Counts and shows points for friendly Ironmon competitions.",
+      "homepage": "https://github.com/UTDZac/CrozwordsTourney-IronmonExtension",
+      "download": "https://github.com/UTDZac/CrozwordsTourney-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/crozwords_tourney",
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "CrozwordsTourneyExtension"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Milestones are FireRed/LeafGreen locations."
+      }
+    },
+    {
+      "id": "infinite_fusion",
+      "kind": "tracker_extension",
+      "name": "Pokemon Infinite Fusion",
+      "author": "UTDZac",
+      "version": "2.2",
+      "description": "Shows what two Pokemon would look like fused, using Infinite Fusion sprites.",
+      "homepage": "https://github.com/UTDZac/InfiniteFusion-IronmonExtension",
+      "download": "https://github.com/UTDZac/InfiniteFusion-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "not_bundled_why": "Downloads fan-made sprites at run time with curl; left for the user to install knowingly.",
+      "games": [],
+      "extension": {
+        "key": "InfiniteFusion"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "calc_atk",
+      "kind": "tracker_extension",
+      "name": "Attacking Damage Calc.",
+      "author": "UTDZac",
+      "version": "1.2",
+      "description": "Estimates an enemy's attack stat from the damage it dealt (reverse damage formula).",
+      "homepage": "https://github.com/UTDZac/CalcAtk-IronmonExtension",
+      "download": "https://github.com/UTDZac/CalcAtk-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/calc_atk",
+      "games": [],
+      "extension": {
+        "key": "CalcAtk"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "sprite_is_me",
+      "kind": "tracker_extension",
+      "name": "Sprite Is Me",
+      "author": "UTDZac",
+      "version": "1.4",
+      "description": "Replaces your trainer with your lead Pokemon's sprite. Ships an 'invisible trainer' IPS for FireRed/LeafGreen.",
+      "homepage": "https://github.com/UTDZac/SpriteIsMe-IronmonExtension",
+      "download": "https://github.com/UTDZac/SpriteIsMe-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": false,
+      "not_bundled_why": "Pairs with a ROM patch and needs user-supplied sprite images.",
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "SpriteIsMe"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "Add the included FRLG_Invisible_Trainer IPS from the release to your ROM patches to hide the player sprite."
+      }
+    },
+    {
+      "id": "death_quotes",
+      "kind": "tracker_extension",
+      "name": "Death Quotes",
+      "author": "UTDZac",
+      "version": "1.1",
+      "description": "Changes the quotes on the Game Over screen.",
+      "homepage": "https://github.com/UTDZac/DeathQuotes-IronmonExtension",
+      "download": "https://github.com/UTDZac/DeathQuotes-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/death_quotes",
+      "games": [],
+      "extension": {
+        "key": "DeathQuotes"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "name_that_pokemon",
+      "kind": "tracker_extension",
+      "name": "Name That Pokemon",
+      "author": "ratcityretro",
+      "version": null,
+      "description": "Lets chat queue nicknames for your Pokemon with a stream command or redeem.",
+      "homepage": "https://github.com/ratcityretro/NameThatPokemon-IronmonExtension",
+      "download": "https://github.com/ratcityretro/NameThatPokemon-IronmonExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "NameThatPokemon"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "Needs the tracker's Stream Connect."
+      }
+    },
+    {
+      "id": "hp_ruler",
+      "kind": "tracker_extension",
+      "name": "HP Ruler",
+      "author": "WaffleSmacker",
+      "version": "1.63",
+      "description": "Draws a ruler over the enemy HP bar with damage tick marks.",
+      "homepage": "https://github.com/WaffleSmacker/IronmonHpRuler-IronmonExtension",
+      "download": "https://github.com/WaffleSmacker/IronmonHpRuler-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/hp_ruler",
+      "games": [],
+      "extension": {
+        "key": "IronmonHpRuler"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "BizHawk only."
+      }
+    },
+    {
+      "id": "favorites_as_sources",
+      "kind": "tracker_extension",
+      "name": "Favorites As Sources",
+      "author": "UTDZac",
+      "version": "1.0",
+      "description": "Creates and updates image sources of your favorite Pokemon for OBS.",
+      "homepage": "https://github.com/UTDZac/FavoritesAsSources-IronmonExtension",
+      "download": "https://github.com/UTDZac/FavoritesAsSources-IronmonExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/favorites_as_sources",
+      "games": [],
+      "extension": {
+        "key": "FavoritesAsSources"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "faster_battle_intro",
+      "kind": "tracker_extension",
+      "name": "Faster Battle Intro",
+      "author": "Subwild",
+      "version": "1.2",
+      "description": "Fast-forwards the battle intro animation.",
+      "homepage": "https://github.com/mdmurphy2/Ironmon-fastforward",
+      "download": "https://github.com/mdmurphy2/Ironmon-fastforward/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [],
+      "extension": {
+        "key": "FastForwardBattleIntroExtension"
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "Emulator speed-up only; the game is unchanged."
+      }
+    },
+    {
+      "id": "encounter_automation",
+      "kind": "tracker_extension",
+      "name": "Encounter Automation",
+      "author": "jciii91",
+      "version": null,
+      "description": "Automates searching for wild encounters (Pivot Hunter).",
+      "homepage": "https://github.com/jciii91/ironmon-encounter-automation",
+      "download": "https://github.com/jciii91/ironmon-encounter-automation/releases/latest",
+      "license": "GPL-3.0",
+      "bundled": false,
+      "not_bundled_why": "Automation tool; left as an opt-in download.",
+      "games": [],
+      "extension": {
+        "key": "EncounterHunter"
+      },
+      "ironmon": {
+        "category": "automation",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "safari_info",
+      "kind": "tracker_extension",
+      "name": "Safari Info Command",
+      "author": "rudyp",
+      "version": null,
+      "description": "Stream Connect command with info on the Safari Zone pivot and its items.",
+      "homepage": "https://github.com/rudypdev/Pivot-IronmonExtension",
+      "download": "https://github.com/rudypdev/Pivot-IronmonExtension/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "PivotCommandExtension"
+      },
+      "ironmon": {
+        "category": "stream",
+        "rulesets": "all",
+        "note": "FireRed/LeafGreen only."
+      }
+    },
+    {
+      "id": "pixel_font",
+      "kind": "tracker_extension",
+      "name": "Pixel Font",
+      "author": "Leopardly",
+      "version": "1.4",
+      "description": "Draws tracker text with fixed pixel characters (for blurry fonts, e.g. on Linux).",
+      "homepage": "https://github.com/Leopardly/PixelFontExtension",
+      "download": "https://github.com/Leopardly/PixelFontExtension/releases/latest",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/pixel_font",
+      "games": [],
+      "extension": {
+        "key": "PixelFont"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": ""
+      }
+    },
+    {
+      "id": "gunks_emerald",
+      "kind": "rom_patch",
+      "name": "Gunk's Emerald (following Pokemon)",
+      "author": "OnionGunk",
+      "version": "1.1",
+      "description": "Emerald QoL hack built from pret's decompilation: your lead Pokemon follows you (all 386, with emotes), DexNav, instant text, auto-run, reusable TMs, Exp. All.",
+      "homepage": "https://github.com/OnionGunk/pokemon-gunks-emerald",
+      "download": "https://github.com/OnionGunk/pokemon-gunks-emerald/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [
+        {
+          "name": "gunks-emerald-v1.1.bps",
+          "format": "bps",
+          "size": 2563553,
+          "sha1": "8eb0c53c71ecb6292dacd8281a7895e0ee909130",
+          "game": "emerald",
+          "version": 0
+        }
+      ],
+      "match": {
+        "all": [
+          "gunk"
+        ]
+      },
+      "tags": [
+        "followers"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "No follower patch for an unmodified Emerald or FireRed exists that the Ironmon randomizer can still read; this is a full ROM hack. Its Exp. All, auto-run and DexNav also change the challenge."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Checked 2026-12-04: applying Gunk's Emerald v1.1 to the owner's clean Emerald changes 13.5 MB of the 16 MB ROM (it is rebuilt from the pokeemerald decompilation), and Randomizer ZX 4.6.1 then fails ('Randomization failed') on the 60% prereq settings. Every follower implementation found (aarant's followers-legacy, pokeemerald-expansion, CFRU's follow-me) needs a decomp rebuild or an expanded ROM like this."
+      },
+      "tracker": {
+        "works": false,
+        "evidence": "Unverified, but the tracker reads Emerald's memory at fixed addresses, which a rebuilt game moves."
+      }
+    },
+    {
+      "id": "emerald_legacy_enhanced",
+      "kind": "rom_patch",
+      "name": "Emerald Legacy Enhanced (following Pokemon)",
+      "author": "Exclsior",
+      "version": "1.1.4",
+      "description": "Emerald Legacy with extra QoL: Pokemon followers (can be turned off), HM improvements, National Dex mode, mints, IV/EV editor.",
+      "homepage": "https://github.com/Exclsior/Pokemon_Emerald_Legacy_Enhanced",
+      "download": "https://github.com/Exclsior/Pokemon_Emerald_Legacy_Enhanced/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [],
+      "match": {
+        "all": [
+          "legacy",
+          "enhanced"
+        ]
+      },
+      "tags": [
+        "followers"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "No follower patch for an unmodified Emerald or FireRed exists that the Ironmon randomizer can still read; this is a full ROM hack. The release is a 45 MB zip of patches; follow its README."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Not tested; built from the pokeemerald decompilation like Gunk's Emerald, which the randomizer can't read."
+      }
+    },
+    {
+      "id": "emerald_nb",
+      "kind": "rom_patch",
+      "name": "Pokemon Emerald NB (voloved fork, following Pokemon)",
+      "author": "voloved",
+      "version": "2.5.0",
+      "description": "Emerald decomp fork with followers (Gen 1-4), its own Nuzlocke options and wild randomizer, and many QoL changes.",
+      "homepage": "https://github.com/voloved/pokeemerald_fork",
+      "download": "https://github.com/voloved/pokeemerald_fork/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "emerald"
+      ],
+      "files": [],
+      "match": {
+        "all": [
+          "emerald",
+          ".nb."
+        ]
+      },
+      "tags": [
+        "followers"
+      ],
+      "ironmon": {
+        "category": "rom_hack",
+        "rulesets": "all",
+        "note": "No follower patch for an unmodified Emerald or FireRed exists that the Ironmon randomizer can still read; this is a full ROM hack. It has its own built-in Nuzlocke and wild randomizer instead."
+      },
+      "exclusive": true,
+      "randomizer": {
+        "works": false,
+        "evidence": "Not tested; a 13 MB IPS rebuild of the game from the decompilation."
+      }
+    }
+  ]
+}

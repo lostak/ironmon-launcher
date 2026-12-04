@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ironmon overlay</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --bg:#14161b;--panel:#1c1f26;--ink:#e9e9ec;--mute:#959aa5;--line:#2e333d;--soft:#22262e;
+  --em:#e8702a;--em2:#ff8a3d;--red:#ef5b55;--gold:#e0b84a;--blue:#6b9cf2;--bar:#0f1115;
+  --scale:1;color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font:15px/1.35 "Segoe UI",system-ui,sans-serif}
+body.clear{background:transparent}
+.num,.mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-variant-numeric:tabular-nums}
+.wrap{padding:12px;transform:scale(var(--scale));transform-origin:top left;width:max-content}
+
+/* arcade card: chunky stepped border, accent glow, faint scanlines */
+.card{position:relative;background:var(--panel);color:var(--ink);padding:14px 16px 12px;width:400px;
+  box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--line),0 0 0 6px var(--bar),0 0 18px 4px color-mix(in srgb,var(--em) 28%,transparent);
+  border-radius:3px;overflow:hidden}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+.top{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.title{font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--em2);
+  text-shadow:0 0 8px color-mix(in srgb,var(--em) 55%,transparent)}
+.att{margin-left:auto;font-weight:800;font-size:22px;letter-spacing:.04em}
+.att small{font-size:11px;color:var(--mute);letter-spacing:.14em;margin-right:6px;font-family:"Segoe UI",sans-serif;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.lbl{width:64px;flex:none;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.mon{font-weight:700;font-size:17px}
+.lv{color:var(--gold);font-weight:800}
+.hp{flex:1;height:8px;background:var(--bar);border:1px solid var(--line);position:relative}
+.hp i{position:absolute;inset:0 auto 0 0;background:#7ed36f;transition:width .4s}
+.pips{display:flex;gap:4px;flex-wrap:wrap}
+.pip{width:13px;height:13px;background:var(--bar);border:2px solid var(--line)}
+.pip.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px color-mix(in srgb,var(--gold) 70%,transparent)}
+.pip.k{width:9px;height:9px}
+.loc{color:var(--ink);opacity:.9;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.14em;padding:2px 7px;border:2px solid currentColor;text-transform:uppercase}
+.tag.dead{color:var(--red)} .tag.won{color:var(--gold)} .tag.run{color:#7ed36f} .tag.pb{color:var(--em2);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.best{margin-top:10px;padding-top:8px;border-top:2px dashed var(--line);font-size:13px;color:var(--mute)}
+.best b{color:var(--ink)}
+.foot{display:flex;gap:14px;margin-top:6px;font-size:11px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.foot .num{color:var(--ink);font-size:13px;letter-spacing:0}
+.empty{color:var(--mute);font-size:13px}
+
+/* bar layout: one strip for the bottom of the screen */
+body.bar .card{width:auto;display:flex;align-items:center;gap:18px;padding:8px 14px}
+body.bar .top{border:0;margin:0;padding:0}
+body.bar .att{margin-left:0;font-size:18px}
+body.bar .row{margin:0}
+body.bar .lbl{width:auto}
+body.bar .best{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed var(--line)}
+body.bar .foot,body.bar .hide-bar{display:none}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="card"><div class="empty">Waiting for the attempt log...</div></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get("bg") === "transparent") document.body.classList.add("clear");
+if (q.get("layout") === "bar") document.body.classList.add("bar");
+if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pips = (n, max) => {
+  let h = "";
+  for (let i = 0; i < max; i++) h += `<span class="pip${i < n ? " on" : ""}${i >= 8 ? " k" : ""}"></span>`;
+  return `<div class="pips">${h}</div>`;
+};
+function statusTag(r, isBest) {
+  if (!r) return "";
+  if (r.status === "Won") return `<span class="tag won">Champion</span>`;
+  if (r.status === "Died") return `<span class="tag dead">Fainted</span>`;
+  if (isBest) return `<span class="tag pb">New best</span>`;
+  if (r.status === "Running") return `<span class="tag run">Live</span>`;
+  return `<span class="tag">${esc(r.status)}</span>`;
+}
+function bestLine(b) {
+  if (!b) return "No finished runs yet";
+  const bits = [];
+  if (b.status === "Won") bits.push("<b>WON</b>");
+  bits.push(`<b>${b.badges || 0}</b> badge${b.badges === 1 ? "" : "s"}`);
+  if (b.level) bits.push(`Lv <b>${b.level}</b>`);
+  if (b.furthest) bits.push(esc(b.furthest));
+  return `Best: ${bits.join(" &middot; ")} <span class="mono">(#${b.n})</span>`;
+}
+function render(d) {
+  const r = d.run, card = document.getElementById("card");
+  if (!r) { card.innerHTML = `<div class="empty">No attempts logged yet</div>`; return; }
+  const gen = r.gen || 3, maxBadges = gen === 2 ? 16 : 8;
+  const mon = r.lead || r.starter;
+  const hp = (r.hp != null && r.maxHp) ? Math.max(0, Math.min(100, 100 * r.hp / r.maxHp)) : null;
+  card.innerHTML = `
+    <div class="top"><span class="title">${esc(r.gameName)} ${esc(r.rulesetName)}</span>
+      <span class="att num"><small>ATTEMPT</small>${esc(r.n)}</span></div>
+    <div class="row"><span class="lbl">Ironmon</span>
+      <span class="mon">${mon ? esc(mon) : "&mdash;"}</span>${r.level ? `<span class="lv num">Lv${esc(r.level)}</span>` : ""}
+      <span style="margin-left:auto">${statusTag(r, d.isBest)}</span></div>
+    ${hp != null ? `<div class="row hide-bar"><span class="lbl">HP</span><div class="hp"><i style="width:${hp}%;${hp < 25 ? "background:var(--red)" : hp < 50 ? "background:var(--gold)" : ""}"></i></div></div>` : ""}
+    <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
+    ${r.location ? `<div class="row hide-bar"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
+    <div class="best">${bestLine(d.best)}</div>
+    <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
+      <span>Deaths <span class="num">${d.totals.deaths}</span></span>
+      <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
+}
+async function tick() {
+  try { render(await (await fetch("/api/current", {cache: "no-store"})).json()); } catch (e) {}
+}
+let themeStamp = null;
+async function theme() {
+  try {
+    const t = await (await fetch("/api/theme", {cache: "no-store"})).json();
+    if (t.t !== themeStamp || themeStamp === null) {
+      themeStamp = t.t;
+      for (const [k, v] of Object.entries(t.css || {})) document.documentElement.style.setProperty(k, v);
+    }
+  } catch (e) {}
+}
+theme(); tick();
+setInterval(tick, 2000);
+setInterval(theme, 10000);
+</script>
+</body>
+</html>

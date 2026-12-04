@@ -1,0 +1,133 @@
+{
+ "_about": "Ironmon rule text for Gen 1 (Red/Blue/Yellow) and Gen 2 (Gold/Silver/Crystal), paraphrased from the sources listed. General rules come from the rules gist; Gen 1 and Gen 2 changes come from the settings gist and, for Gen 1, the Gen 1 Kaizo ruleset it links to. Where Gen 1/2 lack a mechanic (abilities, held items in Gen 1, the Sevii Islands), the rule is left out, as the Gen 1 ruleset does.",
+ "checked": "2026-12-04",
+ "sources": {
+  "rules": "https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1",
+  "settings": "https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621",
+  "gen1_kaizo": "https://pastebin.com/XgD2iwLc",
+  "gen1_survival": "https://pastebin.com/gjTsm2J4",
+  "gen1_superkaizo": "https://pastebin.com/KAn4VdPC"
+ },
+ "modes": {
+  "standard": {
+   "name": "Standard",
+   "official": true,
+   "inherits": [],
+   "run_ends": "party_wipe",
+   "summary": "The base Ironmon rules: one catch or kill per route, permadeath, no shops.",
+   "rules": [
+    {"id": "std.randomized", "title": "Play a randomized game", "text": "Pokemon, movesets and items are randomized, and trainer and wild Pokemon levels are raised 50%. Use the settings in this module."},
+    {"id": "std.one_per_route", "title": "One Pokemon per route", "text": "Catch or kill one Pokemon per route; the rest of your EXP comes from trainers."},
+    {"id": "std.permadeath", "title": "Permadeath", "text": "A Pokemon that faints is dead: release it or box it for good."},
+    {"id": "std.wipe", "title": "Game over on a wipe", "text": "When every Pokemon in your party has fainted, the run is over. Start again on a new seed."},
+    {"id": "std.no_shops", "title": "No shopping", "text": "Buy only Poke Balls and Repels. Everything else must be found or given by NPCs."},
+    {"id": "std.random_starter", "title": "Random starter", "text": "Pick your starter at random before looking. Favorites clause: you may take one of your 3 favorite Pokemon if it is offered (at most one legendary favorite)."},
+    {"id": "std.no_legendaries", "title": "No legendaries", "text": "Don't catch or use legendary or mythical Pokemon. If your Pokemon evolves into one, you may keep using it."},
+    {"id": "std.banned_items", "title": "Banned items", "text": "No Lucky Egg (Gen 2). Banned items may be held only in the lab fight."},
+    {"id": "std.no_stealing", "title": "No stealing from wild Pokemon", "text": "Don't deliberately steal items from wild Pokemon (Gen 2 Thief). Stealing from trainers is fine."},
+    {"id": "std.accidental_kills", "title": "Accidental kills", "text": "If you accidentally kill a Pokemon while trying to catch it, that route's catch is used up."},
+    {"id": "std.no_redos", "title": "No redos", "text": "No rematches and no resetting to redo a fight. A shiny may be killed for bonus EXP."},
+    {"id": "std.first_battle", "title": "Don't give up without a fight", "text": "No resetting a seed before the first battle."},
+    {"id": "std.mom", "title": "Talk to Mom", "text": "Talk to your mother before you leave home."}
+   ]
+  },
+  "ultimate": {
+   "name": "Ultimate",
+   "official": true,
+   "inherits": ["standard"],
+   "run_ends": "party_wipe",
+   "summary": "Standard plus no HM moves in battle, no-escape gyms, one-shot dungeons and a 6 Pokemon cap.",
+   "rules": [
+    {"id": "ult.no_hm_moves", "title": "No HM moves in battle", "text": "HM moves can be used in the field only."},
+    {"id": "ult.no_way_out", "title": "No way out", "text": "Once you enter a gym you cannot leave until every trainer in it is beaten."},
+    {"id": "ult.one_shot_dungeons", "title": "One-shot dungeons", "text": "Enter each dungeon (cave, hideout or building with trainers) once, unless the story makes you go back. Forests are not dungeons."},
+    {"id": "ult.six_total", "title": "Six Pokemon total", "text": "You may use 6 Pokemon in the whole run. HM friends are allowed only once 5 of the 6 are lost."},
+    {"id": "ult.growth", "title": "Fluctuating growth", "text": "All Pokemon use one growth rate and legendaries use Slow, so nothing evolves into a legendary early. In Gen 1 this is why seeds take two randomizer passes; in Crystal it is why the pseudo-fluctuating patch is needed."},
+    {"id": "ult.more_banned_items", "title": "More banned items", "text": "Also banned: Leftovers and Everstone (Gen 2)."},
+    {"id": "ult.set_mode", "title": "Set battle style", "text": "Battle style must be Set (no free switch after a KO)."},
+    {"id": "ult.let_them_grow", "title": "Let your friends grow", "text": "Never cancel an evolution with B or an Everstone."}
+   ]
+  },
+  "kaizo": {
+   "name": "Kaizo",
+   "official": true,
+   "inherits": ["standard", "ultimate"],
+   "run_ends": "first_faint",
+   "summary": "One Pokemon at a time, catch only, no healing items outside battle.",
+   "rules": [
+    {"id": "kz.one_mon", "title": "One Pokemon at a time", "text": "Use one Pokemon; HM friends are the only extras. To pivot, declare the new Pokemon before catching it. Losing your Pokemon ends the run."},
+    {"id": "kz.no_random_tms", "title": "No random TMs", "text": "No TMs or move tutors except the TMs given by Gym Leaders."},
+    {"id": "kz.weight_class", "title": "Stay in your weight class", "text": "Catch only Pokemon at most 4 levels above your highest level."},
+    {"id": "kz.banned_moves", "title": "Banned moves", "text": "No healing moves (Recover, Softboiled, Mega Drain, Leech Life, Leech Seed, Dream Eater, Giga Drain, Milk Drink, Moonlight, Morning Sun, Synthesis, Rest and similar) and no Spore. Allowed in the lab fight only."},
+    {"id": "kz.catch_only", "title": "Catch only", "text": "No killing wild Pokemon; you may only catch them."},
+    {"id": "kz.accidental_kill", "title": "Accidental kills", "text": "If you KO a wild Pokemon while scouting, you must pivot to a Pokemon from that route before leaving, and you can't heal until you have."},
+    {"id": "kz.no_healing_items", "title": "No healing items outside battle", "text": "No HP, PP or status healing items outside battle. PP Up and PP Max are fine."},
+    {"id": "kz.no_dungeon_heals", "title": "No heals in dungeons", "text": "No Pokemon Center or bed heals inside dungeons (forced story heals are fine)."},
+    {"id": "kz.no_flutes", "title": "No flute healing", "text": "Don't use the Poke Flute to cure status in battle."},
+    {"id": "kz.settings", "title": "Settings", "text": "Static Pokemon get no level increase, no Make Evolutions Easier, trainers are forced fully evolved at level 30."}
+   ]
+  },
+  "survival": {
+   "name": "Survival",
+   "official": true,
+   "inherits": ["standard", "ultimate", "kaizo"],
+   "run_ends": "first_faint",
+   "summary": "Kaizo with only 10 Pokemon Center heals and a few loosened rules.",
+   "rules": [
+    {"id": "sv.heal_limit", "title": "10 heals", "text": "You may heal at a Pokemon Center (or equivalent) 10 times, plus a bonus 11th after the 8th badge. Gen 2: beating the Elite Four gives 7 more for Kanto. Heals before the first trainer battle (not counting the rival) are free."},
+    {"id": "sv.start_shopping", "title": "Start shopping", "text": "You may buy 20 Potions before the first gym."},
+    {"id": "sv.pp_up", "title": "PP Up", "text": "One PP Up per move. PP Max can't be used but may be sold."},
+    {"id": "sv.stone_favors", "title": "Evolutionary Stone Favors", "text": "Replaces Flute Favors. Once per run, sell evolution stones at a shop: each buys one Super Potion or one status healer, and a full set buys 2 Hyper Potions and 5 Full Heals. Gen 1 set: Fire, Water, Thunder, Leaf, Moon. Gen 2: any 5 different from Fire, Water, Thunder, Leaf, Sun, Moon."},
+    {"id": "sv.favorites", "title": "Favorite limits", "text": "No legendary favorites and no favorites with 580+ BST."},
+    {"id": "sv.no_stalling", "title": "No excessive stalling", "text": "At most 5 turns per battle spent throwing balls or using items that aren't sacrificed."},
+    {"id": "sv.gym_tms", "title": "Gym TMs", "text": "Gym Leader TMs may be taught. Healing inside gyms and the Elite Four is allowed only during battle."},
+    {"id": "sv.final_bosses", "title": "Final bosses", "text": "Against the Elite Four and final bosses: no stat-boosting items, and one non-attacking stat-boosting move per fight."}
+   ]
+  },
+  "superkaizo": {
+   "name": "Super Kaizo",
+   "official": false,
+   "inherits": ["standard", "ultimate", "kaizo"],
+   "run_ends": "first_faint",
+   "games": ["red", "blue", "yellow"],
+   "seed_supported": false,
+   "status_note": "Gen 1 only, and its author marks it untested. It needs a second randomizer pass after Brock (+33% levels), so this module gives the rules but does not build seeds for it.",
+   "summary": "Gen 1 Kaizo with doubled levels after Brock, a 455 BST cap and more banned moves.",
+   "rules": [
+    {"id": "skz.levels", "title": "2x trainer levels after Brock", "text": "After beating Brock, run the randomizer again with a 33% level increase (1.5 x 1.33 is about 2x)."},
+    {"id": "skz.banned_moves", "title": "More banned moves", "text": "Dragon Rage, Sonicboom, Swords Dance, Acid Armor, Barrier, Amnesia, Minimize and Hyper Beam are banned."},
+    {"id": "skz.bst", "title": "455 BST cap", "text": "Max 455 BST; Cloyster and Gyarados can't be caught (evolving into them is fine). Reroll if the lab Pokemon is banned."},
+    {"id": "skz.saffron", "title": "No early Saffron", "text": "Saffron City only after first entering Celadon City; you may buy a drink for it."},
+    {"id": "skz.no_x_items", "title": "No X items", "text": "X items are fully banned."}
+   ]
+  }
+ },
+ "game_rules": {
+  "gen1": [
+   {"id": "g1.win", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo"], "title": "Win condition", "text": "Beat the Champion (your rival) after the Elite Four."},
+   {"id": "g1.yellow", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo"], "title": "Play Yellow", "text": "Yellow is recommended over Red and Blue: Brock is easier, later gyms are tougher. The settings strings were made on Yellow."},
+   {"id": "g1.fresh_water", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo"], "title": "One drink for Saffron", "text": "You may buy one Fresh Water (or Soda Pop/Lemonade), only to give to the Saffron gate guard, never to heal."},
+   {"id": "g1.early_saffron", "modes": ["standard", "ultimate", "kaizo", "survival"], "title": "Early Saffron", "text": "If a random drink lets you into Saffron early, you may collect items and fight non-story trainers there, but may not skip Rock Tunnel, enter the Game Corner, Lavender Town or Celadon Gym, or buy a drink to replace the one you used."},
+   {"id": "g1.force_change", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo"], "title": "No Force Change", "text": "The Force Change evolution setting is off (so Dratini can't jump straight to Dragonite)."},
+   {"id": "g1.two_passes", "modes": ["standard", "ultimate", "kaizo", "survival", "superkaizo"], "title": "Two randomizer passes", "text": "Gen 1 has no fluctuating EXP curve, so each seed is made with PART 1 then PART 2 (Medium Slow to Slow), or with a pseudo-fluctuating patch plus PART 1 only."},
+   {"id": "g1.bst", "modes": ["kaizo", "survival", "superkaizo"], "title": "480 BST cap", "text": "Pokemon over 480 BST are banned: Dragonite, Articuno, Zapdos, Moltres, Mew, Mewtwo. Reroll if the lab Pokemon is one."},
+   {"id": "g1.trapping", "modes": ["kaizo", "superkaizo"], "title": "Trapping moves banned", "text": "Wrap, Bind, Fire Spin and Clamp are banned (lab fight excepted)."},
+   {"id": "g1.trapping_survival", "modes": ["survival"], "title": "Trapping moves for weak Pokemon", "text": "Wrap, Bind, Fire Spin and Clamp are legal only for a Pokemon under 351 BST that can still evolve."},
+   {"id": "g1.rival_fights", "modes": ["kaizo", "survival", "superkaizo"], "title": "Rival fights first", "text": "Fight the rival on the S.S. Anne and in Pokemon Tower before doing anything else there (a Pokemon Center visit is fine)."},
+   {"id": "g1.dungeons", "modes": ["ultimate", "kaizo", "survival", "superkaizo"], "title": "Dungeons", "text": "Mt. Moon, Diglett's Cave, S.S. Anne, Rock Tunnel, Game Corner + Rocket Hideout, Pokemon Tower, Silph Co., Seafoam Islands, Victory Road."},
+   {"id": "g1.hm_buddy", "modes": ["kaizo", "survival", "superkaizo"], "title": "HM friend", "text": "If Roar or Whirlwind drags your HM friend in, switch back immediately. You may box the HM friend when it isn't needed."},
+   {"id": "g1.glitches", "modes": ["kaizo", "superkaizo"], "title": "Allowed glitches", "text": "Bide errors, Counter glitches, Hyper Beam + Freeze/Sleep, invulnerability glitch, Substitute + Confusion, evolution stone bypassing. Hyper Beam's no-recharge-on-KO is fine (except Super Kaizo)."},
+   {"id": "g1.glitches_survival", "modes": ["survival"], "title": "Allowed glitches", "text": "The Kaizo list plus Toxic counter glitches with Leech Seed or Rest."},
+   {"id": "g1.hm01_buddy", "modes": ["survival"], "title": "HM 01, Buddy Has Fun", "text": "Replaces Cut a Move, Hold Any Item: if your lead knows Cut, in a gym or the Elite Four you may lead with your HM friend (a Route 1 catch) for one free item turn, then let it faint or switch back. It can't be revived without spending a heal."},
+   {"id": "g1.no_boss_extras", "modes": ["kaizo", "survival"], "title": "No extra boss Pokemon", "text": "The randomizer can't add Pokemon to Gen 1 boss trainers, so that Kaizo setting doesn't apply."}
+  ],
+  "gen2": [
+   {"id": "g2.win", "modes": ["standard", "ultimate", "kaizo", "survival"], "title": "Win condition", "text": "Beat Red at the top of Mt. Silver."},
+   {"id": "g2.crystal", "modes": ["standard", "ultimate", "kaizo", "survival"], "title": "Play Crystal", "text": "The strings were made for Crystal 1.1 and need the pseudo-fluctuating growth patch first. Gold and Silver have no patch, so their seeds may not be fully Ironmon-legal."},
+   {"id": "g2.field_tms", "modes": ["standard", "ultimate", "kaizo", "survival"], "title": "Rock Smash is an HM", "text": "Keep Field Move TMs is on, so the Rock Smash TM counts as an HM."},
+   {"id": "g2.clock", "modes": ["standard", "ultimate", "kaizo", "survival"], "title": "Changing the clock", "text": "You may change the game's time for events that happen on specific days."},
+   {"id": "g2.berries", "modes": ["kaizo", "survival"], "title": "No berry trees", "text": "Berry trees are off limits."},
+   {"id": "g2.sixty", "modes": ["kaizo", "survival"], "title": "60% level boost", "text": "Kaizo and Survival use a 60% level boost. The randomizer caps at 50%, so a 60% source ROM is made once from your ROM with an extra settings string, and every seed is randomized from that."}
+  ]
+ }
+}

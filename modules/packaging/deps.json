@@ -1,0 +1,105 @@
+{
+ "schema": 1,
+ "components": [
+  {
+   "id": "bizhawk",
+   "name": "BizHawk",
+   "version": "2.10",
+   "homepage": "https://github.com/TASEmulators/BizHawk",
+   "license": "MIT (frontend); cores under their own licenses",
+   "dest": "BizHawk",
+   "marker": "EmuHawk.exe",
+   "why": "The emulator. 2.10, not 2.11: the Ironmon Tracker doesn't support 2.11 yet.",
+   "url": "https://github.com/TASEmulators/BizHawk/releases/download/2.10/BizHawk-2.10-win-x64.zip",
+   "file": "BizHawk-2.10-win-x64.zip",
+   "size": 79889511,
+   "sha256": "fdd0e7ae57afcb04509861408fdbb499bec52cffcc7b008526b60d3548a872ec",
+   "hash_source": "pinned at build (publisher states none)",
+   "strip_top": null,
+   "optional": false,
+   "crosscheck": [
+    {
+     "file": "EmuHawk.exe",
+     "result": "identical"
+    },
+    {
+     "file": "dll/lua54.dll",
+     "result": "identical"
+    }
+   ]
+  },
+  {
+   "id": "tracker",
+   "name": "Ironmon Tracker",
+   "version": "9.4.0",
+   "homepage": "https://github.com/besteon/Ironmon-Tracker",
+   "license": "MIT",
+   "dest": "Ironmon-Tracker",
+   "marker": "Ironmon-Tracker.lua",
+   "why": "The Gen 3 tracker that runs inside BizHawk.",
+   "url": "https://github.com/besteon/Ironmon-Tracker/releases/download/v9.4.0/Ironmon-Tracker.zip",
+   "file": "Ironmon-Tracker.zip",
+   "size": 13618331,
+   "sha256": "7b22dc7a2802e8a2138df046e126730a7195f6d87638d9cfbd02d3160b6899f8",
+   "hash_source": "publisher",
+   "strip_top": "Ironmon-Tracker",
+   "optional": false,
+   "crosscheck": [
+    {
+     "file": "Ironmon-Tracker.lua",
+     "result": "identical"
+    }
+   ]
+  },
+  {
+   "id": "randomizer",
+   "name": "Universal Pokemon Randomizer ZX",
+   "version": "4.6.1",
+   "homepage": "https://github.com/Ajarmar/universal-pokemon-randomizer-zx",
+   "license": "GPL-3.0",
+   "dest": "Randomizer",
+   "marker": "PokeRandoZX.jar",
+   "why": "Makes the randomized seeds. The official Ironmon settings target ZX 4.6.x.",
+   "url": "https://github.com/Ajarmar/universal-pokemon-randomizer-zx/releases/download/v4.6.1/PokeRandoZX-v4_6_1.zip",
+   "file": "PokeRandoZX-v4_6_1.zip",
+   "size": 1213247,
+   "sha256": "26051fe8a6665ea0582dfcd4d1c3e4889da42a2f731f5fc530fff0cb691a43fd",
+   "hash_source": "pinned at build (publisher states none)",
+   "strip_top": null,
+   "optional": false,
+   "crosscheck": [
+    {
+     "file": "PokeRandoZX.jar",
+     "result": "identical"
+    }
+   ]
+  },
+  {
+   "id": "java",
+   "name": "Eclipse Temurin JRE",
+   "version": "21.0.13.1+2",
+   "homepage": "https://adoptium.net/",
+   "license": "GPL-2.0 with Classpath Exception",
+   "dest": "Java",
+   "marker": "bin/java.exe",
+   "why": "Runs the randomizer. Skipped when Java 17 or newer is already installed.",
+   "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+   "file": "OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+   "size": 49108427,
+   "sha256": "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
+   "hash_source": "publisher",
+   "strip_top": "jdk-21.0.13.1+2-jre",
+   "optional": true,
+   "crosscheck": [
+    {
+     "file": "bin/java.exe",
+     "result": "identical"
+    },
+    {
+     "file": "lib/modules",
+     "result": "identical"
+    }
+   ]
+  }
+ ]
+}

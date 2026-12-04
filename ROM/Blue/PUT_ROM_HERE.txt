@@ -1,0 +1,2 @@
+Put your own Pokemon Blue (USA) ROM in this folder (.gb).
+Any file name works. Patches the launcher asks for go here too.

@@ -1,0 +1,1140 @@
+{
+ "fields": [
+  {
+   "name": "changeImpossibleEvolutions",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 0
+  },
+  {
+   "name": "updateMoves",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 1
+  },
+  {
+   "name": "updateMovesLegacy",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 2
+  },
+  {
+   "name": "randomizeTrainerNames",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 3
+  },
+  {
+   "name": "randomizeTrainerClassNames",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 4
+  },
+  {
+   "name": "makeEvolutionsEasier",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 5
+  },
+  {
+   "name": "removeTimeBasedEvolutions",
+   "kind": "bool",
+   "byte": 0,
+   "bit": 6
+  },
+  {
+   "name": "baseStatisticsMod",
+   "kind": "enum",
+   "byte": 1,
+   "bits": [
+    3,
+    2,
+    1
+   ],
+   "values": [
+    "UNCHANGED",
+    "SHUFFLE",
+    "RANDOM"
+   ]
+  },
+  {
+   "name": "standardizeEXPCurves",
+   "kind": "bool",
+   "byte": 1,
+   "bit": 4
+  },
+  {
+   "name": "baseStatsFollowEvolutions",
+   "kind": "bool",
+   "byte": 1,
+   "bit": 0
+  },
+  {
+   "name": "updateBaseStats",
+   "kind": "bool",
+   "byte": 1,
+   "bit": 5
+  },
+  {
+   "name": "baseStatsFollowMegaEvolutions",
+   "kind": "bool",
+   "byte": 1,
+   "bit": 6
+  },
+  {
+   "name": "assignEvoStatsRandomly",
+   "kind": "bool",
+   "byte": 1,
+   "bit": 7
+  },
+  {
+   "name": "typesMod",
+   "kind": "enum",
+   "byte": 2,
+   "bits": [
+    2,
+    0,
+    1
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM_FOLLOW_EVOLUTIONS",
+    "COMPLETELY_RANDOM"
+   ]
+  },
+  {
+   "name": "raceMode",
+   "kind": "bool",
+   "byte": 2,
+   "bit": 3
+  },
+  {
+   "name": "blockBrokenMoves",
+   "kind": "bool",
+   "byte": 2,
+   "bit": 4
+  },
+  {
+   "name": "limitPokemon",
+   "kind": "bool",
+   "byte": 2,
+   "bit": 5
+  },
+  {
+   "name": "typesFollowMegaEvolutions",
+   "kind": "bool",
+   "byte": 2,
+   "bit": 6
+  },
+  {
+   "name": "dualTypeOnly",
+   "kind": "bool",
+   "byte": 2,
+   "bit": 7
+  },
+  {
+   "name": "abilitiesMod",
+   "kind": "enum",
+   "byte": 3,
+   "bits": [
+    0,
+    1
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOMIZE"
+   ]
+  },
+  {
+   "name": "allowWonderGuard",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 2
+  },
+  {
+   "name": "abilitiesFollowEvolutions",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 3
+  },
+  {
+   "name": "banTrappingAbilities",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 4
+  },
+  {
+   "name": "banNegativeAbilities",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 5
+  },
+  {
+   "name": "banBadAbilities",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 6
+  },
+  {
+   "name": "abilitiesFollowMegaEvolutions",
+   "kind": "bool",
+   "byte": 3,
+   "bit": 7
+  },
+  {
+   "name": "startersMod",
+   "kind": "enum",
+   "byte": 4,
+   "bits": [
+    2,
+    0,
+    1,
+    3
+   ],
+   "values": [
+    "UNCHANGED",
+    "CUSTOM",
+    "COMPLETELY_RANDOM",
+    "RANDOM_WITH_TWO_EVOLUTIONS"
+   ]
+  },
+  {
+   "name": "randomizeStartersHeldItems",
+   "kind": "bool",
+   "byte": 4,
+   "bit": 4
+  },
+  {
+   "name": "banBadRandomStarterHeldItems",
+   "kind": "bool",
+   "byte": 4,
+   "bit": 5
+  },
+  {
+   "name": "allowStarterAltFormes",
+   "kind": "bool",
+   "byte": 4,
+   "bit": 6
+  },
+  {
+   "name": "customStarters",
+   "kind": "starters",
+   "offsets": [
+    5,
+    7,
+    9
+   ]
+  },
+  {
+   "name": "movesetsMod",
+   "kind": "enum",
+   "byte": 11,
+   "bits": [
+    2,
+    1,
+    0,
+    3
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM_PREFER_SAME_TYPE",
+    "COMPLETELY_RANDOM",
+    "METRONOME_ONLY"
+   ]
+  },
+  {
+   "name": "startWithGuaranteedMoves",
+   "kind": "bool",
+   "byte": 11,
+   "bit": 4
+  },
+  {
+   "name": "reorderDamagingMoves",
+   "kind": "bool",
+   "byte": 11,
+   "bit": 5
+  },
+  {
+   "name": "guaranteedMoveCount",
+   "kind": "int",
+   "byte": 11,
+   "mask": 192,
+   "shift": 6,
+   "add": 2
+  },
+  {
+   "name": "movesetsForceGoodDamaging",
+   "kind": "bool",
+   "byte": 12,
+   "bit": 7
+  },
+  {
+   "name": "movesetsGoodDamagingPercent",
+   "kind": "int",
+   "byte": 12,
+   "mask": 127,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "trainersMod",
+   "kind": "enum",
+   "byte": 13,
+   "bits": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "DISTRIBUTED",
+    "MAINPLAYTHROUGH",
+    "TYPE_THEMED",
+    "TYPE_THEMED_ELITE4_GYMS"
+   ]
+  },
+  {
+   "name": "trainersForceFullyEvolved",
+   "kind": "bool",
+   "byte": 14,
+   "bit": 7
+  },
+  {
+   "name": "trainersForceFullyEvolvedLevel",
+   "kind": "int",
+   "byte": 14,
+   "mask": 127,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "wildPokemonMod",
+   "kind": "enum",
+   "byte": 15,
+   "bits": [
+    6,
+    5,
+    1,
+    4
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "AREA_MAPPING",
+    "GLOBAL_MAPPING"
+   ]
+  },
+  {
+   "name": "wildPokemonRestrictionMod",
+   "kind": "enumflags",
+   "refs": [
+    [
+     15,
+     2
+    ],
+    [
+     16,
+     2
+    ],
+    [
+     15,
+     0
+    ],
+    [
+     15,
+     3
+    ]
+   ],
+   "values": [
+    "NONE",
+    "SIMILAR_STRENGTH",
+    "CATCH_EM_ALL",
+    "TYPE_THEME_AREAS"
+   ]
+  },
+  {
+   "name": "useTimeBasedEncounters",
+   "kind": "bool",
+   "byte": 15,
+   "bit": 7
+  },
+  {
+   "name": "useMinimumCatchRate",
+   "kind": "bool",
+   "byte": 16,
+   "bit": 0
+  },
+  {
+   "name": "blockWildLegendaries",
+   "kind": "bool",
+   "byte": 16,
+   "bit": 1
+  },
+  {
+   "name": "randomizeWildPokemonHeldItems",
+   "kind": "bool",
+   "byte": 16,
+   "bit": 3
+  },
+  {
+   "name": "banBadRandomWildPokemonHeldItems",
+   "kind": "bool",
+   "byte": 16,
+   "bit": 4
+  },
+  {
+   "name": "balanceShakingGrass",
+   "kind": "bool",
+   "byte": 16,
+   "bit": 7
+  },
+  {
+   "name": "staticPokemonMod",
+   "kind": "enum",
+   "byte": 17,
+   "bits": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM_MATCHING",
+    "COMPLETELY_RANDOM",
+    "SIMILAR_STRENGTH"
+   ]
+  },
+  {
+   "name": "limitMainGameLegendaries",
+   "kind": "bool",
+   "byte": 17,
+   "bit": 4
+  },
+  {
+   "name": "limit600",
+   "kind": "bool",
+   "byte": 17,
+   "bit": 5
+  },
+  {
+   "name": "allowStaticAltFormes",
+   "kind": "bool",
+   "byte": 17,
+   "bit": 6
+  },
+  {
+   "name": "swapStaticMegaEvos",
+   "kind": "bool",
+   "byte": 17,
+   "bit": 7
+  },
+  {
+   "name": "tmsMod",
+   "kind": "enum",
+   "byte": 18,
+   "bits": [
+    4,
+    3
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM"
+   ]
+  },
+  {
+   "name": "tmsHmsCompatibilityMod",
+   "kind": "enum",
+   "byte": 18,
+   "bits": [
+    2,
+    1,
+    0,
+    7
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM_PREFER_TYPE",
+    "COMPLETELY_RANDOM",
+    "FULL"
+   ]
+  },
+  {
+   "name": "tmLevelUpMoveSanity",
+   "kind": "bool",
+   "byte": 18,
+   "bit": 5
+  },
+  {
+   "name": "keepFieldMoveTMs",
+   "kind": "bool",
+   "byte": 18,
+   "bit": 6
+  },
+  {
+   "name": "fullHMCompat",
+   "kind": "bool",
+   "byte": 19,
+   "bit": 0
+  },
+  {
+   "name": "tmsFollowEvolutions",
+   "kind": "bool",
+   "byte": 19,
+   "bit": 1
+  },
+  {
+   "name": "tutorFollowEvolutions",
+   "kind": "bool",
+   "byte": 19,
+   "bit": 2
+  },
+  {
+   "name": "tmsForceGoodDamaging",
+   "kind": "bool",
+   "byte": 20,
+   "bit": 7
+  },
+  {
+   "name": "tmsGoodDamagingPercent",
+   "kind": "int",
+   "byte": 20,
+   "mask": 127,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "moveTutorMovesMod",
+   "kind": "enum",
+   "byte": 21,
+   "bits": [
+    4,
+    3
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM"
+   ]
+  },
+  {
+   "name": "moveTutorsCompatibilityMod",
+   "kind": "enum",
+   "byte": 21,
+   "bits": [
+    2,
+    1,
+    0,
+    7
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM_PREFER_TYPE",
+    "COMPLETELY_RANDOM",
+    "FULL"
+   ]
+  },
+  {
+   "name": "tutorLevelUpMoveSanity",
+   "kind": "bool",
+   "byte": 21,
+   "bit": 5
+  },
+  {
+   "name": "keepFieldMoveTutors",
+   "kind": "bool",
+   "byte": 21,
+   "bit": 6
+  },
+  {
+   "name": "tutorsForceGoodDamaging",
+   "kind": "bool",
+   "byte": 22,
+   "bit": 7
+  },
+  {
+   "name": "tutorsGoodDamagingPercent",
+   "kind": "int",
+   "byte": 22,
+   "mask": 127,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "inGameTradesMod",
+   "kind": "enum",
+   "byte": 23,
+   "bits": [
+    6,
+    1,
+    0
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOMIZE_GIVEN",
+    "RANDOMIZE_GIVEN_AND_REQUESTED"
+   ]
+  },
+  {
+   "name": "randomizeInGameTradesItems",
+   "kind": "bool",
+   "byte": 23,
+   "bit": 2
+  },
+  {
+   "name": "randomizeInGameTradesIVs",
+   "kind": "bool",
+   "byte": 23,
+   "bit": 3
+  },
+  {
+   "name": "randomizeInGameTradesNicknames",
+   "kind": "bool",
+   "byte": 23,
+   "bit": 4
+  },
+  {
+   "name": "randomizeInGameTradesOTs",
+   "kind": "bool",
+   "byte": 23,
+   "bit": 5
+  },
+  {
+   "name": "fieldItemsMod",
+   "kind": "enum",
+   "byte": 24,
+   "bits": [
+    2,
+    1,
+    0,
+    4
+   ],
+   "values": [
+    "UNCHANGED",
+    "SHUFFLE",
+    "RANDOM",
+    "RANDOM_EVEN"
+   ]
+  },
+  {
+   "name": "banBadRandomFieldItems",
+   "kind": "bool",
+   "byte": 24,
+   "bit": 3
+  },
+  {
+   "name": "randomizeMovePowers",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 0
+  },
+  {
+   "name": "randomizeMoveAccuracies",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 1
+  },
+  {
+   "name": "randomizeMovePPs",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 2
+  },
+  {
+   "name": "randomizeMoveTypes",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 3
+  },
+  {
+   "name": "randomizeMoveCategory",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 4
+  },
+  {
+   "name": "correctStaticMusic",
+   "kind": "bool",
+   "byte": 25,
+   "bit": 5
+  },
+  {
+   "name": "evolutionsMod",
+   "kind": "enum",
+   "byte": 26,
+   "bits": [
+    0,
+    1,
+    7
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "RANDOM_EVERY_LEVEL"
+   ]
+  },
+  {
+   "name": "evosSimilarStrength",
+   "kind": "bool",
+   "byte": 26,
+   "bit": 2
+  },
+  {
+   "name": "evosSameTyping",
+   "kind": "bool",
+   "byte": 26,
+   "bit": 3
+  },
+  {
+   "name": "evosMaxThreeStages",
+   "kind": "bool",
+   "byte": 26,
+   "bit": 4
+  },
+  {
+   "name": "evosForceChange",
+   "kind": "bool",
+   "byte": 26,
+   "bit": 5
+  },
+  {
+   "name": "evosAllowAltFormes",
+   "kind": "bool",
+   "byte": 26,
+   "bit": 6
+  },
+  {
+   "name": "trainersUsePokemonOfSimilarStrength",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 0
+  },
+  {
+   "name": "rivalCarriesStarterThroughout",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 1
+  },
+  {
+   "name": "trainersMatchTypingDistribution",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 2
+  },
+  {
+   "name": "trainersBlockLegendaries",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 3
+  },
+  {
+   "name": "trainersBlockEarlyWonderGuard",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 4
+  },
+  {
+   "name": "swapTrainerMegaEvos",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 5
+  },
+  {
+   "name": "shinyChance",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 6
+  },
+  {
+   "name": "betterTrainerMovesets",
+   "kind": "bool",
+   "byte": 27,
+   "bit": 7
+  },
+  {
+   "name": "trainersLevelModified",
+   "kind": "bool",
+   "byte": 36,
+   "bit": 7
+  },
+  {
+   "name": "trainersLevelModifier",
+   "kind": "int",
+   "byte": 36,
+   "mask": 127,
+   "shift": 0,
+   "add": -50
+  },
+  {
+   "name": "shopItemsMod",
+   "kind": "enum",
+   "byte": 37,
+   "bits": [
+    2,
+    1,
+    0
+   ],
+   "values": [
+    "UNCHANGED",
+    "SHUFFLE",
+    "RANDOM"
+   ]
+  },
+  {
+   "name": "banBadRandomShopItems",
+   "kind": "bool",
+   "byte": 37,
+   "bit": 3
+  },
+  {
+   "name": "banRegularShopItems",
+   "kind": "bool",
+   "byte": 37,
+   "bit": 4
+  },
+  {
+   "name": "banOPShopItems",
+   "kind": "bool",
+   "byte": 37,
+   "bit": 5
+  },
+  {
+   "name": "balanceShopPrices",
+   "kind": "bool",
+   "byte": 37,
+   "bit": 6
+  },
+  {
+   "name": "guaranteeEvolutionItems",
+   "kind": "bool",
+   "byte": 37,
+   "bit": 7
+  },
+  {
+   "name": "wildLevelsModified",
+   "kind": "bool",
+   "byte": 38,
+   "bit": 7
+  },
+  {
+   "name": "wildLevelModifier",
+   "kind": "int",
+   "byte": 38,
+   "mask": 127,
+   "shift": 0,
+   "add": -50
+  },
+  {
+   "name": "expCurveMod",
+   "kind": "enum",
+   "byte": 39,
+   "bits": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    "LEGENDARIES",
+    "STRONG_LEGENDARIES",
+    "ALL"
+   ]
+  },
+  {
+   "name": "blockBrokenMovesetMoves",
+   "kind": "bool",
+   "byte": 39,
+   "bit": 3
+  },
+  {
+   "name": "blockBrokenTMMoves",
+   "kind": "bool",
+   "byte": 39,
+   "bit": 4
+  },
+  {
+   "name": "blockBrokenTutorMoves",
+   "kind": "bool",
+   "byte": 39,
+   "bit": 5
+  },
+  {
+   "name": "allowTrainerAlternateFormes",
+   "kind": "bool",
+   "byte": 39,
+   "bit": 6
+  },
+  {
+   "name": "allowWildAltFormes",
+   "kind": "bool",
+   "byte": 39,
+   "bit": 7
+  },
+  {
+   "name": "doubleBattleMode",
+   "kind": "bool",
+   "byte": 40,
+   "bit": 0
+  },
+  {
+   "name": "additionalBossTrainerPokemon",
+   "kind": "int",
+   "byte": 40,
+   "mask": 14,
+   "shift": 1,
+   "add": 0
+  },
+  {
+   "name": "additionalImportantTrainerPokemon",
+   "kind": "int",
+   "byte": 40,
+   "mask": 112,
+   "shift": 4,
+   "add": 0
+  },
+  {
+   "name": "weighDuplicateAbilitiesTogether",
+   "kind": "bool",
+   "byte": 40,
+   "bit": 7
+  },
+  {
+   "name": "additionalRegularTrainerPokemon",
+   "kind": "int",
+   "byte": 41,
+   "mask": 7,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "auraMod",
+   "kind": "enum",
+   "byte": 41,
+   "bits": [
+    3,
+    4,
+    5
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "SAME_STRENGTH"
+   ]
+  },
+  {
+   "name": "evolutionMovesForAll",
+   "kind": "bool",
+   "byte": 41,
+   "bit": 6
+  },
+  {
+   "name": "guaranteeXItems",
+   "kind": "bool",
+   "byte": 41,
+   "bit": 7
+  },
+  {
+   "name": "totemPokemonMod",
+   "kind": "enum",
+   "byte": 42,
+   "bits": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "SIMILAR_STRENGTH"
+   ]
+  },
+  {
+   "name": "allyPokemonMod",
+   "kind": "enum",
+   "byte": 42,
+   "bits": [
+    3,
+    4,
+    5
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM",
+    "SIMILAR_STRENGTH"
+   ]
+  },
+  {
+   "name": "randomizeTotemHeldItems",
+   "kind": "bool",
+   "byte": 42,
+   "bit": 6
+  },
+  {
+   "name": "allowTotemAltFormes",
+   "kind": "bool",
+   "byte": 42,
+   "bit": 7
+  },
+  {
+   "name": "totemLevelsModified",
+   "kind": "bool",
+   "byte": 43,
+   "bit": 7
+  },
+  {
+   "name": "totemLevelModifier",
+   "kind": "int",
+   "byte": 43,
+   "mask": 127,
+   "shift": 0,
+   "add": -50
+  },
+  {
+   "name": "updateBaseStatsToGeneration",
+   "kind": "int",
+   "byte": 44,
+   "mask": 255,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "updateMovesToGeneration",
+   "kind": "int",
+   "byte": 45,
+   "mask": 255,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "selectedEXPCurve",
+   "kind": "expcurve",
+   "byte": 46
+  },
+  {
+   "name": "staticLevelModified",
+   "kind": "bool",
+   "byte": 47,
+   "bit": 7
+  },
+  {
+   "name": "staticLevelModifier",
+   "kind": "int",
+   "byte": 47,
+   "mask": 127,
+   "shift": 0,
+   "add": -50
+  },
+  {
+   "name": "randomizeHeldItemsForBossTrainerPokemon",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 0
+  },
+  {
+   "name": "randomizeHeldItemsForImportantTrainerPokemon",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 1
+  },
+  {
+   "name": "randomizeHeldItemsForRegularTrainerPokemon",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 2
+  },
+  {
+   "name": "consumableItemsOnlyForTrainers",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 3
+  },
+  {
+   "name": "sensibleItemsOnlyForTrainers",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 4
+  },
+  {
+   "name": "highestLevelGetsItemsForTrainers",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 5
+  },
+  {
+   "name": "ensureTwoAbilities",
+   "kind": "bool",
+   "byte": 48,
+   "bit": 6
+  },
+  {
+   "name": "pickupItemsMod",
+   "kind": "enum",
+   "byte": 49,
+   "bits": [
+    1,
+    0
+   ],
+   "values": [
+    "UNCHANGED",
+    "RANDOM"
+   ]
+  },
+  {
+   "name": "banBadRandomPickupItems",
+   "kind": "bool",
+   "byte": 49,
+   "bit": 2
+  },
+  {
+   "name": "banIrregularAltFormes",
+   "kind": "bool",
+   "byte": 49,
+   "bit": 3
+  },
+  {
+   "name": "eliteFourUniquePokemonNumber",
+   "kind": "int",
+   "byte": 50,
+   "mask": 7,
+   "shift": 0,
+   "add": 0
+  },
+  {
+   "name": "minimumCatchRateLevel",
+   "kind": "int",
+   "byte": 50,
+   "mask": 56,
+   "shift": 3,
+   "add": 1
+  }
+ ],
+ "miscTweaks": {
+  "bwPatch": 1,
+  "nerfXAcc": 2,
+  "critRateFix": 4,
+  "fastestText": 8,
+  "runningShoes": 16,
+  "pcPotion": 32,
+  "pikachuEvo": 64,
+  "nationalDex": 128,
+  "typeEffectiveness": 256,
+  "forceChallengeMode": 512,
+  "lowerCaseNames": 1024,
+  "catchingTutorial": 2048,
+  "luckyEgg": 4096,
+  "maniacItems": 16384,
+  "sosBattles": 32768,
+  "balanceStaticLevels": 65536,
+  "retainAltFormes": 131072,
+  "runWithoutRunningShoes": 262144,
+  "fasterHpAndExpBars": 524288,
+  "fastDistortionWorld": 1048576,
+  "updateRotomFormeTyping": 2097152,
+  "disableLowHpMusic": 4194304
+ },
+ "lengthOfData": 51,
+ "genLimitOffset": 28,
+ "miscTweaksOffset": 32
+}

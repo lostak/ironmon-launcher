@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ironmon Launcher</title>
+<link rel="icon" href="/assets/icon.ico">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --bg:#14161b;--panel:#1c1f26;--ink:#e9e9ec;--mute:#959aa5;--line:#2e333d;--soft:#22262e;
+  --em:#e8702a;--em2:#ff8a3d;--red:#ef5b55;--gold:#e0b84a;--blue:#6b9cf2;
+  --warnbg:rgba(224,184,74,.12);--warnline:rgba(224,184,74,.45);--badbg:rgba(239,91,85,.13);--badline:rgba(239,91,85,.45);
+  --goodbg:color-mix(in srgb,var(--em) 13%,transparent);--goodline:color-mix(in srgb,var(--em) 45%,transparent);--bluebg:rgba(107,156,242,.15);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+button{font:600 14px "Segoe UI",sans-serif;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button:hover{border-color:var(--em)}
+button.pri{background:var(--em);border-color:var(--em);color:#fff}
+button.pri:hover{background:var(--em2)}
+button.big{font-size:16px;padding:12px 22px}
+button.ghost{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}
+button.ghost:hover{color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--em)}
+header{background:var(--bar,#0f1115);border-bottom:1px solid var(--line);color:#fff;padding:12px 28px;display:flex;align-items:center;gap:28px}
+header h1{margin:0;font-size:20px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+header h1 img{width:30px;height:30px}
+nav{display:flex;gap:6px}
+nav button{background:transparent;color:var(--mute);border:0;padding:8px 14px}
+nav button.on{background:var(--soft);color:var(--em2)}
+header .right{margin-left:auto;font-size:13px;opacity:.9}
+main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
+.banner{display:flex;align-items:center;gap:14px;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+.banner.err{background:var(--badbg);border-color:var(--badline)}
+.banner.ok{background:var(--goodbg);border-color:var(--goodline)}
+.banner .grow{flex:1}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:22px 0 10px}
+.grid{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;font-weight:400}
+.card:hover{border-color:var(--em)}
+.card.on{border-color:var(--em);box-shadow:0 0 0 2px var(--em) inset}
+.card.off{opacity:.6}
+.card b{display:block;font-size:16px}
+.card small{display:block;color:var(--mute);font-size:13px}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin:6px 4px 0 0;white-space:nowrap}
+.pill.warn{background:var(--warnbg);border-color:var(--warnline)}
+.pill.bad{background:var(--badbg);border-color:var(--badline)}
+.pill.good{background:var(--goodbg);border-color:var(--goodline)}
+.go{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.go .what{flex:1;min-width:260px}
+.go .what b{font-size:18px}
+.note{color:var(--mute);font-size:13px}
+.needs{margin-top:10px;font-size:14px}
+.keys{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;font-size:13px;color:var(--mute);margin-top:22px}
+kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
+/* log */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border-radius:99px;padding:5px 12px;font-weight:600;font-size:13px}
+.chip.on{background:var(--em);border-color:var(--em);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{font-size:12px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.panel h3{margin:0 0 10px;font-size:14px}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(6em,max-content) minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px}
+.track{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--red);border-radius:3px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cols-chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
+.cols-chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
+.cols-chart .c i{display:block;width:100%;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
+.cols-chart .c em{font-style:normal;font-weight:700;color:var(--ink);font-size:12px}
+.empty{padding:20px;text-align:center;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+tr.best td:first-child{box-shadow:inset 4px 0 var(--gold)}
+tr:hover td{background:var(--soft)}
+tr.grp td{background:var(--soft);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{font-weight:700;font-size:12px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.st.Died{background:var(--badbg);color:var(--red)}
+.st.Won{background:var(--warnbg);color:var(--gold)}
+.st.Running{background:var(--bluebg);color:var(--blue)}
+.st.Reset{background:var(--soft);color:var(--mute)}
+.rowbtn{padding:3px 10px;font-size:12px}
+.tools{display:flex;gap:8px;align-items:center;margin-top:22px}
+.tools h2{margin:0;flex:1}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(620px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog form{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+dialog h3{grid-column:1/-1;margin:0}
+label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
+.full{grid-column:1/-1}
+input,select,textarea{font:14px "Segoe UI",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.acts .left{margin-right:auto}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--em);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.helpwrap{display:grid;grid-template-columns:240px minmax(0,1fr) 190px;gap:22px;align-items:start}
+.helpside,.helptoc{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}
+#helpSearch{margin-bottom:12px}
+.hs{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 4px}
+a.hn{display:block;color:var(--ink);text-decoration:none;padding:5px 10px;border-radius:7px;font-size:14px;border-left:2px solid transparent}
+a.hn small{display:block;color:var(--mute);font-size:12px}
+a.hn:hover{background:var(--soft)}
+a.hn.on{background:var(--soft);border-left-color:var(--em);color:var(--em2)}
+a.hn.sm{font-size:13px;color:var(--mute);padding:3px 10px}
+a.hn.sm:hover{color:var(--ink)}
+.helpbody{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 30px 26px;line-height:1.6}
+.helpbody h2{font-size:24px;text-transform:none;letter-spacing:0;color:var(--ink);margin:18px 0 8px}
+.helpbody h3{font-size:18px;margin:26px 0 6px;color:var(--ink);scroll-margin-top:12px}
+.helpbody h4{font-size:15px;margin:18px 0 4px}
+.helpbody h3.flash,.helpbody h4.flash{color:var(--em2)}
+.helpbody code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px Consolas,monospace}
+.helpbody pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow:auto;font:13px Consolas,monospace}
+.helpbody blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--em);background:var(--soft);border-radius:0 8px 8px 0}
+table.mdt{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+table.mdt th,table.mdt td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+table.mdt th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+a.q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);font:700 11px "Segoe UI",sans-serif;text-decoration:none;margin-left:6px;vertical-align:1px}
+a.q:hover{border-color:var(--em);color:var(--em2)}
+@media(max-width:1100px){.helpwrap{grid-template-columns:220px minmax(0,1fr)}.helptoc{display:none}}
+@media(max-width:900px){.g5,.g6,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand"><img src="/assets/logo.png" alt="">Ironmon Launcher</h1>
+  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabHelp">Help</button></nav>
+  <div class="right" id="hdrRight"></div>
+</header>
+<main>
+  <div id="bizBanner" class="banner" hidden>
+    <div class="grow"><b>BizHawk is open.</b> Close it before starting a different game. Your in-game save is kept when it closes normally. <a href="#" class="q" title="Help" onclick="openHelp(HELP&&HELP.contexts['error.bizhawk_running']||'troubleshooting');return false">?</a></div>
+    <button id="closeBiz">Close BizHawk</button>
+  </div>
+  <div id="jobBanner" class="banner ok" hidden></div>
+
+  <!-- PLAY -->
+  <section id="play">
+    <div id="lastBox"></div>
+    <h2>1. Generation</h2>
+    <div class="grid g3" id="gens"></div>
+    <h2>2. Game</h2>
+    <div class="grid g5" id="games"></div>
+    <div id="gameNote" class="note" style="margin-top:8px"></div>
+    <h2>3. Ruleset</h2>
+    <div class="grid g6" id="rules"></div>
+    <div class="go" id="go"></div>
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span>
+      <span><kbd>K</kbd> A &nbsp; <kbd>J</kbd> B</span>
+      <span><kbd>U</kbd> L &nbsp; <kbd>O</kbd> R</span>
+      <span><kbd>Enter</kbd> Start &nbsp; <kbd>Space</kbd> Select</span>
+      <span style="grid-column:1/-1">New seed after a death: hold <kbd>J</kbd>+<kbd>K</kbd>+<kbd>Enter</kbd> in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>
+    </div>
+  </section>
+
+  <!-- LOG -->
+  <section id="log" hidden>
+    <div class="filters" id="filters"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <div class="panel"><h3>Deaths by badge count</h3><div id="badgeChart"></div></div>
+      <div class="panel"><h3>What ends runs</h3><div class="bars" id="causes"></div></div>
+      <div class="panel"><h3>Deadliest trainers</h3><div class="bars" id="trainers"></div><h3 style="margin-top:14px">Deadliest Pokemon</h3><div class="bars" id="killers"></div></div>
+    </div>
+    <div class="tools">
+      <h2>Attempts</h2>
+      <button id="addBtn">Log an attempt by hand</button>
+      <a href="/api/export.csv"><button>Export CSV</button></a>
+    </div>
+    <div class="note" id="backupNote" style="text-align:right;margin-top:6px">
+    </div>
+    <div id="tbl"></div>
+  </section>
+  <section id="help" hidden>
+    <div class="helpwrap">
+      <div class="helpside"><input id="helpSearch" placeholder="Search help" autocomplete="off"><div id="helpNav"></div></div>
+      <article class="helpbody" id="helpBody"></article>
+      <div class="helptoc" id="helpToc"></div>
+    </div>
+  </section>
+  <section id="stats" hidden>
+    <div class="filters" id="sFilters"></div>
+    <div class="kpis" id="sKpis"></div>
+    <div class="cols" style="margin-top:16px">
+      <div class="panel"><h3>Best runs</h3><div id="sBest"></div></div>
+      <div class="panel"><h3>Streaks</h3><div id="sStreaks"></div></div>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
+      <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="panel"><h3>Every game and mode</h3><div id="sProfiles"></div></div>
+      <div class="panel"><h3>Stream overlay</h3><div id="sOverlay"></div></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form id="f" method="dialog">
+    <h3 id="dlgTitle">Edit attempt</h3>
+    <label id="lGame">Game<select id="fGame"></select></label>
+    <label id="lRules">Ruleset<select id="fRules"></select></label>
+    <label>Result<select id="fStatus"><option>Died</option><option>Won</option><option>Reset</option><option>Running</option></select></label>
+    <label>Run ended by<select id="fCause"></select></label>
+    <label>Starter (your Ironmon)<input id="fStarter"></label>
+    <label>Level at end<input id="fLevel" type="number" min="1" max="100"></label>
+    <label>Badges<input id="fBadges" type="number" min="0" max="16"></label>
+    <label>Furthest milestone beaten<input id="fFurthest" placeholder="e.g. Brawly"></label>
+    <label>Killed by (trainer)<input id="fTrainer"></label>
+    <label>Their Pokemon<input id="fKiller"></label>
+    <label class="full">Location<input id="fLoc"></label>
+    <div class="full" id="fFiles"></div>
+    <label class="full">Notes<textarea id="fNotes" placeholder="What happened, what you'd do differently"></textarea></label>
+    <div class="acts">
+      <button type="button" class="left" id="delBtn">Delete</button>
+      <button type="button" id="recapBtn">Run recap</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="submit" class="pri" id="saveBtn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="recapDlg">
+  <form method="dialog">
+    <h3 id="recapTitle">Run recap</h3>
+    <textarea class="full" id="recapText" style="min-height:220px" readonly></textarea>
+    <div class="acts"><span class="note left" id="recapMsg"></span><button type="button" id="copyRecap">Copy</button><button class="pri">Close</button></div>
+  </form>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.json()};
+const fmtTime=s=>{if(!s)return"";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${String(m).padStart(2,"0")}m`:`${m}m`};
+const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+
+let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logData=null, editing=null, jobSeen=0;
+
+// ---------------------------------------------------------------- play
+async function loadGames(){
+  G=await api("/api/games");
+  if(!sel.game && G.last){sel={gen:gameById(G.last.game).gen,game:G.last.game,ruleset:G.last.ruleset}}
+  $("bizBanner").hidden=!G.bizhawkRunning;
+  renderPlay();
+}
+const gameById=id=>G.games.find(g=>g.id===id);
+
+function renderPlay(){
+  const last=G.last&&gameById(G.last.game);
+  const lastRs=last&&last.rulesets.find(r=>r.id===G.last.ruleset);
+  $("lastBox").innerHTML=last&&lastRs&&lastRs.hasSeed?`<div class="banner ok"><div class="grow">Last played: <b>${esc(last.name)} ${esc(lastRs.name)}</b>, attempt ${lastRs.attempts}.</div><button class="pri" onclick="doLaunch('${last.id}','${lastRs.id}',false)">Continue</button><button onclick="doLaunch('${last.id}','${lastRs.id}',true)">New attempt</button></div>`:"";
+  $("gens").innerHTML=[1,2,3].map(n=>{const g=G.generations[n];const have=G.games.filter(x=>x.gen===n&&x.rom&&x.rom.ok).length;
+    return `<button class="card ${sel.gen===n?"on":""}" data-gen="${n}"><b>${esc(g.name)}</b><small>${esc(g.games)}</small><span class="pill ${n===3?"good":""}">${esc(g.tracker)}</span>${have?`<span class="pill good">${have} ROM${have>1?"s":""} ready</span>`:`<span class="pill">No ROMs yet</span>`}</button>`}).join("");
+  const games=G.games.filter(g=>g.gen===sel.gen);
+  if(!games.some(g=>g.id===sel.game)){sel.game=(games.find(g=>g.rom&&g.rom.ok)||games[0]).id;sel.ruleset=null}
+  $("games").innerHTML=games.map(g=>`<button class="card ${sel.game===g.id?"on":""} ${g.rom&&g.rom.ok?"":"off"}" data-game="${g.id}"><b>${esc(g.name)}</b>${g.rom?(g.rom.ok?`<span class="pill good">ROM ready</span>`:`<span class="pill bad">Wrong ROM?</span>`):`<span class="pill">Needs ROM</span>`}</button>`).join("");
+  const game=gameById(sel.game);
+  $("gameNote").innerHTML=game.note?esc(game.note):"";
+  if(!game.rulesets.some(r=>r.id===sel.ruleset))sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;
+  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">Needs patch</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Emerald settings</span>`:""}</button>`).join("");
+  renderGo();
+}
+
+function renderGo(){
+  const game=gameById(sel.game), r=game.rulesets.find(x=>x.id===sel.ruleset);
+  let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ("ruleset."+r.id,r.name+" rules")}<div class="note">`;
+  let can=true;
+  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
+  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">its folder</a>.${helpQ("play.rom","ROM checks")}`}
+  else if(!game.rom.ok){can=false;html+=`${esc(game.rom.name)} doesn't look like Pokemon ${esc(game.name)}. Check the file in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">its folder</a>.`}
+  else if(r.attempts){html+=`${r.attempts} attempt${r.attempts>1?"s":""} so far.${r.hasSeed?" Continue picks up your current seed.":""}`}
+  else html+="No attempts yet. The first launch builds your first seed.";
+  html+=`</div>`;
+  for(const n of r.needs){can=false;html+=n.fix!==undefined?`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${linkify(n.fix)}${helpQ(needCtx(n.kind,n.error),n.label)}</div>`
+    :`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${n.error==="wrong_version"?"The patch in the folder is for a different ROM revision. ":""}Get it from ${n.link?`<a href="${esc(n.link)}" target="_blank">this page</a>`:"the gist"}, then drop the file into <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">the ${esc(game.name)} folder</a>.</div>`}
+  if(r.id==="superkaizo")html+=`<div class="note" style="margin-top:6px">Super Kaizo rules: <a href="${G.links.superKaizo}" target="_blank">iateyourpie's ruleset</a></div>`;
+  html+=`</div>`;
+  const busy=G.bizhawkRunning;
+  if(r.hasSeed)html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',false)">Continue attempt ${r.attempts}</button><button class="big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true)">New attempt</button>`;
+  else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true)">Start attempt 1</button>`;
+  if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}')">Reset attempts</button>`;
+  $("go").innerHTML=html;
+}
+function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
+async function resetAttempts(game,ruleset){
+  const g=gameById(game), r=g.rulesets.find(x=>x.id===ruleset);
+  if(!confirm(`Reset ${g.name} ${r.name} back to attempt 0?
+
+Your ${r.attempts} past attempt${r.attempts>1?"s are":" is"} archived, not deleted: you can still see them in the Attempt log with "Show archived".`))return;
+  const res=await api("/api/reset-attempts",{game,ruleset});
+  if(res.error){alert(res.error);return}
+  await loadGames();
+}
+
+$("gens").onclick=e=>{const b=e.target.closest("[data-gen]");if(b){sel.gen=+b.dataset.gen;sel.game=null;renderPlay()}};
+$("games").onclick=e=>{const b=e.target.closest("[data-game]");if(b){sel.game=b.dataset.game;sel.ruleset=null;renderPlay()}};
+$("rules").onclick=e=>{const b=e.target.closest("[data-rs]");if(b){sel.ruleset=b.dataset.rs;renderPlay()}};
+async function openFolder(p){await api("/api/open",{path:p})}
+
+async function doLaunch(game,ruleset,newSeed){
+  const r=await fetch("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game,ruleset,newSeed})});
+  if(r.status===409){showJob("Already working on a launch…");return}
+  pollJob();
+}
+function showJob(html,cls="ok"){const b=$("jobBanner");b.className="banner "+cls;b.innerHTML=html;b.hidden=!html}
+async function pollJob(){
+  const j=await api("/api/job");
+  if(j.running){showJob(`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
+  if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
+  if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${esc(j.error).replace(/\n/g,"<br>")}${helpQ(errorCtx(j.error),"what to do")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
+  loadGames();
+}
+$("closeBiz").onclick=async()=>{$("closeBiz").disabled=true;await api("/api/close-bizhawk",{});$("closeBiz").disabled=false;loadGames()};
+
+// ---------------------------------------------------------------- log
+async function loadLog(){
+  const q=new URLSearchParams(Object.entries(logF).filter(([k,v])=>v)).toString();
+  logData=await api("/api/log"+(q?"?"+q:""));
+  renderLog();
+}
+function bars(el,list,empty){const max=Math.max(1,...list.map(x=>x[1]));el.innerHTML=list.length?list.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><span class="v">${v}</span></div>`).join(""):`<div class="empty">${empty}</div>`}
+function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
+function renderLog(){
+  const d=logData,s=d.stats;
+  if(G&&G.backup)$("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}: <a href="#" onclick="openFolder(G.backup.folder);return false">open backup folder</a>`;
+  const chips=[`<button class="chip ${!logF.profile&&!logF.gen?"on":""}" data-f="all">All games</button>`]
+    .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n&&!logF.game?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
+    .concat(d.combos.map(c=>`<button class="chip ${logF.game===c.game&&logF.ruleset===c.ruleset?"on":""}" data-f="combo" data-g="${c.game}" data-r="${c.ruleset}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
+  if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
+  $("filters").innerHTML=chips.join("");
+  const best=d.rows.find(r=>r.id===s.best);
+  $("kpis").innerHTML=[["Attempts",s.attempts],["Wins",s.wins],["Best run",bestText(best)],["Most badges",s.mostBadges],["Avg level at death",s.avgLevel??"–"],["Avg run time",fmtTime(s.avgPlaytime)||"–"]]
+    .map(([k,v])=>`<div class="kpi"><b title="${esc(v)}">${esc(v)}</b><span>${k}</span></div>`).join("");
+  const h=s.badgeDeaths,mx=Math.max(1,...h);
+  $("badgeChart").innerHTML=s.deaths?`<div class="cols-chart">${h.map((v,i)=>`<div class="c"><em>${v||""}</em><i style="height:${v/mx*100}%"></i>${i}</div>`).join("")}</div>`:`<div class="empty">No deaths logged yet</div>`;
+  bars($("causes"),s.causes,"Tag deaths with a cause to see this");
+  bars($("trainers"),s.trainers,"Nobody has beaten you yet");
+  bars($("killers"),s.killers,"–");
+  const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||b.n-a.n);
+  const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
+  $("tbl").innerHTML=d.rows.length?`<table><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
+    <td class="num">${r.n}</td><td>${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num">${fmtDate(r.started)}</td>
+    <td><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td>${esc(r.starter||"")}</td><td class="num">${esc(r.level||"")}</td><td class="num">${esc(r.badges||0)}</td>
+    <td>${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
+    <td>${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
+    <td class="num">${fmtTime(r.playtime)}</td><td>${esc(r.notes||"")}${r.seed?`<br><small class="note">Seed ${esc(r.seed)}</small>`:""}</td>
+    <td style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
+    :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
+}
+const gameGen=id=>(G&&gameById(id)||{}).gen;
+$("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;const f=b.dataset.f;
+  logF=f==="archived"?(logF.archived?{}:{archived:"1"}):f==="all"?{}:f==="gen"?{gen:b.dataset.v}:{game:b.dataset.g,ruleset:b.dataset.r};loadLog()};
+
+// ---------------------------------------------------------------- edit dialog
+function fillSelects(){
+  $("fCause").innerHTML=`<option value="">(not set)</option>`+logData.causes.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("fGame").innerHTML=G.games.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  const setRules=()=>{const g=gameById($("fGame").value);$("fRules").innerHTML=g.rulesets.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")};
+  $("fGame").onchange=setRules;setRules();
+}
+function openEdit(r){
+  editing=r?r.id:null;fillSelects();
+  $("dlgTitle").textContent=r?`${r.gameName} ${r.rulesetName}, attempt ${r.n}`:"Log an attempt by hand";
+  $("lGame").hidden=$("lRules").hidden=!!r;$("delBtn").hidden=$("recapBtn").hidden=!r;
+  const fl=(r&&r.files)||{};
+  $("fFiles").innerHTML=(fl.screenshot?`<a href="/runs/${encodeURIComponent(fl.screenshot)}" target="_blank"><img src="/runs/${encodeURIComponent(fl.screenshot)}" alt="Screenshot when the run ended" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--line)"></a><br>`:"")
+    +(fl.seedLog?`<a href="/runs/${encodeURIComponent(fl.seedLog)}" target="_blank">Seed log (spoilers!)</a>`:"")
+    +(fl.seedLog1?` · <a href="/runs/${encodeURIComponent(fl.seedLog1)}" target="_blank">Pass 1 log</a>`:"");
+  if(!r&&sel.game){$("fGame").value=sel.game;$("fGame").onchange();$("fRules").value=sel.ruleset}
+  const v=r||{status:"Died"};
+  $("fStatus").value=v.status||"Died";$("fCause").value=v.cause||"";$("fStarter").value=v.starter||"";$("fLevel").value=v.level||"";
+  $("fBadges").value=v.badges??"";$("fFurthest").value=v.furthest||"";$("fTrainer").value=v.killerTrainer||"";$("fKiller").value=v.killerMon||"";
+  $("fLoc").value=v.location||"";$("fNotes").value=v.notes||"";
+  $("dlg").showModal();
+}
+$("tbl").onclick=e=>{const b=e.target.closest("[data-e]");if(b)openEdit(logData.rows.find(r=>r.id===b.dataset.e));const c=e.target.closest("[data-recap]");if(c)showRecap(c.dataset.recap)};
+async function showRecap(id){
+  const r=await api("/api/recap/"+encodeURIComponent(id));
+  $("recapText").value=r.text||"";$("recapMsg").textContent="";$("recapDlg").showModal();
+}
+$("recapBtn").onclick=()=>{const id=editing;$("dlg").close();showRecap(id)};
+$("copyRecap").onclick=async()=>{try{await navigator.clipboard.writeText($("recapText").value);$("recapMsg").textContent="Copied."}catch(e){$("recapText").select();document.execCommand("copy");$("recapMsg").textContent="Copied."}};
+$("addBtn").onclick=()=>openEdit(null);
+$("cancelBtn").onclick=()=>$("dlg").close();
+$("delBtn").onclick=async()=>{if(!confirm("Delete this attempt from the log?"))return;await api("/api/attempt/"+encodeURIComponent(editing),{delete:true});$("dlg").close();loadLog()};
+$("f").onsubmit=async e=>{e.preventDefault();
+  const data={status:$("fStatus").value,cause:$("fCause").value,starter:$("fStarter").value.trim(),level:$("fLevel").value,badges:$("fBadges").value,
+    furthest:$("fFurthest").value.trim(),killerTrainer:$("fTrainer").value.trim(),killerMon:$("fKiller").value.trim(),location:$("fLoc").value.trim(),notes:$("fNotes").value.trim()};
+  if(editing)await api("/api/attempt/"+encodeURIComponent(editing),data);
+  else{const res=await api("/api/attempt",{...data,game:$("fGame").value,ruleset:$("fRules").value});if(res&&res.error){alert(res.error);return}}
+  $("dlg").close();loadLog();
+};
+
+// ---------------------------------------------------------------- tabs + refresh
+function tab(name){for(const t of ["play","log","stats","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
+  if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
+$("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabHelp").onclick=()=>tab("help");
+
+// ---------------------------------------------------------------- stats (modules/stats)
+let statsF={};
+async function loadStats(){
+  const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
+  const r=await fetch("/api/stats"+(q?"?"+q:""));
+  if(!r.ok){$("sKpis").innerHTML=`<div class="empty">The stats module isn't installed (modules\stats).</div>`;return}
+  renderStats(await r.json());
+  renderOverlay(await api("/api/overlay"));
+}
+function runLine(b){if(!b)return"";const where=b.status==="Won"?"Won!":(b.furthest||(b.badges?b.badges+" badge"+(b.badges>1?"s":""):"Early game"));
+  return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b> · ${esc(b.lead||b.starter||"?")}${b.level?" Lv "+b.level:""}</span><span class="v" style="width:auto">${esc(where)}</span></div>`}
+function renderStats(d){
+  const o=d.overall||{}, t=o.time||{};
+  const chips=[`<button class="chip ${!statsF.profile?"on":""}" data-p="">All games</button>`].concat((d.options||[]).map(x=>`<button class="chip ${statsF.profile===x.profile?"on":""}" data-p="${esc(x.profile)}">${esc(x.gameName)} ${esc(x.rulesetName)} <small>${x.count}</small></button>`));
+  $("sFilters").innerHTML=chips.join("");
+  const pct=o.winRate==null?"–":Math.round(o.winRate*100)+"%";
+  $("sKpis").innerHTML=[["Attempts",o.attempts||0],["Wins",o.wins||0],["Win rate",pct],["Most badges",o.mostBadges??"–"],["Highest level",o.highestLevel??"–"],["Time played",fmtTime(t.playtime)||"–"]]
+    .map(([k,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  $("sBest").innerHTML=(o.best||[]).length?(o.best||[]).map(runLine).join(""):`<div class="empty">No progress yet: get a badge!</div>`;
+  const st=o.streaks||{};const row=(k,v)=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span>${k}</span><span class="v" style="width:auto">${v}</span></div>`;
+  $("sStreaks").innerHTML=[row("Days played in a row",`${st.playDays?.current??0} (best ${st.playDays?.longest??0})`),row("Wins in a row",`${st.wins?.current??0} (best ${st.wins?.longest??0})`),
+    row("Runs reaching the first badge",`${st.firstBadge?.current??0} in a row (best ${st.firstBadge?.longest??0})`),row("Attempts since your best run",st.attemptsSinceBest??0)].join("");
+  const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
+  bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
+  $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b> · ${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}</span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`).join(""):`<div class="empty">No attempts yet</div>`;
+}
+function renderOverlay(o){
+  if(!o.available){$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
+  $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>
+    <p><code style="user-select:all">${esc(o.url)}?bg=transparent</code></p><button onclick="setOverlay(false)">Turn off</button>`
+    :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;
+}
+async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
+$("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};
+setInterval(()=>{if(!$("log").hidden&&!$("dlg").open)loadLog();else if(!$("play").hidden)api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})},5000);
+loadGames().then(()=>loadLog().catch(()=>{}));
+</script>
+<script>
+// Follow the look picked on the Game tab (palette colours), checking now and then for changes
+let themeStamp=0;
+async function applyTheme(){
+  try{const t=await (await fetch("/api/theme")).json();
+    if(t&&t.css&&t.t!==themeStamp){themeStamp=t.t;for(const[k,v]of Object.entries(t.css))document.documentElement.style.setProperty(k,v)}}catch(e){}
+}
+applyTheme();setInterval(applyTheme,3000);
+
+// ---------------------------------------------------------------- help (docs/index.json + docs/pages/*.md)
+let HELP=null, helpPage=null;
+async function loadHelpIndex(){
+  if(HELP)return HELP;
+  try{const r=await fetch("/api/help");if(r.ok)HELP=await r.json()}catch(e){}
+  return HELP;
+}
+loadHelpIndex().then(()=>{if(typeof G!=="undefined"&&G)renderPlay()});
+// "?" link for a place in the app (a key of index.json "contexts"); "" when there's no page for it
+function helpQ(ctx,label){
+  if(!HELP||!HELP.contexts||!HELP.contexts[ctx])return "";
+  return `<a href="#" class="q" title="Help: ${esc(label||"what does this mean?")}" onclick="openHelp('${esc(HELP.contexts[ctx])}');return false">?</a>`;
+}
+function needCtx(kind,state){
+  kind=String(kind||"");
+  if(kind.startsWith("patch"))return "readiness.item.patch";
+  if(kind.startsWith("settings"))return "readiness.item.settings";
+  if(HELP&&HELP.contexts&&HELP.contexts["readiness.item."+kind])return "readiness.item."+kind;
+  return "readiness.state."+(state||"missing");
+}
+function errorCtx(msg){
+  const m=String(msg||"").toLowerCase();
+  if(m.includes("java"))return "error.java";
+  if(m.includes("patch"))return "error.wrong_patch";
+  if(m.includes("rom"))return "error.wrong_rom";
+  if(m.includes("random"))return "error.randomizer_failed";
+  return "error.randomizer_failed";
+}
+async function openHelp(target){
+  tab("help");
+  const [page,anchor]=String(target||"").split("#");
+  await showHelp(page||(HELP&&HELP.start),anchor);
+}
+function helpSlug(t){return t.toLowerCase().replace(/[^\w\s-]/g,"").trim().replace(/\s/g,"-")}
+function mdInline(t){
+  let s=esc(t);
+  s=s.replace(/`([^`]+)`/g,(m,c)=>`<code>${c}</code>`);
+  s=s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>");
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,txt,href)=>{
+    href=href.replace(/&amp;/g,"&");
+    if(/^https?:\/\//.test(href))return `<a href="${esc(href)}" target="_blank">${txt}</a>`;
+    const mm=href.match(/^([\w-]+)\.md(?:#([\w-]+))?$/)||href.match(/^#([\w-]+)$/)&&[null,helpPage,href.slice(1)];
+    if(mm)return `<a href="#" onclick="openHelp('${esc(mm[1]+(mm[2]?"#"+mm[2]:""))}');return false">${txt}</a>`;
+    return txt;
+  });
+  return s;
+}
+function md(text){
+  const L=text.replace(/\r/g,"").split("\n");let out="",i=0;
+  const para=[];const flush=()=>{if(para.length){out+=`<p>${mdInline(para.join(" "))}</p>`;para.length=0}};
+  while(i<L.length){
+    const l=L[i];
+    let m;
+    if(!l.trim()){flush();i++;continue}
+    if(m=l.match(/^(#{1,4})\s+(.*)$/)){flush();const n=m[1].length;out+=`<h${n+1} id="h-${helpSlug(m[2])}">${mdInline(m[2])}</h${n+1}>`;i++;continue}
+    if(/^\s*\|/.test(l)&&L[i+1]&&/^\s*\|\s*:?-{3}/.test(L[i+1])){flush();
+      const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      out+=`<table class="mdt"><thead><tr>${cells(l).map(c=>`<th>${mdInline(c)}</th>`).join("")}</tr></thead><tbody>`;i+=2;
+      while(i<L.length&&/^\s*\|/.test(L[i])){out+=`<tr>${cells(L[i]).map(c=>`<td>${mdInline(c)}</td>`).join("")}</tr>`;i++}
+      out+="</tbody></table>";continue}
+    if(/^\s*([-*]|\d+\.)\s+/.test(l)){flush();const ol=/^\s*\d+\./.test(l);let items=[];
+      while(i<L.length&&(/^\s*([-*]|\d+\.)\s+/.test(L[i])||(/^\s{2,}\S/.test(L[i])&&items.length))){
+        if(/^\s*([-*]|\d+\.)\s+/.test(L[i]))items.push(L[i].replace(/^\s*([-*]|\d+\.)\s+/,""));else items[items.length-1]+=" "+L[i].trim();i++}
+      out+=(ol?"<ol>":"<ul>")+items.map(x=>`<li>${mdInline(x)}</li>`).join("")+(ol?"</ol>":"</ul>");continue}
+    if(/^>\s?/.test(l)){flush();let q=[];while(i<L.length&&/^>\s?/.test(L[i])){q.push(L[i].replace(/^>\s?/,""));i++}
+      out+=`<blockquote>${mdInline(q.join(" "))}</blockquote>`;continue}
+    if(/^```/.test(l)){flush();i++;let c=[];while(i<L.length&&!/^```/.test(L[i])){c.push(L[i]);i++}i++;out+=`<pre>${esc(c.join("\n"))}</pre>`;continue}
+    para.push(l.trim());i++;
+  }
+  flush();return out;
+}
+function renderHelpNav(q){
+  if(!HELP){$("helpNav").innerHTML=`<div class="note">The help pages aren't installed (docs folder).</div>`;return}
+  q=(q||"").trim().toLowerCase();
+  let html="";
+  if(q){
+    const words=q.split(/\s+/);
+    const hits=Object.entries(HELP.pages).map(([id,p])=>{
+      const hay=[p.title,(p.keywords||[]).join(" "),p.summary||"",(p.headings||[]).map(h=>h.title).join(" ")].join(" ").toLowerCase();
+      const score=words.reduce((a,w)=>a+(hay.includes(w)?1:0)+(p.title.toLowerCase().includes(w)?2:0),0);
+      return {id,p,score,ok:words.every(w=>hay.includes(w))};
+    }).filter(x=>x.ok).sort((a,b)=>b.score-a.score);
+    html=hits.length?hits.map(x=>`<a href="#" class="hn ${x.id===helpPage?"on":""}" onclick="showHelp('${x.id}');return false"><b>${esc(x.p.title)}</b><small>${esc((x.p.summary||"").slice(0,110))}…</small></a>`).join("")
+      :`<div class="note">Nothing matches "${esc(q)}".</div>`;
+  }else{
+    for(const s of HELP.sections){
+      html+=`<div class="hs">${esc(s.title)}</div>`;
+      for(const id of s.pages){const p=HELP.pages[id];if(!p)continue;
+        html+=`<a href="#" class="hn ${id===helpPage?"on":""}" onclick="showHelp('${id}');return false">${esc(p.title)}${p.status==="preview"?` <span class="pill">Coming soon</span>`:""}</a>`}
+    }
+  }
+  $("helpNav").innerHTML=html;
+}
+async function showHelp(id,anchor){
+  await loadHelpIndex();
+  if(!HELP){renderHelpNav();$("helpBody").innerHTML="";return}
+  if(!HELP.pages[id])id=HELP.start;
+  helpPage=id;renderHelpNav($("helpSearch").value);
+  const r=await fetch("/api/help/page/"+encodeURIComponent(id));
+  const j=r.ok?await r.json():{text:"# Not found"};
+  const p=HELP.pages[id];
+  const toc=(p.headings||[]).filter(h=>h.level===2);
+  $("helpBody").innerHTML=(p.status==="preview"?`<div class="banner"><div class="grow">This part of the app is still being built.</div></div>`:"")+md(j.text||"")
+    +(toc.length>2?"":"");
+  $("helpToc").innerHTML=toc.length>1?`<div class="hs">On this page</div>`+toc.map(h=>`<a href="#" class="hn sm" onclick="helpJump('${h.id}');return false">${esc(h.title)}</a>`).join(""):"";
+  if(anchor)helpJump(anchor);else $("helpBody").scrollIntoView({block:"start"});
+}
+function helpJump(a){const el=document.getElementById("h-"+a);if(el){el.scrollIntoView({block:"start",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}}
+$("helpSearch").oninput=e=>renderHelpNav(e.target.value);
+$("helpSearch").onkeydown=e=>{if(e.key==="Enter"){const a=$("helpNav").querySelector("a.hn");if(a)a.click()}};
+</script>
+</body>
+</html>

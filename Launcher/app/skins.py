@@ -1,0 +1,160 @@
+"""Looks for the Game tab: a modern frame with a retro-handheld feel (chunky rounded panels, bevelled
+screen well, pixel-style labels, classic palettes). No console body or controls are drawn.
+
+A palette sets every colour of the app window; a frame style sets how the game screen is framed.
+"""
+
+PALETTES = {
+    "neon":    {"name": "Neon arcade",     "bg": "#0a0a14", "panel": "#15142a", "well": "#040409", "ink": "#f3f1ff", "mute": "#8f8cb8", "accent": "#2de2e6"},
+    "ember":   {"name": "Ember (default)", "bg": "#14161b", "panel": "#1c1f26", "well": "#0d0f13", "ink": "#e9e9ec", "mute": "#959aa5", "accent": "#ff8a3d"},
+    "dmg":     {"name": "Classic green",   "bg": "#0f380f", "panel": "#306230", "well": "#0b2a0b", "ink": "#9bbc0f", "mute": "#8bac0f", "accent": "#c4e05a"},
+    "pocket":  {"name": "Pocket grey",     "bg": "#2b2b2e", "panel": "#c5c4bd", "well": "#3a3a3d", "ink": "#1d1d20", "mute": "#5d5c58", "accent": "#8b1d3f"},
+    "berry":   {"name": "Berry",           "bg": "#1d1020", "panel": "#3b1d42", "well": "#12081a", "ink": "#f4e6f7", "mute": "#b79bbd", "accent": "#ff4f9a"},
+    "teal":    {"name": "Teal",            "bg": "#0d1d21", "panel": "#163238", "well": "#081316", "ink": "#e2f4f3", "mute": "#8fb5b6", "accent": "#3fd1c4"},
+    "grape":   {"name": "Grape",           "bg": "#17142a", "panel": "#2b2550", "well": "#0e0c1c", "ink": "#ecebff", "mute": "#a7a3d6", "accent": "#a68bff"},
+}
+
+STYLES = {
+    "arcade": "Arcade marquee",
+    "bevel": "Bevelled panel",
+    "flat": "Flat",
+    "none": "No frame",
+}
+
+COLOUR_KEYS = ("bg", "panel", "well", "ink", "mute", "accent")
+DEFAULTS = {"style": "arcade", "palette": "neon"}
+
+# Pixel-ish label font: Windows' bitmap "Terminal"/"Fixedsys" look right but don't scale; Consolas is the fallback
+PIXEL_FONT = ("Consolas", 10, "bold")
+
+
+def merged(saved):
+    """Settings with every colour filled in: palette colours, then any custom overrides."""
+    saved = saved or {}
+    out = dict(DEFAULTS)
+    if saved.get("style") in STYLES:
+        out["style"] = saved["style"]
+    if saved.get("palette") in PALETTES:
+        out["palette"] = saved["palette"]
+    out.update({k: v for k, v in PALETTES[out["palette"]].items() if k != "name"})
+    for k in COLOUR_KEYS:
+        v = (saved.get("custom") or {}).get(k)
+        if isinstance(v, str) and len(v) == 7 and v.startswith("#"):
+            out[k] = v
+    out["custom"] = {k: v for k, v in (saved.get("custom") or {}).items() if k in COLOUR_KEYS}
+    return out
+
+
+def shade(hex_color, f):
+    """Lighten (f > 0) or darken (f < 0) a #rrggbb colour."""
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    if f >= 0:
+        r, g, b = (round(c + (255 - c) * f) for c in (r, g, b))
+    else:
+        r, g, b = (round(c * (1 + f)) for c in (r, g, b))
+    return "#%02x%02x%02x" % (r, g, b)
+
+
+def round_rect(cv, x0, y0, x1, y1, r, **kw):
+    r = max(0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))
+    pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1,
+           x0 + r, y1, x0, y1, x0, y1 - r, x0, y0 + r, x0, y0]
+    return cv.create_polygon(pts, smooth=True, splinesteps=24, **kw)
+
+
+def fit(aw, ah, aspect):
+    if not aspect:
+        return aw, ah
+    w = min(aw, round(ah * aspect))
+    return w, min(ah, round(w / aspect))
+
+
+def marquee_text(caption):
+    """'Emerald  ·  Kaizo  ·  Attempt 3' -> ('EMERALD · KAIZO', 'ATTEMPT 3'); no game -> ('IRONMON', '')."""
+    parts = [p.strip() for p in (caption or "").split("·") if p.strip()]
+    if not parts:
+        return "IRONMON", ""
+    side = parts.pop() if len(parts) > 1 and parts[-1].lower().startswith("attempt") else ""
+    return " · ".join(parts).upper(), side.upper()
+
+
+def fit_font(cv, text, font, room):
+    """The font, shrunk until `text` fits in `room` pixels (down to 12 pt)."""
+    try:
+        from tkinter import font as tkfont
+        fam, size, *rest = font
+        while size > 12:
+            if tkfont.Font(root=cv, family=fam, size=size, weight="bold").measure(text) * 1.04 <= room:
+                break
+            size -= 2
+        return (fam, size, *rest)
+    except Exception:
+        return font
+
+
+def draw(cv, W, H, skin, aspect, game_aspect, caption=""):
+    """Draws the frame on canvas `cv` (W x H). Returns ((x, y, w, h) for the game window in canvas pixels,
+    seam rect or None, resolved skin). `aspect` is BizHawk's whole picture (game + tracker panel);
+    `game_aspect` is the game screen alone (3:2 GBA, 10:9 GB)."""
+    s = merged(skin)
+    cv.delete("all")
+    cv.configure(bg=s["bg"])
+    style = s["style"]
+    pad = {"none": (0, 0, 0, 0), "flat": (24, 24, 24, 24), "bevel": (48, 66, 48, 40), "arcade": (44, 96, 44, 34)}[style]
+    aw, ah = max(50, W - pad[0] - pad[2]), max(50, H - pad[1] - pad[3])
+    gw, gh = fit(aw, ah, aspect)
+    gx = pad[0] + (aw - gw) // 2
+    gy = pad[1] + (ah - gh) // 2
+    seam = None
+    if aspect and game_aspect and aspect > game_aspect * 1.08:
+        seam = (gx + round(gh * game_aspect) - 3, gy, 6, gh)
+
+    if style == "arcade":
+        acc = s["accent"]
+        # cabinet-dark surround with faint scanlines
+        for y in range(0, H, 4):
+            cv.create_line(0, y, W, y, fill=shade(s["bg"], 0.035))
+        # marquee: a lit band across the top with bold display type
+        mx0, mx1 = gx - 24, gx + gw + 24
+        round_rect(cv, mx0, 14, mx1, 74, 14, fill=s["panel"], outline="")
+        for i, f in enumerate((-0.55, -0.35, 0.0)):  # neon glow: wide dim lines, then the bright tube
+            round_rect(cv, mx0 + i, 14 + i, mx1 - i, 74 - i, 14, fill="", outline=shade(acc, f), width=3 - i)
+        # the marquee names what's being played ('EMERALD · KAIZO'), with the attempt on the right
+        title, side = marquee_text(caption)
+        cv.create_rectangle(mx0 + 18, 40, mx0 + 26, 48, fill=acc, outline="")
+        left = cv.create_text(mx0 + 36, 44, text="IRONMON" if caption else "", anchor="w", fill=s["mute"], font=PIXEL_FONT)
+        right = cv.create_text(mx1 - 18, 44, text=side, anchor="e", fill=acc, font=PIXEL_FONT)
+        lb, rb = cv.bbox(left) or (0, 0, mx0 + 26, 0), cv.bbox(right) or (mx1 - 18, 0, 0, 0)
+        room = 2 * min((mx0 + mx1) / 2 - lb[2], rb[0] - (mx0 + mx1) / 2) - 24
+        font = fit_font(cv, title, ("Segoe UI Black", 26, "italic"), room)
+        cv.create_text((mx0 + mx1) / 2 + 2, 46, text=title, fill=shade(acc, -0.6), font=font)
+        cv.create_text((mx0 + mx1) / 2, 44, text=title, fill=s["ink"], font=font)
+        # bezel around the screen with a neon edge
+        round_rect(cv, gx - 22, gy - 22, gx + gw + 22, gy + gh + 22, 18, fill=s["panel"], outline="")
+        round_rect(cv, gx - 10, gy - 10, gx + gw + 10, gy + gh + 10, 10, fill=s["well"], outline="")
+        for i, f in enumerate((-0.6, -0.4, 0.0)):
+            round_rect(cv, gx - 22 + i, gy - 22 + i, gx + gw + 22 - i, gy + gh + 22 - i, 18, fill="", outline=shade(acc, f), width=3 - i)
+    elif style == "flat":
+        round_rect(cv, gx - 10, gy - 10, gx + gw + 10, gy + gh + 10, 12, fill=s["well"], outline="")
+    elif style == "bevel":
+        # chunky panel: soft drop shadow, highlight edge, body
+        px0, py0, px1, py1 = gx - 30, gy - 48, gx + gw + 30, gy + gh + 26
+        round_rect(cv, px0 + 3, py0 + 6, px1 + 3, py1 + 6, 26, fill=shade(s["bg"], -0.45), outline="")
+        round_rect(cv, px0, py0, px1, py1, 26, fill=shade(s["panel"], 0.10), outline="")
+        round_rect(cv, px0 + 2, py0 + 3, px1, py1, 24, fill=s["panel"], outline="")
+        # bevelled screen well: dark top-left lip, light bottom-right lip
+        round_rect(cv, gx - 14, gy - 14, gx + gw + 14, gy + gh + 14, 14, fill=shade(s["panel"], 0.14), outline="")
+        round_rect(cv, gx - 14, gy - 14, gx + gw + 12, gy + gh + 12, 14, fill=shade(s["panel"], -0.35), outline="")
+        round_rect(cv, gx - 12, gy - 12, gx + gw + 12, gy + gh + 12, 12, fill=s["well"], outline="")
+        # header strip: status light + pixel labels
+        cy = py0 + 22
+        cv.create_rectangle(px0 + 26, cy - 4, px0 + 34, cy + 4, fill=s["accent"], outline="")  # square "pixel" light
+        cv.create_text(px0 + 44, cy, text="IRONMON", anchor="w", fill=s["ink"], font=("Consolas", 12, "bold"))
+        if caption:
+            cv.create_text(px1 - 26, cy, text=caption.upper(), anchor="e", fill=s["mute"], font=PIXEL_FONT)
+        # pixel dither dots along the bottom edge, a nod to old LCD grids
+        for i in range(6):
+            x = px1 - 34 - i * 9
+            cv.create_rectangle(x, py1 - 14, x + 4, py1 - 10, fill=shade(s["panel"], -0.3), outline="")
+    return (gx, gy, gw, gh), seam, s

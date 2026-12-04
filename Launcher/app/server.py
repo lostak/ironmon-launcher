@@ -1,0 +1,226 @@
+"""Local web server for the launcher window (127.0.0.1 only)."""
+import json
+import os
+import threading
+import time
+import traceback
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs, unquote
+
+from . import attempts, backup, catalog, core, statslink
+
+PORT = int(os.environ.get("IRONMON_PORT") or 47913)
+UI_DIR = os.path.join(core.LAUNCHER, "ui")
+last_ping = [time.time()]
+job = {"running": False, "message": "", "error": None, "result": None, "id": 0}
+job_lock = threading.Lock()
+
+
+
+DOCS_DIR = os.path.join(core.ROOT, "docs")
+
+
+def help_page(page_id):
+    """Markdown of one help page, by its id in docs/index.json (nothing outside docs/pages is reachable)."""
+    try:
+        with open(os.path.join(DOCS_DIR, "index.json"), encoding="utf-8") as f:
+            pages = json.load(f).get("pages") or {}
+    except (OSError, ValueError):
+        return None
+    info = pages.get(page_id)
+    if not info:
+        return None
+    root = os.path.realpath(os.path.join(DOCS_DIR, "pages"))
+    path = os.path.realpath(os.path.join(DOCS_DIR, info.get("file") or ""))
+    if os.path.commonpath([root, path]) != root or not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+def start_job(fn, *args):
+    with job_lock:
+        if job["running"]:
+            return False
+        job.update(running=True, message="Starting", error=None, result=None, id=job["id"] + 1)
+
+    def progress(msg):
+        job["message"] = msg
+
+    def run():
+        try:
+            job["result"] = fn(*args, progress=progress)
+        except core.LaunchError as e:
+            job["error"] = str(e)
+        except Exception as e:  # show anything unexpected instead of failing silently
+            job["error"] = f"Unexpected error: {e}"
+            traceback.print_exc()
+        finally:
+            job["running"] = False
+    threading.Thread(target=run, daemon=True).start()
+    return True
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body, ctype="application/json"):
+        if not isinstance(body, (bytes, str)):
+            body = json.dumps(body)
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def host_ok(self):
+        """Blocks DNS-rebinding: only answer requests addressed to this machine's loopback."""
+        host = (self.headers.get("Host") or "").lower()
+        return host in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+
+    def post_ok(self):
+        """Blocks other websites from driving the launcher: JSON only, and from our own page."""
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        origin = self.headers.get("Origin")
+        if ctype != "application/json":
+            return 415
+        if origin and origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
+            return 403
+        return None
+
+    def do_GET(self):
+        if not self.host_ok():
+            return self.send(403, {"error": "forbidden"})
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        last_ping[0] = time.time()
+        try:
+            if u.path in ("/", "/index.html"):
+                return self.send(200, open(os.path.join(UI_DIR, "index.html"), "rb").read(), "text/html; charset=utf-8")
+            if u.path == "/api/stats":
+                attempts.ingest()
+                d = statslink.dashboard(q)
+                return self.send(200 if d is not None else 404, d or {"error": "stats module not found"})
+            if u.path == "/api/overlay":
+                return self.send(200, statslink.overlay_status())
+            if u.path == "/api/theme":
+                return self.send(200, core.ui_theme() or {})
+            if u.path == "/api/ping":
+                return self.send(200, {"ok": True})
+            if u.path == "/api/games":
+                return self.send(200, {
+                    "games": core.game_status(), "generations": catalog.GENERATIONS,
+                    "last": core.state().get("last"), "bizhawkRunning": core.bizhawk_running(),
+                    "romsFolder": core.ROMS, "backup": backup.status(), "links": {"gist": catalog.GIST_URL, "rules": catalog.RULES_URL,
+                                                        "superKaizo": catalog.SUPER_KAIZO_URL},
+                })
+            if u.path == "/api/log":
+                return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1"))
+            if u.path == "/api/help":
+                path = os.path.join(DOCS_DIR, "index.json")
+                if not os.path.isfile(path):
+                    return self.send(404, {"error": "help not installed"})
+                return self.send(200, open(path, "rb").read(), "application/json; charset=utf-8")
+            if u.path.startswith("/api/help/page/"):
+                text = help_page(unquote(u.path[len("/api/help/page/"):]))
+                return self.send(200 if text is not None else 404, {"text": text})
+            if u.path.startswith("/assets/"):
+                name = os.path.basename(unquote(u.path[len("/assets/"):]))
+                path = os.path.join(core.LAUNCHER, "assets", name)
+                if not os.path.isfile(path):
+                    return self.send(404, {"error": "not found"})
+                ctype = {"png": "image/png", "ico": "image/x-icon", "svg": "image/svg+xml"}.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
+                return self.send(200, open(path, "rb").read(), ctype)
+            if u.path.startswith("/runs/"):
+                name = os.path.basename(unquote(u.path[len("/runs/"):]))
+                path = os.path.join(core.RUNS, name)
+                if not os.path.isfile(path):
+                    return self.send(404, {"error": "not found"})
+                ctype = "image/png" if name.lower().endswith(".png") else "text/plain; charset=utf-8"
+                return self.send(200, open(path, "rb").read(), ctype)
+            if u.path.startswith("/api/recap/"):
+                text = attempts.recap(unquote(u.path[len("/api/recap/"):]))
+                return self.send(200 if text else 404, {"text": text})
+            if u.path == "/api/job":
+                return self.send(200, {**job, "bizhawkRunning": core.bizhawk_running()})
+            if u.path == "/api/export.csv":
+                data = attempts.export_csv().encode("utf-8-sig")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv")
+                self.send_header("Content-Disposition", 'attachment; filename="ironmon-attempts.csv"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                return self.wfile.write(data)
+            self.send(404, {"error": "not found"})
+        except Exception as e:
+            traceback.print_exc()
+            self.send(500, {"error": str(e)})
+
+    def do_POST(self):
+        if not self.host_ok():
+            return self.send(403, {"error": "forbidden"})
+        bad = self.post_ok()
+        if bad:
+            return self.send(bad, {"error": "forbidden"})
+        u = urlparse(self.path)
+        last_ping[0] = time.time()
+        try:
+            b = self.body()
+            if u.path == "/api/launch":
+                ok = start_job(core.launch, b["game"], b["ruleset"], bool(b.get("newSeed")))
+                return self.send(200 if ok else 409, {"started": ok})
+            if u.path == "/api/reset-attempts":
+                try:
+                    return self.send(200, core.reset_attempts(b["game"], b["ruleset"]))
+                except core.LaunchError as e:
+                    return self.send(409, {"error": str(e)})
+            if u.path == "/api/overlay":
+                return self.send(200, statslink.set_overlay(bool(b.get("on"))))
+            if u.path == "/api/close-bizhawk":
+                return self.send(200, {"closed": core.close_bizhawk()})
+            if u.path == "/api/open":
+                path = os.path.realpath(b.get("path") or "")
+
+                def inside(root):
+                    root = os.path.realpath(root)
+                    try:
+                        return os.path.commonpath([path.lower(), root.lower()]) == root.lower()
+                    except ValueError:
+                        return False
+                if not any(inside(r) for r in (core.ROOT, backup.DEST)) or not os.path.exists(path):
+                    return self.send(400, {"error": "Can only open folders inside the Ironmon folder"})
+                if os.path.isdir(path):
+                    os.startfile(path)
+                else:  # never run a file: show it in Explorer instead
+                    import subprocess
+                    subprocess.Popen(["explorer", "/select,", path])
+                return self.send(200, {"ok": True})
+            if u.path == "/api/attempt":
+                try:
+                    return self.send(200, attempts.add_manual(b))
+                except ValueError as e:
+                    return self.send(400, {"error": str(e)})
+            if u.path.startswith("/api/attempt/"):
+                rec_id = unquote(u.path[len("/api/attempt/"):])
+                if b.get("delete"):
+                    attempts.delete(rec_id)
+                    return self.send(200, {"deleted": True})
+                rec = attempts.update(rec_id, b)
+                return self.send(200 if rec else 404, rec or {"error": "not found"})
+            self.send(404, {"error": "not found"})
+        except Exception as e:
+            traceback.print_exc()
+            self.send(500, {"error": str(e)})
+
+
+def serve():
+    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd

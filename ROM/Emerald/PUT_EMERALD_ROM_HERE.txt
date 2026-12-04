@@ -1,0 +1,2 @@
+Put your own dumped Pokemon Emerald (USA/English) ROM in this folder, named exactly:
+    Emerald.gba

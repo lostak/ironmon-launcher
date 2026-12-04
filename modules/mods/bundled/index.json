@@ -1,0 +1,130 @@
+{
+ "tracker/auto_pokemon_themes": [
+  {
+   "path": "LICENSE",
+   "size": 1067,
+   "sha256": "5a567008275278facbcdff904aad1095b8a38ae81a1f12f4a8e1bbde6d4757ca"
+  },
+  {
+   "path": "files/AutoThemeSets.txt",
+   "size": 34834,
+   "sha256": "454a14b4820d2caccfcd1a611899e92cd335dfd0036457510ba1c2ff49035b5e"
+  },
+  {
+   "path": "files/AutoThemes.lua",
+   "size": 17756,
+   "sha256": "aec47c346e2f8a1d11680bf044820a554bef4c9b44bce612c856ef3d8c32a6b1"
+  }
+ ],
+ "tracker/calc_atk": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "55bd14ebf64f1639adb761256deb4e17fa3a8f5a628c1325a0ce02a78ab8f437"
+  },
+  {
+   "path": "files/CalcAtk.lua",
+   "size": 31568,
+   "sha256": "23e6d3490f7f7a7564757c124de20f972c6581bf6282aee4f34a364953841cb9"
+  }
+ ],
+ "tracker/crozwords_tourney": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "55bd14ebf64f1639adb761256deb4e17fa3a8f5a628c1325a0ce02a78ab8f437"
+  },
+  {
+   "path": "files/CrozwordsTourneyExtension.lua",
+   "size": 66053,
+   "sha256": "58a4e16590e9f87d8425c8d58347953f8b289c74d8ec0823f5c5cbd3ad5bf3a8"
+  }
+ ],
+ "tracker/death_quotes": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "55bd14ebf64f1639adb761256deb4e17fa3a8f5a628c1325a0ce02a78ab8f437"
+  },
+  {
+   "path": "files/DeathQuotes.lua",
+   "size": 6782,
+   "sha256": "f42d442b892bb38113c8b8107b6616252a325de34f881c0359bcf5986578a4d0"
+  }
+ ],
+ "tracker/favorites_as_sources": [
+  {
+   "path": "LICENSE",
+   "size": 1070,
+   "sha256": "917529eec715550d3ab35d5056ccdd1e9b765044abf48ed60157097a474eefdb"
+  },
+  {
+   "path": "files/FavoritesAsSources.lua",
+   "size": 11921,
+   "sha256": "6ad3f0afdefc2b4b9aa252f5f01a186ab0914427e6066942b9d38f40bddb8f1e"
+  }
+ ],
+ "tracker/hp_ruler": [
+  {
+   "path": "LICENSE",
+   "size": 1070,
+   "sha256": "763136cbe3be4f201a4cbe24418ecb27fce54ed519f1f1c291dd4de519911cf3"
+  },
+  {
+   "path": "files/IronmonHpRuler.lua",
+   "size": 27192,
+   "sha256": "5a2d9fb607a0328c0e307e8bc4162c27059c9440835300cd2db3ec28b58de997"
+  }
+ ],
+ "tracker/im_attached": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "55bd14ebf64f1639adb761256deb4e17fa3a8f5a628c1325a0ce02a78ab8f437"
+  },
+  {
+   "path": "files/ImAttachedExtension.lua",
+   "size": 8321,
+   "sha256": "8e7d3f5aca83da68dba8542000a5f3533acfafc5e027754524858c7ce556b178"
+  }
+ ],
+ "tracker/pixel_font": [
+  {
+   "path": "LICENSE",
+   "size": 1066,
+   "sha256": "dd7cc1b664abe337a615617a3e1dba5a22a200973d994ff87cce99941e9231cc"
+  },
+  {
+   "path": "files/PixelFont.lua",
+   "size": 17091,
+   "sha256": "1c1d4332ba9ef76ddca4a30c48cda7156cd8e80e4fbfd65f3823c76e4d9b2224"
+  }
+ ],
+ "tracker/smacker_tracker": [
+  {
+   "path": "LICENSE",
+   "size": 1070,
+   "sha256": "7ed5d42f14e6197068961a0d66da30d19cbd5e692e5c51a99e60b9b6dfd08f94"
+  },
+  {
+   "path": "files/SmackerTracker.lua",
+   "size": 17617,
+   "sha256": "4bb48da703b13d66bca96b86ef682dc7bcec52b32d4b9e82b44b548fe103a848"
+  },
+  {
+   "path": "files/SmackerTracker/dashboard.html",
+   "size": 23863,
+   "sha256": "3cea6b3bba3254f1e8d339a69c7958736c1b73fb6c149f01aaa3c2863eda4655"
+  },
+  {
+   "path": "files/SmackerTracker/dist/css/styles.min.css",
+   "size": 162582,
+   "sha256": "c713743e0a1e603d99221813f6c14baeb11adc1539190281077e1323df35cbde"
+  },
+  {
+   "path": "files/SmackerTracker/dist/js/script.min.js",
+   "size": 286056,
+   "sha256": "c8552997963f451349d919dfd252a4a3f3704cda584c28cc06d46d88d5de8478"
+  }
+ ]
+}

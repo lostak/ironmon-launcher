@@ -1,0 +1,48 @@
+# Launcher test suite
+
+From `C:\Users\<you>\Ironmon`:
+
+```
+python tests\run_tests.py            # everything, about 15 s (runs the real randomizer)
+python tests\run_tests.py --fast     # skip the randomizer runs, about 1 s
+python tests\run_tests.py server     # only test files whose name contains "server"
+python tests\run_tests.py -v         # list every test
+```
+
+The exit code is 0 when every test passes or fails as expected. Python standard library only.
+
+## Safe by design
+
+Each run copies the launcher's code, `modules\`, the randomizer jar and the Emerald ROM into a new
+temp folder (`%TEMP%\ironmon-tests-*`). It imports the launcher from that copy, so `core.ROOT`
+points there. The real `attempts.json`, `state.json`, Ironmon Tracker folder and OneDrive backup are
+never opened.
+
+The server tests replace `os.startfile`, `subprocess.Popen` and `core.launch` with recorders, so
+nothing is opened or launched. The temp folder is deleted afterwards. To keep it, set
+`IRONMON_KEEP_SANDBOX=1`.
+
+## What's covered
+
+| file | what it checks |
+| --- | --- |
+| `test_server_security.py` | The real server on a free port. It accepts the UI's own requests. It refuses `text/plain` and form POSTs, foreign `Origin` and `Host` headers, and `/api/open` outside the root, in a sibling folder, or on a file to run. It also checks `/runs/` and `/assets/` traversal, and that `/api/log` still works with a broken record. |
+| `test_seed_pipeline.py` | The real Emerald ROM through `source_rom`/`roll`. Standard is rolled twice: it checks the seed header and size, that romtools sees a randomized Emerald, the attempt counter, `state.json`, the log record, the seed log, PreviousAttempt and Reset. Kaizo builds its 60% Source ROM once and reuses it. A damaged cached ROM is rebuilt. Super Kaizo without a patch names what's missing, and a bogus "smart" .ips is refused. |
+| `test_attempt_log.py` | Gen 3 and Gen 1/2 events become records. It covers the legacy `RSE Kaizo` name and attempts that are reset. Unknown profiles, bad attempt numbers, broken JSON, non-object JSON and wrong-typed fields are skipped. Half-written lines are handled, as are event files that shrink. Records with an unknown game, an unknown ruleset or missing fields can't break the summary or the CSV. It also checks manual entry validation and CSV formula escaping. |
+| `test_catalog_manifests.py` | Every offered ruleset matches `modules\rulesets\manifest.json` (Gen 3) or `modules\gen12\manifest.json` (Gen 1/2): the settings string, the 60% step and the patches. The `.rnqs` files the launcher writes are byte-identical to the module files. Every string passes ZX's CRC, and romtools readiness covers every ruleset. There are also no hard-coded strings and no silent fallback, and the Gen 1/2 script reads the speed and screenshot commands. |
+
+## Known issues (expected failures)
+
+A test marked `@known_issue("#n", "...")` is a REVIEW.md finding that hasn't been fixed yet. It
+runs as an expected failure, and the summary lists each one with its REVIEW.md number. When the fix
+lands, the test passes and the run reports it under **FIXED** and exits non-zero. Delete the marker
+then, so the test guards against the bug coming back.
+
+Open at the first run: #4 (Gen 1/2 commands), #11 (hard-coded strings and fallback), #17 (manual
+entry validation, CSV formulas), #21 (non-object event lines).
+
+## Adding a test
+
+Put it in a `test_*.py` file here. Use `box = sandbox.get()` to reach the sandbox modules
+(`box.core`, `box.catalog`, `box.attempts`, `box.server`, `box.romtools`), and call
+`box.reset_log()` in `setUp` if it touches the attempt log.

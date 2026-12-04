@@ -1,0 +1,566 @@
+{
+ "schema": 1,
+ "generated": "2026-12-04",
+ "about": "Gen 1/2 Ironmon: randomizer settings files, steps to build a seed, rule text, and the tracking module. Paths are relative to this folder.",
+ "module": {
+  "python_package": "gen12",
+  "bridge_script": "lua/gen12_bridge.lua",
+  "integration": "INTEGRATION.md",
+  "version": "1.0.0"
+ },
+ "randomizer": {
+  "name": "Universal Pokemon Randomizer ZX",
+  "installed_version": "4.6.1",
+  "settings_version": 322,
+  "strings_version": 321,
+  "jar": "../../Randomizer/PokeRandoZX.jar",
+  "cli": "java -jar PokeRandoZX.jar cli -s <settings.rnqs> -i <input> -o <output.gbc> -l"
+ },
+ "sources": {
+  "rules": "https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1",
+  "settings": "https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621",
+  "gen1_kaizo": "https://pastebin.com/XgD2iwLc",
+  "gen1_survival": "https://pastebin.com/gjTsm2J4",
+  "gen1_superkaizo": "https://pastebin.com/KAn4VdPC"
+ },
+ "rules_file": "rules/rules.json",
+ "patches": {
+  "pseudo_fluct_crystal": {
+   "name": "Pseudo-fluctuating growth patch for Crystal (.bps)",
+   "why": "Needed before randomizing Crystal so Pokemon can't evolve into legendaries.",
+   "links": {
+    "1.0": "https://www.stealmylyrics.com/kaizo/patch/download/pokecrystal_pseudofluctuating.bps",
+    "1.1": "https://www.stealmylyrics.com/kaizo/patch/download/pokecrystal11_pseudofluctuating.bps"
+   },
+   "required": true
+  },
+  "pseudo_fluct_gen1": {
+   "name": "Pseudo-fluctuating growth patch for Red/Blue/Yellow (optional)",
+   "why": "With this patch a Gen 1 seed needs only PART 1. Without it, PART 1 then PART 2 (the default here).",
+   "links": {
+    "page": "https://www.stealmylyrics.com/kaizo/patch/"
+   },
+   "required": false
+  }
+ },
+ "settings_strings": {
+  "gen1_part1": {
+   "file": "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+   "string": "321WRIEAQIZAIUAAACRAAKeBgMECQEAFAABCQAOAgAAAAAAAAho5ATkAQAICTIGBQMyAAIYElBva2Vtb24gWWVsbG93IChVKVXr5SHjwziK",
+   "rom_name": "Pokemon Yellow (U)"
+  },
+  "gen1_part1_survival": {
+   "file": "settings/Gen1 Part1 Survival.rnqs",
+   "string": "321WRIEAQIZAIUAAACRAAKeBgMEiAEAFAABCQAOAgAAAAAAAAho5ATkAQAICTIGBQMyAAIYElBva2Vtb24gWWVsbG93IChVKbSA48XjwziK",
+   "rom_name": "Pokemon Yellow (U)"
+  },
+  "gen1_part2": {
+   "file": "settings/Gen1 Part2 Slow EXP.rnqs",
+   "string": "321ABgEAQQZAIUAAAAEAAEeRAABFAAAFABABAABAAAAAAAAAABAMgQyBAAICTIGAgUyAAIAElBva2Vtb24gWWVsbG93IChVKV5J6e7jwziK",
+   "rom_name": "Pokemon Yellow (U)"
+  },
+  "gen2_prereq60": {
+   "file": "settings/Gen2 60 Percent Prereq.rnqs",
+   "string": "321AAgEAQSbAJ4AmAAEAAEeRAABFAAAFABABAABAAAAAAAAAAAAuAS4AQAICTIGAwAyAAIAF1Bva2Vtb24gQ3J5c3RhbCAoVSAxLjEpGiDUV+PDOIo=",
+   "rom_name": "Pokemon Crystal (U 1.1)"
+  },
+  "gen2_standard": {
+   "file": "settings/Gen2 Standard-Ultimate.rnqs",
+   "string": "321WRIEATIZAIUAAACRAAKeBhsESQEACQAKCQAuAgAAAAAAABgI5ATkAQAICTIGBQMyAAIYF1Bva2Vtb24gQ3J5c3RhbCAoVSAxLjEpW+h5e+PDOIo=",
+   "rom_name": "Pokemon Crystal (U 1.1)"
+  },
+  "gen2_kaizo": {
+   "file": "settings/Gen2 Kaizo.rnqs",
+   "string": "321WRIEATIZAIUAAACRAAKeBhsESQEAFAAKCQAuAgAAAAAAABgI5ATkAQAICTIGBQMyAAIYF1Bva2Vtb24gQ3J5c3RhbCAoVSAxLjEpS6ygxePDOIo=",
+   "rom_name": "Pokemon Crystal (U 1.1)"
+  },
+  "gen2_survival": {
+   "file": "settings/Gen2 Survival.rnqs",
+   "string": "321WRIEATIZAIUAAACRAAKeBhsEyAEAFAAKCQAuAgAAAAAAABgI5ATkAQAICTIGBQMyAAIYF1Bva2Vtb24gQ3J5c3RhbCAoVSAxLjEpsHR4auPDOIo=",
+   "rom_name": "Pokemon Crystal (U 1.1)"
+  }
+ },
+ "modes": {
+  "standard": {
+   "name": "Standard",
+   "official": true,
+   "summary": "The base Ironmon rules: one catch or kill per route, permadeath, no shops.",
+   "inherits": [],
+   "run_ends": "party_wipe"
+  },
+  "ultimate": {
+   "name": "Ultimate",
+   "official": true,
+   "summary": "Standard plus no HM moves in battle, no-escape gyms, one-shot dungeons and a 6 Pokemon cap.",
+   "inherits": [
+    "standard"
+   ],
+   "run_ends": "party_wipe"
+  },
+  "kaizo": {
+   "name": "Kaizo",
+   "official": true,
+   "summary": "One Pokemon at a time, catch only, no healing items outside battle.",
+   "inherits": [
+    "standard",
+    "ultimate"
+   ],
+   "run_ends": "first_faint"
+  },
+  "survival": {
+   "name": "Survival",
+   "official": true,
+   "summary": "Kaizo with only 10 Pokemon Center heals and a few loosened rules.",
+   "inherits": [
+    "standard",
+    "ultimate",
+    "kaizo"
+   ],
+   "run_ends": "first_faint"
+  },
+  "superkaizo": {
+   "name": "Super Kaizo",
+   "official": false,
+   "summary": "Gen 1 Kaizo with doubled levels after Brock, a 455 BST cap and more banned moves.",
+   "inherits": [
+    "standard",
+    "ultimate",
+    "kaizo"
+   ],
+   "run_ends": "first_faint",
+   "status_note": "Gen 1 only, and its author marks it untested. It needs a second randomizer pass after Brock (+33% levels), so this module gives the rules but does not build seeds for it.",
+   "seed_supported": false,
+   "games": [
+    "red",
+    "blue",
+    "yellow"
+   ]
+  }
+ },
+ "games": {
+  "red": {
+   "name": "Red",
+   "gen": 1,
+   "header_title": "POKEMON RED",
+   "default_rom": "ROM/Red/Red.gb",
+   "official_strings": true,
+   "win_condition": "Beat the Champion (your rival) after the Elite Four.",
+   "rulesets": {
+    "standard": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "ultimate": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "kaizo": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "survival": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Survival.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Survival.rnqs"
+      ]
+     }
+    }
+   }
+  },
+  "blue": {
+   "name": "Blue",
+   "gen": 1,
+   "header_title": "POKEMON BLUE",
+   "default_rom": "ROM/Blue/Blue.gb",
+   "official_strings": true,
+   "win_condition": "Beat the Champion (your rival) after the Elite Four.",
+   "rulesets": {
+    "standard": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "ultimate": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "kaizo": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "survival": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Survival.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [
+      "The gist recommends Yellow; Red/Blue use the same strings."
+     ],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Survival.rnqs"
+      ]
+     }
+    }
+   }
+  },
+  "yellow": {
+   "name": "Yellow",
+   "gen": 1,
+   "header_title": "POKEMON YELLOW",
+   "default_rom": "ROM/Yellow/Yellow.gb",
+   "official_strings": true,
+   "win_condition": "Beat the Champion (your rival) after the Elite Four.",
+   "rulesets": {
+    "standard": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "ultimate": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "kaizo": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Standard-Ultimate-Kaizo.rnqs"
+      ]
+     }
+    },
+    "survival": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen1 Part1 Survival.rnqs",
+      "settings/Gen1 Part2 Slow EXP.rnqs"
+     ],
+     "official": true,
+     "notes": [],
+     "with_growth_patch": {
+      "patches": [
+       "pseudo_fluct_gen1"
+      ],
+      "steps": [
+       "settings/Gen1 Part1 Survival.rnqs"
+      ]
+     }
+    }
+   }
+  },
+  "gold": {
+   "name": "Gold",
+   "gen": 2,
+   "header_title": "POKEMON_GLD",
+   "default_rom": "ROM/Gold/Gold.gbc",
+   "official_strings": false,
+   "win_condition": "Beat Red at the top of Mt. Silver.",
+   "rulesets": {
+    "standard": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "ultimate": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "kaizo": {
+     "patches": [],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Kaizo.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "survival": {
+     "patches": [],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Survival.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    }
+   }
+  },
+  "silver": {
+   "name": "Silver",
+   "gen": 2,
+   "header_title": "POKEMON_SLV",
+   "default_rom": "ROM/Silver/Silver.gbc",
+   "official_strings": false,
+   "win_condition": "Beat Red at the top of Mt. Silver.",
+   "rulesets": {
+    "standard": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "ultimate": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "kaizo": {
+     "patches": [],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Kaizo.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "survival": {
+     "patches": [],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Survival.rnqs"
+     ],
+     "official": false,
+     "notes": [
+      "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    }
+   }
+  },
+  "crystal": {
+   "name": "Crystal",
+   "gen": 2,
+   "header_title": "PM_CRYSTAL",
+   "default_rom": "ROM/Crystal/Crystal.gbc",
+   "official_strings": true,
+   "win_condition": "Beat Red at the top of Mt. Silver.",
+   "rulesets": {
+    "standard": {
+     "patches": [
+      "pseudo_fluct_crystal"
+     ],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": true,
+     "notes": []
+    },
+    "ultimate": {
+     "patches": [
+      "pseudo_fluct_crystal"
+     ],
+     "source_settings": null,
+     "steps": [
+      "settings/Gen2 Standard-Ultimate.rnqs"
+     ],
+     "official": true,
+     "notes": []
+    },
+    "kaizo": {
+     "patches": [
+      "pseudo_fluct_crystal"
+     ],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Kaizo.rnqs"
+     ],
+     "official": true,
+     "notes": []
+    },
+    "survival": {
+     "patches": [
+      "pseudo_fluct_crystal"
+     ],
+     "source_settings": "settings/Gen2 60 Percent Prereq.rnqs",
+     "steps": [
+      "settings/Gen2 Survival.rnqs"
+     ],
+     "official": true,
+     "notes": []
+    }
+   }
+  }
+ }
+}

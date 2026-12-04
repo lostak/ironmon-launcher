@@ -1,0 +1,137 @@
+"""File-based glue for apps that run the BizHawk bridge script (lua/gen12_bridge.lua).
+
+    s = Session(runtime_dir, ruleset="kaizo", attempt=12)
+    while True:
+        events = s.poll()          # decoded game events since the last poll
+        reqs = s.requests()        # e.g. [{"type": "roll"}] when the player held J+K+Enter
+        s.set_overlay("Attempt 12 - Crystal Kaizo")
+        ...
+
+poll() also keeps <runtime_dir>/state.json (latest snapshot + run summary) and appends every event to
+<runtime_dir>/events.jsonl, so a UI in another process can just read those files.
+"""
+import json, os
+
+from . import games, memory
+from .tracker import Tracker
+
+
+def _title_game(title):
+    for prefix, gid in games.TITLES:
+        if (title or "").startswith(prefix):
+            return gid
+    return None
+
+
+class Session:
+    def __init__(self, runtime_dir, ruleset="kaizo", attempt=None, game=None, write_files=True, run_ends=None):
+        self.dir = runtime_dir
+        os.makedirs(runtime_dir, exist_ok=True)
+        self.dump = memory.DumpFile(os.path.join(runtime_dir, "wram.bin"))
+        self.events_path = os.path.join(runtime_dir, "events.jsonl")
+        self.state_path = os.path.join(runtime_dir, "state.json")
+        self.requests_path = os.path.join(runtime_dir, "requests.jsonl")
+        self.overlay_path = os.path.join(runtime_dir, "overlay.txt")
+        self.load_path = os.path.join(runtime_dir, "load_rom.txt")
+        self.ruleset, self.attempt, self.forced_game = ruleset, attempt, game
+        self.write_files = write_files
+        self.run_ends = run_ends
+        self.tracker = None
+        self._req_offset = os.path.getsize(self.requests_path) if os.path.exists(self.requests_path) else 0
+
+    # -- events --------------------------------------------------------------
+    def _sink(self, ev):
+        if self.write_files:
+            with open(self.events_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+
+    def poll(self):
+        if not self.dump.refresh():
+            return []
+        game = self.forced_game or _title_game(self.dump.title)
+        if game is None:
+            return []
+        events = []
+        if self.tracker is None or self.tracker.game.id != game:
+            self.tracker = Tracker(game, self.dump, self.ruleset, self.attempt, sink=self._sink)
+            if self.run_ends:
+                self.tracker.rules["run_ends"] = self.run_ends
+            events.extend(self.tracker._out)
+        events.extend(self.tracker.update())
+        if self.write_files:
+            tmp = self.state_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.tracker.state(), f, ensure_ascii=False)
+            os.replace(tmp, self.state_path)
+        return events
+
+    def new_attempt(self, attempt=None, ruleset=None):
+        """Call after loading a new seed. Returns the events that reset produced."""
+        self.attempt = attempt
+        if ruleset:
+            self.ruleset = ruleset
+        if self.tracker is None:
+            return []
+        if ruleset:
+            self.tracker = None
+            return []
+        return self.tracker.reset(attempt)
+
+    def state(self):
+        return self.tracker.state() if self.tracker else None
+
+    # -- bridge requests and overlay -------------------------------------------
+    def requests(self):
+        """New lines from requests.jsonl since the last call ("roll", "bridge_started", "bridge_stopped")."""
+        if not os.path.exists(self.requests_path):
+            return []
+        size = os.path.getsize(self.requests_path)
+        if size < self._req_offset:
+            self._req_offset = 0
+        if size == self._req_offset:
+            return []
+        with open(self.requests_path, "rb") as f:
+            f.seek(self._req_offset)
+            data = f.read()
+        end = data.rfind(b"\n") + 1
+        self._req_offset += end
+        out = []
+        for line in data[:end].splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+        return out
+
+    def set_overlay(self, text):
+        with open(self.overlay_path, "w", encoding="utf-8") as f:
+            f.write((text or "").replace("\n", " "))
+
+    def load_rom(self, rom_path):
+        """Asks the running bridge to open a ROM in BizHawk (picked up within about a second)."""
+        tmp = self.load_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(os.path.abspath(rom_path).replace("\\", "/") + "\n")
+        os.replace(tmp, self.load_path)
+
+    def bridge_config(self, script_dir=None, every=15, roll_command=None):
+        """Writes gen12_bridge_config.lua so the bridge uses this session's runtime folder."""
+        script_dir = script_dir or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lua")
+
+        def q(p):
+            return '"' + p.replace("\\", "/").replace('"', '\\"') + '"'
+        lines = [
+            "return {",
+            f"  dump = {q(self.dump.path)},",
+            f"  requests = {q(self.requests_path)},",
+            f"  overlay = {q(self.overlay_path)},",
+            f"  load = {q(self.load_path)},",
+            f"  every = {int(every)},",
+        ]
+        if roll_command:
+            lines.append(f"  roll_command = {q(roll_command)},")
+        lines.append("}")
+        path = os.path.join(script_dir, "gen12_bridge_config.lua")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return path

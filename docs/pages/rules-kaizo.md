@@ -1,0 +1,176 @@
+# Kaizo
+
+One Pokemon at a time, catch only, no healing items outside battle.
+
+## Games and setup
+
+What the app does when it builds a seed for each game.
+
+| Game | Status | What the app does |
+| --- | --- | --- |
+| Ruby | Adapted: uses Emerald's settings | Builds the 60% Source ROM once, randomizes each seed. |
+| Sapphire | Adapted: uses Emerald's settings | Builds the 60% Source ROM once, randomizes each seed. |
+| Emerald | Official | Builds the 60% Source ROM once, randomizes each seed. |
+| FireRed | Official | Randomizes each seed. |
+| LeafGreen | Official | Randomizes each seed. |
+| Red | Official | Randomizes each seed in two passes. |
+| Blue | Official | Randomizes each seed in two passes. |
+| Yellow | Official | Randomizes each seed in two passes. |
+| Gold | Unofficial | Builds the 60% Source ROM once, randomizes each seed. |
+| Silver | Unofficial | Builds the 60% Source ROM once, randomizes each seed. |
+| Crystal | Official | Applies the pseudo-fluctuating growth patch (you add the file), builds the 60% Source ROM once, randomizes each seed. |
+
+## Rules for Gen 3 games
+
+Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each ruleset builds on the ones before it.
+
+### From Standard
+
+- **Randomize the game.** Pokemon, movesets and items are randomized, and trainer and wild Pokemon levels are raised by 50%.
+- **Catch or kill one per route.** You may catch OR kill one Pokemon per route, not necessarily the first one you see. All other EXP comes from trainers.
+- **Permadeath.** A Pokemon that faints must be released or stored, no exceptions.
+- **Game over.** When every party Pokemon has fainted the run is over; start again on a newly randomized game.
+- **No shops.** Use only items you find or that NPCs give you. Shops are off limits except for Poke Balls and Repels.
+- **Random starter.** Pick the starter at random before looking at the options.
+- **No legendaries.** No legendary, sub-legendary or mythical Pokemon, except one legendary allowed on your favorites list. Pseudo-legendaries are fine. If the random starter is banned, pick another starter. Evolving into a legendary is fine.
+- **Favorites clause.** You may skip the random starter pick only if one of your 3 favorite Pokemon is offered (Gen 3 games get 3 favorites).
+- **Banned items.** Lucky Egg and Sacred Ash are banned. Banned held items may be held during the lab fight only.
+- **Stolen items.** Do not deliberately steal items from wild Pokemon (Thief, Covet and the like). Stealing from trainers is fine; throw away anything stolen from a wild Pokemon you did not catch.
+- **Accidental kills and catches.** If you accidentally kill a Pokemon while trying to catch it, that route gives no catch or kill. An unwanted catch may be deposited immediately without looking at it. You may throw balls to scout moves or when you cannot run.
+- **No redos.** No re-fighting trainers (VS Seeker or otherwise) and no picking up respawning items more than once.
+- **Shiny clause.** A shiny may be killed for EXP as a bonus, on top of that route's catch or kill. Do not raise the shiny rate in the randomizer.
+- **Don't give up without a fight.** No resetting before the first battle because you dislike the starter. After that, resets are fine.
+- **Don't be rude.** Talk to Mom when you start the game.
+
+### From Ultimate
+
+- **No HM moves.** HM moves may not be used in battle.
+- **No way out of gyms.** Once you enter a gym or dojo you may not leave until every trainer in it is beaten.
+- **One-shot dungeons.** Each dungeon may be entered once unless the story forces a revisit. Dungeons are hideouts, caves and buildings with trainers; forests are not dungeons.
+- **6 Pokemon total.** You may obtain only 6 Pokemon in the whole run.
+- **HM friends.** Only once 5 of your 6 Pokemon are lost may you catch extra Pokemon as HM friends, used only for HMs outside battle. If one is dragged into battle (Roar, Whirlwind), switch it out at once. A fainted HM friend need not be released.
+- **Fluctuating growth.** Every Pokemon uses the Fluctuating growth rate; legendaries use Slow. (The randomizer settings handle this.)
+- **More banned items.** Leftovers, Soul Dew and Everstone are also banned (lab fight exception still applies).
+- **Set battles only.** Use the 'Set' battle style in the in-game options.
+- **Let your friends grow.** Never cancel an evolution or use an Everstone.
+
+### Kaizo adds
+
+- **One Pokemon at a time.** Use only one Pokemon; HM friends are the only extras. To pivot, commit to the new Pokemon when you catch it, before checking its stats.
+- **No random TMs.** No TMs or move tutors except the TMs given for beating Gym Leaders.
+- **No uber-strong Pokemon.** No Pokemon with 599 BST or more. Evolving into 600+ BST is fine. A legendary favorite must be under 600 BST.
+- **Stay in your weight class.** Catch only Pokemon at most 4 levels above your team's highest level.
+- **Banned moves.** All healing moves (Recover, Milk Drink, Drain Punch, Leech Seed, Refresh, Aromatherapy and so on), Spore and Assist are banned, even at full HP. They may still be called through Metronome or copied with Mimic. A starter may use them in the lab fight only.
+- **Banned abilities.** No physical moves while having Huge Power or Pure Power (special moves are fine). Does not apply at 399 BST or less, or 400-410 BST if it will evolve. Allowed in the lab; otherwise swap Pokemon if you cannot avoid it.
+- **No killing wild Pokemon.** Catch or kill becomes catch only: never fight wild Pokemon. Incidental explosions are fine.
+- **Nemesis clause.** Pick one nemesis. You may kill it once per run in the wild and may never catch it. If it shows up in the lab you must take the Pokemon that fights it, unless a favorite is offered; if both other starters are banned, take the nemesis. Evolving into it is fine.
+- **Accidental kills in Kaizo.** Accidentally killing a Pokemon while scouting a pivot does not end the run, but you must pivot to a Pokemon from that route before leaving it, with no healing until you do.
+- **No healing items outside battle.** No HP, status or PP restoring items outside battle. PP Up and PP Max may be used.
+- **Held item restriction.** Only these may be held: consumables such as berries or White Herb (Focus Sash is banned), evolution items only to evolve, and a Smoke Ball to run from wild battles. Banned items may be held in the lab fight.
+- **No healing stations in dungeons.** No Pokecenter-style heals inside dungeons. Story-forced heals are fine, but you may not go back for more.
+- **No flutes.** Flute items may not be used to cure status.
+- **Kaizo randomizer settings.** Static Pokemon get no level increase, 'Make Evolutions Easier' is off, trainers are forced fully evolved at level 30, and boss trainers get 3 extra Pokemon. (The settings files handle this.)
+- **No relearner abuse.** The Move Relearner may not re-teach Sketch to a Pokemon that has already sketched a move.
+
+### Emerald, Ruby and Sapphire
+
+- **Win condition (Emerald).** Beat the Elite Four and then Steven in Meteor Falls. After the Elite Four, fight no other trainers before Steven.
+- **Not dungeons.** Rusturf Tunnel and Fiery Path are not dungeons and may be re-entered any time.
+- **Dungeons.** All caves (Granite Cave, Shoal Cave...), every building with trainers (Seashore House, Trick House...), Mt. Chimney while Team Magma is there, the Abandoned Ship, and Meteor Falls (except the final return for Steven).
+- **No berry trees.** No picking berries from berry trees.
+- **Slateport after badge 2.** Do not go to Slateport until you have the 2nd badge.
+- **One HM friend for Tate & Liza.** Bring at most one HM friend into Gym 7. If it faints before the leader, deposit and withdraw it at a PC to revive it.
+- **No Wattson quest TM.** Only the 8 TMs handed over right after beating Gym Leaders may be used; Wattson's extra quest TM is not allowed.
+
+### FireRed and LeafGreen
+
+- **S.S. Anne rival first.** Fight the rival on the S.S. Anne before any other trainer there.
+- **Lavender rival.** On your first visit you must fight the rival to leave Lavender Town (come back later for story progress).
+- **No early Sevii Islands.** Do not travel to the Sevii Islands with Bill before beating the Elite 4.
+
+## Rules for Gen 1 and 2 games
+
+Red, Blue, Yellow, Gold, Silver and Crystal. Rules for things these games don't have, such as abilities, are left out.
+
+### From Standard
+
+- **Play a randomized game.** Pokemon, movesets and items are randomized, and trainer and wild Pokemon levels are raised 50%. The app uses the official settings.
+- **One Pokemon per route.** Catch or kill one Pokemon per route; the rest of your EXP comes from trainers.
+- **Permadeath.** A Pokemon that faints is dead: release it or box it for good.
+- **Game over on a wipe.** When every Pokemon in your party has fainted, the run is over. Start again on a new seed.
+- **No shopping.** Buy only Poke Balls and Repels. Everything else must be found or given by NPCs.
+- **Random starter.** Pick your starter at random before looking. Favorites clause: you may take one of your 3 favorite Pokemon if it is offered (at most one legendary favorite).
+- **No legendaries.** Don't catch or use legendary or mythical Pokemon. If your Pokemon evolves into one, you may keep using it.
+- **Banned items.** No Lucky Egg (Gen 2). Banned items may be held only in the lab fight.
+- **No stealing from wild Pokemon.** Don't deliberately steal items from wild Pokemon (Gen 2 Thief). Stealing from trainers is fine.
+- **Accidental kills.** If you accidentally kill a Pokemon while trying to catch it, that route's catch is used up.
+- **No redos.** No rematches and no resetting to redo a fight. A shiny may be killed for bonus EXP.
+- **Don't give up without a fight.** No resetting a seed before the first battle.
+- **Talk to Mom.** Talk to your mother before you leave home.
+
+### From Ultimate
+
+- **No HM moves in battle.** HM moves can be used in the field only.
+- **No way out.** Once you enter a gym you cannot leave until every trainer in it is beaten.
+- **One-shot dungeons.** Enter each dungeon (cave, hideout or building with trainers) once, unless the story makes you go back. Forests are not dungeons.
+- **Six Pokemon total.** You may use 6 Pokemon in the whole run. HM friends are allowed only once 5 of the 6 are lost.
+- **Fluctuating growth.** All Pokemon use one growth rate and legendaries use Slow, so nothing evolves into a legendary early. In Gen 1 this is why seeds take two randomizer passes; in Crystal it is why the pseudo-fluctuating patch is needed.
+- **More banned items.** Also banned: Leftovers and Everstone (Gen 2).
+- **Set battle style.** Battle style must be Set (no free switch after a KO).
+- **Let your friends grow.** Never cancel an evolution with B or an Everstone.
+
+### Kaizo adds
+
+- **One Pokemon at a time.** Use one Pokemon; HM friends are the only extras. To pivot, declare the new Pokemon before catching it. Losing your Pokemon ends the run.
+- **No random TMs.** No TMs or move tutors except the TMs given by Gym Leaders.
+- **Stay in your weight class.** Catch only Pokemon at most 4 levels above your highest level.
+- **Banned moves.** No healing moves (Recover, Softboiled, Mega Drain, Leech Life, Leech Seed, Dream Eater, Giga Drain, Milk Drink, Moonlight, Morning Sun, Synthesis, Rest and similar) and no Spore. Allowed in the lab fight only.
+- **Catch only.** No killing wild Pokemon; you may only catch them.
+- **Accidental kills.** If you KO a wild Pokemon while scouting, you must pivot to a Pokemon from that route before leaving, and you can't heal until you have.
+- **No healing items outside battle.** No HP, PP or status healing items outside battle. PP Up and PP Max are fine.
+- **No heals in dungeons.** No Pokemon Center or bed heals inside dungeons (forced story heals are fine).
+- **No flute healing.** Don't use the Poke Flute to cure status in battle.
+- **Settings.** Static Pokemon get no level increase, no Make Evolutions Easier, trainers are forced fully evolved at level 30.
+
+### Red, Blue and Yellow
+
+- **Win condition.** Beat the Champion (your rival) after the Elite Four.
+- **Play Yellow.** Yellow is recommended over Red and Blue: Brock is easier, later gyms are tougher. The settings strings were made on Yellow.
+- **One drink for Saffron.** You may buy one Fresh Water (or Soda Pop/Lemonade), only to give to the Saffron gate guard, never to heal.
+- **Early Saffron.** If a random drink lets you into Saffron early, you may collect items and fight non-story trainers there, but may not skip Rock Tunnel, enter the Game Corner, Lavender Town or Celadon Gym, or buy a drink to replace the one you used.
+- **No Force Change.** The Force Change evolution setting is off (so Dratini can't jump straight to Dragonite).
+- **Two randomizer passes.** Gen 1 has no fluctuating EXP curve, so each seed is made with PART 1 then PART 2 (Medium Slow to Slow), or with a pseudo-fluctuating patch plus PART 1 only.
+- **480 BST cap.** Pokemon over 480 BST are banned: Dragonite, Articuno, Zapdos, Moltres, Mew, Mewtwo. Reroll if the lab Pokemon is one.
+- **Trapping moves banned.** Wrap, Bind, Fire Spin and Clamp are banned (lab fight excepted).
+- **Rival fights first.** Fight the rival on the S.S. Anne and in Pokemon Tower before doing anything else there (a Pokemon Center visit is fine).
+- **Dungeons.** Mt. Moon, Diglett's Cave, S.S. Anne, Rock Tunnel, Game Corner + Rocket Hideout, Pokemon Tower, Silph Co., Seafoam Islands, Victory Road.
+- **HM friend.** If Roar or Whirlwind drags your HM friend in, switch back immediately. You may box the HM friend when it isn't needed.
+- **Allowed glitches.** Bide errors, Counter glitches, Hyper Beam + Freeze/Sleep, invulnerability glitch, Substitute + Confusion, evolution stone bypassing. Hyper Beam's no-recharge-on-KO is fine (except Super Kaizo).
+- **No extra boss Pokemon.** The randomizer can't add Pokemon to Gen 1 boss trainers, so that Kaizo setting doesn't apply.
+
+### Gold, Silver and Crystal
+
+- **Win condition.** Beat Red at the top of Mt. Silver.
+- **Play Crystal.** The strings were made for Crystal 1.1 and need the pseudo-fluctuating growth patch first. Gold and Silver have no patch, so their seeds may not be fully Ironmon-legal.
+- **Rock Smash is an HM.** Keep Field Move TMs is on, so the Rock Smash TM counts as an HM.
+- **Changing the clock.** You may change the game's time for events that happen on specific days.
+- **No berry trees.** Berry trees are off limits.
+- **60% level boost.** Kaizo and Survival use a 60% level boost. The randomizer caps at 50%, so a 60% source ROM is made once from your ROM with an extra settings string, and every seed is randomized from that.
+
+## Win conditions
+
+- **Ruby:** Beat the Elite Four (Champion Steven).
+- **Sapphire:** Beat the Elite Four (Champion Steven).
+- **Emerald:** Beat the Elite Four, then Steven in Meteor Falls (no other trainers in between).
+- **FireRed:** Beat the Elite Four and the Champion.
+- **LeafGreen:** Beat the Elite Four and the Champion.
+- **Red:** Beat the Champion (your rival) after the Elite Four.
+- **Blue:** Beat the Champion (your rival) after the Elite Four.
+- **Yellow:** Beat the Champion (your rival) after the Elite Four.
+- **Gold:** Beat Red at the top of Mt. Silver.
+- **Silver:** Beat Red at the top of Mt. Silver.
+- **Crystal:** Beat Red at the top of Mt. Silver.
+
+## Sources
+
+The rules are paraphrased from the official Ironmon rules (checked 2026-12-04). See [Rulesets at a glance](rules-overview.md#sources) for the links.

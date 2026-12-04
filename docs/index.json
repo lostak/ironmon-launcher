@@ -1,0 +1,991 @@
+{
+ "schema": 1,
+ "title": "Ironmon help",
+ "generated": "2026-12-04",
+ "start": "getting-started",
+ "link_format": "Links inside pages are '<page>.md' or '<page>.md#<heading id>'; <page> is a key of 'pages'.",
+ "sections": [
+  {
+   "id": "basics",
+   "title": "Basics",
+   "pages": [
+    "getting-started",
+    "readiness",
+    "controls",
+    "speed-and-fullscreen"
+   ]
+  },
+  {
+   "id": "rules",
+   "title": "Rulesets",
+   "pages": [
+    "rules-overview",
+    "rules-standard",
+    "rules-ultimate",
+    "rules-kaizo",
+    "rules-survival",
+    "rules-superkaizo",
+    "rules-doubles"
+   ]
+  },
+  {
+   "id": "log",
+   "title": "Log, stats and mods",
+   "pages": [
+    "stats-and-overlay",
+    "mods"
+   ]
+  },
+  {
+   "id": "help",
+   "title": "Troubleshooting",
+   "pages": [
+    "troubleshooting"
+   ]
+  }
+ ],
+ "pages": {
+  "getting-started": {
+   "title": "Getting started",
+   "section": "basics",
+   "status": "ready",
+   "keywords": [
+    "start",
+    "rom",
+    "folder",
+    "first",
+    "setup",
+    "patch",
+    "attempt",
+    "continue"
+   ],
+   "file": "pages/getting-started.md",
+   "summary": "Ironmon is a hard Pokemon challenge. You play a randomized game with one Pokemon, and when it faints the run is over. This app builds each randomized game (a \"seed\") for you, opens it in the BizHawk emulator with a tracker beside it, and logs every attempt automatically.",
+   "headings": [
+    {
+     "id": "whats-already-installed",
+     "title": "What's already installed",
+     "level": 2
+    },
+    {
+     "id": "1-add-your-roms",
+     "title": "1. Add your ROMs",
+     "level": 2
+    },
+    {
+     "id": "2-pick-a-game-and-a-ruleset",
+     "title": "2. Pick a game and a ruleset",
+     "level": 2
+    },
+    {
+     "id": "3-play",
+     "title": "3. Play",
+     "level": 2
+    },
+    {
+     "id": "4-your-attempts-are-logged-for-you",
+     "title": "4. Your attempts are logged for you",
+     "level": 2
+    },
+    {
+     "id": "patches-some-rulesets-need",
+     "title": "Patches some rulesets need",
+     "level": 2
+    }
+   ]
+  },
+  "readiness": {
+   "title": "What the readiness messages mean",
+   "section": "basics",
+   "status": "ready",
+   "keywords": [
+    "ready",
+    "missing",
+    "rom",
+    "clean",
+    "modified",
+    "bad dump",
+    "patch",
+    "java",
+    "60%",
+    "source rom",
+    "version"
+   ],
+   "file": "pages/readiness.md",
+   "summary": "Before you start, the app checks everything a ruleset needs: the ROM, any patch, the settings files and the tools. When something is missing, the ruleset panel lists it with the fix. This page explains each message.",
+   "headings": [
+    {
+     "id": "states",
+     "title": "States",
+     "level": 2
+    },
+    {
+     "id": "the-rom",
+     "title": "The ROM",
+     "level": 2
+    },
+    {
+     "id": "patches",
+     "title": "Patches",
+     "level": 2
+    },
+    {
+     "id": "settings-files",
+     "title": "Settings files",
+     "level": 2
+    },
+    {
+     "id": "the-60-source-rom-auto",
+     "title": "The 60% Source ROM (Auto)",
+     "level": 2
+    },
+    {
+     "id": "tools",
+     "title": "Tools",
+     "level": 2
+    },
+    {
+     "id": "errors-and-warnings-about-the-ruleset",
+     "title": "Errors and warnings about the ruleset",
+     "level": 2
+    }
+   ]
+  },
+  "controls": {
+   "title": "Controls",
+   "section": "basics",
+   "status": "ready",
+   "keywords": [
+    "keys",
+    "keyboard",
+    "controller",
+    "wasd",
+    "new seed",
+    "j k enter",
+    "tracker buttons",
+    "save state"
+   ],
+   "file": "pages/controls.md",
+   "summary": "BizHawk is set up for keyboard play, and an Xbox-style controller works too. For Game Boy games the app checks the keys each time it opens a game.",
+   "headings": [
+    {
+     "id": "game-buttons",
+     "title": "Game buttons",
+     "level": 2
+    },
+    {
+     "id": "new-seed-j--k--enter",
+     "title": "New seed: J + K + Enter",
+     "level": 2
+    },
+    {
+     "id": "ironmon-tracker-gen-3",
+     "title": "Ironmon Tracker (Gen 3)",
+     "level": 2
+    },
+    {
+     "id": "speed-and-window-keys",
+     "title": "Speed and window keys",
+     "level": 2
+    },
+    {
+     "id": "keys-to-leave-alone",
+     "title": "Keys to leave alone",
+     "level": 2
+    }
+   ]
+  },
+  "speed-and-fullscreen": {
+   "title": "Speed, fullscreen and looks",
+   "section": "basics",
+   "status": "ready",
+   "keywords": [
+    "speed",
+    "fast forward",
+    "tab",
+    "fullscreen",
+    "f11",
+    "tracker off",
+    "look",
+    "palette",
+    "frame",
+    "pop out",
+    "screenshot"
+   ],
+   "file": "pages/speed-and-fullscreen.md",
+   "summary": "Everything here is on the Game tab, in the toolbar under the game.",
+   "headings": [
+    {
+     "id": "speed",
+     "title": "Speed",
+     "level": 2
+    },
+    {
+     "id": "game-fullscreen",
+     "title": "Game fullscreen",
+     "level": 2
+    },
+    {
+     "id": "show-or-hide-the-tracker",
+     "title": "Show or hide the tracker",
+     "level": 2
+    },
+    {
+     "id": "looks",
+     "title": "Looks",
+     "level": 2
+    },
+    {
+     "id": "pop-out-the-game",
+     "title": "Pop out the game",
+     "level": 2
+    },
+    {
+     "id": "screenshot",
+     "title": "Screenshot",
+     "level": 2
+    }
+   ]
+  },
+  "stats-and-overlay": {
+   "title": "Attempt log, stats and the stream overlay",
+   "section": "log",
+   "status": "ready",
+   "keywords": [
+    "log",
+    "attempts",
+    "cause",
+    "recap",
+    "csv",
+    "backup",
+    "stats",
+    "streaks",
+    "overlay",
+    "obs",
+    "stream"
+   ],
+   "file": "pages/stats-and-overlay.md",
+   "summary": "You don't need to write anything down while you play. The tracker reports your starter, your lead Pokemon and its level, your badges, your location, the trainers you beat and how the run ended. The app turns this into one record per attempt.",
+   "headings": [
+    {
+     "id": "how-attempts-are-logged",
+     "title": "How attempts are logged",
+     "level": 2
+    },
+    {
+     "id": "attempt-log-tab",
+     "title": "Attempt log tab",
+     "level": 2
+    },
+    {
+     "id": "backups",
+     "title": "Backups",
+     "level": 3
+    },
+    {
+     "id": "stats-tab",
+     "title": "Stats tab",
+     "level": 2
+    },
+    {
+     "id": "stream-overlay",
+     "title": "Stream overlay",
+     "level": 2
+    }
+   ]
+  },
+  "mods": {
+   "title": "Mods",
+   "section": "log",
+   "status": "ready",
+   "keywords": [
+    "mods",
+    "patch",
+    "ips",
+    "bps",
+    "ups",
+    "extensions",
+    "tracker extension",
+    "smart ai",
+    "faster emerald",
+    "faster firered",
+    "conflict",
+    "legal",
+    "mods folder"
+   ],
+   "file": "pages/mods.md",
+   "summary": "Mods change the game or add features to the tracker. They're optional, and you can turn each one on or off. There are two kinds: ROM patches and tracker extensions.",
+   "headings": [
+    {
+     "id": "rom-patch-mods",
+     "title": "ROM patch mods",
+     "level": 2
+    },
+    {
+     "id": "tracker-extensions-gen-3",
+     "title": "Tracker extensions (Gen 3)",
+     "level": 2
+    },
+    {
+     "id": "is-it-ironmon-legal",
+     "title": "Is it Ironmon-legal?",
+     "level": 2
+    },
+    {
+     "id": "the-status-chip",
+     "title": "The status chip",
+     "level": 2
+    },
+    {
+     "id": "where-mods-come-from",
+     "title": "Where mods come from",
+     "level": 2
+    },
+    {
+     "id": "adding-a-mod",
+     "title": "Adding a mod",
+     "level": 2
+    },
+    {
+     "id": "patches-some-rulesets-require",
+     "title": "Patches some rulesets require",
+     "level": 2
+    },
+    {
+     "id": "problems",
+     "title": "Problems",
+     "level": 2
+    }
+   ]
+  },
+  "troubleshooting": {
+   "title": "Troubleshooting",
+   "section": "help",
+   "status": "ready",
+   "keywords": [
+    "not responding",
+    "frozen",
+    "tracker disappeared",
+    "lua console",
+    "keys",
+    "randomizer failed",
+    "java",
+    "overlay",
+    "restore",
+    "backup"
+   ],
+   "file": "pages/troubleshooting.md",
+   "summary": "Usually it's busy, not broken. Give it up to a minute before you do anything.",
+   "headings": [
+    {
+     "id": "bizhawk-says-not-responding-when-a-game-starts",
+     "title": "BizHawk says \"Not Responding\" when a game starts",
+     "level": 2
+    },
+    {
+     "id": "the-tracker-disappeared",
+     "title": "The tracker disappeared",
+     "level": 2
+    },
+    {
+     "id": "the-game-doesnt-react-to-my-keys",
+     "title": "The game doesn't react to my keys",
+     "level": 2
+    },
+    {
+     "id": "the-game-runs-too-slow-or-too-fast",
+     "title": "The game runs too slow or too fast",
+     "level": 2
+    },
+    {
+     "id": "bizhawk-is-open",
+     "title": "\"BizHawk is open\"",
+     "level": 2
+    },
+    {
+     "id": "the-randomizer-failed",
+     "title": "\"The randomizer failed\"",
+     "level": 2
+    },
+    {
+     "id": "doesnt-look-like-pokemon--or-wrong-rom",
+     "title": "\"doesn't look like Pokemon ...\" or \"Wrong ROM?\"",
+     "level": 2
+    },
+    {
+     "id": "a-patch-is-for-a-different-revision-of-your-rom",
+     "title": "A patch \"is for a different revision of your ROM\"",
+     "level": 2
+    },
+    {
+     "id": "an-attempt-is-missing-from-the-log",
+     "title": "An attempt is missing from the log",
+     "level": 2
+    },
+    {
+     "id": "my-tracker-settings-were-undone",
+     "title": "My tracker settings were undone",
+     "level": 2
+    },
+    {
+     "id": "the-stream-overlay-is-blank",
+     "title": "The stream overlay is blank",
+     "level": 2
+    },
+    {
+     "id": "getting-the-attempt-log-back",
+     "title": "Getting the attempt log back",
+     "level": 2
+    }
+   ]
+  },
+  "rules-overview": {
+   "title": "Rulesets at a glance",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "rulesets",
+    "which",
+    "standard",
+    "kaizo",
+    "60%",
+    "two passes"
+   ],
+   "generated": true,
+   "file": "pages/rules-overview.md",
+   "summary": "Every ruleset shares the core Ironmon idea: a randomized game, one catch or kill per route, no shops, and permadeath. The harder rulesets add rules on top. Each one includes all the rules of the rulesets before it.",
+   "headings": [
+    {
+     "id": "which-one-to-play",
+     "title": "Which one to play",
+     "level": 2
+    },
+    {
+     "id": "how-seeds-are-made",
+     "title": "How seeds are made",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-standard": {
+   "title": "Standard rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "standard",
+    "standard"
+   ],
+   "generated": true,
+   "file": "pages/rules-standard.md",
+   "summary": "The base Ironmon rules: one catch or kill per route, permadeath, no shops.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "standard-rules",
+     "title": "Standard rules",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "rules-for-gen-1-and-2-games",
+     "title": "Rules for Gen 1 and 2 games",
+     "level": 2
+    },
+    {
+     "id": "standard-rules",
+     "title": "Standard rules",
+     "level": 3
+    },
+    {
+     "id": "red-blue-and-yellow",
+     "title": "Red, Blue and Yellow",
+     "level": 3
+    },
+    {
+     "id": "gold-silver-and-crystal",
+     "title": "Gold, Silver and Crystal",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-ultimate": {
+   "title": "Ultimate rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "ultimate",
+    "ultimate"
+   ],
+   "generated": true,
+   "file": "pages/rules-ultimate.md",
+   "summary": "Standard plus no-escape gyms, one-shot dungeons and a 6 Pokemon cap.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "ultimate-adds",
+     "title": "Ultimate adds",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
+     "id": "rules-for-gen-1-and-2-games",
+     "title": "Rules for Gen 1 and 2 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "ultimate-adds",
+     "title": "Ultimate adds",
+     "level": 3
+    },
+    {
+     "id": "red-blue-and-yellow",
+     "title": "Red, Blue and Yellow",
+     "level": 3
+    },
+    {
+     "id": "gold-silver-and-crystal",
+     "title": "Gold, Silver and Crystal",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-kaizo": {
+   "title": "Kaizo rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "kaizo",
+    "kaizo"
+   ],
+   "generated": true,
+   "file": "pages/rules-kaizo.md",
+   "summary": "One Pokemon at a time, catch only, no healing items outside battle.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "kaizo-adds",
+     "title": "Kaizo adds",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
+     "id": "rules-for-gen-1-and-2-games",
+     "title": "Rules for Gen 1 and 2 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "kaizo-adds",
+     "title": "Kaizo adds",
+     "level": 3
+    },
+    {
+     "id": "red-blue-and-yellow",
+     "title": "Red, Blue and Yellow",
+     "level": 3
+    },
+    {
+     "id": "gold-silver-and-crystal",
+     "title": "Gold, Silver and Crystal",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-survival": {
+   "title": "Survival rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "survival",
+    "survival"
+   ],
+   "generated": true,
+   "file": "pages/rules-survival.md",
+   "summary": "Kaizo with 10 Pokecenter heals, held items on boss trainers and a few loosened rules.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "from-kaizo",
+     "title": "From Kaizo",
+     "level": 3
+    },
+    {
+     "id": "survival-adds",
+     "title": "Survival adds",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
+     "id": "rules-for-gen-1-and-2-games",
+     "title": "Rules for Gen 1 and 2 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "from-kaizo",
+     "title": "From Kaizo",
+     "level": 3
+    },
+    {
+     "id": "survival-adds",
+     "title": "Survival adds",
+     "level": 3
+    },
+    {
+     "id": "red-blue-and-yellow",
+     "title": "Red, Blue and Yellow",
+     "level": 3
+    },
+    {
+     "id": "gold-silver-and-crystal",
+     "title": "Gold, Silver and Crystal",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-superkaizo": {
+   "title": "Super Kaizo rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "superkaizo",
+    "super kaizo"
+   ],
+   "generated": true,
+   "file": "pages/rules-superkaizo.md",
+   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced Safari Zone pivot mid-game.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "from-kaizo",
+     "title": "From Kaizo",
+     "level": 3
+    },
+    {
+     "id": "super-kaizo-adds",
+     "title": "Super Kaizo adds",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  },
+  "rules-doubles": {
+   "title": "Kaizo Doubles rules",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "rules",
+    "doubles",
+    "kaizo doubles"
+   ],
+   "generated": true,
+   "file": "pages/rules-doubles.md",
+   "summary": "Kaizo where every trainer battle is a 2v2 double battle.",
+   "headings": [
+    {
+     "id": "games-and-setup",
+     "title": "Games and setup",
+     "level": 2
+    },
+    {
+     "id": "rules-for-gen-3-games",
+     "title": "Rules for Gen 3 games",
+     "level": 2
+    },
+    {
+     "id": "from-standard",
+     "title": "From Standard",
+     "level": 3
+    },
+    {
+     "id": "from-ultimate",
+     "title": "From Ultimate",
+     "level": 3
+    },
+    {
+     "id": "from-kaizo",
+     "title": "From Kaizo",
+     "level": 3
+    },
+    {
+     "id": "kaizo-doubles-adds",
+     "title": "Kaizo Doubles adds",
+     "level": 3
+    },
+    {
+     "id": "emerald-ruby-and-sapphire",
+     "title": "Emerald, Ruby and Sapphire",
+     "level": 3
+    },
+    {
+     "id": "firered-and-leafgreen",
+     "title": "FireRed and LeafGreen",
+     "level": 3
+    },
+    {
+     "id": "win-conditions",
+     "title": "Win conditions",
+     "level": 2
+    },
+    {
+     "id": "sources",
+     "title": "Sources",
+     "level": 2
+    }
+   ]
+  }
+ },
+ "contexts": {
+  "play.start": "getting-started",
+  "play.rom": "readiness#the-rom",
+  "play.patch": "readiness#patches",
+  "play.needs": "readiness#states",
+  "play.prereq60": "readiness#the-60-source-rom-auto",
+  "play.two_pass": "rules-overview#how-seeds-are-made",
+  "readiness.state.ok": "readiness#states",
+  "readiness.state.missing": "readiness#states",
+  "readiness.state.auto": "readiness#states",
+  "readiness.state.warn": "readiness#states",
+  "readiness.state.error": "readiness#errors-and-warnings-about-the-ruleset",
+  "readiness.item.rom": "readiness#the-rom",
+  "readiness.item.patch": "readiness#patches",
+  "readiness.item.settings": "readiness#settings-files",
+  "readiness.item.source_rom": "readiness#the-60-source-rom-auto",
+  "readiness.item.java": "readiness#tools",
+  "readiness.item.randomizer": "readiness#tools",
+  "readiness.item.emulator": "readiness#tools",
+  "readiness.item.tracker": "readiness#tools",
+  "readiness.item.ruleset": "readiness#errors-and-warnings-about-the-ruleset",
+  "game.controls": "controls",
+  "game.new_seed": "controls#new-seed-j--k--enter",
+  "game.speed": "speed-and-fullscreen#speed",
+  "game.fullscreen": "speed-and-fullscreen#game-fullscreen",
+  "game.tracker_toggle": "speed-and-fullscreen#show-or-hide-the-tracker",
+  "game.look": "speed-and-fullscreen#looks",
+  "game.not_responding": "troubleshooting#bizhawk-says-not-responding-when-a-game-starts",
+  "game.tracker_missing": "troubleshooting#the-tracker-disappeared",
+  "console": "troubleshooting#the-tracker-disappeared",
+  "error.bizhawk_running": "troubleshooting#bizhawk-is-open",
+  "error.randomizer_failed": "troubleshooting#the-randomizer-failed",
+  "error.java": "troubleshooting#the-randomizer-failed",
+  "error.wrong_rom": "troubleshooting#doesnt-look-like-pokemon--or-wrong-rom",
+  "error.wrong_patch": "troubleshooting#a-patch-is-for-a-different-revision-of-your-rom",
+  "log": "stats-and-overlay#attempt-log-tab",
+  "log.cause": "stats-and-overlay#attempt-log-tab",
+  "log.backup": "stats-and-overlay#backups",
+  "log.restore": "troubleshooting#getting-the-attempt-log-back",
+  "stats": "stats-and-overlay#stats-tab",
+  "stats.overlay": "stats-and-overlay#stream-overlay",
+  "mods": "mods",
+  "ruleset.standard": "rules-standard",
+  "ruleset.ultimate": "rules-ultimate",
+  "ruleset.kaizo": "rules-kaizo",
+  "ruleset.survival": "rules-survival",
+  "ruleset.superkaizo": "rules-superkaizo",
+  "ruleset.doubles": "rules-doubles"
+ }
+}

@@ -1,0 +1,858 @@
+"""The user's mod library: what's available, what's on, in what order, and whether it all fits.
+
+State lives in <root>\\Mods\\mods.json. Files the user adds are copied into <root>\\Mods\\patches
+(ROM patches) or <root>\\Mods\\extensions\\<id> (tracker extensions). Bundled extensions are read
+from modules\\mods\\bundled and never copied into the library.
+"""
+import datetime
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import zipfile
+
+from . import catalog as cat
+from . import formats
+from . import tracker as trk
+from ._paths import BUNDLED, ROOT, romtools, user_paths
+
+GEN3 = ["ruby", "sapphire", "emerald", "firered", "leafgreen"]
+ALL_GAMES = ["red", "blue", "yellow", "gold", "silver", "crystal"] + GEN3
+GAME_NAMES = {"red": "Red", "blue": "Blue", "yellow": "Yellow", "gold": "Gold", "silver": "Silver",
+              "crystal": "Crystal", "ruby": "Ruby", "sapphire": "Sapphire", "emerald": "Emerald",
+              "firered": "FireRed", "leafgreen": "LeafGreen"}
+NAME_HINTS = [("leafgreen", "leafgreen"), ("leaf green", "leafgreen"), ("leaf.green", "leafgreen"),
+              ("firered", "firered"), ("fire red", "firered"), ("fire.red", "firered"), ("frlg", "firered"),
+              ("emerald", "emerald"), ("sapphire", "sapphire"), ("ruby", "ruby"), ("crystal", "crystal"),
+              ("yellow", "yellow"), ("gold", "gold"), ("silver", "silver")]
+ROM_EXTS = (".gba", ".gb", ".gbc", ".sgb", ".nds", ".3ds")
+PATCH_EXTS = tuple(formats.EXTS)
+SKIP_IN_PACKAGE = re.compile(r"(^|/)(readme[^/]*|license[^/]*|licence[^/]*|changelog[^/]*|\.git[^/]*|\.vscode|\.github|"
+                             r"[^/]*\.zip|[^/]*\.ips|[^/]*\.bps|[^/]*\.ups|how to use[^/]*)(/|$)", re.I)
+MAX_ZIP_TOTAL = 256 * 1024 * 1024
+MAX_ZIP_FILES = 5000
+MAX_PATCH = 64 * 1024 * 1024
+
+
+class ModsError(Exception):
+    """A user-facing problem; the message can be shown as it is."""
+
+
+def _now():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def _sha1(data):
+    return hashlib.sha1(data).hexdigest()
+
+
+def _slug(s):
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")[:48] or "mod"
+
+
+def _game_from_name(name):
+    low = name.lower()
+    for hint, game in NAME_HINTS:
+        if hint in low:
+            return game
+    if re.search(r"(^|[^a-z])fr([^a-z]|$)", low):
+        return "firered"
+    if re.search(r"(^|[^a-z])lg([^a-z]|$)", low):
+        return "leafgreen"
+    return None
+
+
+def ruleset_uses_prereq(game, mode, root=ROOT):
+    """Does <game>-<mode> run the 60% prereq randomizer pass? True/False, or None if unknown.
+
+    Read from modules/rulesets/manifest.json (a once-per-ROM randomize step), falling back to the
+    published rule: Kaizo, Survival and Super Kaizo for Emerald, Ruby, Sapphire and Gen 2.
+    """
+    path = os.path.join(root, "modules", "rulesets", "manifest.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            rulesets = {r["id"]: r for r in json.load(fh)["rulesets"]}
+        r = rulesets.get(f"{game}-{mode}")
+        if r is not None:
+            return any(s["kind"] == "randomize" and s.get("once_per_rom") for s in r.get("steps", []))
+    except (OSError, ValueError, KeyError):
+        pass
+    if game in ("emerald", "ruby", "sapphire", "gold", "silver", "crystal"):
+        return mode in ("kaizo", "survival", "superkaizo")
+    if game in ("firered", "leafgreen"):
+        return False
+    return None
+
+
+class Library:
+    def __init__(self, root=ROOT, catalog_path=None):
+        self.root = os.path.abspath(root)
+        self.p = user_paths(self.root)
+        self.catalog_path = catalog_path or cat.CATALOG
+        self._effects = {}
+
+    # ------------------------------------------------------------ state
+    def _load(self):
+        try:
+            with open(self.p["state"], encoding="utf-8") as fh:
+                st = json.load(fh)
+        except (OSError, ValueError):
+            st = {}
+        st.setdefault("schema", 1)
+        for k in ("order", ):
+            st.setdefault(k, [])
+        for k in ("enabled", "user", "installed"):
+            st.setdefault(k, {})
+        st.setdefault("pending_tracker", False)
+        return st
+
+    def _save(self, st):
+        os.makedirs(self.p["mods"], exist_ok=True)
+        tmp = self.p["state"] + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(st, fh, indent=1)
+        os.replace(tmp, self.p["state"])
+
+    def ensure_folders(self):
+        for k in ("mods", "patches", "extensions"):
+            os.makedirs(self.p[k], exist_ok=True)
+        readme = os.path.join(self.p["mods"], "README.txt")
+        if not os.path.exists(readme):
+            with open(readme, "w", encoding="utf-8") as fh:
+                fh.write("Drop mod files here: ROM patches (.ips, .bps, .ups) and Ironmon Tracker extensions\n"
+                         "(.lua or the extension's release .zip). The launcher's Mods tab picks them up.\n"
+                         "Don't put ROMs here: they go in ..\\ROM\\<Game>\\.\n")
+
+    # ------------------------------------------------------------ listing
+    def _catalog(self):
+        return cat.by_id(self.catalog_path)
+
+    def _bundled_dir(self, entry):
+        d = cat.bundle_dir(entry)
+        return os.path.join(d, "files") if d and os.path.isdir(os.path.join(d, "files")) else None
+
+    def list(self, kind=None, game=None):
+        """Every mod the UI should show: bundled, catalog links and user files, with state.
+
+        kind: "rom_patch" / "tracker_extension" / None. game: only mods for that game (and
+        ones for any game). ROM patches come in apply order; enabled first.
+        """
+        st = self._load()
+        catalog = self._catalog()
+        ini = trk.extension_states(self.p["tracker_ini"]) if os.path.exists(self.p["tracker_ini"]) else {}
+        ids = list(catalog)
+        ids += [i for i in st["user"] if i not in catalog]
+        out = [self._view(i, catalog.get(i), st, ini) for i in ids]
+        out += self._unmanaged_extensions(st, out, ini)
+        if kind:
+            out = [m for m in out if m["kind"] == kind]
+        if game:
+            out = [m for m in out if not m["games"] or game in m["games"]]
+        order = {i: n for n, i in enumerate(st["order"])}
+
+        def key(m):
+            if m["kind"] == "rom_patch":
+                return (0, not m["enabled"], order.get(m["id"], 10_000), not m["available"], m["name"].lower())
+            return (1, not m["enabled"], not m["available"], m["name"].lower())
+        out.sort(key=key)
+        n = 0
+        for m in out:
+            if m["kind"] == "rom_patch" and m["enabled"]:
+                n += 1
+                m["order"] = n
+        return out
+
+    def get(self, mod_id):
+        for m in self.list():
+            if m["id"] == mod_id:
+                return m
+        raise ModsError(f"No mod called {mod_id}.")
+
+    def _view(self, mod_id, entry, st, ini):
+        user = st["user"].get(mod_id)
+        entry = entry or {}
+        meta = (user or {}).get("meta", {})
+        kind = entry.get("kind") or user["kind"]
+        cats = cat.categories(self.catalog_path)
+        iron = entry.get("ironmon") or {"category": None, "rulesets": "all", "note": ""}
+        c = cats.get(iron.get("category") or "", {})
+        v = {
+            "id": mod_id, "kind": kind,
+            "name": entry.get("name") or meta.get("name") or (user or {}).get("orig_name", mod_id),
+            "author": entry.get("author") or meta.get("author") or "",
+            "version": meta.get("version") or entry.get("version") or "",
+            "description": entry.get("description") or meta.get("description") or "",
+            "homepage": entry.get("homepage") or meta.get("url") or "",
+            "download": entry.get("download") or "",
+            "license": entry.get("license"),
+            "source": "user" if user else ("bundled" if entry.get("bundled") else "catalog"),
+            "bundled": bool(entry.get("bundled")),
+            "not_bundled_why": entry.get("not_bundled_why", ""),
+            "games": list(entry.get("games") or []),
+            "category": iron.get("category"), "category_label": c.get("label", "Unknown"),
+            "legal": c.get("legal", "unknown"), "category_text": c.get("text", "Not in the catalog: check it yourself."),
+            "rulesets": iron.get("rulesets", "all"), "ironmon_note": iron.get("note", ""),
+            "conflicts_with": entry.get("conflicts_with", []), "includes": entry.get("includes", []),
+            "apply_before": entry.get("apply_before", []),
+            "replaces_ruleset_patch": entry.get("replaces_ruleset_patch"),
+            "contains_prereq": entry.get("contains_prereq"),
+            "exclusive": bool(entry.get("exclusive")), "tags": list(entry.get("tags") or []),
+            "randomizer": entry.get("randomizer"),
+            "requires_rom_hack": entry.get("requires_rom_hack", ""),
+            "enabled": bool(st["enabled"].get(mod_id)), "order": None,
+            "available": False, "problems": [],
+        }
+        if kind == "rom_patch":
+            v.update(file=None, format=None, sha1=None, match=None, target=None, target_how=None)
+            if user:
+                path = os.path.join(self.p["patches"], user["file"])
+                v.update(file=path, format=user.get("format"), sha1=user.get("sha1"), match=user.get("match"),
+                         target=user.get("target"), target_how=user.get("target_how"),
+                         file_name=user.get("orig_name"), available=os.path.exists(path))
+                if not v["available"]:
+                    v["problems"].append("The patch file is missing from the Mods folder.")
+                if user.get("match") == "name_only":
+                    v["problems"].append("The file name looks like this mod, but it isn't the release the catalog knows "
+                                         "(another version?). It will be applied, but check it.")
+                if not v["games"] and user.get("target"):
+                    v["games"] = [user["target"]["game"]]
+                if not user.get("target"):
+                    v["problems"].append("Unknown target game: choose the game this patch is for.")
+            else:
+                files = entry.get("files", [])
+                v["files_expected"] = [f["name"] for f in files]
+            if user and v["enabled"] is None:
+                v["enabled"] = False
+        else:
+            key = (entry.get("extension") or {}).get("key")
+            pkg = None
+            if user:
+                pkg = os.path.join(self.p["extensions"], user["dir"])
+                keys = user.get("keys") or ([key] if key else [])
+            elif entry.get("bundled"):
+                pkg = self._bundled_dir(entry)
+                keys = [key] if key else []
+            else:
+                keys = [key] if key else []
+            inst = st["installed"].get(mod_id)
+            v.update(package=pkg, keys=keys, available=bool(pkg and os.path.isdir(pkg)),
+                     tracker={"installed": bool(inst),
+                              "enabled": any(ini.get(k) for k in keys) if keys else False,
+                              "in_settings": any(k in ini for k in keys),
+                              "pending": bool(st.get("pending_tracker")) and bool(st["enabled"].get(mod_id)) != bool(inst and any(ini.get(k) for k in keys))})
+            if keys and not inst and any(os.path.exists(os.path.join(self.p["tracker_ext"], k + ".lua")) for k in keys):
+                v["tracker"]["installed_by_hand"] = True
+            if v["requires_rom_hack"]:
+                v["problems"].append("Needs its own ROM hack: " + v["requires_rom_hack"])
+        if not v["available"] and v["source"] == "catalog":
+            v["problems"].append("Not downloaded. Get it from the link and drop the file in the Mods folder.")
+        return v
+
+    def _unmanaged_extensions(self, st, views, ini):
+        """Extensions in the tracker folder that no mod entry covers (installed by hand)."""
+        known = set()
+        for v in views:
+            known.update(k.lower() for k in v.get("keys", []) or [])
+        out = []
+        if not os.path.isdir(self.p["tracker_ext"]):
+            return out
+        for n in sorted(os.listdir(self.p["tracker_ext"])):
+            stem, ext = os.path.splitext(n)
+            if ext.lower() != ".lua" or stem in trk.PROTECTED_KEYS or stem.lower() in known:
+                continue
+            meta = trk.lua_meta(os.path.join(self.p["tracker_ext"], n))
+            out.append({
+                "id": "tracker:" + stem, "kind": "tracker_extension", "name": meta.get("name", stem),
+                "author": meta.get("author", ""), "version": meta.get("version", ""),
+                "description": meta.get("description", ""), "homepage": meta.get("url", ""), "download": "",
+                "license": None, "source": "tracker", "bundled": False, "not_bundled_why": "", "games": [],
+                "category": None, "category_label": "Unknown", "legal": "unknown",
+                "category_text": "Installed in the tracker by hand.", "rulesets": "all", "ironmon_note": "",
+                "conflicts_with": [], "includes": [], "apply_before": [], "replaces_ruleset_patch": None,
+                "contains_prereq": None, "exclusive": False, "tags": [], "randomizer": None, "requires_rom_hack": "", "enabled": bool(ini.get(stem)), "order": None, "available": True,
+                "problems": [], "package": None, "keys": [stem],
+                "tracker": {"installed": True, "enabled": bool(ini.get(stem)), "in_settings": stem in ini,
+                            "pending": False, "installed_by_hand": True},
+            })
+        return out
+
+    # ------------------------------------------------------------ adding files
+    def scan(self):
+        """Import every file dropped straight into the Mods folder. Returns {"added": [...], "errors": [...]}."""
+        self.ensure_folders()
+        added, errors = [], []
+        for n in sorted(os.listdir(self.p["mods"])):
+            path = os.path.join(self.p["mods"], n)
+            if not os.path.isfile(path) or n.lower() in ("mods.json", "readme.txt") or n.endswith(".tmp"):
+                continue
+            try:
+                res = self.add_file(path)
+                added.extend(res["added"])
+                os.remove(path)
+            except ModsError as e:
+                errors.append({"file": n, "error": str(e)})
+        return {"added": added, "errors": errors}
+
+    def add_file(self, path):
+        """Add a mod from a file the user picked or dropped. Returns {"added": [mod views]}.
+
+        .ips/.bps/.ups -> ROM patch; .lua -> tracker extension; .zip -> an extension package
+        and/or the patches inside it. Raises ModsError with a message for the user.
+        """
+        if not os.path.isfile(path):
+            raise ModsError("That file doesn't exist.")
+        if os.path.getsize(path) > MAX_ZIP_TOTAL:
+            raise ModsError("That file is too big to be a mod.")
+        with open(path, "rb") as fh:
+            data = fh.read()
+        return self.add_bytes(os.path.basename(path), data)
+
+    def add_bytes(self, filename, data):
+        """Same as add_file, for an upload (file name + contents)."""
+        filename = os.path.basename(filename.replace("\\", "/"))
+        ext = os.path.splitext(filename)[1].lower()
+        self.ensure_folders()
+        is_rom = ext in ROM_EXTS or (ext not in PATCH_EXTS + (".lua", ".zip")
+                                     and romtools.identify_bytes(data).get("game"))
+        if is_rom:
+            raise ModsError("That's a ROM. ROMs aren't mods: put it in ROM\\<Game>\\ for the launcher to find.")
+        if ext in PATCH_EXTS:
+            return {"added": [self._add_patch(filename, data)]}
+        if ext == ".lua":
+            return {"added": [self._add_extension_files(os.path.splitext(filename)[0], {filename: data}, filename)]}
+        if ext == ".zip":
+            return {"added": self._add_zip(filename, data)}
+        raise ModsError("Mods are .ips, .bps or .ups ROM patches, or tracker extensions (.lua or a .zip).")
+
+    def _add_patch(self, filename, data):
+        fmt = formats.patch_format(data)
+        if not fmt:
+            raise ModsError(f"{filename} isn't a valid IPS, BPS or UPS patch (the header is wrong).")
+        if len(data) > MAX_PATCH:
+            raise ModsError(f"{filename} is too big for a patch.")
+        if formats.EXTS.get(os.path.splitext(filename)[1].lower()) != fmt:
+            filename = os.path.splitext(filename)[0] + "." + fmt
+        try:
+            if fmt == "ips":
+                romtools.patching.parse_ips(data)
+            else:
+                info = formats.header_info(data)
+                if not info or not info["patch_crc_ok"]:
+                    raise ModsError(f"{filename} is damaged (its checksum is wrong). Download it again.")
+        except formats.PatchError as e:
+            raise ModsError(f"{filename} is damaged: {e}")
+        # Ruleset patches (Smart AI, pseudo-fluctuating...) belong to romtools' readiness flow.
+        tmp_cls = self._classify_ruleset_patch(filename, data)
+        if tmp_cls:
+            raise ModsError(f"{filename} is the {tmp_cls['label']} patch a ruleset needs, not an optional mod. "
+                            f"Put it in ROM\\{GAME_NAMES.get(tmp_cls['game'], '<Game>')}\\ and the launcher uses it for "
+                            "the rulesets that need it.")
+        sha1 = _sha1(data)
+        entry, fentry, how = cat.match_patch(filename, sha1, len(data), self.catalog_path)
+        st = self._load()
+        if entry:
+            mod_id = entry["id"]
+        else:
+            mod_id = "user:" + _slug(os.path.splitext(filename)[0])
+            for uid, u in st["user"].items():
+                if u.get("sha1") == sha1:
+                    mod_id = uid
+                    break
+        target, target_how = self._detect_target(filename, data, fentry, entry)
+        stored = sha1[:8] + "_" + re.sub(r"[^\w.\- ]+", "_", filename)
+        with open(os.path.join(self.p["patches"], stored), "wb") as fh:
+            fh.write(data)
+        old = st["user"].get(mod_id)
+        if old and old.get("file") != stored:
+            self._retire(os.path.join(self.p["patches"], old["file"]))
+        st["user"][mod_id] = {"kind": "rom_patch", "file": stored, "orig_name": filename, "sha1": sha1,
+                              "size": len(data), "format": fmt, "added": _now(), "match": how,
+                              "catalog_id": entry["id"] if entry else None, "target": target, "target_how": target_how}
+        if mod_id not in st["order"]:
+            st["order"].append(mod_id)
+        self._save(st)
+        return self.get(mod_id)
+
+    def _classify_ruleset_patch(self, filename, data):
+        tmp = os.path.join(self.p["patches"], ".classify_" + _sha1(data)[:8] + "_" + _slug(filename) + os.path.splitext(filename)[1])
+        try:
+            with open(tmp, "wb") as fh:
+                fh.write(data)
+            res = romtools.classify_patch(tmp)
+        except Exception:  # classification is advisory
+            return None
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        if res.get("patch_id") and res.get("targets"):
+            if res["patch_id"] in ("faster_firered_super_kaizo",):
+                return None   # also an optional mod in our catalog
+            return {"label": res.get("label") or res["patch_id"], "game": res["targets"][0]["game"]}
+        return None
+
+    def _clean_crcs(self):
+        """{crc32: (game, version)} of the clean ROMs in ROM\\<Game>\\ folders."""
+        out = {}
+        if not os.path.isdir(self.p["rom"]):
+            return out
+        for d in os.listdir(self.p["rom"]):
+            folder = os.path.join(self.p["rom"], d)
+            if not os.path.isdir(folder):
+                continue
+            for r in romtools.find_roms(folder):
+                if r.get("status") == "clean" and r.get("crc32"):
+                    out[str(r["crc32"]).lower().rjust(8, "0")] = (r["game"], r["version"])
+        return out
+
+    def _detect_target(self, filename, data, fentry, entry):
+        if fentry and fentry.get("game"):
+            return {"game": fentry["game"], "version": fentry.get("version")}, "catalog"
+        info = formats.header_info(data)
+        if info:
+            hit = self._clean_crcs().get(info["source_crc32"])
+            if hit:
+                return {"game": hit[0], "version": hit[1]}, "checksum"
+        if entry and len(entry.get("games") or []) == 1:
+            return {"game": entry["games"][0], "version": None}, "catalog"
+        g = _game_from_name(filename)
+        if g:
+            return {"game": g, "version": None}, "name"
+        return None, None
+
+    def set_target(self, mod_id, game, version=None):
+        """Say which game (and version: 0 = v1.0, 1 = v1.1...) a user patch is for."""
+        if game not in ALL_GAMES:
+            raise ModsError(f"Unknown game {game}.")
+        st = self._load()
+        u = st["user"].get(mod_id)
+        if not u or u["kind"] != "rom_patch":
+            raise ModsError("Only ROM patches you added have a target to set.")
+        u["target"], u["target_how"] = {"game": game, "version": version}, "user"
+        self._save(st)
+        return self.get(mod_id)
+
+    def _add_zip(self, filename, data):
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile:
+            raise ModsError(f"{filename} isn't a readable zip file.")
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if len(infos) > MAX_ZIP_FILES or sum(i.file_size for i in infos) > MAX_ZIP_TOTAL:
+            raise ModsError(f"{filename} is too big to be a mod package.")
+        names = []
+        for i in infos:
+            n = i.filename.replace("\\", "/")
+            if n.startswith("/") or re.match(r"^[a-zA-Z]:", n) or ".." in n.split("/"):
+                raise ModsError(f"{filename} contains an unsafe path ({n}); not installing it.")
+            if n.startswith("__MACOSX/"):
+                continue
+            if os.path.splitext(n)[1].lower() in ROM_EXTS:
+                raise ModsError(f"{filename} contains a ROM ({n}). Mods never include ROMs; not using it.")
+            names.append((n, i))
+        added = []
+        patches = [(n, i) for n, i in names if os.path.splitext(n)[1].lower() in PATCH_EXTS]
+        luas = [n for n, _ in names if n.lower().endswith(".lua")]
+        if luas:
+            depth = min(n.count("/") for n in luas)
+            roots = sorted({n.rsplit("/", 1)[0] if "/" in n else "" for n in luas if n.count("/") == depth})
+            if len(roots) != 1:
+                raise ModsError(f"{filename} holds several extension folders; unzip it and add each one.")
+            base = roots[0]
+            pre = base + "/" if base else ""
+            files = {}
+            for n, i in names:
+                if not n.startswith(pre):
+                    continue
+                rel = n[len(pre):]
+                if not rel or SKIP_IN_PACKAGE.search(rel):
+                    continue
+                files[rel] = z.read(i)
+            key = os.path.splitext(sorted(n for n in files if "/" not in n and n.lower().endswith(".lua"))[0])[0]
+            added.append(self._add_extension_files(key, files, filename))
+        for n, i in patches:
+            try:
+                added.append(self._add_patch(n.rsplit("/", 1)[-1], z.read(i)))
+            except ModsError as e:
+                if not luas:
+                    raise
+                added.append({"id": None, "name": n, "problems": [str(e)]})
+        if not added:
+            raise ModsError(f"{filename} has no tracker extension (.lua) or ROM patch in it.")
+        return added
+
+    def _add_extension_files(self, key, files, orig_name):
+        keys = sorted(os.path.splitext(n)[0] for n in files if "/" not in n and n.lower().endswith(".lua"))
+        if not keys:
+            raise ModsError("No extension .lua file found.")
+        if any(k in trk.PROTECTED_KEYS for k in keys):
+            raise ModsError("That's the launcher's own tracker bridge; it's managed by the launcher.")
+        entry = None
+        for k in keys:
+            entry = entry or cat.match_extension(k, self.catalog_path)
+        mod_id = entry["id"] if entry and entry["kind"] == "tracker_extension" else "user:" + _slug(keys[0])
+        st = self._load()
+        dest_rel = _slug(mod_id)
+        dest = os.path.join(self.p["extensions"], dest_rel)
+        if os.path.isdir(dest):
+            self._retire(dest)
+        for rel, data in files.items():
+            p = os.path.join(dest, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as fh:
+                fh.write(data)
+        meta = trk.lua_meta(os.path.join(dest, keys[0] + ".lua"))
+        st["user"][mod_id] = {"kind": "tracker_extension", "dir": dest_rel, "orig_name": orig_name, "keys": keys,
+                              "added": _now(), "meta": meta, "catalog_id": entry["id"] if entry else None}
+        self._save(st)
+        view = self.get(mod_id)
+        if meta.get("warning"):
+            view["problems"].append(meta["warning"])
+        return view
+
+    def _retire(self, path):
+        """Move a replaced/removed library file out of the way (Mods\\removed), never delete it."""
+        if not os.path.exists(path):
+            return None
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        dest = os.path.join(self.p["removed"], stamp + "_" + os.path.basename(path.rstrip("\\/")))
+        os.makedirs(self.p["removed"], exist_ok=True)
+        n = 1
+        while os.path.exists(dest):
+            dest = f"{dest}_{n}"
+            n += 1
+        shutil.move(path, dest)
+        return dest
+
+    def remove(self, mod_id):
+        """Remove a mod the user added (moved to Mods\\removed). Bundled/catalog mods can only be disabled."""
+        st = self._load()
+        u = st["user"].get(mod_id)
+        if not u:
+            raise ModsError("Only mods you added can be removed; turn this one off instead.")
+        if u["kind"] == "tracker_extension" and mod_id in st["installed"]:
+            self._uninstall(mod_id, st)
+        target = os.path.join(self.p["patches"], u["file"]) if u["kind"] == "rom_patch" else \
+            os.path.join(self.p["extensions"], u["dir"])
+        moved = self._retire(target)
+        del st["user"][mod_id]
+        st["enabled"].pop(mod_id, None)
+        if mod_id in st["order"] and mod_id not in self._catalog():
+            st["order"].remove(mod_id)
+        self._save(st)
+        return {"ok": True, "moved_to": moved}
+
+    # ------------------------------------------------------------ enabling and order
+    def set_enabled(self, mod_id, on=True):
+        return self.set_enabled_many({mod_id: on})
+
+    def set_enabled_many(self, changes):
+        """Turn several mods on/off at once: {id: bool}. Tracker extensions are installed/enabled
+        right away when BizHawk is closed, otherwise on the next sync_tracker() (result "pending")."""
+        views = {m["id"]: m for m in self.list()}
+        st = self._load()
+        for mod_id, on in changes.items():
+            v = views.get(mod_id)
+            if not v:
+                raise ModsError(f"No mod called {mod_id}.")
+            if on and not v["available"]:
+                raise ModsError(f"{v['name']} isn't downloaded yet. Get it from {v['download'] or v['homepage']} "
+                                "and drop the file in the Mods folder.")
+            if v["source"] == "tracker":
+                continue
+            st["enabled"][mod_id] = bool(on)
+            if v["kind"] == "rom_patch" and mod_id not in st["order"]:
+                st["order"].append(mod_id)
+        hand = {k[len("tracker:"):]: on for k, on in changes.items() if k.startswith("tracker:")}
+        if any(views[k]["kind"] == "tracker_extension" for k in changes):
+            st["pending_tracker"] = True
+        self._save(st)
+        result = {"ok": True, "tracker": None}
+        if any(views[k]["kind"] == "tracker_extension" for k in changes):
+            result["tracker"] = self.sync_tracker(extra=hand)
+        return result
+
+    def set_order(self, ids):
+        """Set the ROM patch apply order (first applied first). Ids not listed keep their relative order after."""
+        st = self._load()
+        known = set(st["order"]) | set(self._catalog()) | set(st["user"])
+        bad = [i for i in ids if i not in known]
+        if bad:
+            raise ModsError("Unknown mods: " + ", ".join(bad))
+        st["order"] = list(dict.fromkeys(list(ids) + [i for i in st["order"] if i not in ids]))
+        self._save(st)
+        return [m["id"] for m in self.list("rom_patch") if m["enabled"]]
+
+    def move(self, mod_id, to_index):
+        """Move one ROM patch to a position among the enabled patches (0 = applied first)."""
+        enabled = [m["id"] for m in self.list("rom_patch") if m["enabled"]]
+        if mod_id not in enabled:
+            raise ModsError("Only enabled ROM patches have an order.")
+        enabled.remove(mod_id)
+        enabled.insert(max(0, min(int(to_index), len(enabled))), mod_id)
+        return self.set_order(enabled)
+
+    # ------------------------------------------------------------ tracker
+    def sync_tracker(self, extra=None):
+        """Make the tracker match the enabled extensions. Needs BizHawk closed.
+
+        Returns {"ok", "pending", "installed", "uninstalled", "enabled", "disabled", "errors", "message"}.
+        """
+        res = {"ok": True, "pending": False, "installed": [], "uninstalled": [], "enabled": [], "disabled": [],
+               "errors": [], "kept": [], "message": ""}
+        if not os.path.isdir(self.p["tracker"]):
+            res.update(ok=False, message="The Ironmon Tracker folder wasn't found.")
+            return res
+        if trk.bizhawk_running():
+            res.update(pending=True, message="BizHawk is open; the change is saved and goes to the tracker "
+                                             "the next time it's closed or the launcher starts a game.")
+            return res
+        st = self._load()
+        views = {m["id"]: m for m in self.list("tracker_extension")}
+        ini_updates = {}
+        for mod_id, v in views.items():
+            if v["source"] == "tracker":
+                continue
+            want = bool(st["enabled"].get(mod_id))
+            inst = st["installed"].get(mod_id)
+            if want:
+                if not v["available"]:
+                    res["errors"].append(f"{v['name']}: files missing.")
+                    continue
+                if not self._verify_bundle(v):
+                    res["errors"].append(f"{v['name']}: bundled files don't match the index; not installed.")
+                    continue
+                try:
+                    owned = trk.install(v["package"], self.p["tracker_ext"], (inst or {}).get("files"))
+                except (FileExistsError, OSError) as e:
+                    res["errors"].append(f"{v['name']}: {e}")
+                    continue
+                if not inst or inst.get("files") != owned:
+                    res["installed"].append(mod_id)
+                st["installed"][mod_id] = {"files": owned, "keys": v["keys"], "at": _now()}
+                for k in v["keys"]:
+                    ini_updates[k] = "true"
+                res["enabled"].append(mod_id)
+            elif inst:
+                for k in inst.get("keys", []):
+                    ini_updates[k] = "false"
+                res["disabled"].append(mod_id)
+        for key, on in (extra or {}).items():
+            ini_updates[key] = "true" if on else "false"
+        if ini_updates:
+            trk.ini_update(self.p["tracker_ini"], "extensions", ini_updates)
+            if any(v == "true" for v in ini_updates.values()) and not trk.custom_code_enabled(self.p["tracker_ini"]):
+                trk.ini_update(self.p["tracker_ini"], "config", {"Enable_custom_extensions": "true"})
+        st["pending_tracker"] = False
+        self._save(st)
+        res["ok"] = not res["errors"]
+        return res
+
+    def uninstall_extension(self, mod_id):
+        """Remove a tracker extension's files from the tracker (keeps it in the library, turned off)."""
+        if trk.bizhawk_running():
+            raise ModsError("Close BizHawk first: the tracker rewrites its settings when it exits.")
+        st = self._load()
+        st["enabled"][mod_id] = False
+        out = self._uninstall(mod_id, st)
+        self._save(st)
+        return out
+
+    def _uninstall(self, mod_id, st):
+        inst = st["installed"].pop(mod_id, None)
+        if not inst:
+            return {"removed": [], "kept": []}
+        removed, kept = trk.uninstall(self.p["tracker_ext"], inst.get("files", {}))
+        if os.path.exists(self.p["tracker_ini"]):
+            trk.ini_update(self.p["tracker_ini"], "extensions", {k: None for k in inst.get("keys", [])})
+        return {"removed": removed, "kept": kept}
+
+    def _verify_bundle(self, view):
+        if view["source"] != "bundled":
+            return True
+        try:
+            with open(os.path.join(BUNDLED, "index.json"), encoding="utf-8") as fh:
+                index = json.load(fh)
+        except (OSError, ValueError):
+            return False
+        rel = os.path.relpath(os.path.dirname(view["package"]), BUNDLED).replace(os.sep, "/")
+        want = {f["path"][len("files/"):]: f["sha256"] for f in index.get(rel, []) if f["path"].startswith("files/")}
+        have = {r: trk.sha256(os.path.join(view["package"], *r.split("/"))) for r in trk.package_files(view["package"])}
+        return bool(want) and want == have
+
+    # ------------------------------------------------------------ checks
+    def _rom_info(self, rom):
+        info = romtools.identify(rom)
+        if info["status"] not in ("clean", "patched"):
+            raise ModsError(f"The ROM isn't usable for mods ({info['status']}): " + " ".join(info.get("problems", [])))
+        return info
+
+    def _clean_bytes(self, rom, info, clean_rom=None):
+        if info["status"] == "clean":
+            return romtools.roms.read_rom_bytes(rom)
+        want = info["patched"]["source_sha1"]
+        cands = [clean_rom] if clean_rom else []
+        folder = os.path.join(self.p["rom"], GAME_NAMES.get(info["game"], ""))
+        cands += [r["path"] for r in romtools.find_roms(folder) if r.get("sha1") == want] if os.path.isdir(folder) else []
+        for c in cands:
+            if c and romtools.identify(c).get("sha1") == want:
+                return romtools.roms.read_rom_bytes(c)
+        raise ModsError("Can't find the clean ROM this patched ROM was made from; keep it in ROM\\"
+                        f"{GAME_NAMES.get(info['game'], '<Game>')}\\.")
+
+    def _effect(self, mod, clean, clean_sha1):
+        key = (mod["sha1"], clean_sha1)
+        if key not in self._effects:
+            with open(mod["file"], "rb") as fh:
+                patch = fh.read()
+            self._effects[key] = formats.effect(clean, patch)
+        return self._effects[key]
+
+    def check(self, game, mode=None, rom=None, clean_rom=None):
+        """Does the enabled set fit this game/ruleset? With rom, also checks versions and byte conflicts.
+
+        Returns {"ok", "game", "mode", "patches": [...], "extensions": [...], "issues": [...],
+        "skip_ruleset_patches": [...]}. issue level: error (blocks the build), warn, info.
+        """
+        mods = self.list()
+        cats = cat.categories(self.catalog_path)
+        issues = []
+        enabled = [m for m in mods if m["enabled"]]
+        by_id = {m["id"]: m for m in mods}
+        rinfo = None
+        if rom:
+            rinfo = self._rom_info(rom)
+            if rinfo["game"] != game:
+                issues.append({"level": "error", "mods": [], "text": f"The ROM is {GAME_NAMES.get(rinfo['game'])}, not {GAME_NAMES.get(game)}."})
+        patches = []
+        for m in [m for m in enabled if m["kind"] == "rom_patch"]:
+            p = {"id": m["id"], "name": m["name"], "order": m["order"], "status": "apply", "reason": ""}
+            tgt = m.get("target")
+            games = m["games"] or ([tgt["game"]] if tgt else [])
+            if games and game not in games:
+                p.update(status="skip", reason=f"For {', '.join(GAME_NAMES.get(g, g) for g in games)}.")
+            elif not m["available"]:
+                p.update(status="missing", reason="File missing.")
+                issues.append({"level": "error", "mods": [m["id"]], "text": f"{m['name']} is on but its file is missing."})
+            elif not tgt:
+                p.update(status="error", reason="Unknown target game.")
+                issues.append({"level": "error", "mods": [m["id"]], "text": f"Choose which game {m['name']} is for."})
+            elif rinfo and tgt.get("version") is not None and rinfo.get("version") != tgt["version"]:
+                p.update(status="error", reason=f"For v1.{tgt['version']}; the ROM is v1.{rinfo.get('version')}.")
+                issues.append({"level": "error", "mods": [m["id"]],
+                               "text": f"{m['name']} is for {GAME_NAMES.get(game)} v1.{tgt['version']}, but the ROM is v1.{rinfo.get('version')}."})
+            patches.append(p)
+        active = [by_id[p["id"]] for p in patches if p["status"] == "apply"]
+        active_ids = {m["id"] for m in active}
+        seen = set()
+        for m in active:
+            for other in m["conflicts_with"]:
+                if other in active_ids and frozenset((m["id"], other)) not in seen:
+                    seen.add(frozenset((m["id"], other)))
+                    why = "already includes" if other in m["includes"] else "can't be used with"
+                    issues.append({"level": "error", "mods": [m["id"], other],
+                                   "text": f"{m['name']} {why} {by_id[other]['name']}. Turn one off."})
+            for later in m["apply_before"]:
+                if later in active_ids and [x["id"] for x in active].index(later) < [x["id"] for x in active].index(m["id"]):
+                    issues.append({"level": "warn", "mods": [m["id"], later],
+                                   "text": f"The author says apply {m['name']} before {by_id[later]['name']}. Move it up."})
+        for m in active:
+            if m["randomizer"] and m["randomizer"].get("works") is False:
+                issues.append({"level": "error", "mods": [m["id"]],
+                               "text": f"{m['name']} is a whole ROM hack that the Ironmon randomizer can't read, so it can't be "
+                                       "used for a seed. Play it on its own, outside Ironmon runs."})
+            if m["exclusive"] and len(active) > 1:
+                issues.append({"level": "error", "mods": [x["id"] for x in active],
+                               "text": f"{m['name']} rebuilds the whole game, so no other ROM patch can go with it."})
+        skip_rs = []
+        for m in active:
+            if m["replaces_ruleset_patch"]:
+                if mode and m["rulesets"] != "all" and mode not in m["rulesets"]:
+                    continue
+                skip_rs.append(m["replaces_ruleset_patch"])
+                issues.append({"level": "info", "mods": [m["id"]],
+                               "text": f"{m['name']} includes the ruleset's {m['replaces_ruleset_patch']} patch, so that step is skipped."})
+        skip_prereq = False
+        uses_prereq = ruleset_uses_prereq(game, mode, self.root) if mode else None
+        prereq_mods = set()
+        for m in active:
+            if m["contains_prereq"]:
+                prereq_mods.add(m["id"])
+                if uses_prereq:
+                    skip_prereq = True
+                    issues.append({"level": "info", "mods": [m["id"]],
+                                   "text": f"{m['name']} already contains the 60% prereq step (+6% trainer and wild levels), "
+                                           "so that step is skipped. Running it too would raise levels about 12%."})
+                elif uses_prereq is False:
+                    issues.append({"level": "warn", "mods": [m["id"]],
+                                   "text": f"{m['name']} raises trainer and wild levels 6% (it contains the Kaizo-style 60% prereq), "
+                                           f"which {mode.capitalize()} doesn't use. Use Faster Emerald 1.2.1 for {mode.capitalize()}."})
+        if len(prereq_mods) > 1:
+            issues.append({"level": "error", "mods": sorted(prereq_mods),
+                           "text": "Two enabled patches both contain the 60% prereq levels. Use only one."})
+        for m in [m for m in enabled if m["id"] in active_ids or m["kind"] == "tracker_extension"]:
+            if m["kind"] == "tracker_extension" and m["games"] and game not in m["games"]:
+                issues.append({"level": "info", "mods": [m["id"]],
+                               "text": f"{m['name']} only does something in {', '.join(GAME_NAMES.get(g, g) for g in m['games'])}."})
+                continue
+            c = cats.get(m["category"] or "", {})
+            if mode and m["rulesets"] != "all" and mode not in m["rulesets"] and not (m["id"] in prereq_mods and uses_prereq is False):
+                issues.append({"level": "warn", "mods": [m["id"]],
+                               "text": f"{m['name']} is meant for {', '.join(m['rulesets'])}, not {mode}. {m['ironmon_note']}".strip()})
+            if c.get("legal") == "no":
+                issues.append({"level": "warn", "mods": [m["id"]], "text": f"{m['name']}: {c['text']}"})
+            elif c.get("legal") in ("personal", "separate"):
+                issues.append({"level": "info" if c.get("legal") == "personal" else "warn", "mods": [m["id"]],
+                               "text": f"{m['name']} ({c['label']}): {c['text']}"})
+            elif m["category"] is None:
+                issues.append({"level": "info", "mods": [m["id"]], "text": f"{m['name']} isn't in the catalog, so its effect on the rules is unknown."})
+        keys = {}
+        for m in [m for m in enabled if m["kind"] == "tracker_extension"]:
+            for k in m.get("keys", []):
+                keys.setdefault(k.lower(), []).append(m)
+        for k, ms in keys.items():
+            if len(ms) > 1:
+                issues.append({"level": "error", "mods": [x["id"] for x in ms],
+                               "text": f"{' and '.join(x['name'] for x in ms)} both install {k}.lua. Turn one off."})
+        if rinfo and len(active) > 0 and not any(i["level"] == "error" for i in issues):
+            issues += self._byte_conflicts(active, rom, rinfo, clean_rom)
+        exts = [{"id": m["id"], "name": m["name"], "enabled": m["enabled"], "tracker": m["tracker"]}
+                for m in mods if m["kind"] == "tracker_extension" and (m["enabled"] or m["tracker"]["enabled"])]
+        return {"ok": not any(i["level"] == "error" for i in issues), "game": game, "mode": mode,
+                "patches": patches, "extensions": exts, "issues": issues, "skip_ruleset_patches": sorted(set(skip_rs)),
+                "skip_prereq": skip_prereq}
+
+    def _byte_conflicts(self, active, rom, rinfo, clean_rom=None):
+        issues = []
+        try:
+            clean = self._clean_bytes(rom, rinfo, clean_rom)
+        except ModsError as e:
+            return [{"level": "warn", "mods": [], "text": f"Couldn't check for overlapping patches: {e}"}]
+        csha = _sha1(clean)
+        effects = []
+        if rinfo["status"] == "patched":
+            base = romtools.roms.read_rom_bytes(rom)
+            effects.append(({"id": "ruleset", "name": rinfo["patched"].get("patch_label", "the ROM's earlier patch")},
+                            formats.Effect(formats.diff_ranges(clean, base), base, len(base))))
+        for m in active:
+            try:
+                effects.append((m, self._effect(m, clean, csha)))
+            except formats.PatchError as e:
+                issues.append({"level": "error", "mods": [m["id"]], "text": f"{m['name']} doesn't apply to this ROM: {e}"})
+        for i in range(len(effects)):
+            for j in range(i + 1, len(effects)):
+                (a, ea), (b, eb) = effects[i], effects[j]
+                ov = formats.overlaps(ea, eb)
+                diff = [o for o in ov if not o[2]]
+                if diff:
+                    n = sum(h - l for l, h, _ in diff)
+                    issues.append({"level": "error", "mods": [x for x in (a["id"], b["id"]) if x != "ruleset"],
+                                   "text": f"{a['name']} and {b['name']} change the same part of the ROM "
+                                           f"({n:,} bytes from 0x{diff[0][0]:06X}) in different ways. Use only one."})
+                elif ov:
+                    issues.append({"level": "info", "mods": [a["id"], b["id"]],
+                                   "text": f"{a['name']} and {b['name']} make some identical changes; that's fine."})
+        return issues

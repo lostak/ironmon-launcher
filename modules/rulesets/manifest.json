@@ -1,0 +1,1797 @@
+{
+ "schema": 1,
+ "generated": "2026-12-04",
+ "about": "Gen 3 Ironmon rulesets: verified randomizer settings files, the steps to build a seed, and rule text. Paths are relative to this folder.",
+ "randomizer": {
+  "name": "Universal Pokemon Randomizer ZX",
+  "installed_version": "4.6.1",
+  "settings_version": 322,
+  "gist_requires": "4.6.0 or later",
+  "jar": "../../Randomizer/PokeRandoZX.jar",
+  "cli": "java -jar PokeRandoZX.jar cli -s <settings.rnqs> -i <input.gba> -o <output.gba> -l"
+ },
+ "sources": {
+  "rules": "https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1",
+  "settings": "https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621",
+  "superkaizo": "https://github.com/PyroMikeGit/SuperKaizoIronMON",
+  "banned_moves": "https://gist.github.com/psydetrack/884443c4c4054decce2804bb513d8d45",
+  "legendaries": "https://www.serebii.net/pokemon/legendary.shtml"
+ },
+ "rules_file": "rules/rules.json",
+ "modes": {
+  "standard": {
+   "name": "Standard",
+   "official": true,
+   "summary": "The base Ironmon rules: one catch or kill per route, permadeath, no shops.",
+   "inherits": []
+  },
+  "ultimate": {
+   "name": "Ultimate",
+   "official": true,
+   "summary": "Standard plus no-escape gyms, one-shot dungeons and a 6 Pokemon cap.",
+   "inherits": [
+    "standard"
+   ]
+  },
+  "kaizo": {
+   "name": "Kaizo",
+   "official": true,
+   "summary": "One Pokemon at a time, catch only, no healing items outside battle.",
+   "inherits": [
+    "standard",
+    "ultimate"
+   ]
+  },
+  "survival": {
+   "name": "Survival",
+   "official": true,
+   "summary": "Kaizo with 10 Pokecenter heals, held items on boss trainers and a few loosened rules.",
+   "inherits": [
+    "standard",
+    "ultimate",
+    "kaizo"
+   ]
+  },
+  "superkaizo": {
+   "name": "Super Kaizo",
+   "official": false,
+   "summary": "Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced Safari Zone pivot mid-game.",
+   "inherits": [
+    "standard",
+    "ultimate",
+    "kaizo"
+   ],
+   "status_note": "The creator calls it an unofficial, experimental ruleset; the rules gist only links to it."
+  },
+  "doubles": {
+   "name": "Kaizo Doubles",
+   "official": true,
+   "summary": "Kaizo where every trainer battle is a 2v2 double battle.",
+   "inherits": [
+    "standard",
+    "ultimate",
+    "kaizo"
+   ],
+   "status_note": "Listed in the settings gist as a Kaizo variant; its rules are marked as a work in progress there."
+  }
+ },
+ "games": {
+  "ruby": {
+   "name": "Ruby",
+   "family": "rse",
+   "rom_code": "AXVE",
+   "rom_versions": [
+    0,
+    1,
+    2
+   ],
+   "default_rom": "ROM/Ruby/Ruby.gba",
+   "official_strings": false,
+   "win_condition": "Beat the Elite Four (Champion Steven).",
+   "note": "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2."
+  },
+  "sapphire": {
+   "name": "Sapphire",
+   "family": "rse",
+   "rom_code": "AXPE",
+   "rom_versions": [
+    0,
+    1,
+    2
+   ],
+   "default_rom": "ROM/Sapphire/Sapphire.gba",
+   "official_strings": false,
+   "win_condition": "Beat the Elite Four (Champion Steven).",
+   "note": "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2."
+  },
+  "emerald": {
+   "name": "Emerald",
+   "family": "rse",
+   "rom_code": "BPEE",
+   "rom_versions": [
+    0
+   ],
+   "default_rom": "ROM/Emerald/Emerald.gba",
+   "official_strings": true,
+   "win_condition": "Beat the Elite Four, then Steven in Meteor Falls (no other trainers in between)."
+  },
+  "firered": {
+   "name": "FireRed",
+   "family": "frlg",
+   "rom_code": "BPRE",
+   "rom_versions": [
+    0,
+    1
+   ],
+   "default_rom": "ROM/FireRed/FireRed.gba",
+   "official_strings": true,
+   "win_condition": "Beat the Elite Four and the Champion.",
+   "note": "Strings were made on FireRed 1.1; 1.0 works too."
+  },
+  "leafgreen": {
+   "name": "LeafGreen",
+   "family": "frlg",
+   "rom_code": "BPGE",
+   "rom_versions": [
+    0,
+    1
+   ],
+   "default_rom": "ROM/LeafGreen/LeafGreen.gba",
+   "official_strings": true,
+   "win_condition": "Beat the Elite Four and the Champion.",
+   "note": "The gist's FRLG strings cover LeafGreen."
+  }
+ },
+ "patches": {
+  "smart_ai_emerald": {
+   "label": "Emerald Smart AI patch",
+   "games": [
+    "emerald"
+   ],
+   "user_supplied": true,
+   "page": "https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai",
+   "apply_to": "clean Emerald ROM, before the 60% prereq step",
+   "format": "ips",
+   "release_files": {
+    "emerald": "Emerald.US.All.Trainers.Have.Smart.AI.ips"
+   },
+   "what_it_does": "Sets every trainer's AI flags to Check Bad Move, Try To Faint, Check Viability; nothing else.",
+   "suggested_path": "ROM/Emerald/"
+  },
+  "smart_ai_frlg": {
+   "label": "FireRed/LeafGreen Smart AI patch",
+   "games": [
+    "firered",
+    "leafgreen"
+   ],
+   "user_supplied": true,
+   "page": "https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2",
+   "alt_page": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/latest",
+   "apply_to": "clean FireRed/LeafGreen ROM (matching version), before randomizing",
+   "format": "ips",
+   "release_files": {
+    "firered_v1.0": "Fire.Red.US.v1.0.All.Trainers.Have.Smart.AI.ips",
+    "firered_v1.1": "Fire.Red.US.v1.1.All.Trainers.Have.Smart.AI.ips",
+    "leafgreen_v1.0": "Leaf.Green.US.v1.0.All.Trainers.Have.Smart.AI.ips",
+    "leafgreen_v1.1": "Leaf.Green.US.v1.1.All.Trainers.Have.Smart.AI.ips"
+   },
+   "version_specific": "Use the patch matching the ROM's version byte (0xBC: 0 = v1.0, 1 = v1.1).",
+   "suggested_path": "ROM/<Game>/"
+  }
+ },
+ "settings_files": {
+  "frlg_standard": {
+   "file": "settings/FRLG Standard.rnqs",
+   "string": "321WQIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjEDx+K248M4ig==",
+   "sha256": "92948743c2e9f40e7b36fc97b1185b28b9dc2343474efcaecd61bf96f5e3bb6a",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": false,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 0,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "RANDOM",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "frlg_ultimate": {
+   "file": "settings/FRLG Ultimate.rnqs",
+   "string": "321WRIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjG65Ip748M4ig==",
+   "sha256": "6497db331eab5d7ebf67d1ccae00d80dba908af3173a4594662d298f6bf0a4f3",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 0,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "RANDOM",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "frlg_kaizo": {
+   "file": "settings/FRLG Kaizo.rnqs",
+   "string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjF0u1o648M4ig==",
+   "sha256": "4f059d1b1d87db42c6d195b37587e542ee8e74dc7afe00c313dd8ac5c8583052",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "frlg_superkaizo": {
+   "file": "settings/FRLG Super Kaizo.rnqs",
+   "string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYoICTIGBAIyHwUYEEZpcmUgUmVkIChVKSAxLjHjmp2iXnUrtQ==",
+   "sha256": "ec9f32c9788c49923a9fe4b338f8b4b1318f1c6381424beb1ba4f51468e41dff",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 5,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": true,
+    "consumableItemsOnlyForTrainers": true,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "frlg_survival": {
+   "file": "settings/FRLG Survival.rnqs",
+   "string": "321WRIEEjIBAAQABwCRAAKeBhsEiAEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyEwUYEEZpcmUgUmVkIChVKSAxLjEV8TGN48M4ig==",
+   "sha256": "dae32887f7f1c90a4a0ab0cb95df4f2898148e54196c77ffdcad012123c79b93",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": true,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "FULL",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "frlg_doubles": {
+   "file": "settings/FRLG Doubles.rnqs",
+   "string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAZcJCTIGBAMyAAUYEEZpcmUgUmVkIChVKSAxLjEX9Ql248M4ig==",
+   "sha256": "aab239e361456813a51c5ae5b348f52c537560f69ea2de40236939bc0e9cb555",
+   "made_for_rom": "Fire Red (U) 1.1",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "MEDIUM_SLOW",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 1,
+    "additionalRegularTrainerPokemon": 1,
+    "doubleBattleMode": true,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "catchingTutorial",
+     "luckyEgg",
+     "balanceStaticLevels",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_prereq60": {
+   "file": "settings/RSE 60 Percent Prereq.rnqs",
+   "string": "321AAgEAQT8AP8AAgEEAAEeRAABFAAAFABABAABAAAAAAAAAAAAuAS4AQAICTIGBAAyAAIAC0VtZXJhbGQgKFUpunJmsePDOIo=",
+   "sha256": "6e1cb8179be292f909183f2c0074a54dd2113df0869b86338322f0c91610f109",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 6,
+    "wildLevelModifier": 6,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "MEDIUM_FAST",
+    "standardizeEXPCurves": false,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 0,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "UNCHANGED",
+    "miscTweaks": []
+   }
+  },
+  "rse_standard": {
+   "file": "settings/RSE Standard.rnqs",
+   "string": "321WQIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUpZtO82OPDOIo=",
+   "sha256": "8d562017ab41f318bc1873f0c085ffe6f7a0b38e145f12af928a4dc43d908e50",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": false,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 0,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "RANDOM",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_ultimate": {
+   "file": "settings/RSE Ultimate.rnqs",
+   "string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUp3LKaF+PDOIo=",
+   "sha256": "fd9032d418ab6d80e4b3d5f5c5f84c4763fe52d5ec7c13d0d63c0a4bdccf01f9",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 0,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "RANDOM",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_kaizo": {
+   "file": "settings/RSE Kaizo.rnqs",
+   "string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyAAUYC0VtZXJhbGQgKFUpY5koIePDOIo=",
+   "sha256": "39f643da65c3b51a81dc983077e34c2ac49b10bdad602a4156eaf66ce45c2cb5",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_superkaizo": {
+   "file": "settings/RSE Super Kaizo.rnqs",
+   "string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYoICTIGBAIyHwUYC0VtZXJhbGQgKFUpc5aWRl51K7U=",
+   "sha256": "272f34e6939ca4b67b617a48ad64c8ad0c92e6d6e687834655abe4469be70ce0",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 5,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": true,
+    "consumableItemsOnlyForTrainers": true,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_survival": {
+   "file": "settings/RSE Survival.rnqs",
+   "string": "321WRIEEjL8AP8AAgGRAAKeBhsEiAEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyEwUYC0VtZXJhbGQgKFUpgATpauPDOIo=",
+   "sha256": "eecf8a999bd1bfd2b8e506dfa2b0896fd4bd08ab94061cef1244d30234061742",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": true,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "FULL",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  },
+  "rse_doubles": {
+   "file": "settings/RSE Doubles.rnqs",
+   "string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAZcJCTIGBAMyAAUYC0VtZXJhbGQgKFUpaRbrOuPDOIo=",
+   "sha256": "76e55e0e09f239e8161d2febf1d84a1318eafa43b8631842805a29f1f20ecb80",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "MEDIUM_SLOW",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 1,
+    "additionalRegularTrainerPokemon": 1,
+    "doubleBattleMode": true,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "COMPLETELY_RANDOM",
+    "miscTweaks": [
+     "fastestText",
+     "runningShoes",
+     "pcPotion",
+     "nationalDex",
+     "luckyEgg",
+     "runWithoutRunningShoes"
+    ]
+   }
+  }
+ },
+ "rulesets": [
+  {
+   "id": "ruby-standard",
+   "game": "ruby",
+   "mode": "standard",
+   "name": "Ruby Standard",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Standard.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WQIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUpZtO82OPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Standard.rnqs"
+   },
+   "rules": {
+    "mode": "standard",
+    "inherits": [],
+    "game_rule_ids": [
+     "rse.win"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "ruby-ultimate",
+   "game": "ruby",
+   "mode": "ultimate",
+   "name": "Ruby Ultimate",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Ultimate.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUp3LKaF+PDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Ultimate.rnqs"
+   },
+   "rules": {
+    "mode": "ultimate",
+    "inherits": [
+     "standard"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "ruby-kaizo",
+   "game": "ruby",
+   "mode": "kaizo",
+   "name": "Ruby Kaizo",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Kaizo.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2.",
+    "The gist names the 60% step for Emerald only; it is applied to Ruby/Sapphire Kaizo, Survival too because they share the section and the randomizer handler."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyAAUYC0VtZXJhbGQgKFUpY5koIePDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "kaizo",
+    "inherits": [
+     "standard",
+     "ultimate"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "ruby-survival",
+   "game": "ruby",
+   "mode": "survival",
+   "name": "Ruby Survival",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Survival.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2.",
+    "The gist names the 60% step for Emerald only; it is applied to Ruby/Sapphire Kaizo, Survival too because they share the section and the randomizer handler."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsEiAEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyEwUYC0VtZXJhbGQgKFUpgATpauPDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Survival.rnqs"
+   },
+   "rules": {
+    "mode": "survival",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "ruby-superkaizo",
+   "game": "ruby",
+   "mode": "superkaizo",
+   "name": "Ruby Super Kaizo",
+   "steps": [],
+   "notes": [
+    "No Smart AI patch exists for Ruby or Sapphire, and the Super Kaizo ruleset only covers FireRed/LeafGreen and Emerald in Gen 3.",
+    "The Smart AI Randomizer (a separate randomizer build) could add Smart AI, but it is not installed and not part of this module."
+   ],
+   "needs_from_user": [],
+   "status": "unsupported"
+  },
+  {
+   "id": "ruby-doubles",
+   "game": "ruby",
+   "mode": "doubles",
+   "name": "Ruby Kaizo Doubles",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Doubles.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Ruby strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Ruby 1.0-1.2.",
+    "No 60% step: the gist's 60% rule names Kaizo and Survival only. (The launcher's catalog currently adds it to Doubles.)"
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAZcJCTIGBAMyAAUYC0VtZXJhbGQgKFUpaRbrOuPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Doubles.rnqs"
+   },
+   "rules": {
+    "mode": "doubles",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "sapphire-standard",
+   "game": "sapphire",
+   "mode": "standard",
+   "name": "Sapphire Standard",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Standard.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WQIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUpZtO82OPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Standard.rnqs"
+   },
+   "rules": {
+    "mode": "standard",
+    "inherits": [],
+    "game_rule_ids": [
+     "rse.win"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "sapphire-ultimate",
+   "game": "sapphire",
+   "mode": "ultimate",
+   "name": "Sapphire Ultimate",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Ultimate.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUp3LKaF+PDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Ultimate.rnqs"
+   },
+   "rules": {
+    "mode": "ultimate",
+    "inherits": [
+     "standard"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "sapphire-kaizo",
+   "game": "sapphire",
+   "mode": "kaizo",
+   "name": "Sapphire Kaizo",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Kaizo.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2.",
+    "The gist names the 60% step for Emerald only; it is applied to Ruby/Sapphire Kaizo, Survival too because they share the section and the randomizer handler."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyAAUYC0VtZXJhbGQgKFUpY5koIePDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "kaizo",
+    "inherits": [
+     "standard",
+     "ultimate"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "sapphire-survival",
+   "game": "sapphire",
+   "mode": "survival",
+   "name": "Sapphire Survival",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Survival.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2.",
+    "The gist names the 60% step for Emerald only; it is applied to Ruby/Sapphire Kaizo, Survival too because they share the section and the randomizer handler."
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsEiAEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyEwUYC0VtZXJhbGQgKFUpgATpauPDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Survival.rnqs"
+   },
+   "rules": {
+    "mode": "survival",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "sapphire-superkaizo",
+   "game": "sapphire",
+   "mode": "superkaizo",
+   "name": "Sapphire Super Kaizo",
+   "steps": [],
+   "notes": [
+    "No Smart AI patch exists for Ruby or Sapphire, and the Super Kaizo ruleset only covers FireRed/LeafGreen and Emerald in Gen 3.",
+    "The Smart AI Randomizer (a separate randomizer build) could add Smart AI, but it is not installed and not part of this module."
+   ],
+   "needs_from_user": [],
+   "status": "unsupported"
+  },
+  {
+   "id": "sapphire-doubles",
+   "game": "sapphire",
+   "mode": "doubles",
+   "name": "Sapphire Kaizo Doubles",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Doubles.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "The settings gist has no Sapphire strings; the Emerald strings are used (same randomizer handler). Ironmon Tracker supports Sapphire 1.0-1.2.",
+    "No 60% step: the gist's 60% rule names Kaizo and Survival only. (The launcher's catalog currently adds it to Doubles.)"
+   ],
+   "needs_from_user": [],
+   "status": "adapted",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAZcJCTIGBAMyAAUYC0VtZXJhbGQgKFUpaRbrOuPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Doubles.rnqs"
+   },
+   "rules": {
+    "mode": "doubles",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ],
+    "game_rule_note": "Emerald-specific rules; apply the ones that exist in Ruby/Sapphire (no Battle Frontier, no Steven rematch: the Champion is the final battle)."
+   }
+  },
+  {
+   "id": "emerald-standard",
+   "game": "emerald",
+   "mode": "standard",
+   "name": "Emerald Standard",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Standard.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WQIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUpZtO82OPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Standard.rnqs"
+   },
+   "rules": {
+    "mode": "standard",
+    "inherits": [],
+    "game_rule_ids": [
+     "rse.win"
+    ]
+   }
+  },
+  {
+   "id": "emerald-ultimate",
+   "game": "emerald",
+   "mode": "ultimate",
+   "name": "Emerald Ultimate",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Ultimate.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEACQACCQAuEgAAAAAABBC45ATkAYAICTIGBAIyAAUYC0VtZXJhbGQgKFUp3LKaF+PDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Ultimate.rnqs"
+   },
+   "rules": {
+    "mode": "ultimate",
+    "inherits": [
+     "standard"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons"
+    ]
+   }
+  },
+  {
+   "id": "emerald-kaizo",
+   "game": "emerald",
+   "mode": "kaizo",
+   "name": "Emerald Kaizo",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Kaizo.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyAAUYC0VtZXJhbGQgKFUpY5koIePDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "kaizo",
+    "inherits": [
+     "standard",
+     "ultimate"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ]
+   }
+  },
+  {
+   "id": "emerald-survival",
+   "game": "emerald",
+   "mode": "survival",
+   "name": "Emerald Survival",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "clean_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Survival.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsEiAEAFAACCQAuEgAAAAAABBC45ATkAYYICTIGBAIyEwUYC0VtZXJhbGQgKFUpgATpauPDOIo=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Survival.rnqs"
+   },
+   "rules": {
+    "mode": "survival",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ]
+   }
+  },
+  {
+   "id": "emerald-superkaizo",
+   "game": "emerald",
+   "mode": "superkaizo",
+   "name": "Emerald Super Kaizo",
+   "steps": [
+    {
+     "kind": "patch",
+     "patch": "smart_ai_emerald",
+     "input": "clean_rom",
+     "output": "patched_rom",
+     "once_per_rom": true,
+     "why": "Super Kaizo needs Smart AI trainers; the patch goes on the clean ROM first."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE 60 Percent Prereq.rnqs",
+     "input": "patched_rom",
+     "output": "source_rom",
+     "once_per_rom": true,
+     "why": "60% level boost workaround: +6% here, then +50% in the next step (1.06 x 1.5 = 1.59). Only levels change, so make it once and reuse it as the Source ROM for every attempt."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Super Kaizo.rnqs",
+     "input": "source_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "Super Kaizo is the creator's unofficial, experimental ruleset (see rules)."
+   ],
+   "needs_from_user": [
+    "Emerald Smart AI patch file (from https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai)"
+   ],
+   "status": "unofficial",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAYoICTIGBAIyHwUYC0VtZXJhbGQgKFUpc5aWRl51K7U=",
+   "tracker": {
+    "source_rom": "source_rom",
+    "settings_file": "settings/RSE Super Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "superkaizo",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm",
+     "rse.sk_hidden",
+     "rse.sk_seashore",
+     "rse.sk_trick_house",
+     "rse.sk_pivot"
+    ]
+   }
+  },
+  {
+   "id": "emerald-doubles",
+   "game": "emerald",
+   "mode": "doubles",
+   "name": "Emerald Kaizo Doubles",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/RSE Doubles.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "No 60% step: the gist's 60% rule names Kaizo and Survival only. (The launcher's catalog currently adds it to Doubles.)"
+   ],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjL8AP8AAgGRAAKeBhsECQEAFAACCQAuEgAAAAAABBC45ATkAZcJCTIGBAMyAAUYC0VtZXJhbGQgKFUpaRbrOuPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/RSE Doubles.rnqs"
+   },
+   "rules": {
+    "mode": "doubles",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "rse.win",
+     "rse.not_dungeons",
+     "rse.dungeons",
+     "rse.no_berry_trees",
+     "rse.slateport",
+     "rse.gym7_hm_friend",
+     "rse.wattson_tm"
+    ]
+   }
+  },
+  {
+   "id": "firered-standard",
+   "game": "firered",
+   "mode": "standard",
+   "name": "FireRed Standard",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Standard.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WQIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjEDx+K248M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Standard.rnqs"
+   },
+   "rules": {
+    "mode": "standard",
+    "inherits": [],
+    "game_rule_ids": []
+   }
+  },
+  {
+   "id": "firered-ultimate",
+   "game": "firered",
+   "mode": "ultimate",
+   "name": "FireRed Ultimate",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Ultimate.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjG65Ip748M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Ultimate.rnqs"
+   },
+   "rules": {
+    "mode": "ultimate",
+    "inherits": [
+     "standard"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  },
+  {
+   "id": "firered-kaizo",
+   "game": "firered",
+   "mode": "kaizo",
+   "name": "FireRed Kaizo",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Kaizo.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjF0u1o648M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "kaizo",
+    "inherits": [
+     "standard",
+     "ultimate"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  },
+  {
+   "id": "firered-survival",
+   "game": "firered",
+   "mode": "survival",
+   "name": "FireRed Survival",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Survival.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsEiAEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyEwUYEEZpcmUgUmVkIChVKSAxLjEV8TGN48M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Survival.rnqs"
+   },
+   "rules": {
+    "mode": "survival",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.no_sevii",
+     "frlg.sv_sevii",
+     "frlg.sv_rival"
+    ]
+   }
+  },
+  {
+   "id": "firered-superkaizo",
+   "game": "firered",
+   "mode": "superkaizo",
+   "name": "FireRed Super Kaizo",
+   "steps": [
+    {
+     "kind": "patch",
+     "patch": "smart_ai_frlg",
+     "input": "clean_rom",
+     "output": "patched_rom",
+     "once_per_rom": true,
+     "why": "Super Kaizo needs Smart AI trainers; the patch goes on the clean ROM first."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Super Kaizo.rnqs",
+     "input": "patched_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "Super Kaizo is the creator's unofficial, experimental ruleset (see rules)."
+   ],
+   "needs_from_user": [
+    "FireRed/LeafGreen Smart AI patch file (from https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2)"
+   ],
+   "status": "unofficial",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYoICTIGBAIyHwUYEEZpcmUgUmVkIChVKSAxLjHjmp2iXnUrtQ==",
+   "tracker": {
+    "source_rom": "patched_rom",
+    "settings_file": "settings/FRLG Super Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "superkaizo",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.sk_hidden",
+     "frlg.sk_misty",
+     "frlg.sk_erika",
+     "frlg.sk_ss_anne",
+     "frlg.sk_pivot",
+     "frlg.sk_sevii"
+    ]
+   }
+  },
+  {
+   "id": "firered-doubles",
+   "game": "firered",
+   "mode": "doubles",
+   "name": "FireRed Kaizo Doubles",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Doubles.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAZcJCTIGBAMyAAUYEEZpcmUgUmVkIChVKSAxLjEX9Ql248M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Doubles.rnqs"
+   },
+   "rules": {
+    "mode": "doubles",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  },
+  {
+   "id": "leafgreen-standard",
+   "game": "leafgreen",
+   "mode": "standard",
+   "name": "LeafGreen Standard",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Standard.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WQIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjEDx+K248M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Standard.rnqs"
+   },
+   "rules": {
+    "mode": "standard",
+    "inherits": [],
+    "game_rule_ids": []
+   }
+  },
+  {
+   "id": "leafgreen-ultimate",
+   "game": "leafgreen",
+   "mode": "ultimate",
+   "name": "LeafGreen Ultimate",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Ultimate.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEACQACCQAuEgAAAAAABRi45ATkAYAICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjG65Ip748M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Ultimate.rnqs"
+   },
+   "rules": {
+    "mode": "ultimate",
+    "inherits": [
+     "standard"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  },
+  {
+   "id": "leafgreen-kaizo",
+   "game": "leafgreen",
+   "mode": "kaizo",
+   "name": "LeafGreen Kaizo",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Kaizo.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyAAUYEEZpcmUgUmVkIChVKSAxLjF0u1o648M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "kaizo",
+    "inherits": [
+     "standard",
+     "ultimate"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  },
+  {
+   "id": "leafgreen-survival",
+   "game": "leafgreen",
+   "mode": "survival",
+   "name": "LeafGreen Survival",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Survival.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsEiAEAFAACCQAuEgAAAAAABRi45ATkAYYICTIGBAIyEwUYEEZpcmUgUmVkIChVKSAxLjEV8TGN48M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Survival.rnqs"
+   },
+   "rules": {
+    "mode": "survival",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.no_sevii",
+     "frlg.sv_sevii",
+     "frlg.sv_rival"
+    ]
+   }
+  },
+  {
+   "id": "leafgreen-superkaizo",
+   "game": "leafgreen",
+   "mode": "superkaizo",
+   "name": "LeafGreen Super Kaizo",
+   "steps": [
+    {
+     "kind": "patch",
+     "patch": "smart_ai_frlg",
+     "input": "clean_rom",
+     "output": "patched_rom",
+     "once_per_rom": true,
+     "why": "Super Kaizo needs Smart AI trainers; the patch goes on the clean ROM first."
+    },
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Super Kaizo.rnqs",
+     "input": "patched_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [
+    "Super Kaizo is the creator's unofficial, experimental ruleset (see rules)."
+   ],
+   "needs_from_user": [
+    "FireRed/LeafGreen Smart AI patch file (from https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2)"
+   ],
+   "status": "unofficial",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAYoICTIGBAIyHwUYEEZpcmUgUmVkIChVKSAxLjHjmp2iXnUrtQ==",
+   "tracker": {
+    "source_rom": "patched_rom",
+    "settings_file": "settings/FRLG Super Kaizo.rnqs"
+   },
+   "rules": {
+    "mode": "superkaizo",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.sk_hidden",
+     "frlg.sk_misty",
+     "frlg.sk_erika",
+     "frlg.sk_ss_anne",
+     "frlg.sk_pivot",
+     "frlg.sk_sevii"
+    ]
+   }
+  },
+  {
+   "id": "leafgreen-doubles",
+   "game": "leafgreen",
+   "mode": "doubles",
+   "name": "LeafGreen Kaizo Doubles",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/FRLG Doubles.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Ironmon seed for one attempt (the tracker's New Run tool redoes this step each attempt)."
+    }
+   ],
+   "notes": [],
+   "needs_from_user": [],
+   "status": "official",
+   "settings_string": "321WRIEEjIBAAQABwCRAAKeBhsECQEAFAACCQAuEgAAAAAABRi45ATkAZcJCTIGBAMyAAUYEEZpcmUgUmVkIChVKSAxLjEX9Ql248M4ig==",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/FRLG Doubles.rnqs"
+   },
+   "rules": {
+    "mode": "doubles",
+    "inherits": [
+     "standard",
+     "ultimate",
+     "kaizo"
+    ],
+    "game_rule_ids": [
+     "frlg.ss_anne_rival",
+     "frlg.lavender_rival",
+     "frlg.no_sevii"
+    ]
+   }
+  }
+ ],
+ "status_meaning": {
+  "official": "Official string for this game, used as published.",
+  "adapted": "No string published for this game; the same-family official string is used.",
+  "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo).",
+  "unsupported": "Cannot be built for this game."
+ }
+}

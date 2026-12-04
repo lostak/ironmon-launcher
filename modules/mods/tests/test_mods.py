@@ -1,0 +1,611 @@
+"""Tests for ironmods.  Run:  python -m unittest discover -s tests   (from modules\\mods)
+
+Synthetic ROMs, patches and a fake tracker folder in a temp dir; nothing outside it is written.
+BizHawk detection is stubbed. One test uses the owner's real Emerald ROM and skips if it's absent.
+"""
+import hashlib
+import io
+import json
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+import zipfile
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import ironmods  # noqa: E402
+from ironmods import formats, library, tracker  # noqa: E402
+from ironmods._paths import BUNDLED, MODULE, ROOT, romtools  # noqa: E402
+
+roms = romtools.roms
+REAL_EMERALD = os.path.join(ROOT, "ROM", "Emerald", "Emerald.gba")
+
+
+# ---------------------------------------------------------------- builders
+def make_gba(code="BPEE", version=0, size=1 << 16, seed=1):
+    d = bytearray((i * 31 + seed) & 0xFF for i in range(size))
+    d[0xA0:0xAC] = b"POKEMON TEST"
+    d[0xAC:0xB0] = code.encode()
+    d[0xB0:0xB2] = b"01"
+    d[0xB2] = 0x96
+    d[0xBC] = version
+    d[0xBD] = (-(sum(d[0xA0:0xBD]) + 0x19)) & 0xFF
+    return bytes(d)
+
+
+def register_clean(data, game, version):
+    sha = hashlib.sha1(data).hexdigest()
+    roms.BY_SHA1[sha] = {"game": game, "name": f"Test {game} v1.{version}", "platform": "gba",
+                         "region": "USA", "version": version, "label": f"1.{version}", "sha1": sha}
+    return sha
+
+
+def vlq(n):
+    out = bytearray()
+    while True:
+        x = n & 0x7F
+        n >>= 7
+        if n == 0:
+            out.append(0x80 | x)
+            return bytes(out)
+        out.append(x)
+        n -= 1
+
+
+def ips(records):
+    out = bytearray(b"PATCH")
+    for off, data in records:
+        out += off.to_bytes(3, "big") + len(data).to_bytes(2, "big") + data
+    return bytes(out + b"EOF")
+
+
+def bps(src, tgt):
+    out = bytearray(b"BPS1" + vlq(len(src)) + vlq(len(tgt)) + vlq(0))
+    i = 0
+    while i < len(tgt):
+        same = i < len(src) and src[i] == tgt[i]
+        j = i
+        while j < len(tgt) and (j < len(src) and src[j] == tgt[j]) == same:
+            j += 1
+        out += vlq(((j - i - 1) << 2) | (0 if same else 1))
+        if not same:
+            out += tgt[i:j]
+        i = j
+    out += struct.pack("<II", zlib.crc32(src) & 0xFFFFFFFF, zlib.crc32(tgt) & 0xFFFFFFFF)
+    return bytes(out + struct.pack("<I", zlib.crc32(out) & 0xFFFFFFFF))
+
+
+def ups(src, tgt):
+    out = bytearray(b"UPS1" + vlq(len(src)) + vlq(len(tgt)))
+    n = max(len(src), len(tgt))
+    a = src + b"\0" * (n - len(src))
+    b = tgt + b"\0" * (n - len(tgt))
+    last = 0
+    i = 0
+    while i < n:
+        if a[i] == b[i]:
+            i += 1
+            continue
+        out += vlq(i - last)
+        while i < n and a[i] != b[i]:
+            out.append(a[i] ^ b[i])
+            i += 1
+        out.append(0)
+        i += 1
+        last = i
+    out += struct.pack("<II", zlib.crc32(src) & 0xFFFFFFFF, zlib.crc32(tgt) & 0xFFFFFFFF)
+    return bytes(out + struct.pack("<I", zlib.crc32(out) & 0xFFFFFFFF))
+
+
+def changed(rom, edits):
+    b = bytearray(rom)
+    for off, data in edits:
+        b[off:off + len(data)] = data
+    return bytes(b)
+
+
+INI = ("[config]\r\nEnable_custom_extensions=true\r\n\r\n[extensions]\r\nLauncherBridge=true\r\n\r\n"
+       "[theme]\r\nX=1\r\n\r\n[extconfig]\r\nLauncherBridge_EventsFile=C:\\x.jsonl\r\n")
+
+
+# ---------------------------------------------------------------- formats
+class FormatTests(unittest.TestCase):
+    def setUp(self):
+        self.src = make_gba()
+        self.tgt = changed(self.src, [(0x1000, b"\xEE\xEF\xF0"), (0x8000, b"ABCD")])
+
+    def test_ups_roundtrip_and_checks(self):
+        p = ups(self.src, self.tgt)
+        self.assertEqual(formats.apply_ups(self.src, p), self.tgt)
+        info = formats.header_info(p)
+        self.assertEqual(info["format"], "ups")
+        self.assertTrue(info["patch_crc_ok"])
+        with self.assertRaises(formats.PatchError):
+            formats.apply_ups(self.tgt, p)                      # wrong source
+        bad = bytearray(p)
+        bad[8] ^= 0xFF
+        with self.assertRaises(formats.PatchError):
+            formats.apply_ups(self.src, bytes(bad))             # damaged patch
+
+    def test_ups_grows_rom(self):
+        big = self.tgt + b"\x11" * 64
+        self.assertEqual(formats.apply_ups(self.src, ups(self.src, big)), big)
+
+    def test_bps_through_romtools(self):
+        self.assertEqual(formats.apply_any(self.src, bps(self.src, self.tgt)), self.tgt)
+
+    def test_diff_and_effect(self):
+        self.assertEqual(formats.diff_ranges(self.src, self.tgt), [(0x1000, 0x1003), (0x8000, 0x8004)])
+        e = formats.effect(self.src, ups(self.src, self.tgt))
+        self.assertEqual(e.changed_bytes, 7)
+        self.assertEqual(bytes(e.apply_to(bytearray(self.src))), self.tgt)
+
+    def test_ips_effect_counts_writes_equal_to_clean(self):
+        # An IPS record that rewrites bytes with their clean value still "touches" them.
+        p = ips([(0x10, self.src[0x10:0x14])])
+        self.assertEqual(formats.effect(self.src, p).ranges, [(0x10, 0x14)])
+
+    def test_overlaps(self):
+        a = formats.effect(self.src, ips([(0x100, b"\x01\x02")]))
+        b = formats.effect(self.src, ips([(0x101, b"\x02\x09")]))
+        c = formats.effect(self.src, ips([(0x100, b"\x01\x02")]))
+        self.assertEqual(formats.overlaps(a, b), [(0x101, 0x102, True)])
+        b2 = formats.effect(self.src, ips([(0x101, b"\x07")]))
+        self.assertEqual(formats.overlaps(a, b2), [(0x101, 0x102, False)])
+        self.assertTrue(all(s for *_, s in formats.overlaps(a, c)))
+
+
+# ---------------------------------------------------------------- catalog and bundle
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(MODULE, "data", "catalog.json"), encoding="utf-8") as fh:
+            self.cat = json.load(fh)
+
+    def test_catalog_is_consistent(self):
+        ids = [m["id"] for m in self.cat["mods"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for m in self.cat["mods"]:
+            self.assertIn(m["kind"], ("rom_patch", "tracker_extension"))
+            self.assertIn(m["ironmon"]["category"], self.cat["categories"], m["id"])
+            self.assertTrue(m["homepage"].startswith("https://"), m["id"])
+            for g in m.get("games", []):
+                self.assertIn(g, library.ALL_GAMES)
+            for other in m.get("conflicts_with", []) + m.get("includes", []) + m.get("apply_before", []):
+                self.assertIn(other, ids, f"{m['id']} -> {other}")
+            if m["kind"] == "rom_patch":
+                self.assertTrue(m["files"] or m.get("exclusive"), m["id"])
+                for f in m["files"]:
+                    self.assertRegex(f["sha1"], r"^[0-9a-f]{40}$")
+                    self.assertEqual(formats.EXTS["." + f["format"]], f["format"])
+            else:
+                self.assertTrue(m["extension"]["key"])
+            if m["ironmon"]["rulesets"] != "all":
+                for r in m["ironmon"]["rulesets"]:
+                    self.assertIn(r, ("standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"))
+
+    def test_only_permissive_licenses_are_bundled(self):
+        for m in self.cat["mods"]:
+            if m.get("bundled"):
+                self.assertEqual(m["license"], "MIT", m["id"])
+                d = os.path.join(MODULE, *m["bundle_dir"].split("/"))
+                with open(os.path.join(d, "LICENSE"), encoding="utf-8") as fh:
+                    self.assertIn("Permission is hereby granted, free of charge", fh.read())
+                self.assertTrue(os.path.isfile(os.path.join(d, "files", m["extension"]["key"] + ".lua")), m["id"])
+
+    def test_bundle_index_is_current(self):
+        sys.path.insert(0, os.path.join(MODULE, "tools"))
+        import index_bundled
+        with open(os.path.join(BUNDLED, "index.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), index_bundled.build())
+
+    def test_third_party_notices_cover_bundle(self):
+        with open(os.path.join(MODULE, "THIRD_PARTY.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        for m in self.cat["mods"]:
+            if m.get("bundled"):
+                self.assertIn(m["homepage"], text)
+
+
+# ---------------------------------------------------------------- library
+class LibCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ironmods_test_")
+        self._known = dict(roms.BY_SHA1)
+        self._running = tracker.bizhawk_running
+        self.running = False
+        tracker.bizhawk_running = lambda: self.running
+        os.makedirs(os.path.join(self.tmp, "ROM", "Emerald"))
+        os.makedirs(os.path.join(self.tmp, "ROM", "FireRed"))
+        os.makedirs(os.path.join(self.tmp, "Ironmon-Tracker", "extensions"))
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+            fh.write(INI)
+        self.clean = make_gba("BPEE", 0)
+        register_clean(self.clean, "emerald", 0)
+        self.rom = os.path.join(self.tmp, "ROM", "Emerald", "Emerald.gba")
+        with open(self.rom, "wb") as fh:
+            fh.write(self.clean)
+        self.lib = ironmods.Library(root=self.tmp)
+
+    def tearDown(self):
+        tracker.bizhawk_running = self._running
+        roms.BY_SHA1.clear()
+        roms.BY_SHA1.update(self._known)
+        roms._CACHE.clear()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write(self, name, data):
+        p = os.path.join(self.tmp, name)
+        with open(p, "wb") as fh:
+            fh.write(data)
+        return p
+
+    def add(self, name, data):
+        return self.lib.add_file(self.write(name, data))["added"][0]
+
+    def ini(self):
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "rb") as fh:
+            return fh.read().decode()
+
+
+class AddTests(LibCase):
+    def test_bps_target_from_checksum_of_clean_rom(self):
+        m = self.add("mystery.bps", bps(self.clean, changed(self.clean, [(0x2000, b"Z")])))
+        self.assertEqual(m["id"], "user:mystery")
+        self.assertEqual(m["target"], {"game": "emerald", "version": 0})
+        self.assertEqual(m["target_how"], "checksum")
+        self.assertTrue(m["available"])
+
+    def test_ips_target_from_name_or_user(self):
+        m = self.add("cool emerald fix.ips", ips([(0x10, b"\x01")]))
+        self.assertEqual(m["target"]["game"], "emerald")
+        m = self.add("mystery.ips", ips([(0x10, b"\x02")]))
+        self.assertIsNone(m["target"])
+        self.assertTrue(any("Unknown target" in p for p in m["problems"]))
+        m = self.lib.set_target(m["id"], "firered", 1)
+        self.assertEqual(m["target"], {"game": "firered", "version": 1})
+
+    def test_catalog_name_match_without_hash(self):
+        m = self.add("Faster.Emerald.v1.3.2.-.The.Friendship.and.Xs.Update.ups",
+                     ups(self.clean, changed(self.clean, [(0x3000, b"F")])))
+        self.assertEqual(m["id"], "faster_emerald")
+        self.assertEqual(m["match"], "name_only")
+        self.assertTrue(any("isn't the release" in p for p in m["problems"]))
+
+    def test_rejections(self):
+        with self.assertRaises(ironmods.ModsError):
+            self.add("game.gba", self.clean)
+        with self.assertRaises(ironmods.ModsError):
+            self.add("game.bin", self.clean)                         # a ROM by content
+        with self.assertRaises(ironmods.ModsError):
+            self.add("broken.ips", b"PATCH\x00\x00\x10\x00")         # truncated
+        with self.assertRaises(ironmods.ModsError):
+            self.add("notes.txt", b"hello")
+        bad = bytearray(ups(self.clean, changed(self.clean, [(9, b"Q")])))
+        bad[6] ^= 1
+        with self.assertRaises(ironmods.ModsError):
+            self.add("damaged.ups", bytes(bad))
+        with self.assertRaises(ironmods.ModsError):
+            self.add("LauncherBridge.lua", b"return {}")
+
+    def test_zip_safety(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("../evil.lua", "return {}")
+        with self.assertRaises(ironmods.ModsError):
+            self.add("evil.zip", buf.getvalue())
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("Thing.lua", "return {}")
+            z.writestr("rom/Emerald.gba", b"x")
+        with self.assertRaises(ironmods.ModsError):
+            self.add("withrom.zip", buf.getvalue())
+
+    def test_extension_zip_nested_folder_and_patch(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("README.txt", "read me")
+            z.writestr("Cool_Extension/CoolExt.lua", 'local function X() local self = {}\n self.name = "Cool"\n'
+                                                     ' self.author = "Me"\n self.version = "2.0"\n return self end\nreturn X')
+            z.writestr("Cool_Extension/CoolData.txt", "data")
+            z.writestr("Cool_Extension/sub/img.png", b"png")
+            z.writestr("Cool_Extension/LICENSE", "MIT")
+            z.writestr("FRLG_Invisible.ips", ips([(0x20, b"\x01")]))
+        added = self.lib.add_file(self.write("cool.zip", buf.getvalue()))["added"]
+        ext = next(a for a in added if a["kind"] == "tracker_extension")
+        self.assertEqual(ext["keys"], ["CoolExt"])
+        self.assertEqual((ext["name"], ext["author"], ext["version"]), ("Cool", "Me", "2.0"))
+        self.assertEqual(tracker.package_files(ext["package"]), ["CoolData.txt", "CoolExt.lua", "sub/img.png"])
+        patch = next(a for a in added if a["kind"] == "rom_patch")
+        self.assertEqual(patch["target"]["game"], "firered")
+
+    def test_drop_zone_scan(self):
+        self.lib.ensure_folders()
+        with open(os.path.join(self.tmp, "Mods", "drop emerald.ips"), "wb") as fh:
+            fh.write(ips([(0x40, b"\x05")]))
+        with open(os.path.join(self.tmp, "Mods", "junk.doc"), "wb") as fh:
+            fh.write(b"nope")
+        res = self.lib.scan()
+        self.assertEqual([a["id"] for a in res["added"]], ["user:drop_emerald"])
+        self.assertEqual([e["file"] for e in res["errors"]], ["junk.doc"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "Mods", "drop emerald.ips")))
+
+    def test_readd_replaces_and_remove_retires(self):
+        a = self.add("x emerald.ips", ips([(0x40, b"\x05")]))
+        b = self.add("x emerald.ips", ips([(0x40, b"\x06")]))
+        self.assertEqual(a["id"], b["id"])
+        self.assertTrue(os.listdir(os.path.join(self.tmp, "Mods", "removed")))
+        self.lib.remove(a["id"])
+        self.assertNotIn(a["id"], [m["id"] for m in self.lib.list()])
+        with self.assertRaises(ironmods.ModsError):
+            self.lib.remove("calc_atk")
+
+
+class EnableOrderCheckTests(LibCase):
+    def test_enable_needs_file(self):
+        with self.assertRaises(ironmods.ModsError):
+            self.lib.set_enabled("faster_firered", True)
+
+    def test_order_and_move(self):
+        a = self.add("a emerald.ips", ips([(0x40, b"\x01")]))["id"]
+        b = self.add("b emerald.ips", ips([(0x50, b"\x01")]))["id"]
+        c = self.add("c emerald.ips", ips([(0x60, b"\x01")]))["id"]
+        self.lib.set_enabled_many({a: True, b: True, c: True})
+        self.assertEqual([m["id"] for m in self.lib.list("rom_patch") if m["enabled"]], [a, b, c])
+        self.lib.move(c, 0)
+        self.assertEqual([m["id"] for m in self.lib.list("rom_patch") if m["enabled"]], [c, a, b])
+        self.lib.set_order([b, c, a])
+        views = [m for m in self.lib.list("rom_patch") if m["enabled"]]
+        self.assertEqual([(m["id"], m["order"]) for m in views], [(b, 1), (c, 2), (a, 3)])
+
+    def test_check_skips_other_games_and_version_mismatch(self):
+        fr = self.add("thing firered.ips", ips([(0x40, b"\x01")]))["id"]
+        em = self.add("thing emerald.ips", ips([(0x44, b"\x01")]))["id"]
+        self.lib.set_target(em, "emerald", 1)
+        self.lib.set_enabled_many({fr: True, em: True})
+        r = self.lib.check("emerald", "kaizo", rom=self.rom)
+        st = {p["id"]: p["status"] for p in r["patches"]}
+        self.assertEqual(st[fr], "skip")
+        self.assertEqual(st[em], "error")
+        self.assertFalse(r["ok"])
+
+    def test_declared_conflict_and_ruleset_fit(self):
+        a = self.add("Faster.Emerald.v1.3.2.ups", ups(self.clean, changed(self.clean, [(0x3000, b"F")])))
+        b = self.add("Faster.Emerald.v1.2.1.ips", ips([(0x4000, b"G")]))
+        self.assertEqual((a["id"], b["id"]), ("faster_emerald", "faster_emerald_121"))
+        self.lib.set_enabled_many({"faster_emerald": True, "faster_emerald_121": True})
+        r = self.lib.check("emerald", "kaizo")
+        texts = " ".join(i["text"] for i in r["issues"])
+        self.assertFalse(r["ok"])
+        self.assertIn("can't be used with", texts)
+
+    def test_prereq_rule(self):
+        self.assertTrue(library.ruleset_uses_prereq("emerald", "kaizo"))        # real rulesets manifest
+        self.assertTrue(library.ruleset_uses_prereq("emerald", "superkaizo"))
+        self.assertFalse(library.ruleset_uses_prereq("emerald", "standard"))
+        self.assertFalse(library.ruleset_uses_prereq("firered", "kaizo"))
+        self.assertTrue(library.ruleset_uses_prereq("crystal", "survival", root=self.tmp))   # fallback rule
+        self.assertIsNone(library.ruleset_uses_prereq("red", "kaizo", root=self.tmp))
+
+    def test_faster_emerald_6pct_replaces_prereq(self):
+        self.add("Faster.Emerald.v1.3.2.ups", ups(self.clean, changed(self.clean, [(0x3000, b"F")])))
+        self.lib.set_enabled("faster_emerald", True)
+        r = self.lib.check("emerald", "kaizo", rom=self.rom)
+        self.assertTrue(r["ok"], r["issues"])
+        self.assertTrue(r["skip_prereq"])
+        self.assertTrue(any("about 12%" in i["text"] for i in r["issues"]))
+        res = ironmods.build_rom(self.lib, "emerald", "survival", self.rom)
+        self.assertTrue(res["skip_prereq"])
+        r = self.lib.check("emerald", "standard")
+        self.assertFalse(r["skip_prereq"])
+        warns = [i["text"] for i in r["issues"] if i["level"] == "warn"]
+        self.assertEqual(len(warns), 1)
+        self.assertIn("Use Faster Emerald 1.2.1", warns[0])
+        # Without a prereq-containing patch nothing is skipped.
+        self.lib.set_enabled("faster_emerald", False)
+        self.assertFalse(self.lib.check("emerald", "kaizo")["skip_prereq"])
+
+    def test_two_prereq_patches_conflict(self):
+        self.add("Faster.Emerald.v1.3.2.ups", ups(self.clean, changed(self.clean, [(0x3000, b"F")])))
+        self.add("Faster.Emerald.v1.2.1.-.The.Bike.Update.with.6.Percent.Increase.ips", ips([(0x3000, b"F")]))
+        self.lib.set_enabled_many({"faster_emerald": True, "faster_emerald_121_6pct": True})
+        r = self.lib.check("emerald", "kaizo")
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("both contain the 60% prereq" in i["text"] for i in r["issues"]))
+
+    def test_byte_conflicts(self):
+        a = self.add("a emerald.ips", ips([(0x400, b"\xAA\xBB")]))["id"]
+        b = self.add("b emerald.bps", bps(self.clean, changed(self.clean, [(0x401, b"\x09")])))["id"]
+        c = self.add("c emerald.ups", ups(self.clean, changed(self.clean, [(0x400, b"\xAA")])))["id"]
+        self.lib.set_enabled_many({a: True, c: True})
+        r = self.lib.check("emerald", "standard", rom=self.rom)
+        self.assertTrue(r["ok"], r["issues"])
+        self.assertTrue(any("identical changes" in i["text"] for i in r["issues"]))
+        self.lib.set_enabled(b, True)
+        r = self.lib.check("emerald", "standard", rom=self.rom)
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("same part of the ROM" in i["text"] for i in r["issues"]))
+
+    def test_replaces_ruleset_patch(self):
+        fr = make_gba("BPRE", 1, seed=7)
+        register_clean(fr, "firered", 1)
+        self.add("Faster.FireRed.Super.Kaizo.1.0.2.ips", ips([(0x80, b"\x01")]))
+        self.lib.set_enabled("faster_firered_super_kaizo", True)
+        self.assertEqual(self.lib.check("firered", "superkaizo")["skip_ruleset_patches"], ["smart_ai_frlg"])
+        self.assertEqual(self.lib.check("firered", "kaizo")["skip_ruleset_patches"], [])
+
+
+class FollowerTests(LibCase):
+    def test_follower_hacks_are_cataloged_and_blocked(self):
+        followers = [m for m in self.lib.list("rom_patch") if "followers" in m["tags"]]
+        self.assertGreaterEqual(len(followers), 3)
+        for m in followers:
+            self.assertEqual(m["category"], "rom_hack")
+            self.assertFalse(m["bundled"])
+            self.assertFalse(m["randomizer"]["works"])
+        m = self.add("gunks-emerald-v1.1.bps", bps(self.clean, changed(self.clean, [(0x500, b"G")])))
+        self.assertEqual(m["id"], "gunks_emerald")
+        other = self.add("small emerald.ips", ips([(0x900, b"")]))["id"]
+        self.lib.set_enabled_many({"gunks_emerald": True, other: True})
+        r = self.lib.check("emerald", "kaizo", rom=self.rom)
+        texts = " ".join(i["text"] for i in r["issues"] if i["level"] == "error")
+        self.assertIn("can't read", texts)
+        self.assertIn("no other ROM patch", texts)
+        with self.assertRaises(ironmods.ModsError):
+            ironmods.build_rom(self.lib, "emerald", "kaizo", self.rom)
+
+
+class BuildTests(LibCase):
+    def test_build_stacks_ips_bps_ups(self):
+        a = self.add("a emerald.ips", ips([(0x400, b"\x01\x02")]))["id"]
+        b = self.add("b emerald.bps", bps(self.clean, changed(self.clean, [(0x900, b"BB")])))["id"]
+        c = self.add("c emerald.ups", ups(self.clean, changed(self.clean, [(0xA00, b"CC")])))["id"]
+        self.lib.set_enabled_many({a: True, b: True, c: True})
+        res = ironmods.build_rom(self.lib, "emerald", "kaizo", self.rom)
+        self.assertTrue(res["changed"])
+        with open(res["rom"], "rb") as fh:
+            out = fh.read()
+        self.assertEqual(out, changed(self.clean, [(0x400, b"\x01\x02"), (0x900, b"BB"), (0xA00, b"CC")]))
+        info = romtools.identify(res["rom"])
+        self.assertEqual(info["status"], "patched")
+        self.assertIn("mods:", info["name"])
+        again = ironmods.build_rom(self.lib, "emerald", "kaizo", self.rom)
+        self.assertTrue(again["cached"])
+        self.assertEqual(again["rom"], res["rom"])
+
+    def test_nothing_enabled_returns_input(self):
+        res = ironmods.build_rom(self.lib, "emerald", "kaizo", self.rom)
+        self.assertEqual((res["rom"], res["changed"]), (self.rom, False))
+
+    def test_build_on_ruleset_patched_rom(self):
+        smart = romtools.patch_rom(self.rom, self.write("ruleset.bps", bps(self.clean, changed(self.clean, [(0x100, b"S")]))),
+                                   os.path.join(self.tmp, "ROM", "Emerald", "Emerald Smart AI.gba"))["out"]
+        m = self.add("late emerald.bps", bps(self.clean, changed(self.clean, [(0x200, b"M")])))["id"]
+        self.lib.set_enabled(m, True)
+        res = ironmods.build_rom(self.lib, "emerald", "superkaizo", smart)
+        with open(res["rom"], "rb") as fh:
+            self.assertEqual(fh.read(), changed(self.clean, [(0x100, b"S"), (0x200, b"M")]))
+        self.assertEqual(romtools.identify(res["rom"])["status"], "patched")
+        # A mod that changes the same bytes as the ruleset patch is a conflict.
+        m2 = self.add("clash emerald.ips", ips([(0x100, b"X")]))["id"]
+        self.lib.set_enabled(m2, True)
+        with self.assertRaises(ironmods.ModsError):
+            ironmods.build_rom(self.lib, "emerald", "superkaizo", smart)
+
+    def test_refuses_modified_rom(self):
+        p = self.write("ROM/Emerald/hacked.gba", changed(self.clean, [(0x5000, b"H")]))
+        m = self.add("x emerald.ips", ips([(0x40, b"\x01")]))["id"]
+        self.lib.set_enabled(m, True)
+        with self.assertRaises(ironmods.ModsError):
+            ironmods.build_rom(self.lib, "emerald", "kaizo", p)
+
+    @unittest.skipUnless(os.path.exists(REAL_EMERALD), "real Emerald ROM not present")
+    def test_real_emerald_ups(self):
+        clean = roms.read_rom_bytes(REAL_EMERALD)
+        tgt = changed(clean, [(0x700000, b"IRONMODS"), (0xF00000, b"\x00\x01")])
+        out = formats.apply_ups(clean, ups(clean, tgt))
+        self.assertEqual(out, tgt)
+        self.assertEqual(formats.diff_ranges(clean, out), [(0x700000, 0x700008), (0xF00000, 0xF00002)])
+
+
+class TrackerTests(LibCase):
+    def ext_dir(self, *p):
+        return os.path.join(self.tmp, "Ironmon-Tracker", "extensions", *p)
+
+    def test_enable_installs_bundled_and_keeps_ini(self):
+        r = self.lib.set_enabled("calc_atk", True)
+        self.assertTrue(r["tracker"]["ok"], r)
+        self.assertTrue(os.path.exists(self.ext_dir("CalcAtk.lua")))
+        ini = self.ini()
+        self.assertIn("CalcAtk=true\r\n", ini)
+        self.assertIn("LauncherBridge=true\r\n", ini)
+        self.assertIn("LauncherBridge_EventsFile=C:\\x.jsonl\r\n", ini)
+        self.assertNotIn("\n\n", ini.replace("\r\n", "\n").replace("\n\n[", "|["))
+        v = self.lib.get("calc_atk")
+        self.assertTrue(v["tracker"]["installed"] and v["tracker"]["enabled"])
+        self.lib.set_enabled("calc_atk", False)
+        self.assertIn("CalcAtk=false", self.ini())
+        self.assertTrue(os.path.exists(self.ext_dir("CalcAtk.lua")))
+        self.lib.uninstall_extension("calc_atk")
+        self.assertFalse(os.path.exists(self.ext_dir("CalcAtk.lua")))
+        self.assertNotIn("CalcAtk", self.ini())
+        self.assertIn("LauncherBridge=true", self.ini())
+
+    def test_folder_package_installs_subfolders(self):
+        self.lib.set_enabled("smacker_tracker", True)
+        self.assertTrue(os.path.exists(self.ext_dir("SmackerTracker", "dist", "js", "script.min.js")))
+        self.lib.uninstall_extension("smacker_tracker")
+        self.assertFalse(os.path.exists(self.ext_dir("SmackerTracker")))
+
+    def test_pending_while_bizhawk_open(self):
+        self.running = True
+        r = self.lib.set_enabled("death_quotes", True)
+        self.assertTrue(r["tracker"]["pending"])
+        self.assertFalse(os.path.exists(self.ext_dir("DeathQuotes.lua")))
+        self.assertTrue(self.lib.get("death_quotes")["tracker"]["pending"])
+        with self.assertRaises(ironmods.ModsError):
+            self.lib.uninstall_extension("death_quotes")
+        self.running = False
+        r = ironmods.prepare_launch("emerald", "kaizo", self.rom, lib=self.lib)
+        self.assertEqual(r["tracker"]["enabled"], ["death_quotes"])
+        self.assertIn("DeathQuotes=true", self.ini())
+        self.assertEqual(r["rom"], self.rom)
+
+    def test_clash_with_hand_installed_file(self):
+        with open(self.ext_dir("DeathQuotes.lua"), "w") as fh:
+            fh.write("return {} -- someone else's")
+        r = self.lib.set_enabled("death_quotes", True)
+        self.assertFalse(r["tracker"]["ok"])
+        self.assertIn("already in the tracker", r["tracker"]["errors"][0])
+
+    def test_user_edits_survive_uninstall(self):
+        self.lib.set_enabled("im_attached", True)
+        with open(self.ext_dir("ImAttachedExtension.lua"), "a") as fh:
+            fh.write("\n-- my tweak")
+        out = self.lib.uninstall_extension("im_attached")
+        self.assertEqual(out["kept"], ["ImAttachedExtension.lua"])
+        self.assertTrue(os.path.exists(self.ext_dir("ImAttachedExtension.lua")))
+
+    def test_unmanaged_and_protected(self):
+        with open(self.ext_dir("HandMade.lua"), "w") as fh:
+            fh.write('return { name = "Hand Made" }')
+        with open(self.ext_dir("LauncherBridge.lua"), "w") as fh:
+            fh.write("return {}")
+        ids = [m["id"] for m in self.lib.list("tracker_extension")]
+        self.assertIn("tracker:HandMade", ids)
+        self.assertNotIn("tracker:LauncherBridge", ids)
+        self.lib.set_enabled("tracker:HandMade", True)
+        self.assertIn("HandMade=true", self.ini())
+
+    def test_tampered_bundle_not_installed(self):
+        orig = self.lib._verify_bundle
+        self.lib._verify_bundle = lambda v: False
+        r = self.lib.set_enabled("pixel_font", True)
+        self.lib._verify_bundle = orig
+        self.assertFalse(r["tracker"]["ok"])
+        self.assertFalse(os.path.exists(self.ext_dir("PixelFont.lua")))
+
+    def test_bundles_verify(self):
+        for m in self.lib.list("tracker_extension"):
+            if m["source"] == "bundled":
+                self.assertTrue(self.lib._verify_bundle(m), m["id"])
+
+    def test_ini_update_new_section_lf_file(self):
+        p = self.write("t.ini", b"[a]\nx=1\n")
+        tracker.ini_update(p, "extensions", {"K": "true"})
+        tracker.ini_update(p, "a", {"x": None, "y": "2"})
+        with open(p, "rb") as fh:
+            self.assertEqual(fh.read(), b"[a]\ny=2\n\n[extensions]\nK=true\n")
+
+    def test_lua_meta(self):
+        p = self.write("m.lua", b'local function E()\n local self = {}\n self.version = "1.2"\n self.name = "N"\n'
+                                b' self.author = "A"\n return self\nend\nreturn E\n')
+        self.assertEqual(tracker.lua_meta(p), {"name": "N", "author": "A", "version": "1.2"})
+
+
+if __name__ == "__main__":
+    unittest.main()

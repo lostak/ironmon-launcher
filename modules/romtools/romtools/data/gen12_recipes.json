@@ -1,0 +1,16 @@
+{
+  "_about": "What Gen 1/2 rulesets need before a seed can be made, from the settings gist (https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621, checked 2026-12-04). Gen 3 needs come from modules\\rulesets\\manifest.json instead. Settings strings themselves live in the launcher's catalog; this file only lists the inputs the owner must supply and the build steps.",
+  "modes": ["standard", "ultimate", "kaizo", "survival"],
+  "games": {
+    "red":    {"name": "Red",     "folder": "Red",     "steps": ["two-pass randomize (PART 1 then PART 2)"], "optional_patch": "pseudo_fluct_gen1", "note": "The gist recommends Yellow over Red/Blue."},
+    "blue":   {"name": "Blue",    "folder": "Blue",    "steps": ["two-pass randomize (PART 1 then PART 2)"], "optional_patch": "pseudo_fluct_gen1", "note": "The gist recommends Yellow over Red/Blue."},
+    "yellow": {"name": "Yellow",  "folder": "Yellow",  "steps": ["two-pass randomize (PART 1 then PART 2)"], "optional_patch": "pseudo_fluct_gen1"},
+    "gold":   {"name": "Gold",    "folder": "Gold",    "steps": ["randomize"], "prereq_modes": ["kaizo", "survival"], "unofficial": true,
+               "note": "No growth patch exists for Gold/Silver, so the gist says the strings may not fully work."},
+    "silver": {"name": "Silver",  "folder": "Silver",  "steps": ["randomize"], "prereq_modes": ["kaizo", "survival"], "unofficial": true,
+               "note": "No growth patch exists for Gold/Silver, so the gist says the strings may not fully work."},
+    "crystal": {"name": "Crystal", "folder": "Crystal", "steps": ["patch", "randomize"], "prereq_modes": ["kaizo", "survival"],
+                "required_patch": "pseudo_fluct_crystal",
+                "note": "Apply the pseudo-fluctuating patch for your Crystal version first, then the 60% prereq (Kaizo/Survival), then the mode string."}
+  }
+}
