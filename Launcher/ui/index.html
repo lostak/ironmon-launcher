@@ -996,7 +996,7 @@ async function renderPbs(game,ruleset,key){
 // Stats tab
 function renderStatsExtras(){
   const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
-  const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight before the end"]];
+  const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight beaten"]];
   $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></figure>`).join("");
   let game=null,ruleset=null;if(statsF.profile){const p=statsF.profile.split("@")[0],i=p.indexOf("-");game=p.slice(0,i);ruleset=p.slice(i+1)}
   api("/api/records"+(game?`?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`:"")).then(d=>{

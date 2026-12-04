@@ -136,6 +136,9 @@ class Integration(unittest.TestCase):
         self.assertEqual(mine[0]["picks"]["typesMod"], "UNCHANGED")
         cr.delete_preset("Types stay")
         self.assertFalse([x for x in cr.presets("emerald") if not x["builtin"]])
+        cr.save_preset("Types stay", p, "emerald")
+        cr.delete_preset(mine[0]["id"])   # the id the list gives ("user:Types stay") works too (QA)
+        self.assertFalse([x for x in cr.presets("emerald") if not x["builtin"]])
         with self.assertRaises(ValueError):
             cr.save_preset("", p, "emerald")
 

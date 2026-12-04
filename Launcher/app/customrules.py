@@ -474,9 +474,13 @@ def save_preset(name, picks, game_id):
 
 
 def delete_preset(name):
+    """By name, or by the id the presets list gives ("user:<name>")."""
+    name = str(name)
     with _lock:
         d = _load()
-        if d["presets"].pop(str(name), None) is None:
+        if name not in d["presets"] and name.startswith("user:"):
+            name = name[len("user:"):]
+        if d["presets"].pop(name, None) is None:
             raise ValueError(f"No preset called '{name}'.")
         _save(d)
 

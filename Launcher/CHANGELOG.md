@@ -35,6 +35,21 @@
   speed itself. Tests: `GameReady` in `test_lua_console_hidden`.
 - The top edge of the window resizes above the minimise, maximise and close buttons too (QA T1); maximised, the
   buttons still reach the top of the screen.
+- Found in the live check: the tracker's "Refocus emulator after load" runs `os.execute("AppActivate(...)")`,
+  which isn't a command, so a console window with an error showed for ~0.5 s at every game start. It's off
+  (`core.TRACKER_QUIET`, and LauncherBridge.lua makes `Program.focusBizhawkWindow` a no-op); the launcher hands the
+  game the keyboard itself.
+- Found in the live check: after its hidden start BizHawk could draw nothing (black, then grey) when docking didn't
+  resize it. Its first showing gets a 1-pixel resize nudge (`Host.nudge_game`). The Game tab is painted before it's
+  revealed, so second and later launches no longer show a white body for 0.2-0.4 s.
+- **Ctrl+1..7, F11 and the Rules key work while the launcher page has the keyboard** (the docked page can hold the
+  foreground itself; the key poll ignored it). A quick Ctrl+digit tap counts too.
+- **Clicking the title bar or Alt+Tabbing back on the Game tab gives the keyboard to the game** (QA F1): WASD and
+  -/= work without clicking the game first. A click on a button or menu keeps it.
+- Controls: a key that BizHawk uses to load or save a state can't be given to a button or the launcher (QA K2: Rules
+  on F2 also loaded state 2). Any other BizHawk hotkey on one of your keys is taken off it when a game starts.
+- The Game tab's bottom bar shows your own Rules, fast-forward and speed keys (QA K1).
+- Custom presets can be deleted by the id the list gives ("user:<name>"); the Stats chart caption matches the chart.
 
 ## 2026-12-04 (night): ideas 1-9, no more console flash
 

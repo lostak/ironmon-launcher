@@ -460,3 +460,33 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
   file: links; bad JSON and missing fields on /api/launch and /api/reset-attempts give friendly 400s and are logged;
   unknown mod is 400; /api/selection rejects an unknown game.
 - The launcher went down at 08:44, during this round (I expect the owner's restart for the new batch). BizHawk closed with it.
+
+## Round 17 (11:45 to 13:00, the owner away), live backlog: popups, title bar, speed, controls, hotkeys, stats flows
+- Housekeeping: modules/rulesets tools close every file (build 264 checks, verify, decode clean under
+  -W error::ResourceWarning). romtools: Emerald Smart AI now knows both v1 and v2 builds (35 tests pass).
+- **W1. White "Rewind started" screen on every Gen 3 launch (fixed by launcher, build 55a69aefca, recheck).** For about
+  6 s after the docked EmuHawk appears, the whole client area was white with BizHawk's OSD "Rewind started" while PLAY
+  stayed lit; then GAME and the boot screen. Frames 1 s apart: qa/shots/burst2-sheet.png.
+- W2: the Lua Console shows for 15 to 54 ms parked at the screen's last pixel. Coordinator: not visible, closed.
+- **T1. Title bar nit (fixed by launcher, recheck).** WM_NCHITTEST above the min/max/close buttons answered CLIENT, so the
+  top edge couldn't resize there. Every other edge and corner answered correctly.
+- PASS speed sync: with the game focused, = and - go 100>150>200>150>100, the bar shows "SPEED 150%" within 1 s, the
+  2X and 1X buttons still click. Super Kaizo refuses cleanly without the Smart AI patch. No other window appeared in any launch.
+- PASS Change controls: A>L lands in BizHawk's GBA A next launch; Rules>F2 updates the top bar and F2 opens the panel while
+  ` no longer does; an A/B clash is refused ("A and B are both on the L key."); Reset deletes bindings.json; during key
+  capture F11 and the Rules key don't fire. PASS F11 in/out, Esc, ` (UnboundLocalError gone); Ctrl+1..7 inconclusive
+  (my tab detector read the same tab every time; needs a human look).
+- **K1. Bottom bar keeps "Rules `" after Rules moves to F2 (open, launcher).** Only the top bar follows. qa/shots/bind-sheet.png.
+- **K2. A launcher key that clashes with a BizHawk hotkey fires both (open, launcher).** Rules on F2 also ran Load State 2
+  ("Unable to load QuickSave2.State"), even during capture. Mid-run that can load an old state. It's only a warning today.
+- **F1. Focus (open, launcher).** After Alt+Tab or a title-bar click the launcher keeps the keyboard; WASD and -/= do
+  nothing until the game is clicked. Nothing hands focus to BizHawk when the window activates.
+- Sandbox flows (tests/sandbox, own port, nothing real touched): team kept at the end; /api/now lastEnded = the latest
+  end; recap by id and as text read right ("Knocked out by Leader Roxanne's Geodude (Lv 15) at Rustboro Gym"); records per
+  game/ruleset; all three charts follow profile and game filters; note saved and stamped "[0:20:00 · Rustboro Gym]";
+  Custom presets save and delete (by name, the UI does that); Custom rules are empty with "Custom has no Ironmon rules".
+  Nits: the API lists a preset id "user:<name>" but delete wants the bare name; the Stats caption says "Last big fight
+  before the end" while the SVG title says "Last big fight beaten".
+- Launcher suite on build 55a69aefca: 154 tests, 0 failing.
+- **Process miss (mine).** The sweep's throwaway runs still wrote ~25 played entries and 232 s of play time into the
+  real data. The launcher thread removed all 35 QA runs and restored the time. From now on live QA runs in a sandbox only.

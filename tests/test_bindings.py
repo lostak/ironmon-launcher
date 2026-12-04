@@ -83,6 +83,25 @@ class Bindings(unittest.TestCase):
         self.assertEqual(bindings.tracker_combo(bindings.load()), "L, R, Select")
         self.assertEqual(bindings.launcher_keys()["rules"][0], 0xC0)
 
+    def test_state_hotkey_clash_is_an_error_and_others_are_taken_off(self):
+        # QA K2: Rules on F2 also ran BizHawk's Load State 2 (mid-run, that loads an old state)
+        hk = dict(CFG["HotkeyBindings"], **{"Load State 2": "F2", "Save State 2": "Shift+F2"})
+        b = bindings.defaults()
+        b["launcher"]["rules"]["key"] = "F2"
+        c = bindings.conflicts(b, hk)
+        self.assertEqual([x["level"] for x in c], ["error"])
+        self.assertIn("Load State 2", c[0]["text"])
+        with self.assertRaises(ValueError):
+            bindings.save(b, hk)
+        # any other BizHawk hotkey on a player's key is taken off it when BizHawk's config is written
+        b = bindings.defaults()
+        b["buttons"]["A"]["key"] = "F"
+        cfg = json.loads(json.dumps(CFG))
+        cfg["HotkeyBindings"]["Frame Advance"] = "F, X1 Y"
+        self.assertTrue(bindings.apply_to_bizhawk(cfg, b))
+        self.assertEqual(cfg["HotkeyBindings"]["Frame Advance"], "X1 Y")
+        self.assertEqual(cfg["HotkeyBindings"]["Pause"], "Pause")
+
     def test_defaults_leave_bizhawk_config_alone(self):
         cfg = json.loads(json.dumps(CFG))
         bindings.apply_to_bizhawk(cfg, bindings.defaults())

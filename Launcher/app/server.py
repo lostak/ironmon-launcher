@@ -595,7 +595,7 @@ class Handler(BaseHTTPRequestHandler):
                     bindings.reset()
                 else:
                     try:
-                        bindings.save(b.get("bindings"))
+                        bindings.save(b.get("bindings"), bizhawk_hotkeys())
                     except ValueError as e:
                         raise BadRequest(str(e))
                 # BizHawk reads its config when it opens: the new keys apply from the next game launch

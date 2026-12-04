@@ -131,9 +131,9 @@ def load():
             return defaults()
 
 
-def save(b):
+def save(b, bizhawk_hotkeys=None):
     b = clean(b)
-    problems = [c for c in conflicts(b) if c["level"] == "error"]
+    problems = [c for c in conflicts(b, bizhawk_hotkeys) if c["level"] == "error"]
     if problems:
         raise ValueError(problems[0]["text"])
     with _lock:
@@ -154,9 +154,15 @@ def reset():
     return defaults()
 
 
+STATE_HOTKEYS = ("Load State", "Save State", "Load Named State", "Save Named State")
+
+
 def conflicts(b, bizhawk_hotkeys=None):
-    """Two things on one key (or controller button) is an error: one press would do both. A key BizHawk already uses
-    for something else (e.g. F for frame advance) is a warning. Holding a modifier makes a different key."""
+    """Two things on one key (or controller button) is an error: one press would do both. A key BizHawk uses for
+    loading or saving a state is an error too: while a game runs, one press would also load an old state mid-run (QA
+    K2: Rules on F2 also ran Load State 2). Any other BizHawk hotkey on the key (e.g. F for frame advance) is a
+    warning: BizHawk's is taken off that key the next time a game starts (apply_to_bizhawk). Holding a modifier
+    makes a different key."""
     uses = {}
     for section in ("buttons", "hotkeys", "launcher"):
         for k, v in b[section].items():
@@ -177,10 +183,17 @@ def conflicts(b, bizhawk_hotkeys=None):
         if hk in ours or not key:
             continue
         for one in [x.strip() for x in str(key).split(",")]:
-            if ("key", one) in uses:
+            if ("key", one) not in uses:
+                continue
+            who = ", ".join(uses[("key", one)])
+            if hk.startswith(STATE_HOTKEYS):
+                out.append({"level": "error", "kind": "key", "name": one, "who": uses[("key", one)] + [hk],
+                            "text": f"{pretty(one)} is BizHawk's '{hk}': pressing it for {who} would also "
+                                    f"{'load' if hk.startswith('Load') else 'save'} a state. Pick another key."})
+            else:
                 out.append({"level": "warn", "kind": "key", "name": one, "who": uses[("key", one)] + [hk],
-                            "text": f"{', '.join(uses[('key', one)])} shares {pretty(one)} with BizHawk's "
-                                    f"'{hk}'. Both happen on one press."})
+                            "text": f"{who} shares {pretty(one)} with BizHawk's '{hk}'. BizHawk's is taken off "
+                                    f"{pretty(one)} the next time a game starts."})
     return out
 
 
@@ -214,11 +227,24 @@ def apply_to_bizhawk(cfg, b):
                     binds[name] = value
                     changed = True
     hk = cfg.setdefault("HotkeyBindings", {})
+    ours = set()
     for hid, _, biz, _ in HOTKEYS:
         v = b["hotkeys"][hid]
+        ours.add(biz)
         value = ", ".join([x for x in [v["key"]] + v["pad"] if x])
         if hk.get(biz) != value:
             hk[biz] = value
+            changed = True
+    # a key the player gave the game, the speed keys or the launcher is taken off any other BizHawk hotkey, so one
+    # press never does two things (QA K2)
+    taken = {v["key"] for section in ("buttons", "hotkeys", "launcher") for v in b[section].values() if v["key"]}
+    for name, value in list(hk.items()):
+        if name in ours or not value:
+            continue
+        parts = [x.strip() for x in str(value).split(",")]
+        keep = [x for x in parts if x and x not in taken]
+        if len(keep) != len([x for x in parts if x]):
+            hk[name] = ", ".join(keep)
             changed = True
     return changed
 

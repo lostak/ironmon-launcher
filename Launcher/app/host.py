@@ -280,7 +280,7 @@ class Host:
         skin_btn.bind("<Button-1>", lambda e: self.skin_menu(e))
         fs.pack(side="right")
         self.tracker_btn.pack(side="right")
-        rb = tk.Label(tb, text="Rules  `", bg=self.C["bar"], fg=self.C["fg"], padx=10, font=(MONO, 9, "bold"), cursor="hand2")
+        rb = self.rules_btn2 = tk.Label(tb, text="Rules  `", bg=self.C["bar"], fg=self.C["fg"], padx=10, font=(MONO, 9, "bold"), cursor="hand2")
         rb.pack(side="right")
         rb.bind("<Button-1>", lambda e: self.toggle_rules())
         shot = tk.Label(tb, text="Screenshot", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
@@ -288,6 +288,7 @@ class Host:
         shot.bind("<Button-1>", lambda e: self.command("screenshot"))
         # packed last, so it only gets the room the buttons leave (and is cut, never drawn under them) (QA Q12)
         self.hint.pack(side="left", fill="x", expand=True)
+        self.label_keys()   # the bar's key names are the player's (bindings.py)
         self.canvas.bind("<Configure>", lambda e: self.layout())
         self.paint_speed()
 
@@ -764,6 +765,15 @@ class Host:
         compact = getattr(self, "compact", False)
         self.full.configure(text=full if compact and full else f"Game fullscreen  {full}".strip())
         self.rules_btn.configure(text=f"Rules  {rules}".strip())
+        if hasattr(self, "rules_btn2"):   # the Game tab's bottom bar says the same (QA K1)
+            self.rules_btn2.configure(text=f"Rules  {rules}".strip())
+            try:
+                ff, up, down = d["fastForward"], d["speedUp"], d["speedDown"]
+            except (NameError, KeyError):
+                ff, up, down = "Tab", "=", "-"
+            bits = [f"{ff} fast-fwd" if ff else "", "/".join(k for k in (down, up) if k) + " speed" if down or up else "",
+                    "right-click menu"]
+            self.hint.configure(text=" · ".join(b for b in bits if b))
         self._labelled_mt = getattr(self, "_lkeys_mt", None)
 
     def poll_keys(self):
@@ -786,7 +796,9 @@ class Host:
             if getattr(self, "_labelled_mt", None) != getattr(self, "_lkeys_mt", None):
                 self.label_keys()
             (rules_vk, rules_pad), (full_vk, full_pad) = keys.get("rules", (None, 0)), keys.get("fullscreen", (None, 0))
-            if fg in (self.game, self.top):
+            # the docked page (Edge, a child of this window) can hold the foreground itself: that's ours too
+            ours = fg in (self.game, self.top) or (fg and (fg == self.page or w.user32.GetAncestor(fg, 2) == self.top))
+            if ours:
                 f11 = (w.user32.GetAsyncKeyState(full_vk) & 1 if full_vk else 0) or self.pad_pressed(full_pad)
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
                 grave = (w.user32.GetAsyncKeyState(rules_vk) & 1 if rules_vk else 0) or self.pad_pressed(rules_pad)
@@ -794,7 +806,10 @@ class Host:
                 if server.capturing():  # the Controls panel is reading a key: it's for the binding, not for us
                     f11 = grave = esc = 0
                     digits = [0] * len(TABS)
-                ctrl = w.user32.GetAsyncKeyState(0x11) & 0x8000
+                # a quick Ctrl+digit tap can be over by the next poll (80 ms): Ctrl counts if it was down just now
+                if w.user32.GetAsyncKeyState(0x11) & 0x8001:
+                    self._ctrl_seen = time.time()
+                ctrl = time.time() - getattr(self, "_ctrl_seen", 0) < 0.25
                 if ctrl and any(digits):
                     self.pick(TABS[digits.index(1)][0])
                 elif grave and time.time() - getattr(self, "rules_closed_at", 0) > 0.5:
@@ -863,9 +878,9 @@ class Host:
         if tab == "launcher" or not (self.page and w.user32.IsWindowVisible(self.page)):
             w.show(self.page, tab == "launcher")
         else:
-            # The page (Edge, its own window over ours) is hidden only once the tab replacing it has painted under
-            # it: hidden first, the body showed white for ~0.4 s while this tick finished (live check, 2026-12-04).
+            # the page (Edge, docked in the body) goes once the tab replacing it is up and painted (below)
             self.root.after(60, lambda: self.tab != "launcher" and w.show(self.page, False))
+        revealing = tab == "game" and self.game and not self.popped and not self.stage.winfo_ismapped()
         if tab == "game" and self.game and not self.popped:
             self.stage.place(x=0, y=0, relwidth=1, relheight=1)
             self.stage.lift()
@@ -902,6 +917,15 @@ class Host:
                 self.game_nudged = True
                 self.root.after(300, self.nudge_game)
         self.paint_tabs()
+        if revealing and not getattr(self, "_painting", False):
+            # Paint the Game tab now, not when this tick returns to the event loop: a new BizHawk is adopted in the
+            # middle of a tick, and until then the newly shown stage was a white rectangle over the page for
+            # 0.2-0.4 s (live check 2026-12-04, second and later launches).
+            self._painting = True
+            try:
+                self.root.update()
+            finally:
+                self._painting = False
         if activate:
             if tab == "game" and self.game and self.game_ready:
                 w.activate(self.game)
@@ -1064,6 +1088,28 @@ class Host:
         self.show(self.tab, activate=bool(ours) and self.tab == "game")
         if ours and self.tab == "game":
             w.force_foreground(self.game)
+
+    def forward_focus(self, tries=0):
+        """On the Game tab the keyboard belongs to the game: when this window is activated (Alt+Tab, a click on the
+        title bar or the bars) it's handed straight to BizHawk, so WASD and -/= work without clicking the game first
+        (QA F1). Waits for the mouse button to come up first, so a title-bar drag or a button press isn't cut short."""
+        if not (self.tab == "game" and self.game and self.game_ready and not self.popped):
+            return
+        if w.user32.GetForegroundWindow() != self.top:
+            return   # the game has it already, or another app, or a dialog of ours (the Rules panel)
+        if w.user32.GetAsyncKeyState(0x01) & 0x8000 or w.user32.GetAsyncKeyState(0x02) & 0x8000:
+            if tries == 0:   # activated by a click: only one on the title bar's empty part (a button or menu keeps it)
+                pt = wt.POINT()
+                w.user32.GetCursorPos(ctypes.byref(pt))
+                try:
+                    if self.lid_zone(pt.x, pt.y) != "caption":
+                        return
+                except Exception:
+                    return
+            if tries < 200:
+                self.root.after(50, lambda: self.forward_focus(tries + 1))
+            return
+        w.force_foreground(self.game)
 
     def nudge_game(self):
         """BizHawk's picture can stay blank (black, then grey) when its window was created hidden and is shown
@@ -1522,6 +1568,7 @@ class Host:
         self.start_watchdog()
         self.root.after(300, self.tick)
         self.root.after(500, self.poll_keys)
+        self.root.bind("<FocusIn>", lambda e: self.root.after(60, self.forward_focus), add="+")
         try:
             self.root.mainloop()
         finally:
