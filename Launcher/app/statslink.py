@@ -73,7 +73,7 @@ def _name_runs(obj):
                 game, rs = catalog.split_profile(pid)
                 obj["rulesetName"] += " · " + core.run_label(game, rs)
             except Exception:
-                pass
+                core.note_error("statslink._name_runs")
         for v in obj.values():
             if isinstance(v, (list, dict)):
                 _name_runs(v)

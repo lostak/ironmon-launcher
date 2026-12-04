@@ -256,6 +256,11 @@ def build(out, extra_scrub=(), make_zip=False, quiet=False, full=True):
         if m in MODULE_SKIP or not os.path.isdir(os.path.join(mods, m)):
             continue
         copy_tree(os.path.join(mods, m), out, f"modules/{m}", MODULE_SKIP_DIRS, MODULE_SKIP_FILES, log)
+    # the Help tab reads docs/index.json and docs/pages/*.md from the install root (Launcher/app/server.py DOCS_DIR)
+    docs = os.path.join(LIVE, "docs")
+    if not os.path.exists(os.path.join(docs, "index.json")):
+        raise BuildError("docs/index.json is missing; run python docs/build_docs.py so the Help tab has its pages.")
+    copy_tree(docs, out, "docs", MODULE_SKIP_DIRS, MODULE_SKIP_FILES, log)
 
     # payload: setup, licenses, launch scripts, readme
     for dirpath, _, files in os.walk(PAYLOAD):

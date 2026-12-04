@@ -4,6 +4,16 @@ An all-in-one launcher and tracker for Pokémon Ironmon challenge runs on Gen 1,
 with the official Ironmon settings, opens them in BizHawk with the right tracker, applies the patches each
 ruleset needs, and logs every attempt with stats and a stream overlay.
 
+- **Every ruleset:** Standard, Ultimate, Kaizo, Survival, Super Kaizo, Kaizo Doubles and Original (the unrandomized game,
+  logged to the final boss), on Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed and LeafGreen.
+- **Several runs at once:** any number of runs in progress, of the same game and ruleset or different ones, each with its
+  own seed, save and attempt count.
+- **Safe saves:** every new seed starts blank, no save is ever deleted (old ones are kept with a date stamp), in-game
+  saves are written to disk as you play so a crash can't lose them, and the latest saves are backed up to OneDrive.
+- **Rules panel:** the full rules of the game and mode you're playing, searchable with everyday words and boss names.
+- **Mods:** optional ROM patches, 14 Ironmon Tracker extensions (including this project's own Lead Follower, Boss Level
+  Check, Level Planner, Run Timeline and Coverage) and a Lead Follower add-on for Game Boy games.
+
 > **No ROMs are included, and the app never downloads any.** You supply your own legally obtained game files.
 >
 > This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Nintendo,
@@ -20,26 +30,31 @@ ruleset needs, and logs every attempt with stats and a stream overlay.
 | `modules/romtools/` | ROM identification (by hash), IPS/UPS/BPS patching and readiness checks |
 | `modules/mods/` | Optional ROM patch mods and Ironmon Tracker extensions |
 | `modules/stats/` | Attempt statistics and the OBS overlay |
-| `modules/packaging/` | Builds a shareable copy and a first-run setup that fetches the third-party tools |
+| `modules/packaging/` | Builds a shareable, ready-to-run copy (full build: nothing to install; slim build: setup fetches the tools) |
 | `docs/` | In-app help pages |
 | `tests/`, `qa/` | Test suite and QA scripts |
 | `ROM/<Game>/` | Empty drop folders for your own ROMs (every ROM file is git-ignored) |
 
-BizHawk, the Ironmon Tracker, the randomizer and Java are **not** stored here; setup downloads them from their
-official release pages and checks each against a pinned SHA-256.
+BizHawk, the Ironmon Tracker, the randomizer and Java are **not** stored in the repo. The build unpacks them from
+their official release archives, each checked against a pinned SHA-256.
 
 ## Setup
 
-Requirements: Windows 10 or 11 (64-bit) and Python 3.11+ with tkinter (the python.org installer includes it).
+Requirements: Windows 10 or 11 (64-bit). Building needs Python 3.11+ with tkinter (the python.org installer includes it); the full build it makes needs nothing installed.
 
-1. Clone the repo, then build a ready-to-run copy:
+1. Clone the repo, run `python modules\packaging\pin.py` once (it fetches and hash-checks the pinned archives into
+   `modules\packaging\cache\`), then build a ready-to-run copy:
    ```powershell
    python modules\packaging\build.py --out "$HOME\Documents\Ironmon"
    ```
-2. In that folder, double-click **Setup.bat**. It downloads BizHawk 2.10, Ironmon Tracker 9.4.0,
-   Universal Pokémon Randomizer ZX 4.6.1 and, only if you don't already have Java 17+, Eclipse Temurin 21.
-3. Put your ROMs in the `ROM\<Game>\` folders. The launcher shows which file goes where and checks each by hash.
-4. Double-click **Start Ironmon.bat**.
+   This is the **full build**: it already contains Python with tkinter, a trimmed Java runtime, BizHawk 2.10,
+   Ironmon Tracker 9.4.0, Universal Pokémon Randomizer ZX 4.6.1 and the Visual C++ runtime DLLs, so nothing has to be
+   installed. Add `--zip` for a zip to share. `--slim` leaves the third-party tools out; its **Setup.bat** then
+   downloads them from their official pages instead.
+2. Put your ROMs in the `ROM\<Game>\` folders. The launcher shows which file goes where and checks each by hash.
+3. Double-click **Start Ironmon.bat**. The first start offers a Start-menu shortcut.
+
+No build ever contains a ROM, a save or savestate, your attempt log or anything else personal.
 
 Run the tests with `python tests\run_tests.py` (add `--fast` to skip the randomizer runs).
 
@@ -47,7 +62,7 @@ Run the tests with `python tests\run_tests.py` (add `--fast` to skip the randomi
 
 This project stands on the work of the Ironmon community. Thank you to everyone below.
 
-### Tools downloaded at setup (not redistributed here)
+### Tools the build fetches (not stored in this repo; the full build bundles them with their licenses)
 
 | Project | Version | Authors | License |
 | --- | --- | --- | --- |

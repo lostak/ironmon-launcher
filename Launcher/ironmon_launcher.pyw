@@ -67,7 +67,7 @@ def gui():
     try:
         attempts.ingest()
     except Exception:
-        pass
+        core.note_error("launcher.gui")
     backup.run()
     server.serve()
     if "--separate" not in sys.argv:
@@ -97,7 +97,7 @@ def _ingest():
     try:
         attempts.ingest()
     except Exception:
-        pass
+        core.note_error("launcher._ingest")
 
 
 def main(argv):

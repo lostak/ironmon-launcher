@@ -58,7 +58,18 @@
     "setup",
     "patch",
     "attempt",
-    "continue"
+    "continue",
+    "runs",
+    "new run",
+    "parallel",
+    "several runs",
+    "archive",
+    "restore run",
+    "save",
+    "saveram",
+    "crash",
+    "original",
+    "vanilla"
    ],
    "file": "pages/getting-started.md",
    "summary": "Ironmon is a hard Pokemon challenge. You play a randomized game with one Pokemon, and when it faints the run is over. This app builds each randomized game (a \"seed\") for you, opens it in the BizHawk emulator with a tracker beside it, and logs every attempt automatically.",
@@ -82,6 +93,16 @@
      "id": "3-play",
      "title": "3. Play",
      "level": 2
+    },
+    {
+     "id": "several-runs-at-once",
+     "title": "Several runs at once",
+     "level": 3
+    },
+    {
+     "id": "your-saves-are-safe",
+     "title": "Your saves are safe",
+     "level": 3
     },
     {
      "id": "4-your-attempts-are-logged-for-you",
@@ -164,7 +185,11 @@
     "new seed",
     "j k enter",
     "tracker buttons",
-    "save state"
+    "save state",
+    "rules panel",
+    "rules search",
+    "backtick",
+    "search rules"
    ],
    "file": "pages/controls.md",
    "summary": "BizHawk is set up for keyboard play, and an Xbox-style controller works too. For Game Boy games the app checks the keys each time it opens a game.",
@@ -177,6 +202,11 @@
     {
      "id": "new-seed-j--k--enter",
      "title": "New seed: J + K + Enter",
+     "level": 2
+    },
+    {
+     "id": "rules-panel",
+     "title": "Rules panel: ",
      "level": 2
     },
     {
@@ -259,6 +289,7 @@
     "recap",
     "csv",
     "backup",
+    "saves backup",
     "stats",
     "streaks",
     "overlay",
@@ -312,7 +343,14 @@
     "faster firered",
     "conflict",
     "legal",
-    "mods folder"
+    "mods folder",
+    "lead follower",
+    "following pokemon",
+    "coverage",
+    "boss level",
+    "level planner",
+    "timeline",
+    "bizhawk add-on"
    ],
    "file": "pages/mods.md",
    "summary": "Mods change the game or add features to the tracker. They're optional, and you can turn each one on or off. There are two kinds: ROM patches and tracker extensions.",

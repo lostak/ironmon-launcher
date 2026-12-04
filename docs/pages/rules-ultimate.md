@@ -62,26 +62,25 @@ Every Gen 1 and 2 game. Rules for things these games don't have, such as abiliti
 
 - **Play a randomized game.** Pokemon, movesets and items are randomized, and trainer and wild Pokemon levels are raised 50%. The app uses the official settings.
 - **One Pokemon per route.** Catch or kill one Pokemon per route; the rest of your EXP comes from trainers.
-- **Permadeath.** A Pokemon that faints is dead: release it or box it for good.
+- **Permadeath.** A Pokemon that faints is dead: release it or box it for good. An item it was holding is lost with it.
 - **Game over on a wipe.** When every Pokemon in your party has fainted, the run is over. Start again on a new seed.
-- **No shopping.** Buy only Poke Balls and Repels. Everything else must be found or given by NPCs.
+- **No shopping.** Buy only Poke Balls and Repels. Everything else must be found or given by NPCs. Don't get an NPC like Mom to buy items for you, and don't buy items to trade them for others.
 - **Random starter.** Pick your starter at random before looking. Favorites clause: you may take one of your 3 favorite Pokemon if it is offered (at most one legendary favorite).
 - **No legendaries.** Don't catch or use legendary or mythical Pokemon. If your Pokemon evolves into one, you may keep using it.
-- **Banned items.** Some held items are banned (see the game rules). A banned item may be held only during the first rival battle.
-- **No stealing from wild Pokemon.** Don't deliberately steal items from wild Pokemon. Stealing from trainers is fine.
-- **Accidental kills.** If you accidentally kill a Pokemon while trying to catch it, that route's catch is used up.
-- **No redos.** No rematches and no resetting to redo a fight. A shiny may be killed for bonus EXP.
+- **No stealing from wild Pokemon.** Don't deliberately steal items from wild Pokemon. Stealing from trainers is fine. If you steal from a wild Pokemon you don't catch in that battle, throw the item away.
+- **Accidental kills.** If you accidentally kill a Pokemon while trying to catch it, that route's catch is used up. A Pokemon you catch by accident can go straight to the PC without looking at it, as if it never happened.
+- **No redos.** Don't re-fight trainers by any means, and don't pick up a respawning item more than once.
+- **Shiny clause.** You may kill a shiny for EXP as a bonus, on top of the route's one catch or kill. Don't raise the shiny rate in the randomizer.
 - **Don't give up without a fight.** No resetting a seed before the first battle.
 - **Talk to Mom.** Talk to your mother before you leave home.
 
 ### Ultimate adds
 
 - **No HM moves in battle.** HM moves can be used in the field only.
-- **No way out.** Once you enter a gym you cannot leave until every trainer in it is beaten.
+- **No way out.** Once you enter a gym or Dojo you cannot leave until every trainer in it is beaten.
 - **One-shot dungeons.** Enter each dungeon (cave, hideout or building with trainers) once, unless the story makes you go back. Forests are not dungeons.
-- **Six Pokemon total.** You may use 6 Pokemon in the whole run. HM friends are allowed only once 5 of the 6 are lost.
+- **Six Pokemon total.** You may obtain 6 Pokemon in the whole run. HM friends may be caught only once 5 of the 6 are lost, and only for HM use outside battle.
 - **Fluctuating growth.** All Pokemon use one growth rate and legendaries use Slow, so nothing evolves into a legendary early.
-- **More banned items.** More held items are banned (see the game rules); the first rival battle exception still applies.
 - **Set battle style.** Battle style must be Set (no free switch after a KO).
 - **Let your friends grow.** Never cancel an evolution with B or an Everstone.
 
@@ -111,6 +110,8 @@ Rules and details for one game only. Everything above applies to every game.
 ### Red, Blue and Yellow
 
 - **Win condition.** Beat the Champion (your rival) after the Elite Four.
+- **Gyms and bosses.** Gyms (usual order): Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni. Elite Four: Lorelei, Bruno, Agatha, Lance, then the Champion (your rival).
+- **Banned items.** Gen 1 has no held items, so there are no banned held items.
 - **Play Yellow.** Yellow is recommended over Red and Blue: Brock is easier, later gyms are tougher. The settings strings were made on Yellow.
 - **One drink for Saffron.** You may buy one Fresh Water (or Soda Pop/Lemonade), only to give to the Saffron gate guard, never to heal.
 - **Early Saffron.** If a random drink lets you into Saffron early, you may collect items and fight non-story trainers there, but may not skip Rock Tunnel, enter the Game Corner, Lavender Town or Celadon Gym, or buy a drink to replace the one you used.
@@ -122,21 +123,23 @@ Rules and details for one game only. Everything above applies to every game.
 ### Gold and Silver
 
 - **Win condition.** Beat Red at the top of Mt. Silver.
+- **Gyms and bosses.** Johto gyms (usual order): Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair. Elite Four: Will, Koga, Bruno, Karen, then Champion Lance. Kanto gyms: Brock, Misty, Lt. Surge, Erika, Janine, Sabrina, Blaine, Blue. Then Red on Mt. Silver.
 - **Play Crystal.** The strings were made for Crystal 1.1 and need the pseudo-fluctuating growth patch first. Gold and Silver have no patch, so their seeds may not be fully Ironmon-legal.
 - **Rock Smash is an HM.** Keep Field Move TMs is on, so the Rock Smash TM counts as an HM.
 - **Changing the clock.** You may change the game's time for events that happen on specific days.
-- **Banned items.** Lucky Egg is banned.
-- **More banned items.** Leftovers and Everstone are also banned.
+- **Banned items.** Lucky Egg and Sacred Ash are banned. A banned item may be held only during the first rival battle.
+- **More banned items.** Leftovers and Everstone are also banned (the first rival battle exception still applies).
 - **Thief.** Using Thief on wild Pokemon counts as stealing.
 
 ### Crystal
 
 - **Win condition.** Beat Red at the top of Mt. Silver.
+- **Gyms and bosses.** Johto gyms (usual order): Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair. Elite Four: Will, Koga, Bruno, Karen, then Champion Lance. Kanto gyms: Brock, Misty, Lt. Surge, Erika, Janine, Sabrina, Blaine, Blue. Then Red on Mt. Silver.
 - **Play Crystal.** The strings were made for Crystal 1.1 and need the pseudo-fluctuating growth patch first. Gold and Silver have no patch, so their seeds may not be fully Ironmon-legal.
 - **Rock Smash is an HM.** Keep Field Move TMs is on, so the Rock Smash TM counts as an HM.
 - **Changing the clock.** You may change the game's time for events that happen on specific days.
-- **Banned items.** Lucky Egg is banned.
-- **More banned items.** Leftovers and Everstone are also banned.
+- **Banned items.** Lucky Egg and Sacred Ash are banned. A banned item may be held only during the first rival battle.
+- **More banned items.** Leftovers and Everstone are also banned (the first rival battle exception still applies).
 - **Thief.** Using Thief on wild Pokemon counts as stealing.
 - **Growth patch.** The single growth rate is why Crystal needs the pseudo-fluctuating growth patch.
 

@@ -27,6 +27,12 @@ Each new attempt starts from a blank save. The old save is kept as `.previous`, 
 
 You can also press **New attempt** on the Play tab.
 
+J + K + Enter only rolls the run that's open in the game. Your other runs (see [Several runs at once](getting-started.md#several-runs-at-once)) keep their seeds, saves and attempt counts.
+
+## Rules panel: `
+
+Press **`** (the key left of 1) or the **Rules** button to open the rules for the game and ruleset you're playing, over the game. Type in its search box to filter: everyday words work too, such as "potion", "dead", "box", "e4", "champion" or a leader's name. Press **`** or **Esc** again to close it and go back to the game.
+
 ## Ironmon Tracker (Gen 3)
 
 The tracker reads the same buttons you play with:
@@ -50,6 +56,7 @@ You can change these in the tracker's own settings.
 | **Esc** | Leave game fullscreen |
 | **Ctrl + 1 / 2 / 3** | Launcher, Game or Console tab |
 | **F12** | BizHawk screenshot |
+| **`** (left of 1) | Open or close the rules list for the game you're playing (searchable; Esc closes it too) |
 | Right-click the game | BizHawk's menu |
 
 See [Speed and fullscreen](speed-and-fullscreen.md) for the speed buttons under the game.

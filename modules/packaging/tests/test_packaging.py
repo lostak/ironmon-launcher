@@ -191,7 +191,8 @@ class TestBuild(unittest.TestCase):
                      "modules/romtools/romtools/patching.py", "setup/first_run.py", "setup/deps.json", "Setup.bat",
                      "Start Ironmon.bat", "README.txt", "THIRD_PARTY_NOTICES.md", "LICENSE", "LICENSES/BizHawk-LICENSE.txt",
                      "LICENSES/Ironmon-Tracker-LICENSE.txt", "LICENSES/Randomizer-ZX-LICENSE.txt", "ROM/README.txt",
-                     "MANIFEST.sha256", "BUILD_INFO.json"]:
+                     "MANIFEST.sha256", "BUILD_INFO.json", "docs/index.json", "docs/pages/getting-started.md",
+                     "modules/mods/data/catalog.json", "modules/trackerplus/extensions/TPCoverage.lua"]:
             self.assertIn(must, rel)
         self.assertEqual([r for r in rel if r.startswith("ROM/")], ["ROM/README.txt"])
         for r in rel:
@@ -303,7 +304,8 @@ assert backup.DEST.startswith((os.environ["USERPROFILE"], dist)), backup.DEST  #
 httpd = server.serve()
 base = f"http://127.0.0.1:{server.PORT}"
 out = {}
-for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log"]:
+for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log", "/api/help", "/api/help/page/getting-started",
+              "/api/rules?game=crystal&mode=kaizo"]:
     with urllib.request.urlopen(base + route, timeout=30) as r:
         body = r.read()
         out[route] = [r.status, len(body)]
@@ -316,8 +318,10 @@ print(json.dumps(out))
                            env=sandbox_env(port), timeout=120, cwd=TMP)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = json.loads(r.stdout.strip().splitlines()[-1])
-        for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log"]:
+        for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log", "/api/help", "/api/help/page/getting-started",
+                      "/api/rules?game=crystal&mode=kaizo"]:
             self.assertEqual(out[route][0], 200, route)
+            self.assertGreater(out[route][1], 50, route)                       # the Help tab and Rules panel have content
         self.assertGreater(out["/"][1], 1000)
         games = json.dumps(out["games"])
         self.assertNotIn(LIVE.replace("\\", "\\\\"), games)                  # paths point into the build, not the live install

@@ -209,12 +209,30 @@ def enabled_rom_mods(game_id):
         return []
 
 
+LOG_FILE = os.path.join(DATA, "launcher.log")
+LOG_MAX = 1_000_000  # bytes: then launcher.log becomes launcher.log.1 (one old copy kept)
+_noted = {}
+
+
 def _log(msg):
     try:
-        with open(os.path.join(DATA, "launcher.log"), "a", encoding="utf-8") as f:
+        if os.path.exists(LOG_FILE) and os.path.getsize(LOG_FILE) > LOG_MAX:
+            os.replace(LOG_FILE, LOG_FILE + ".1")
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
     except OSError:
         pass
+
+
+def note_error(where):
+    """Call inside an `except`: writes the traceback to data/launcher.log, at most once a minute per place, so a loop
+    that keeps going (the window's timers) still leaves a trace instead of failing silently (REVIEW #14)."""
+    import traceback
+    now = time.time()
+    if now - _noted.get(where, 0) < 60:
+        return
+    _noted[where] = now
+    _log(f"{where}: " + traceback.format_exc().rstrip())
 
 
 def sync_mods():

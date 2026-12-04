@@ -40,12 +40,12 @@ PATCH_NAMES = {"smart_ai": "Smart AI patch", "pseudo_fluct_crystal": "pseudo-flu
 # ---------------------------------------------------------------- page list for index.json
 # id -> (section, title, keywords, status). Rule pages are added below.
 HAND_PAGES = [
-    ("getting-started", "basics", "Getting started", ["start", "rom", "folder", "first", "setup", "patch", "attempt", "continue"], "ready"),
+    ("getting-started", "basics", "Getting started", ["start", "rom", "folder", "first", "setup", "patch", "attempt", "continue", "runs", "new run", "parallel", "several runs", "archive", "restore run", "save", "saveram", "crash", "original", "vanilla"], "ready"),
     ("readiness", "basics", "What the readiness messages mean", ["ready", "missing", "rom", "clean", "modified", "bad dump", "patch", "java", "60%", "source rom", "version"], "ready"),
-    ("controls", "basics", "Controls", ["keys", "keyboard", "controller", "wasd", "new seed", "j k enter", "tracker buttons", "save state"], "ready"),
+    ("controls", "basics", "Controls", ["keys", "keyboard", "controller", "wasd", "new seed", "j k enter", "tracker buttons", "save state", "rules panel", "rules search", "backtick", "search rules"], "ready"),
     ("speed-and-fullscreen", "basics", "Speed, fullscreen and looks", ["speed", "fast forward", "tab", "fullscreen", "f11", "tracker off", "look", "palette", "frame", "pop out", "screenshot"], "ready"),
-    ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "stats", "streaks", "overlay", "obs", "stream"], "ready"),
-    ("mods", "log", "Mods", ["mods", "patch", "ips", "bps", "ups", "extensions", "tracker extension", "smart ai", "faster emerald", "faster firered", "conflict", "legal", "mods folder"], "ready"),
+    ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "saves backup", "stats", "streaks", "overlay", "obs", "stream"], "ready"),
+    ("mods", "log", "Mods", ["mods", "patch", "ips", "bps", "ups", "extensions", "tracker extension", "smart ai", "faster emerald", "faster firered", "conflict", "legal", "mods folder", "lead follower", "following pokemon", "coverage", "boss level", "level planner", "timeline", "bizhawk add-on"], "ready"),
     ("troubleshooting", "help", "Troubleshooting", ["not responding", "frozen", "tracker disappeared", "lua console", "keys", "randomizer failed", "java", "overlay", "restore", "backup"], "ready"),
 ]
 SECTIONS = [("basics", "Basics"), ("rules", "Rulesets"), ("log", "Log, stats and mods"), ("help", "Troubleshooting")]
@@ -142,6 +142,12 @@ def expand(rules_file, mode):
     modes = rules_file["modes"]
     chain = modes[mode]["inherits"] + [mode]
     replaced = {r["replaces"] for m in chain for r in modes[m]["rules"] if r.get("replaces")}
+    # a core rule that every game family replaces with its own version (e.g. Gen 1 and Gen 2 "Banned items")
+    # is shown once, in the game notes, not here as well
+    by_family = [{r["replaces"] for r in lst if mode in r["modes"] and r.get("replaces")}
+                 for lst in (rules_file.get("game_rules") or {}).values()]
+    if by_family:
+        replaced |= set.intersection(*by_family)
     titles = {r["id"]: r["title"] for m in chain for r in modes[m]["rules"]}
     out = []
     for m in chain:

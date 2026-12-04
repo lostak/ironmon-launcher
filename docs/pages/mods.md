@@ -20,7 +20,7 @@ The Ironmon Tracker has an official extensions system that adds panels and featu
 - You can still turn extensions on or off from the tracker's own Extensions screen. The Mods tab reads back what's really set.
 - **LauncherBridge** is the app's own extension. It sends your progress to the attempt log. It isn't listed as a mod, and the app turns it back on at every launch.
 
-Gen 1 and Gen 2 games don't have tracker extensions. ROM patches for them work the same way as for Gen 3.
+Gen 1 and Gen 2 games don't use the Ironmon Tracker, so they have no tracker extensions. Instead the Mods tab lists **BizHawk add-ons** for them, such as **Lead Follower (Game Boy)**, which run alongside the app's own Gen 1/2 tracking. ROM patches for them work the same way as for Gen 3.
 
 ## Is it Ironmon-legal?
 
@@ -47,7 +47,9 @@ Some mods already include a step the ruleset needs, so the app doesn't do it twi
 
 ## Where mods come from
 
-- **Included:** 9 tracker extensions come with the app because their MIT licences allow it, with credit to their authors: Smacker Tracker, Auto Pokemon Themes, I'm Attached!, Tourney Point Tracker, Attacking Damage Calc., Death Quotes, HP Ruler, Favorites As Sources and Pixel Font.
+- **Included:** 14 tracker extensions and 1 BizHawk add-on come with the app.
+  - From the community, with credit to their authors (their MIT licences allow it): Smacker Tracker, Auto Pokemon Themes, I'm Attached!, Tourney Point Tracker, Attacking Damage Calc., Death Quotes, HP Ruler, Favorites As Sources and Pixel Font.
+  - Made for this app: **Lead Follower** (your lead walks behind you, for Gen 3; **Lead Follower (Game Boy)** does the same in Red, Blue, Gold, Silver and Crystal), **Boss Level Check** (the next leader, Elite Four member or champion and their ace's level for your ruleset), **Level Planner** (exp to the next level, evolution level and next move), **Run Timeline** (badges, bosses, level-ups, evolutions and faints with play time) and **Coverage** (what your lead's moves hit super effectively, neutrally, resisted or not at all, type by type). They only show what the game has already shown you, so they're fair for Ironmon.
 - **Get it from the author:** the rest are listed with a **Get it** button that opens the mod's official page. Download the file there, then add it to the app. The app never downloads anything itself, and never downloads ROMs.
 
 ## Adding a mod

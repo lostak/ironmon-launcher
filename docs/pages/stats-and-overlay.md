@@ -25,7 +25,7 @@ Gym Leaders, the Elite Four, your rival and other bosses you beat are listed as 
 
 ### Backups
 
-The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about 20 seconds after each change, and a dated copy is kept for each of the last 30 days. **Open backup folder** at the bottom of the log goes there.
+The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about 20 seconds after each change, and a dated copy is kept for each of the last 30 days. The latest in-game save of every game goes there too, in `saves\`. **Open backup folder** at the bottom of the log goes there.
 
 ## Stats tab
 
@@ -33,9 +33,10 @@ The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about
 - **Streaks:** days played in a row, wins in a row, runs in a row that reached the first badge, and attempts since your best run, each with your record.
 - **Deaths by badges:** where runs tend to end.
 - **Who ends runs:** the trainers and Pokemon that beat you most.
-- **Every game and mode:** attempts, wins and best run for each game and ruleset.
+- **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
+- **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 
-Use the filters at the top to look at one game or mode.
+Use the filters at the top to look at one game, mode or run. Archived runs leave the totals; their attempts are under **Archived** on the Attempt log.
 
 ## Stream overlay
 

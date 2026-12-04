@@ -21,7 +21,7 @@ import threading
 import time
 import tkinter as tk
 
-from . import pixfont, skins, winutil as w
+from . import core, pixfont, skins, winutil as w
 
 TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
 PAGE_BORDER, PAGE_CAPTION = 7, 30  # Edge app-window frame, in 96-dpi pixels
@@ -50,7 +50,7 @@ def dpi_aware():
         try:
             ctypes.windll.user32.SetProcessDPIAware()
         except Exception:
-            pass
+            core.note_error("host.dpi_aware")
 
 
 def _lum(c):
@@ -99,10 +99,9 @@ class Host:
         self.skin = skins.merged(self.skin_saved)
         self.C = chrome_colours(self.skin)
         try:
-            from . import core
             core.save_ui_theme(self.skin, only_if_changed=True)
         except Exception:
-            pass
+            core.note_error("host.__init__")
         self.seam = None        # thin window covering the line between the game and the tracker panel
 
         w.set_app_id("Ironmon.Launcher")
@@ -114,12 +113,12 @@ class Host:
             if "Cascadia Mono" in tkfont.families(self.root):
                 MONO = "Cascadia Mono"
         except Exception:
-            pass
+            core.note_error("host.__init__")
         self.root.title(TITLE)
         try:
             self.root.iconbitmap(default=os.path.join(ASSETS, "icon.ico"))
         except Exception:
-            pass
+            core.note_error("host.__init__")
         self.root.configure(bg=self.C["bar"])
         # fit the usable screen (not under the taskbar): Tk's size is the inside, so leave room for the
         # title bar and borders (about 40 px at 100% scaling, more on high-DPI screens)
@@ -136,7 +135,7 @@ class Host:
             v = ctypes.c_int(1)
             ctypes.windll.dwmapi.DwmSetWindowAttribute(self.top, 20, ctypes.byref(v), ctypes.sizeof(v))
         except Exception:
-            pass
+            core.note_error("host.__init__")
         self.paint_caption()
 
         self.build_bar()
@@ -146,7 +145,6 @@ class Host:
         self.build_stage()
         from .luaconsole import ConsoleView
         try:
-            from . import core
             log = os.path.join(core.DATA, "lua_output.log")
         except Exception:
             log = None
@@ -201,19 +199,17 @@ class Host:
     # ------------------------------------------------------------ game stage (frame + toolbar)
     def _state(self):
         try:
-            from . import core
             return core.state()
         except Exception:
             return {}
 
     def _save_skin(self):
         try:
-            from . import core
             st = core.state()
             st["skin"] = self.skin_saved
             core.save_state(st)
         except Exception:
-            pass
+            core.note_error("host._save_skin")
 
     def recolour(self, old, new):
         """Swaps every chrome colour on every widget from the old palette to the new one."""
@@ -284,7 +280,7 @@ class Host:
     def read_caption(self):
         """e.g. 'Emerald · Kaizo · Attempt 4' for the frame's header."""
         try:
-            from . import catalog, core
+            from . import catalog
             last = core.state().get("last") or {}
             g, r = last.get("game"), last.get("ruleset")
             if not g or not r:
@@ -299,10 +295,9 @@ class Host:
 
     def command(self, cmd, arg=""):
         try:
-            from . import core
             core.send_bizhawk_command(cmd, arg)
         except Exception:
-            pass
+            core.note_error("host.command")
 
     def set_speed(self, pct):
         self.speed = pct
@@ -348,7 +343,7 @@ class Host:
                 v = ref(col)
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(self.top, attr, ctypes.byref(v), ctypes.sizeof(v))
         except Exception:
-            pass
+            core.note_error("host.paint_caption")
 
     def tab_hover(self, lab, k):
         if not self.tab_on(k):
@@ -400,10 +395,9 @@ class Host:
         self.paint_speed()
         self.layout()
         try:
-            from . import core
             core.save_ui_theme(self.skin)
         except Exception:
-            pass
+            core.note_error("host.set_skin")
 
     def ensure_seam(self):
         if self.seam is None:
@@ -459,7 +453,7 @@ class Host:
                 from . import server
                 server.request_tab(k)
             except Exception:
-                pass
+                core.note_error("host.pick")
             self.show("launcher")
         else:
             self.show(k)
@@ -705,7 +699,7 @@ class Host:
                 json.dump(d, f)
             os.replace(tmp, watchdog.STATE)
         except Exception:
-            pass
+            core.note_error("host.record_docked")
 
     def start_watchdog(self):
         try:
@@ -794,7 +788,7 @@ class Host:
                 if k:
                     self.pick(k)
             except Exception:
-                pass
+                core.note_error("host.tick")
             self.layout()
             self.paint_tabs()
             if self.on_tick:
@@ -806,18 +800,7 @@ class Host:
 
     def log_error(self, where):
         """Notes an unexpected error in data/launcher.log once per minute per place (the loops keep going)."""
-        import traceback
-        last = getattr(self, "_logged", {})
-        self._logged = last
-        if time.time() - last.get(where, 0) < 60:
-            return
-        last[where] = time.time()
-        try:
-            from . import core
-            with open(os.path.join(core.DATA, "launcher.log"), "a", encoding="utf-8") as f:
-                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + f"host {where}: " + traceback.format_exc() + "\n")
-        except Exception:
-            pass
+        core.note_error("host " + where)
 
     def check_for_win(self):
         """Shows the win screen once for each completed run."""
@@ -839,7 +822,7 @@ class Host:
                 return  # an old win (e.g. imported or edited): don't throw a party for it now
             self.celebrate(attempts.view(rec))
         except Exception:
-            pass
+            core.note_error("host.check_for_win")
 
     def celebrate(self, rec):
         from .celebrate import Celebration
@@ -901,7 +884,6 @@ class Host:
             return self.close_rules()
         from . import rulebook
         try:
-            from . import core
             last = core.state().get("last") or {}
             data = rulebook.rules(last.get("game"), last.get("ruleset")) if last.get("game") and last.get("ruleset") \
                 else {"rules": [], "error": "Pick a game and ruleset on the Play tab first."}
@@ -992,7 +974,7 @@ class Host:
             self.rules_hwnd = hwnd
             w.force_foreground(hwnd)
         except Exception:
-            pass
+            core.note_error("host.toggle_rules")
         d.focus_force()
         ent.focus_set()
 
@@ -1010,7 +992,7 @@ class Host:
             try:
                 w.activate(self.game)
             except Exception:
-                pass
+                core.note_error("host.close_rules")
 
     def ask_close(self):
         """Themed 'close the game too?' prompt. True = close BizHawk too, False = keep it open, None = cancel."""
@@ -1078,7 +1060,7 @@ class Host:
             from . import watchdog
             watchdog.clear()
         except Exception:
-            pass
+            core.note_error("host.release_all")
 
 
     def hide_new_page(self, timeout=20):
@@ -1094,7 +1076,7 @@ class Host:
                     if t == self.page_title or t.startswith("127.0.0.1:") or "127.0.0.1:" in t[:40]:
                         w.user32.ShowWindow(h, w.SW_HIDE)
             except Exception:
-                pass
+                core.note_error("host.hide_new_page")
             time.sleep(0.02)
 
     def run(self):
@@ -1109,4 +1091,4 @@ class Host:
             try:
                 self.release_all()
             except Exception:
-                pass
+                core.note_error("host.run")
