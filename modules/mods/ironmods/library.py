@@ -131,6 +131,40 @@ def _about(v, entry, names=None):
     }
 
 
+def _ps(s):
+    return "'" + s.replace("'", "''") + "'"
+
+
+def _get_it(entry, mods_dir):
+    """Direct-download plan for a GitHub-hosted mod that isn't bundled (see INTEGRATION.md 'Get it from a terminal')."""
+    d = entry.get("download_assets")
+    if not d or entry.get("bundled"):
+        return None
+    assets, cmds = [], []
+    for a in d["assets"]:
+        dest = os.path.join(mods_dir, a["name"])
+        item = dict(a, dest=dest)
+        cmd = (f"curl.exe -L --fail --create-dirs -o {_ps(dest)} {_ps(a['url'])}; "
+               f"if ($LASTEXITCODE -ne 0) {{ Write-Host {_ps('Download failed: ' + a['name'])} }}")
+        if a.get("sha256"):
+            cmd += (f" elseif ((Get-FileHash -Algorithm SHA256 {_ps(dest)}).Hash -eq {_ps(a['sha256'].upper())}) "
+                    f"{{ Write-Host {_ps('OK: ' + a['name'] + ' matches the official release.')} }} "
+                    f"else {{ Write-Host {_ps('WARNING: ' + a['name'] + ' does not match the official release. Do not use it.')} }}")
+        item["command"] = cmd
+        assets.append(item)
+        cmds.append(cmd)
+    command = "; ".join(cmds)
+    # a PowerShell window that shows the command and runs it when the user presses Enter
+    script = (f"Write-Host {_ps('Download ' + (entry.get('name') or '') + ' from github.com/' + d['repo'] + ' (' + d['tag'] + '):')}; "
+              + "; ".join(f"Write-Host {_ps('  ' + c)}" for c in cmds)
+              + f"; Read-Host {_ps('Press Enter to download it into the Mods folder, or close this window to cancel')}; "
+              + command + f"; Write-Host {_ps('Done. Go back to the launcher.')}")
+    encoded = __import__("base64").b64encode(script.encode("utf-16-le")).decode("ascii")
+    return {"repo": d["repo"], "tag": d["tag"], "release_page": entry.get("download") or "",
+            "assets": assets, "command": command,
+            "terminal": ["powershell.exe", "-NoExit", "-NoProfile", "-EncodedCommand", encoded]}
+
+
 def _info_url(url):
     """A web link as is; a catalog path such as docs/X.md becomes the absolute path of that file."""
     if not url or url.startswith(("https://", "http://")):
@@ -216,6 +250,30 @@ class Library:
                 n += 1
                 m["order"] = n
         return out
+
+    def verify_download(self, mod_id, path):
+        """Checks a downloaded file against the catalog's release asset (size, then sha256 or sha1).
+
+        Returns {"ok", "asset" (name or None), "text"}. Call it after the "Get it" command, before scan()."""
+        entry = cat.by_id(self.catalog_path).get(mod_id) or {}
+        assets = (entry.get("download_assets") or {}).get("assets") or []
+        if not assets:
+            return {"ok": False, "asset": None, "text": "No release file is recorded for this mod."}
+        if not os.path.isfile(path):
+            return {"ok": False, "asset": None, "text": "The file wasn't downloaded."}
+        with open(path, "rb") as fh:
+            data = fh.read()
+        s1, s256 = hashlib.sha1(data).hexdigest(), hashlib.sha256(data).hexdigest()
+        for a in assets:
+            if (a.get("sha256") and a["sha256"] == s256) or (a.get("sha1") and a["sha1"] == s1):
+                return {"ok": True, "asset": a["name"], "text": f"{a['name']} matches the official release."}
+        name = os.path.basename(path)
+        known = next((a for a in assets if a["name"] == name), None)
+        if known and known.get("source_archive"):
+            return {"ok": False, "asset": name, "text": "This is GitHub's source archive; it can change when GitHub "
+                    "rebuilds it. Its contents are still checked when you add it."}
+        return {"ok": False, "asset": known and name,
+                "text": f"{name} doesn't match the release the catalog knows (a newer version, or a damaged download)."}
 
     def get(self, mod_id):
         for m in self.list():
@@ -317,6 +375,7 @@ class Library:
         shot = entry.get("screenshot")
         shot = os.path.normpath(os.path.join(MODULE, shot)) if shot else None
         v["screenshot"] = shot if shot and os.path.isfile(shot) else None
+        v["get_it"] = None if v["available"] else _get_it(entry, self.p["mods"])
         v["about"] = _about(v, entry, {i: e.get("name", i) for i, e in cat.by_id(self.catalog_path).items()})
         return v
 

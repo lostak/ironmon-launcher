@@ -853,7 +853,7 @@ function renderMods(){
       <div class="exth"><b>${esc(m.name)}</b>${m.available?`<label class="sw"><input type="checkbox" ${m.enabled?"checked":""} onchange="modToggle('${m.id}',this.checked)"><span></span></label>`:""}</div>
       <div class="note">${esc(m.description||"")}</div>
       <div>${modBadge(m)}${m.source==="bundled"?`<span class="pill">Included</span>`:""}${t.pending?`<span class="pill warn">applies when BizHawk closes</span>`:""}${t.installed_by_hand?`<span class="pill">Installed by hand</span>`:""}</div>${modProblems(m)}
-      ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>`:""}
+      ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}
     </div>`}).join("")||`<div class="note">No extensions.</div>`;
   h+=`</div></div></div>`;
   h+=`<div class="drop" id="mDrop">Drop a mod here (.ips, .bps, .ups, .lua or an extension's .zip). The app never downloads anything: get files from each mod's page.</div>`;
@@ -870,7 +870,7 @@ function modCard(m){
   return `<div class="mcard"><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}
     <div class="note">${esc(m.description||"")}${m.author?` · by ${esc(m.author)}`:""}</div>${m.ironmon_note?`<div class="note">${esc(m.ironmon_note)}</div>`:""}${modInfo(m)}${modProblems(m)}${targetPick}</div>
     ${m.available?`<button class="rowbtn pri" onclick="modToggle('${m.id}',true)">Turn on</button>${m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""}`
-      :(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>`:""}</div>`;
+      :(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}</div>`;
 }
 // "More info" link: the mods catalog's info_url (or homepage), opened in the default browser by the launcher
 function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^https?:\/\//i.test(m.homepage||"")?m.homepage:"");
@@ -878,6 +878,8 @@ function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^h
   return modDetails(m)+(u?`<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`:"")}
 // Details dropdown on every mod card: what it does, where it works, whether it's Ironmon-legal, conflicts, credits
 const modName=id=>{const x=MODS&&MODS.mods.find(y=>y.id===id);return x?x.name:id};
+function getCmdBtn(m){return m.get_cmd?`<button class="ghost rowbtn" title="Opens a PowerShell window with the download command typed out. Press Enter there to run it; the file lands in the Mods folder." onclick="getCmd('${esc(m.id)}')">Command ›_</button>`:""}
+async function getCmd(id){const r=await api("/api/mods/getcmd",{id});if(r&&r.error)alert(r.error)}
 function modDetails(m){
   const gname=id=>{const g=gameById(id);return g?g.name:id};
   const A=m.about||{};

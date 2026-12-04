@@ -147,6 +147,11 @@ settings file, and the settings files to run in order for every seed. Paths are 
 - PART 2 only changes the EXP curve (Medium Slow → Slow); Gen 1 has no fluctuating curve. With the optional
   Gen 1 pseudo-fluctuating patch, PART 1 alone is enough (`with_growth_patch` in the manifest).
 - The 60% source ROM is the gist's workaround for Kaizo/Survival's 60% level boost: +6% then +50%.
+- **Original** (all six games): the vanilla ROM, no randomizer and no patches (not even Crystal's growth patch).
+  Its recipe has no steps; `make_seed` just copies the ROM to the seed path, never touching the original.
+  `run_ends` is `final_boss`: faints and blackouts are logged, and the run ends only by beating the Champion (Gen 1)
+  or Red (Gen 2), or by losing that fight. Launcher: add `original` to `catalog.RULESET_INFO` for Gen 1/2 and treat
+  an empty `steps` list as "play the ROM as is". Original saves must persist across sessions (see SAVES.md).
 - Super Kaizo exists only for Gen 1, is marked untested by its author and needs a mid-run re-randomize,
   so the module has its rules (`rules.ruleset(1, "superkaizo")`) but no seed recipe.
 

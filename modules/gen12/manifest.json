@@ -118,6 +118,13 @@
    ],
    "run_ends": "first_faint"
   },
+  "original": {
+   "name": "Original",
+   "official": false,
+   "summary": "The original game, not randomized: no Ironmon rules, just a logged run to the final boss.",
+   "inherits": [],
+   "run_ends": "final_boss"
+  },
   "superkaizo": {
    "name": "Super Kaizo",
    "official": false,
@@ -225,6 +232,15 @@
        "settings/Gen1 Part1 Survival.rnqs"
       ]
      }
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
+     ]
     }
    }
   },
@@ -315,6 +331,15 @@
        "settings/Gen1 Part1 Survival.rnqs"
       ]
      }
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
+     ]
     }
    }
   },
@@ -397,6 +422,15 @@
        "settings/Gen1 Part1 Survival.rnqs"
       ]
      }
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
+     ]
     }
    }
   },
@@ -450,6 +484,15 @@
      "official": false,
      "notes": [
       "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
+     ]
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
      ]
     }
    }
@@ -505,6 +548,15 @@
      "notes": [
       "Unofficial: no growth patch exists for Gold/Silver, so the gist warns these strings may not work completely."
      ]
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
+     ]
     }
    }
   },
@@ -559,6 +611,15 @@
      ],
      "official": true,
      "notes": []
+    },
+    "original": {
+     "patches": [],
+     "source_settings": null,
+     "steps": [],
+     "official": false,
+     "notes": [
+      "Original: your ROM as it is, with no randomizer and no patches."
+     ]
     }
    }
   }

@@ -128,6 +128,16 @@
         {"id": "dbl.dark_void", "title": "Dark Void banned", "text": "Dark Void is banned."},
         {"id": "dbl.settings", "title": "Doubles settings", "text": "EXP curve Medium Slow, double battle mode on, +1 Pokemon for important and regular trainers, +3 for bosses. (The settings files handle this.)"}
       ]
+    },
+    "original": {
+      "name": "Original",
+      "official": false,
+      "vanilla": true,
+      "inherits": [],
+      "summary": "The unmodified game: no randomizer, no patches, no Ironmon rules.",
+      "rules": [
+        {"id": "orig.play", "title": "Play however you like", "text": "Unmodified game, play however you like. Nothing is randomized or patched, and no Ironmon rules apply."}
+      ]
     }
   },
   "game_rules": {

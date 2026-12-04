@@ -33,7 +33,7 @@ for gid, g in games.GAMES.items():
             "official": r["official"],
             "notes": r["notes"],
         }
-        if g["gen"] == 1:
+        if g["gen"] == 1 and r["steps"]:
             alt = settings.recipe(gid, mid, gen1_patched=True)
             entry["with_growth_patch"] = {"patches": alt["patches"], "steps": [rel(files[k]) for k in alt["steps"]]}
         recipes[mid] = entry

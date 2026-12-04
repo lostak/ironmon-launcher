@@ -42,7 +42,8 @@ class Tracker:
 
     game:     "red" | "blue" | "yellow" | "gold" | "silver" | "crystal"
     memory:   anything with read(addr, length) -> bytes (see memory.py)
-    ruleset:  "standard" | "ultimate" | "kaizo" | "survival" (decides when the run is over)
+    ruleset:  "standard" | "ultimate" | "kaizo" | "survival" | "original" (decides when the run is over;
+              "original" ends only on beating the final boss, or losing to them)
     sink:     optional callable(event) for each event, e.g. an append-to-JSONL writer
     """
 
@@ -228,6 +229,10 @@ class Tracker:
                 em = info.get("enemy_mon")
                 outcome = "caught" if caught else ("defeated" if em and em["hp"] == 0 else "fled")
             self._emit("battle_end", {"battle": info, "outcome": outcome})
+            if (outcome == "lost" and info["kind"] == "trainer" and self.rules["run_ends"] == "final_boss"
+                    and info["trainer"]["const"] == FINAL_BOSS[self.game.gen]
+                    and (self.game.gen == 2 or snap["location"]["id"] in (0x78, HALL_OF_FAME_G1))):
+                self._game_over("lost", f"Lost to {info['trainer']['class']}")
             if info["kind"] == "trainer" and outcome == "won":
                 self.run["trainers_beaten"] += 1
                 const = info["trainer"]["const"]
@@ -264,7 +269,7 @@ class Tracker:
         if snap["party"] and all(m["hp"] == 0 for m in snap["party"]) and self.rules["run_ends"] == "party_wipe":
             if all(self.zero_hp.get(_key(m), 0) >= 2 for m in snap["party"]):
                 self._game_over("lost", "Every party Pokemon fainted")
-        if snap["battle"]["kind"] == "lost" and not self.over:
+        if snap["battle"]["kind"] == "lost" and not self.over and self.rules["run_ends"] != "final_boss":
             self._game_over("lost", "Blacked out")
 
     def _opponent_text(self, b):

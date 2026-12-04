@@ -112,7 +112,24 @@
         "Guaranteed items in places that were random",
         "One-time friendship boost from a Viridian City NPC"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/Faster-FireRed",
+        "tag": "1.3.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.FireRed.1.3.2.ips",
+            "url": "https://github.com/DrMaple/Faster-FireRed/releases/download/1.3.2/Faster.FireRed.1.3.2.ips",
+            "size": 218467,
+            "sha1": "110dad83070970d3acc652661a2f8501a153a5a1",
+            "sha256": "44bd14d40c255527110cb8c16281ef84cac1f42ef3fd6ceab1d9215a075d1218",
+            "contains": [
+              "Faster.FireRed.1.3.2.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "faster_firered_super_kaizo",
@@ -173,7 +190,34 @@
         "Optional 'No Blocks' variant without roadblocks",
         "Made for FireRed v1.1"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/Faster-FireRed-Super-Kaizo",
+        "tag": "1.0.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.FireRed.Super.Kaizo.1.0.2.ips",
+            "url": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/download/1.0.2/Faster.FireRed.Super.Kaizo.1.0.2.ips",
+            "size": 225818,
+            "sha1": "fc6e93c5039b3451b9cef95cc67ab13694849a0f",
+            "sha256": "9777aaaf3f7f894ca74597ee837cc48f0c6c7d8ca0ca7c295c602ef70261b714",
+            "contains": [
+              "Faster.FireRed.Super.Kaizo.1.0.2.ips"
+            ]
+          },
+          {
+            "name": "Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips",
+            "url": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/download/1.0.2/Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips",
+            "size": 235494,
+            "sha1": "65920aa4acfc0bac67d474c689bfd325e763d1d8",
+            "sha256": "ff6f51c67183836eb3cdf4787c80f84b8c526458cc63f4740b5e96dc7b389257",
+            "contains": [
+              "Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "faster_emerald",
@@ -235,7 +279,24 @@
         "Both bikes",
         "Includes the +6% trainer and wild level step"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/Faster-Emerald",
+        "tag": "1.3.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.Emerald.v1.3.2.-.The.Friendship.and.Xs.Update.ups",
+            "url": "https://github.com/DrMaple/Faster-Emerald/releases/download/1.3.2/Faster.Emerald.v1.3.2.-.The.Friendship.and.Xs.Update.ups",
+            "size": 355756,
+            "sha1": "cc6be0004bc055540312888eccf523f1481f918f",
+            "sha256": "32288c7460f941412fdeae0fe6b4014617764e9ffb1a8e623409c61c5cbec6f7",
+            "contains": [
+              "Faster.Emerald.v1.3.2.-.The.Friendship.and.Xs.Update.ups"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "faster_emerald_121",
@@ -289,7 +350,24 @@
         "Both bikes",
         "No level changes"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/ironmon-patches",
+        "tag": "FasterEmeraldv1.2.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.Emerald.v1.2.1.-.The.Bike.Update.ips",
+            "url": "https://github.com/DrMaple/ironmon-patches/releases/download/FasterEmeraldv1.2.1/Faster.Emerald.v1.2.1.-.The.Bike.Update.ips",
+            "size": 25536,
+            "sha1": "f9677fdcbe36bb6bdae8ff0bbeb96f1a2d266d95",
+            "sha256": "227b58adae30241d680ab4542d69ecf2eaf81b2741000a1a5cf124d66f602588",
+            "contains": [
+              "Faster.Emerald.v1.2.1.-.The.Bike.Update.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "faster_emerald_121_6pct",
@@ -347,7 +425,24 @@
         "+6% trainer and wild levels built in",
         "Superseded by Faster Emerald 1.3.2"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/ironmon-patches",
+        "tag": "FasterEmeraldv1.2.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.Emerald.v1.2.1.-.The.Bike.Update.with.6.Percent.Increase.ips",
+            "url": "https://github.com/DrMaple/ironmon-patches/releases/download/FasterEmeraldv1.2.1/Faster.Emerald.v1.2.1.-.The.Bike.Update.with.6.Percent.Increase.ips",
+            "size": 59888,
+            "sha1": "ebaa89e3b7d8665883019a868aa48092445e7e47",
+            "sha256": "6b68953bcfd1b9badf091850cf2d4460fe0e80c92bc8fd021fdf7cd1386b2f54",
+            "contains": [
+              "Faster.Emerald.v1.2.1.-.The.Bike.Update.with.6.Percent.Increase.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "faster_sapphire",
@@ -391,7 +486,24 @@
         "Faster PokeCenter healing",
         "Same approach as Faster Emerald"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/ironmon-patches",
+        "tag": "FasterSapphirev1.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Faster.Sapphire.V1.0.ips",
+            "url": "https://github.com/DrMaple/ironmon-patches/releases/download/FasterSapphirev1.0/Faster.Sapphire.V1.0.ips",
+            "size": 12209,
+            "sha1": "ca9da8e26ee35a831dea7fe4a8e9960692cf8b63",
+            "sha256": "fb49825e7000fb776f1ed0d0c019f921e91b3874623496c9cd0f037c770a2bb0",
+            "contains": [
+              "Faster.Sapphire.V1.0.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "majora_emerald_qol",
@@ -443,7 +555,24 @@
         "HMs can be forgotten",
         "Granite Cave and Victory Road lit without Flash"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "FDMajora/ironmonqol",
+        "tag": "1.0.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Emerald_Ironmon_QOL_Fixed.bps",
+            "url": "https://github.com/FDMajora/ironmonqol/releases/download/1.0.3/Emerald_Ironmon_QOL_Fixed.bps",
+            "size": 75,
+            "sha1": "8167a04306d75eafa0013ee87c4ae4bd8c963375",
+            "sha256": "024b55489608b30d945436207929d914b925edb696ffa5dd6cd77fed86d7d8d9",
+            "contains": [
+              "Emerald_Ironmon_QOL_Fixed.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "majora_firered_qol",
@@ -495,7 +624,24 @@
         "Rock Tunnel lit without Flash",
         "HMs can be forgotten"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "FDMajora/ironmonqol",
+        "tag": "1.0.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "FR_Ironmon_QOL.bps",
+            "url": "https://github.com/FDMajora/ironmonqol/releases/download/1.0.3/FR_Ironmon_QOL.bps",
+            "size": 101,
+            "sha1": "1ce8b48cfae0ab695b3f6d61cd919b1c54e0efb8",
+            "sha256": "ed87c19b84be0937e5cfbb2a55003be52af6a39a56b2f4321b0c39e19bb2bf24",
+            "contains": [
+              "FR_Ironmon_QOL.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "majora_firered_qol_norun",
@@ -543,7 +689,24 @@
         "HMs can be forgotten",
         "Normal run-away odds"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "FDMajora/ironmonqol",
+        "tag": "1.0.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "FireRed_QOL_NoRunAway.bps",
+            "url": "https://github.com/FDMajora/ironmonqol/releases/download/1.0.3/FireRed_QOL_NoRunAway.bps",
+            "size": 100,
+            "sha1": "380846bf610f27754ac3b2f6cb49b9ba9dd026ec",
+            "sha256": "ccc42f8ee12d38f62e7b9c6e13f4135908da49a0a8d57557cc08fb7be1d2df02",
+            "contains": [
+              "FireRed_QOL_NoRunAway.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "majora_firered_no_surge_puzzle",
@@ -585,7 +748,24 @@
         "No trash-can switch puzzle in Vermilion Gym",
         "Nothing else changed"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "FDMajora/ironmonqol",
+        "tag": "1.0.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "FireRed.No.Surge.Puzzle.bps",
+            "url": "https://github.com/FDMajora/ironmonqol/releases/download/1.0.3/FireRed.No.Surge.Puzzle.bps",
+            "size": 71,
+            "sha1": "1a43aba71def134b1cc1bd5c259671fa74340e07",
+            "sha256": "a4b2f5cd566d1245e0cb5bcbb5c8a0dd808656eb760852b40b4311f2f4d12f25",
+            "contains": [
+              "FireRed.No.Surge.Puzzle.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "firered_intro_skip",
@@ -632,7 +812,24 @@
         "Cuts early-game busywork",
         "Made for FireRed v1.1"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrSeil/FireRed-Intro-Patch",
+        "tag": "V7.6",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "pokefirered_7.6.bps",
+            "url": "https://github.com/DrSeil/FireRed-Intro-Patch/releases/download/V7.6/pokefirered_7.6.bps",
+            "size": 899302,
+            "sha1": "65d113411dfed0133ad42309d679798666215570",
+            "sha256": "3dd395699b0c7268fe3efbe7b6e447130f239dbc70f38d5144bbf7565595a6a9",
+            "contains": [
+              "pokefirered_7.6.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "kaizo_for_busy_people",
@@ -693,7 +890,24 @@
         "HMs usable from the bag",
         "Fly from more places"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch",
+        "tag": "0d6a32a (main)",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Kaizo Ironmon.ips",
+            "url": "https://raw.githubusercontent.com/WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch/0d6a32ab34f0f2627c53b2ab27226bb7a41f3fbb/Kaizo%20Ironmon.ips",
+            "size": 344876,
+            "sha1": "9f32189cfbb973091ca5d59bc3c2cec10664b899",
+            "sha256": "a8a40cc1b6f31e60733b758a82b6e9f8a14c82f3016a546fb77ad5038131990c",
+            "contains": [
+              "Kaizo Ironmon.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "natdex",
@@ -728,7 +942,21 @@
         "Tracker extension that supports the new Pokemon",
         "Needs its own ROM and randomizer setup"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "CyanSMP64/NatDexExtension",
+        "tag": "v1.2.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "NatDexExtension_v1.2.2.zip",
+            "url": "https://github.com/CyanSMP64/NatDexExtension/releases/download/v1.2.2/NatDexExtension_v1.2.2.zip",
+            "size": 42388591,
+            "sha1": null,
+            "sha256": "d6ee3cf0889ebe1719787fe5c28771f2ab92cd3755d2a8c45c30539c6589ac4d"
+          }
+        ]
+      }
     },
     {
       "id": "roguemon",
@@ -761,7 +989,21 @@
         "Shows and enforces level caps",
         "Automates the variant's bookkeeping"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "something-smart/Roguemon-IronmonExtension",
+        "tag": "v1.4.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "RoguemonTracker.v1_4_3.zip",
+            "url": "https://github.com/something-smart/Roguemon-IronmonExtension/releases/download/v1.4.3/RoguemonTracker.v1_4_3.zip",
+            "size": 17761606,
+            "sha1": "2ebc2dec541448c9c5453d75faaa71beccd3a330",
+            "sha256": "c49da4b6922e6bfe0795529ab69e0509d89942602748f41afa6533c3b1a86f21"
+          }
+        ]
+      }
     },
     {
       "id": "emerald_archipelago",
@@ -792,7 +1034,28 @@
         "Tracker support for Archipelago Emerald ROMs",
         "Reads the Archipelago version's memory layout"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "MicheleLeva/ArchipelagoEmeraldExtension",
+        "tag": "v1.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "ArchipelagoEmerald.json",
+            "url": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension/releases/download/v1.0/ArchipelagoEmerald.json",
+            "size": 13274,
+            "sha1": "de541d2fbe7d6b30e1cef04c15d73fc0b52d9015",
+            "sha256": "49cc39b4c7b6610c0e02616a0102630708133624989649936c7f51791beb7d88"
+          },
+          {
+            "name": "ArchipelagoEmeraldExtension.lua",
+            "url": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension/releases/download/v1.0/ArchipelagoEmeraldExtension.lua",
+            "size": 4803,
+            "sha1": "8a59d6c7fc70e1836504e8b82fd544c614b93a46",
+            "sha256": "ba295f5f9081cedcf967311dc0b8d84f2f8780b37753fbad29e546c685bab468"
+          }
+        ]
+      }
     },
     {
       "id": "ironmon_connect",
@@ -822,7 +1085,21 @@
         "Shares your team and progress with viewers",
         "Run history online"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "WaffleSmacker/IronmonConnect-IronmonExtension",
+        "tag": "v2.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "ironmonConnect.zip",
+            "url": "https://github.com/WaffleSmacker/IronmonConnect-IronmonExtension/releases/download/v2.3/ironmonConnect.zip",
+            "size": 15995946,
+            "sha1": "3213bfb45c398d80aad6a09876c91f215de4794f",
+            "sha256": "54f8058e1b735ef7e63e7b4aebc98069d69242a9bc7d7408afca2996b4be57e4"
+          }
+        ]
+      }
     },
     {
       "id": "smacker_tracker",
@@ -910,7 +1187,21 @@
         "Eyebrows on the tracker's Pokemon",
         "Display only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jtigues/BrowsTrackerAddOn",
+        "tag": "v1.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Gen3Brows.zip",
+            "url": "https://github.com/jtigues/BrowsTrackerAddOn/releases/download/v1.2/Gen3Brows.zip",
+            "size": 15182,
+            "sha1": "ab7d85cb7bb86770c36c77100d81e0cdb51f9030",
+            "sha256": "2aad6580a754761d5ef3d2ca82bcdaa2f33b4f043a7906dc456e7be17cdd5bb3"
+          }
+        ]
+      }
     },
     {
       "id": "walking_pixel_pokemon",
@@ -939,7 +1230,21 @@
         "HGSS walking sprites in the pop-out",
         "Works with the Animated Pokemon add-on"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "UTDZac/IronmonTracker-WalkingPixelPokemon",
+        "tag": "v2.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "WalkingPixelPokemon.zip",
+            "url": "https://github.com/UTDZac/IronmonTracker-WalkingPixelPokemon/releases/download/v2.1/WalkingPixelPokemon.zip",
+            "size": 6860715,
+            "sha1": "4f7ac5bd2ace9574c30af78c24c29921ca084024",
+            "sha256": "4c1252967943a62660b1137c6add7ae2e8457a67594a2aaab9c98fd305544c67"
+          }
+        ]
+      }
     },
     {
       "id": "im_attached",
@@ -1000,7 +1305,21 @@
         "Pedometer on in the Underground Tunnels",
         "FireRed/LeafGreen"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jtigues/AutoPedometerTrackerExtension",
+        "tag": "Pedometer1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "AutoPedometer.lua",
+            "url": "https://github.com/jtigues/AutoPedometerTrackerExtension/releases/download/Pedometer1.1/AutoPedometer.lua",
+            "size": 2314,
+            "sha1": "77eb1eba8a3f0ff315fce5ec1f18cd8d976efa76",
+            "sha256": "58821d127d621b05eae77d2052209e3577db2524719fd113465319e74c2c4e93"
+          }
+        ]
+      }
     },
     {
       "id": "crozwords_tourney",
@@ -1063,7 +1382,21 @@
         "Uses Infinite Fusion's sprites",
         "Display only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "UTDZac/InfiniteFusion-IronmonExtension",
+        "tag": "v2.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "InfiniteFusion.lua",
+            "url": "https://github.com/UTDZac/InfiniteFusion-IronmonExtension/releases/download/v2.2/InfiniteFusion.lua",
+            "size": 41705,
+            "sha1": "3080da44b833e65a20264ee991f797b327a5e8de",
+            "sha256": "63f1d7d0be4a812757dd3229f71e9342b7f4117c13ce3f86675cd2cd8510864c"
+          }
+        ]
+      }
     },
     {
       "id": "calc_atk",
@@ -1125,7 +1458,21 @@
         "Your lead Pokemon drawn as the player",
         "Optional invisible-trainer IPS for FRLG"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "UTDZac/SpriteIsMe-IronmonExtension",
+        "tag": "v1.4",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "SpriteIsMe.zip",
+            "url": "https://github.com/UTDZac/SpriteIsMe-IronmonExtension/releases/download/v1.4/SpriteIsMe.zip",
+            "size": 6181,
+            "sha1": "a276a20a5395a33664439bcd5341d9238b609987",
+            "sha256": "2c4791186dc3bb05ac942c38a81eba23a14b7d5b72c0fda4df621baac34b30b5"
+          }
+        ]
+      }
     },
     {
       "id": "death_quotes",
@@ -1183,7 +1530,22 @@
         "Queues names for new Pokemon",
         "Needs Stream Connect"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "ratcityretro/NameThatPokemon-IronmonExtension",
+        "tag": "v1.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "NameThatPokemon-IronmonExtension-v1.2.zip",
+            "url": "https://github.com/ratcityretro/NameThatPokemon-IronmonExtension/archive/refs/tags/v1.2.zip",
+            "size": 7988,
+            "sha1": "fe751840c720a8b6e98a1c6a076d05688d4a95c7",
+            "sha256": "5892b50696f124bfd4ea8dd8997741176aa8e9e796704b1dd2dc0a581aaf92d9",
+            "source_archive": true
+          }
+        ]
+      }
     },
     {
       "id": "hp_ruler",
@@ -1270,7 +1632,21 @@
         "Fast-forwards battle intros",
         "Emulator speed-up only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "mdmurphy2/Ironmon-fastforward",
+        "tag": "v1.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "FastForwardBattleIntroExtension.lua",
+            "url": "https://github.com/mdmurphy2/Ironmon-fastforward/releases/download/v1.2/FastForwardBattleIntroExtension.lua",
+            "size": 2219,
+            "sha1": "a19bcc8e54c1647111e8eed9bdd3436168338112",
+            "sha256": "d660f000c767a82df20813f63845e07d558d4f175a9b1204f960edfdfa83bec3"
+          }
+        ]
+      }
     },
     {
       "id": "encounter_automation",
@@ -1299,7 +1675,22 @@
         "Automatic wild encounter searching",
         "Stops when it finds an encounter"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jciii91/ironmon-encounter-automation",
+        "tag": "v1.3",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "ironmon-encounter-automation-v1.3.zip",
+            "url": "https://github.com/jciii91/ironmon-encounter-automation/archive/refs/tags/v1.3.zip",
+            "size": 18023,
+            "sha1": "13d61d42715a5079cdd12afbe5b5c24563513e79",
+            "sha256": "ff0c479ce2a9ed5540283a6d65739d7f006967d0877b38a085b54bd237d450e8",
+            "source_archive": true
+          }
+        ]
+      }
     },
     {
       "id": "safari_info",
@@ -1331,7 +1722,22 @@
         "FireRed/LeafGreen",
         "Needs Stream Connect"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "rudypdev/Pivot-IronmonExtension",
+        "tag": "v1.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pivot-IronmonExtension-v1.0.zip",
+            "url": "https://github.com/rudypdev/Pivot-IronmonExtension/archive/refs/tags/v1.0.zip",
+            "size": 5020,
+            "sha1": "27b22a916b8508fd24a24983c050e7f65c4055f5",
+            "sha256": "58c56ec9064d03c38cbcba954642b278e852a69f96a314cd8478c07dd9a33127",
+            "source_archive": true
+          }
+        ]
+      }
     },
     {
       "id": "pixel_font",
@@ -1637,7 +2043,24 @@
         "Instant text and auto-run",
         "Reusable TMs"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "OnionGunk/pokemon-gunks-emerald",
+        "tag": "v1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "gunks-emerald-v1.1.bps",
+            "url": "https://github.com/OnionGunk/pokemon-gunks-emerald/releases/download/v1.1/gunks-emerald-v1.1.bps",
+            "size": 2563553,
+            "sha1": "8eb0c53c71ecb6292dacd8281a7895e0ee909130",
+            "sha256": "b99f21d97a72b1ccbfce11509a84a31cca9b2d574f381c83415944a8d87ec512",
+            "contains": [
+              "gunks-emerald-v1.1.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "emerald_legacy_enhanced",
@@ -1681,7 +2104,21 @@
         "National Dex mode",
         "Mints and an IV/EV editor"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "Exclsior/Pokemon_Emerald_Legacy_Enhanced",
+        "tag": "V1.1.4",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pokemon.Emerald.Legacy.Enhanced.V1.1.4.Patches.zip",
+            "url": "https://github.com/Exclsior/Pokemon_Emerald_Legacy_Enhanced/releases/download/V1.1.4/Pokemon.Emerald.Legacy.Enhanced.V1.1.4.Patches.zip",
+            "size": 44887149,
+            "sha1": null,
+            "sha256": "95de15f4746215a0709f03d001799198ef692a802ce1a67cb62336efed696afb"
+          }
+        ]
+      }
     },
     {
       "id": "emerald_nb",
@@ -1725,7 +2162,21 @@
         "Built-in wild randomizer",
         "Many QoL changes"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "voloved/pokeemerald_fork",
+        "tag": "v2.5.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pokemon.Emerald.-.NB.-.v250.ips",
+            "url": "https://github.com/voloved/pokeemerald_fork/releases/download/v2.5.0/Pokemon.Emerald.-.NB.-.v250.ips",
+            "size": 13275158,
+            "sha1": "8adb64a93119edb495d0076c7bd68d5d1eb4a474",
+            "sha256": "9520ac9a4ab98a88a8c619aecfd0afb2d666e502badf9224ccfad311941187ac"
+          }
+        ]
+      }
     },
     {
       "id": "shin_pokered_lite",
@@ -1790,7 +2241,25 @@
         "Smarter trainer AI",
         "Stays close to vanilla"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jojobear13/shinpokered",
+        "tag": "1.25.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "shin_pokemon_v1.25.0.zip",
+            "url": "https://github.com/jojobear13/shinpokered/releases/download/1.25.0/shin_pokemon_v1.25.0.zip",
+            "size": 1845828,
+            "sha1": "260c89780c0fc3f0451af58772a0fedbb58846e6",
+            "sha256": "61e818a8d14e0c883b53bace2f9cd18b9fd82c42d834bab97cc7b9956ce0815d",
+            "contains": [
+              "shin_pokemon_blue_LITE_v1.25.0.260318.bps",
+              "shin_pokemon_red_LITE_v1.25.0.260318.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "shin_pokered",
@@ -1860,7 +2329,25 @@
         "New features and post-game content",
         "In-game randomizer toggles"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "jojobear13/shinpokered",
+        "tag": "1.25.0",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "shin_pokemon_v1.25.0.zip",
+            "url": "https://github.com/jojobear13/shinpokered/releases/download/1.25.0/shin_pokemon_v1.25.0.zip",
+            "size": 1845828,
+            "sha1": "260c89780c0fc3f0451af58772a0fedbb58846e6",
+            "sha256": "61e818a8d14e0c883b53bace2f9cd18b9fd82c42d834bab97cc7b9956ce0815d",
+            "contains": [
+              "shin_pokemon_blue_v1.25.0.260318.bps",
+              "shin_pokemon_red_v1.25.0.260318.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "pure_rgb",
@@ -1925,7 +2412,34 @@
         "QoL changes (e.g. Cut tree remover)",
         "Optional extras"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "Vortyne/pureRGB",
+        "tag": "v2.7.8",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pokemon_PureBlue_v2.7.8.bps",
+            "url": "https://github.com/Vortyne/pureRGB/releases/download/v2.7.8/Pokemon_PureBlue_v2.7.8.bps",
+            "size": 483949,
+            "sha1": "d8771a8409b130611f8e74098827c13b8e12ce0f",
+            "sha256": "3ecc8afb5277cc96f14992c4edbe757a96f02580706152d80828a459654e3f22",
+            "contains": [
+              "Pokemon_PureBlue_v2.7.8.bps"
+            ]
+          },
+          {
+            "name": "Pokemon_PureRed_v2.7.8.bps",
+            "url": "https://github.com/Vortyne/pureRGB/releases/download/v2.7.8/Pokemon_PureRed_v2.7.8.bps",
+            "size": 483834,
+            "sha1": "33095f026ef9a49c902150c8888309f3c55b1203",
+            "sha256": "0644681c5a6eea13e2971abf09b68edf3b850a24948e9ef004a1b072896869c2",
+            "contains": [
+              "Pokemon_PureRed_v2.7.8.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "yellow_legacy",
@@ -1982,7 +2496,24 @@
         "QoL changes",
         "Keeps Gen 1 quirks"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "cRz-Shadows/Pokemon_Yellow_Legacy",
+        "tag": "V1.0.10",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pokemon.Yellow.Legacy.V1.0.10.Patches.zip",
+            "url": "https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy/releases/download/V1.0.10/Pokemon.Yellow.Legacy.V1.0.10.Patches.zip",
+            "size": 196080,
+            "sha1": "5f26385bf208aa4abfc9ff9df42bb5ed442dfa2a",
+            "sha256": "91c97db334cd913633a84087a1a081d0b3454a64d505d5ce7f42c8c97cd1e718",
+            "contains": [
+              "Pokemon Yellow Legacy V1.0.10 Patch.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "crystal_legacy",
@@ -2047,7 +2578,25 @@
         "QoL changes",
         "Rebalanced difficulty"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "cRz-Shadows/Pokemon_Crystal_Legacy",
+        "tag": "V1.3.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "Pokemon.Crystal.Legacy.V1.3.1.Patches.zip",
+            "url": "https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy/releases/download/V1.3.1/Pokemon.Crystal.Legacy.V1.3.1.Patches.zip",
+            "size": 521503,
+            "sha1": "c2aa38e624ce109854df23ba6dc48b2d9a37d69f",
+            "sha256": "aa680869d8b3a43fccae27305cd2e2a2392f577466bb8c5f93bf38b4dfdff35a",
+            "contains": [
+              "Pokemon_Crystal_Legacy_USA_1.0_Patch.bps",
+              "Pokemon_Crystal_Legacy_USA_1.1_Patch.bps"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "polished_crystal",
@@ -2152,7 +2701,24 @@
         "Faster battles",
         "Made for randomizer races"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "Dabomstew/pokered-speedchoice",
+        "tag": "v1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "red-speedchoice-v1.1.ips",
+            "url": "https://github.com/Dabomstew/pokered-speedchoice/releases/download/v1.1/red-speedchoice-v1.1.ips",
+            "size": 602954,
+            "sha1": "6202d4033da201a83b8cf849ee7a9ad99d17e625",
+            "sha256": "ebdafe8efc48d0e013ad55b8fad003daa6304ad5c9dbe21c8d76c2c30fc57e0f",
+            "contains": [
+              "red-speedchoice-v1.1.ips"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "crystal_speedchoice",
@@ -2210,7 +2776,24 @@
         "Skippable cutscenes",
         "Made for randomizer races"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "download_assets": {
+        "repo": "Dabomstew/pokecrystal-speedchoice",
+        "tag": "v7.2",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "crystal-speedchoice-v7.2.ips",
+            "url": "https://github.com/Dabomstew/pokecrystal-speedchoice/releases/download/v7.2/crystal-speedchoice-v7.2.ips",
+            "size": 624144,
+            "sha1": "ff5863ffef81e47cb53567c69494304cb1656acd",
+            "sha256": "99f4b640cbedb194678417f0ce6a1e39d9796986f3a8d50aea7d9ff55659ac1b",
+            "contains": [
+              "crystal-speedchoice-v7.2.ips"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

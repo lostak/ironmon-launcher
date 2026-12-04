@@ -236,6 +236,51 @@ class CatalogTests(unittest.TestCase):
             for k in ("games", "rulesets", "legality", "legality_why", "conflicts", "author", "license"):
                 self.assertIn(k, m["about"], m["id"])
 
+    def test_github_mods_have_exact_release_assets(self):
+        import re
+        for m in self.cat["mods"]:
+            gh = (m.get("download") or "").startswith("https://github.com/")
+            if not gh or m.get("bundled") or m.get("original") or m["id"] == "polished_crystal":
+                self.assertTrue(m["id"] != "polished_crystal" or "download_assets" not in m, "full ROMs: link only")
+                continue
+            d = m.get("download_assets")
+            self.assertTrue(d and d["assets"], m["id"])
+            names = {f["name"]: f for f in m.get("files", [])}
+            covered = set()
+            for a in d["assets"]:
+                self.assertTrue(a["url"].startswith("https://"), m["id"])
+                self.assertRegex(a["sha256"] or "", r"^[0-9a-f]{64}$", m["id"])
+                self.assertFalse(a["name"].lower().endswith((".gb", ".gbc", ".gba")), "never a ROM")
+                self.assertGreater(a["size"], 0)
+                for n in a.get("contains", []):
+                    covered.add(n)
+                    if a["name"] == n:
+                        self.assertEqual(a["sha1"], names[n]["sha1"], m["id"])
+            self.assertEqual(covered, set(names), m["id"] + ": every catalog file comes from a listed asset")
+
+    def test_get_it_command_and_verify(self):
+        lib = library.Library(root=tempfile.mkdtemp())
+        g = lib.get("faster_firered")["get_it"]
+        a = g["assets"][0]
+        self.assertTrue(a["dest"].startswith(lib.p["mods"]))
+        self.assertIn("curl.exe -L --fail --create-dirs -o '" + a["dest"] + "'", g["command"])
+        self.assertIn(a["sha256"].upper(), g["command"])
+        self.assertIsNone(lib.get("hp_ruler")["get_it"], "bundled mods need no download")
+        self.assertEqual(g["terminal"][:4], ["powershell.exe", "-NoExit", "-NoProfile", "-EncodedCommand"])
+        import base64
+        self.assertIn(g["command"], base64.b64decode(g["terminal"][4]).decode("utf-16-le"))
+        k = lib.get("kaizo_for_busy_people")["get_it"]["assets"][0]
+        self.assertIn("'" + os.path.join(lib.p["mods"], "Kaizo Ironmon.ips") + "'", k["command"])
+        os.makedirs(lib.p["mods"], exist_ok=True)
+        bad = os.path.join(lib.p["mods"], a["name"])
+        with open(bad, "wb") as fh:
+            fh.write(b"not the patch")
+        r = lib.verify_download("faster_firered", bad)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["asset"], a["name"])
+        self.assertFalse(lib.verify_download("faster_firered", bad + ".missing")["ok"])
+        self.assertFalse(lib.verify_download("hp_ruler", bad)["ok"])
+
     def test_only_permissive_licenses_are_bundled(self):
         for m in self.cat["mods"]:
             if m.get("bundled"):

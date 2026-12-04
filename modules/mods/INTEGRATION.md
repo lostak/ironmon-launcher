@@ -108,6 +108,32 @@ Suggested panel: `details` as a paragraph, `features` as bullets, then a two-col
 `about` rows (Games, Rulesets, Legal, Conflicts, Author, License) with `legality_why` under Legal,
 and the "More info" link at the bottom.
 
+### Get it from a terminal (GitHub downloads)
+
+Every GitHub-hosted mod that isn't bundled has a catalog `download_assets`
+(`{"repo", "tag", "checked", "assets": [...]}`), checked 2026-12-04. Each asset has the direct `url`,
+the release file `name`, `size`, `sha1` and `sha256`, and `contains` (the catalog `files` it
+provides, for zips). Source-archive downloads (repos with no release files) have
+`"source_archive": true`; GitHub can rebuild those, so their hash may stop matching even though
+the contents are fine. Polished Crystal has none on purpose: its releases are full ROMs.
+
+The mod dict turns that into `get_it` (or `null` when the mod is bundled, already available, or
+not on GitHub):
+
+- `assets`: the asset records plus `dest` (the file's path in the Mods drop folder) and a per-file
+  `command`.
+- `command`: one PowerShell line: `curl.exe -L --fail --create-dirs -o '<dest>' '<url>'`, then
+  `Get-FileHash -Algorithm SHA256` against the recorded hash, printing "OK" or "WARNING".
+- `terminal`: an argument list for `subprocess.Popen(v["get_it"]["terminal"],
+  creationflags=subprocess.CREATE_NEW_CONSOLE)`. It opens a PowerShell window that shows the
+  command, waits for Enter (or the user closes it to cancel), runs it and prints the result.
+- `repo`, `tag`, `release_page` (the old `download` link, for a "page" button next to it).
+
+After the window closes (or on the tab's next refresh), call `lib.verify_download(id, path)` for
+each `dest` (`{"ok", "asset", "text"}`: checks sha256 or sha1 against the release) and then
+`lib.scan()`, which adds the files exactly like a drag-and-drop. Suggested UI: on a "Get it" card,
+a "Download in a terminal" button next to the page link, shown when `get_it` is not null.
+
 ### Check report
 
 ```json
@@ -319,6 +345,8 @@ hand-installed files, user edits kept on uninstall, tampered bundle refused).
 
 - Give every entry `details` (2 to 4 plain sentences), `features` (short list) and `screenshot`
   (`null`, or a module-relative path to a bundled image we're allowed to ship). The tests check them.
+- For a GitHub-hosted mod that isn't bundled, add `download_assets` with the release file URLs and
+  their size, sha1 and sha256 (the GitHub API's asset `digest` is the sha256). Never record ROMs.
 - Add an entry to `data/catalog.json` with an `info_url` (official page; check it opens). The tests
   require one on every entry: `https://...`, or a module-relative doc path for `"original": true` mods.
   For a patch, record the release file's name, size and sha1

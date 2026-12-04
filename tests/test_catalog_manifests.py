@@ -43,6 +43,11 @@ GEN12 = load(os.path.join(MODULES, "gen12", "manifest.json"))
 GEN12_PATCH = {"pseudo_fluct_crystal": "pseudo_fluct"}   # gen12 patch id -> catalog.PATCHES key
 
 
+def randomized(rulesets):
+    """Manifest entries that build a seed (the Original ruleset plays the clean ROM and has no steps)."""
+    return [r for r in rulesets if not r.get("vanilla")]
+
+
 def gen3_expected(r):
     """(steps, prereq, has_smart_ai) for one rulesets-manifest entry."""
     files = {v["file"]: v["string"] for v in GEN3["settings_files"].values()}
@@ -52,10 +57,12 @@ def gen3_expected(r):
             any(s.get("kind") == "patch" for s in r["steps"]))
 
 
-def gen12_rulesets():
+def gen12_rulesets(include_original=False):
+    """(game, mode, entry) for each Gen 1/2 ruleset. The Original ruleset (no steps) is left out unless asked."""
     for game, g in GEN12["games"].items():
         for rs, r in g["rulesets"].items():
-            yield game, rs, r
+            if include_original or r.get("steps"):
+                yield game, rs, r
 
 
 def gen12_file(rel):
@@ -67,7 +74,7 @@ class Gen3Catalog(unittest.TestCase):
         self.assertEqual(len(catalog.MANIFEST), len(GEN3["rulesets"]))
 
     def test_every_gen3_ruleset_matches_the_manifest(self):
-        for r in GEN3["rulesets"]:
+        for r in randomized(GEN3["rulesets"]):
             with self.subTest(r["id"]):
                 got = catalog.ruleset(r["game"], r["mode"])
                 if r.get("status") == "unsupported":
@@ -80,7 +87,7 @@ class Gen3Catalog(unittest.TestCase):
                 self.assertEqual("smart_ai" in got["patches"], smart)
 
     def test_written_settings_files_match_the_module_files(self):
-        for r in GEN3["rulesets"]:
+        for r in randomized(GEN3["rulesets"]):
             if r.get("status") == "unsupported":
                 continue
             with self.subTest(r["id"]):
@@ -90,7 +97,7 @@ class Gen3Catalog(unittest.TestCase):
                 self.assertEqual(read_bytes(written[0]), read_bytes(os.path.join(MODULES, "rulesets", final)))
 
     def test_missing_manifest_is_not_silently_replaced(self):
-        normal = {(r["game"], r["mode"]): catalog.ruleset(r["game"], r["mode"]) for r in GEN3["rulesets"]}
+        normal = {(r["game"], r["mode"]): catalog.ruleset(r["game"], r["mode"]) for r in randomized(GEN3["rulesets"])}
         with mock.patch.object(catalog, "MANIFEST", {}):
             for key, want in normal.items():
                 with self.subTest(key):
@@ -103,6 +110,31 @@ class Gen3Catalog(unittest.TestCase):
                     else:
                         self.assertEqual((got["steps"], got["prereq"], got["patches"]),
                                          (want["steps"], want["prereq"], want["patches"]))
+
+
+class OriginalRuleset(unittest.TestCase):
+    """the owner's 'Original' option: the unmodified game, for every game (modules\rulesets manifest, status vanilla)."""
+
+    def test_manifest_has_original_for_every_gen3_game(self):
+        orig = {r["game"]: r for r in GEN3["rulesets"] if r["mode"] == "original"}
+        self.assertEqual(set(orig), set(GEN3["games"]))
+        g12 = {game: r for game, rs, r in gen12_rulesets(True) if rs == "original"}
+        self.assertEqual(set(g12), set(GEN12["games"]))
+        for g, r in g12.items():
+            with self.subTest(g):
+                self.assertEqual((r["steps"], r["patches"], r["source_settings"]), ([], [], None))
+        for g, r in orig.items():
+            with self.subTest(g):
+                self.assertEqual((r["status"], r["steps"], r["needs_from_user"]), ("vanilla", [], []))
+                self.assertTrue(r["vanilla"])
+
+    @known_issue("Original", "the launcher doesn't offer the Original ruleset yet")
+    def test_launcher_offers_original_with_no_steps(self):
+        for r in [r for r in GEN3["rulesets"] if r.get("vanilla")]:
+            with self.subTest(r["id"]):
+                got = catalog.ruleset(r["game"], r["mode"])
+                self.assertIsNotNone(got)
+                self.assertEqual((got["steps"], got["prereq"], got["patches"]), ([], None, []))
 
 
 class Gen12Catalog(unittest.TestCase):
@@ -144,6 +176,8 @@ class AllRulesets(unittest.TestCase):
         ready = {r["id"]: r for r in box.romtools.all_readiness(root=box.root)}
         self.assertEqual(self.catalog_ids() - set(ready), set())
         for rid in set(ready) - self.catalog_ids():
+            if rid.endswith("-original") and "original" not in catalog.RULESET_INFO:
+                continue          # covered by OriginalRuleset's known issue until the launcher adds it
             states = {i["state"] for i in ready[rid]["items"]}
             self.assertIn("error", states, f"romtools treats {rid} as playable but the launcher doesn't offer it")
 

@@ -66,6 +66,11 @@ def recipe(game, mode, gen1_patched=False):
     }
     """
     notes = []
+    if mode == "original":       # the vanilla game: no randomizer, no patches (not even Crystal's growth patch)
+        if game not in GEN1_GAMES and game not in GEN2_GAMES:
+            raise ValueError(f"unknown game {game!r}")
+        return {"patches": [], "source": None, "steps": [], "official": False,
+                "notes": ["Original: your ROM as it is, with no randomizer and no patches."]}
     if game in GEN1_GAMES:
         if mode not in ("standard", "ultimate", "kaizo", "survival"):
             return None
@@ -155,6 +160,11 @@ def make_seed(game, mode, rom, out_rom, java, jar, work_dir, gen1_patched=False)
     r = recipe(game, mode, gen1_patched)
     if r is None:
         raise ValueError(f"no seed recipe for {game} {mode}")
+    if not r["steps"]:                  # Original: the seed is a plain copy of the ROM (the ROM itself is never touched)
+        import shutil
+        os.makedirs(os.path.dirname(os.path.abspath(out_rom)), exist_ok=True)
+        shutil.copyfile(rom, out_rom)
+        return out_rom
     write_all()
     os.makedirs(work_dir, exist_ok=True)
     cur, first_log = rom, ""

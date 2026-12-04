@@ -16,6 +16,7 @@ STRINGS = json.load(open(os.path.join(ROOT, "sources", "gen3_strings_from_gist.j
 RULES = json.load(open(os.path.join(ROOT, "rules", "rules.json"), encoding="utf-8"))
 
 MODES = ["standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"]
+VANILLA = "original"      # plays the clean ROM as it is: no steps, no settings, no Ironmon rules
 FAMILY_LABEL = {"rse": "RSE", "frlg": "FRLG"}
 MODE_FILE = {"standard": "Standard", "ultimate": "Ultimate", "kaizo": "Kaizo", "survival": "Survival",
              "superkaizo": "Super Kaizo", "doubles": "Doubles", "prereq60": "60 Percent Prereq"}
@@ -192,6 +193,13 @@ def main():
                            "game_rule_ids": [r["id"] for r in RULES["game_rules"][fam]
                                              if mode in r["modes"] and gid in r.get("games", [gid])]}
             rulesets.append(rs)
+        rulesets.append({
+            "id": f"{gid}-{VANILLA}", "game": gid, "mode": VANILLA, "name": f"{g['name']} {RULES['modes'][VANILLA]['name']}",
+            "status": "vanilla", "vanilla": True, "steps": [], "plays": "clean_rom",
+            "notes": ["Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."],
+            "needs_from_user": [],
+            "tracker": {"source_rom": "clean_rom", "settings_file": None},
+            "rules": {"mode": VANILLA, "inherits": [], "game_rule_ids": []}})
 
     manifest = {
         "schema": 1,
@@ -204,7 +212,7 @@ def main():
         "rules_file": "rules/rules.json",
         "modes": {m: {k: RULES["modes"][m][k] for k in ("name", "official", "summary", "inherits")}
                   | ({"status_note": RULES["modes"][m]["status_note"]} if "status_note" in RULES["modes"][m] else {})
-                  for m in MODES},
+                  for m in MODES + [VANILLA]},
         "games": {gid: {k: v for k, v in g.items()} for gid, g in GAMES.items()},
         "patches": PATCHES,
         "settings_files": files,
@@ -212,7 +220,8 @@ def main():
         "status_meaning": {"official": "Official string for this game, used as published.",
                            "adapted": "No string published for this game; the same-family official string is used.",
                            "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo).",
-                           "unsupported": "Cannot be built for this game."},
+                           "unsupported": "Cannot be built for this game.",
+                           "vanilla": "The unmodified game: no steps; play the clean ROM (slot clean_rom) directly."},
     }
     json.dump(manifest, open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8"), indent=1)
     json.dump(report, open(os.path.join(ROOT, "validation", "settings_checks.json"), "w", encoding="utf-8"), indent=1)

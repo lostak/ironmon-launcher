@@ -73,6 +73,12 @@
     "kaizo"
    ],
    "status_note": "Listed in the settings gist as a Kaizo variant; its rules are marked as a work in progress there."
+  },
+  "original": {
+   "name": "Original",
+   "official": false,
+   "summary": "The unmodified game: no randomizer, no patches, no Ironmon rules.",
+   "inherits": []
   }
  },
  "games": {
@@ -821,6 +827,29 @@
    }
   },
   {
+   "id": "ruby-original",
+   "game": "ruby",
+   "mode": "original",
+   "name": "Ruby Original",
+   "status": "vanilla",
+   "vanilla": true,
+   "steps": [],
+   "plays": "clean_rom",
+   "notes": [
+    "Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."
+   ],
+   "needs_from_user": [],
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": null
+   },
+   "rules": {
+    "mode": "original",
+    "inherits": [],
+    "game_rule_ids": []
+   }
+  },
+  {
    "id": "sapphire-standard",
    "game": "sapphire",
    "mode": "standard",
@@ -1048,6 +1077,29 @@
      "rse.gym7_hm_friend",
      "rse.wattson_tm"
     ]
+   }
+  },
+  {
+   "id": "sapphire-original",
+   "game": "sapphire",
+   "mode": "original",
+   "name": "Sapphire Original",
+   "status": "vanilla",
+   "vanilla": true,
+   "steps": [],
+   "plays": "clean_rom",
+   "notes": [
+    "Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."
+   ],
+   "needs_from_user": [],
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": null
+   },
+   "rules": {
+    "mode": "original",
+    "inherits": [],
+    "game_rule_ids": []
    }
   },
   {
@@ -1322,6 +1374,29 @@
    }
   },
   {
+   "id": "emerald-original",
+   "game": "emerald",
+   "mode": "original",
+   "name": "Emerald Original",
+   "status": "vanilla",
+   "vanilla": true,
+   "steps": [],
+   "plays": "clean_rom",
+   "notes": [
+    "Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."
+   ],
+   "needs_from_user": [],
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": null
+   },
+   "rules": {
+    "mode": "original",
+    "inherits": [],
+    "game_rule_ids": []
+   }
+  },
+  {
    "id": "firered-standard",
    "game": "firered",
    "mode": "standard",
@@ -1547,6 +1622,29 @@
      "frlg.lavender_rival",
      "frlg.no_sevii"
     ]
+   }
+  },
+  {
+   "id": "firered-original",
+   "game": "firered",
+   "mode": "original",
+   "name": "FireRed Original",
+   "status": "vanilla",
+   "vanilla": true,
+   "steps": [],
+   "plays": "clean_rom",
+   "notes": [
+    "Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."
+   ],
+   "needs_from_user": [],
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": null
+   },
+   "rules": {
+    "mode": "original",
+    "inherits": [],
+    "game_rule_ids": []
    }
   },
   {
@@ -1776,12 +1874,36 @@
      "frlg.no_sevii"
     ]
    }
+  },
+  {
+   "id": "leafgreen-original",
+   "game": "leafgreen",
+   "mode": "original",
+   "name": "LeafGreen Original",
+   "status": "vanilla",
+   "vanilla": true,
+   "steps": [],
+   "plays": "clean_rom",
+   "notes": [
+    "Plays your clean ROM as it is: no randomizer, no patches, no 60% step, no Ironmon rules."
+   ],
+   "needs_from_user": [],
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": null
+   },
+   "rules": {
+    "mode": "original",
+    "inherits": [],
+    "game_rule_ids": []
+   }
   }
  ],
  "status_meaning": {
   "official": "Official string for this game, used as published.",
   "adapted": "No string published for this game; the same-family official string is used.",
   "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo).",
-  "unsupported": "Cannot be built for this game."
+  "unsupported": "Cannot be built for this game.",
+  "vanilla": "The unmodified game: no steps; play the clean ROM (slot clean_rom) directly."
  }
 }

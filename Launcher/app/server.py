@@ -73,6 +73,9 @@ def mods_post(action, b):
             return 200, {"ok": True, "result": lib.set_target(str(b.get("id")), b.get("game"), b.get("version"))}
         if action == "sync":
             return 200, lib.sync_tracker()
+        if action == "getcmd":
+            from . import getmod
+            return getmod.open_terminal(b.get("id"))
     except ironmods.ModsError as e:
         return 400, {"error": str(e)}
     except (ValueError, KeyError, TypeError) as e:
@@ -214,7 +217,13 @@ class Handler(BaseHTTPRequestHandler):
                 if game not in catalog.GAME:  # no game picked yet: the first one with a ROM
                     game = next((g["id"] for g in catalog.GAMES if core.find_rom(g["id"])), catalog.GAMES[0]["id"])
                 scan = lib.scan()
-                return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
+                from . import getmod
+                from ironmods import catalog as _cat
+                _entries = _cat.by_id(lib.catalog_path)
+                listed = lib.list(game=game)
+                for m in listed:
+                    m["get_cmd"] = bool(getmod.asset_urls(_entries.get(m.get("id")))) and not m.get("bundled")
+                return self.send(200, {"mods": listed, "check": lib.check(game, mode), "scan": scan,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/help":
                 path = os.path.join(DOCS_DIR, "index.json")

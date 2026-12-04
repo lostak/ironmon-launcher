@@ -286,6 +286,45 @@ class TestTracker(unittest.TestCase):
         self.assertEqual(types(ev), ["battle_end", "game_over"])
         self.assertEqual(ev[0]["outcome"], "lost")
 
+    def test_original_ignores_faints_and_blackouts(self):
+        fg, tr = self.make("red", "original")
+        fg.set_party([starter(fg)])
+        tr.update()
+        fg.start_battle("wild", enemy=dict(species="Rattata", level=9, hp=20, maxhp=20, moves=[fg.g.moves[32]]))
+        tr.update()
+        fg.set_mon_hp(1, 0)
+        fg.set_battle_hp(0)
+        fg.end_battle(lost=True)
+        ev = tr.update() + tr.update() + tr.update()
+        self.assertIn("faint", types(ev))                       # still logged
+        self.assertNotIn("game_over", types(ev))                # but no Ironmon death rules
+        self.assertFalse(tr.over)
+
+    def test_original_lost_to_final_boss(self):
+        fg, tr = self.make("crystal", "original")
+        fg.set_party([starter(fg, level=50, hp=20)])
+        tr.update()
+        fg.start_battle("trainer", enemy=dict(species="Pikachu", level=81, hp=200, maxhp=200, moves=[fg.g.moves[84]]),
+                        trainer_const="RED", enemy_party=[dict(species="Pikachu", level=81, maxhp=200, moves=[fg.g.moves[84]])])
+        tr.update()
+        fg.set_battle_hp(0)          # our last Pokemon goes down against Red
+        fg.end_battle(lost=True)
+        ev = tr.update() + tr.update()
+        self.assertEqual(ev[-1]["type"], "game_over")
+        self.assertEqual(ev[-1]["result"], "lost")
+        self.assertIn("Lost to", ev[-1]["reason"])
+
+    def test_original_win_vs_red(self):
+        fg, tr = self.make("crystal", "original")
+        fg.set_party([starter(fg, level=80, hp=20)])
+        tr.update()
+        fg.start_battle("trainer", enemy=dict(species="Pikachu", level=81, hp=0, maxhp=200, moves=[fg.g.moves[84]]),
+                        trainer_const="RED", enemy_party=[dict(species="Pikachu", level=81, maxhp=200, moves=[fg.g.moves[84]])])
+        tr.update()
+        fg.end_battle()
+        ev = tr.update()
+        self.assertEqual(ev[-1]["result"], "won")
+
     def test_new_game_detected(self):
         fg, tr = self.make("crystal")
         fg.set_party([starter(fg)])
@@ -384,6 +423,22 @@ class TestSettingsAndRules(unittest.TestCase):
         self.assertIsNone(settings.recipe("crystal", "standard")["source"])
         self.assertFalse(settings.recipe("gold", "kaizo")["official"])
         self.assertIsNone(settings.recipe("yellow", "superkaizo"))
+        for g in ("red", "blue", "yellow", "gold", "silver", "crystal"):
+            r = settings.recipe(g, "original")
+            self.assertEqual((r["patches"], r["source"], r["steps"]), ([], None, []), g)   # vanilla: no Crystal patch either
+        with tempfile.TemporaryDirectory() as d:
+            rom = os.path.join(d, "Crystal.gbc")
+            open(rom, "wb").write(b"vanilla rom")
+            out = settings.make_seed("crystal", "original", rom, os.path.join(d, "s", "o.gbc"), "java", "zx.jar", os.path.join(d, "w"))
+            self.assertEqual(open(out, "rb").read(), b"vanilla rom")                    # a copy; nothing randomized
+            self.assertEqual(open(rom, "rb").read(), b"vanilla rom")
+        m = gen12.manifest()
+        for g in m["games"].values():
+            self.assertEqual(g["rulesets"]["original"]["steps"], [])
+            self.assertEqual(g["rulesets"]["original"]["patches"], [])
+        self.assertEqual(m["modes"]["original"]["run_ends"], "final_boss")
+        ids = [r["id"] for r in rules.ruleset(1, "original", "yellow")["rules"]]
+        self.assertEqual(ids, ["orig.vanilla", "orig.no_rules", "orig.result", "g1.win"])
 
     def test_decoded_settings_make_sense(self):
         """Decode with the Gen 3 rulesets module's ZX decoder, if present (read-only use)."""
