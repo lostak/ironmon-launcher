@@ -370,6 +370,19 @@ class ParallelRuns(SavesBase):
         with self.assertRaises(core.LaunchError):
             core.rename_run(catalog.profile_id("emerald", "kaizo"), "nope")
 
+    def test_archiving_a_run_hides_it_and_resets_last_played(self):
+        # QA Q14: an archived run must leave the Runs row and "Last played" must fall back to the main run
+        a = core.new_run("emerald", "kaizo")
+        st = core.state()
+        st["last"] = {"game": "emerald", "ruleset": "kaizo", "run": a["id"], "t": 1}
+        core.save_state(st)
+        with mock.patch.object(core, "bizhawk_running", return_value=False):
+            core.archive_run(a["id"])
+        self.assertNotIn(a["id"], {x["id"] for x in core.list_runs("emerald", "kaizo")})
+        self.assertIn(a["id"], {x["id"] for x in core.list_runs("emerald", "kaizo", include_archived=True)})
+        self.assertIsNone(core.state()["last"].get("run"))
+        self.assertEqual(core.state()["last"]["ruleset"], "kaizo")
+
 
 if __name__ == "__main__":
     unittest.main()

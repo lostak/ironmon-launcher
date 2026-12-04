@@ -1119,7 +1119,21 @@ def archive_run(run_id):
             raise LaunchError("That run is open in BizHawk. Close the game first.")
         rec["status"], rec["archived"] = "archived", int(time.time())
         save_json(RUNS_FILE, db)
+        if last.get("run") == run_id:  # "Last played" falls back to the pair's main run (QA Q14)
+            st = state()
+            st["last"] = dict(st.get("last") or {}, run=None)
+            save_state(st)
     return {"ok": True}
+
+
+def fix_last_run():
+    """If "Last played" points at a run that's archived or gone, fall back to its main run (older launchers didn't)."""
+    st = state()
+    last = st.get("last") or {}
+    run = last.get("run")
+    if run and (_runs_db()["runs"].get(run) or {}).get("status", "archived") == "archived":
+        st["last"] = dict(last, run=None)
+        save_state(st)
 
 
 def rename_run(run_id, name):

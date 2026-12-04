@@ -6,7 +6,7 @@
 -- License: MIT. Written for the owner's Ironmon app, 2026.
 local function LeadFollower()
 	local self = {}
-	self.version = "1.0"
+	self.version = "1.1"
 	self.name = "Lead Follower"
 	self.author = "Ironmon app"
 	self.description = "Your lead Pokemon walks behind you in the overworld. Purely cosmetic: it only reads game memory and draws over the screen. BizHawk only."
@@ -39,7 +39,11 @@ local function LeadFollower()
 		redrawEvery = 2,   -- frames between redraws while the follower moves (1 = smoothest, higher = lighter)
 		groundOffset = 2,  -- pixels above the bottom of the tile where the follower's feet stand
 		snapAfter = 40,    -- frames to wait for the camera before snapping a step complete
+		menuHold = 8,      -- frames to stay hidden after the start menu was last seen (its flag blinks off briefly)
 	}
+	-- The player's sprite box (relative to its center x and feet y): the follower is drawn behind it
+	-- unless it stands south of the player, so it never covers the player's head or back
+	local PLAYER_BOX = { left = -7, right = 7, top = -29 }
 
 	-- Where the feet are in each Walking Pals frame: pixels below the frame's center, "species:walk,idle".
 	-- Measured once from the Tracker's own sprite sheets (numbers only, no image data).
@@ -184,6 +188,8 @@ local function LeadFollower()
 			y = math.floor(f.screenBottom + (fy - playerTileY) * 16 + 0.5),
 			row = st.row,
 			moving = st.progress < 1,
+			px = f.screenX, pb = f.screenBottom, -- the player's sprite, for drawing the follower behind it
+			south = fy > playerTileY,
 		}
 	end
 
@@ -222,12 +228,36 @@ local function LeadFollower()
 		return { sx = 0, sy = 0, w = 32, h = 32, frame = idx, dx = draw.x - 16, dy = ground - 30 - (idx - 1) * 2 }
 	end
 
+	-- The follower image split into the parts not covered by the player's sprite box (up to 4 rectangles),
+	-- so the player stays in front. A follower south of the player is in front of it: drawn whole.
+	function Core.pieces(l, draw)
+		local full = { sx = l.sx, sy = l.sy, w = l.w, h = l.h, dx = l.dx, dy = l.dy }
+		if draw.south or draw.px == nil then return { full } end
+		local bx0, bx1 = draw.px + PLAYER_BOX.left, draw.px + PLAYER_BOX.right
+		local by0, by1 = draw.pb + PLAYER_BOX.top, draw.pb
+		local ix0, ix1 = math.max(l.dx, bx0), math.min(l.dx + l.w, bx1)
+		local iy0, iy1 = math.max(l.dy, by0), math.min(l.dy + l.h, by1)
+		if ix0 >= ix1 or iy0 >= iy1 then return { full } end
+		local out = {}
+		local function add(x0, y0, x1, y1)
+			if x1 > x0 and y1 > y0 then
+				out[#out + 1] = { sx = l.sx + (x0 - l.dx), sy = l.sy + (y0 - l.dy), w = x1 - x0, h = y1 - y0, dx = x0, dy = y0 }
+			end
+		end
+		add(l.dx, l.dy, l.dx + l.w, iy0)               -- above the player
+		add(l.dx, iy1, l.dx + l.w, l.dy + l.h)         -- below
+		add(l.dx, iy0, ix0, iy1)                       -- left of it
+		add(ix1, iy0, l.dx + l.w, iy1)                 -- right of it
+		return out
+	end
+
 	--------------------------------------------------------------------------------------------------
 	-- Tracker integration
 	--------------------------------------------------------------------------------------------------
 	local state = Core.newState()
 	local lastKey, framesSinceDraw, counter = nil, 0, 0
 	local current = nil -- what afterRedraw should draw
+	local menuFrames = 999 -- frames since the start menu was last open
 
 	local function gameData()
 		if GameSettings == nil or GameSettings.language ~= "English" then return nil end
@@ -241,6 +271,18 @@ local function LeadFollower()
 		if size == 2 then return Memory.readword(addr) end
 		return Memory.readdword(addr)
 	end
+
+	-- The Tracker only refreshes Program.inStartMenu with some options on, so ask the game directly
+	-- (Emerald and FRLG keep the start menu's window id; Ruby/Sapphire aren't supported anyway)
+	local function startMenuOpen()
+		if Program.inStartMenu then return true end
+		if Program.isInStartMenu and GameSettings.sStartMenuWindowId then
+			local ok, open = pcall(Program.isInStartMenu)
+			return ok and open == true
+		end
+		return false
+	end
+	self.startMenuOpen = startMenuOpen
 
 	local function leadSpecies()
 		local mon = Tracker.getPokemon(1, true)
@@ -272,7 +314,8 @@ local function LeadFollower()
 			local ok, result = pcall(function()
 				local f = Core.readFrame(g, readMem)
 				local draw = Core.step(state, f, self.Settings)
-				if draw == nil or Battle.inActiveBattle() or Program.inStartMenu then return nil end
+				if startMenuOpen() then menuFrames = 0 else menuFrames = menuFrames + 1 end
+				if draw == nil or Battle.inActiveBattle() or menuFrames <= self.Settings.menuHold then return nil end
 				local id = leadSpecies()
 				if id == nil then return nil end
 				draw.species = id
@@ -286,7 +329,8 @@ local function LeadFollower()
 		if current then
 			local sheet, kind = sheetFor(current)
 			local l = Core.layout(current, sheet, kind, counter, self.Settings)
-			key = table.concat({ l.dx, l.dy, l.sy, l.frame, kind, current.species }, ",")
+			key = table.concat({ l.dx, l.dy, l.sy, l.frame, kind, current.species, current.px, current.pb,
+				tostring(current.south) }, ",")
 		end
 		-- BizHawk keeps the last drawing up until the Tracker repaints, so ask for a repaint whenever the
 		-- follower changes (at most every `redrawEvery` frames; at once when it should disappear)
@@ -298,12 +342,16 @@ local function LeadFollower()
 	end
 
 	function self.afterRedraw()
+		self.lastLayout = nil
 		if current == nil or not Main.IsOnBizhawk() then return end
 		local sheet, kind, path = sheetFor(current)
 		local l = Core.layout(current, sheet, kind, counter, self.Settings)
 		-- keep inside the 240x160 game screen
 		if l.dx + l.w < 0 or l.dy + l.h < 0 or l.dx > 240 or l.dy > 160 then return end
-		pcall(Drawing.drawImageRegion, path, l.sx, l.sy, l.w, l.h, l.dx, l.dy)
+		self.lastLayout = { path = path, sx = l.sx, sy = l.sy, w = l.w, h = l.h, dx = l.dx, dy = l.dy }
+		for _, p in ipairs(Core.pieces(l, current)) do
+			pcall(Drawing.drawImageRegion, path, p.sx, p.sy, p.w, p.h, p.dx, p.dy)
+		end
 	end
 
 	function self.startup()
@@ -313,7 +361,7 @@ local function LeadFollower()
 			if every and every >= 1 and every <= 10 then self.Settings.redrawEvery = math.floor(every) end
 		end
 		state = Core.newState()
-		lastKey, current = nil, nil
+		lastKey, current, menuFrames = nil, nil, 999
 	end
 
 	function self.unload()

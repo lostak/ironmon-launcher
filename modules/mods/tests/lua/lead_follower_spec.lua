@@ -78,7 +78,10 @@ Battle = { inActiveBattle = function() return inBattle end }
 Tracker = { getPokemon = function() return leadId and { pokemonID = leadId, isEgg = 0 } or nil end }
 PokemonData = { isValid = function(id) return id ~= nil and id >= 1 and id <= 411 end }
 local redraws = 0
+local menuWindow = 0
+GameSettings.sStartMenuWindowId = 0x0203CD8C
 Program = { Frames = { waitToDraw = 30 }, inStartMenu = false,
+	isInStartMenu = function() return menuWindow == 1 end,
 	isValidMapLocation = function() return true end,
 	redraw = function() redraws = redraws + 1 end }
 local WALKING_PALS = {
@@ -103,7 +106,7 @@ local function frame()
 		requested = requested + 1
 		draws = {}
 		ext.afterRedraw()
-		lastDraw = draws[1] -- nil = screen cleared
+		lastDraw = ext.lastLayout -- the whole follower frame (drawn in pieces around the player); nil = cleared
 		Program.Frames.waitToDraw = 30
 	else
 		Program.Frames.waitToDraw = Program.Frames.waitToDraw - 1
@@ -348,6 +351,67 @@ function T.frame_index()
 	eq(Core.frameIndex({ 8, 10, 8, 10 }, 36), 1, "wraps")
 	eq(Core.feet(25, "walk") ~= nil, true, "feet table has Pikachu")
 	eq(Core.feet(9999, "walk"), 6, "default feet")
+end
+
+function T.hides_in_start_menu()
+	-- the Tracker's own Program.inStartMenu stays false unless "Display repel usage" is on
+	start("emerald")
+	step(1, 0); frames(2)
+	if not lastDraw then fail("expected a follower") end
+	menuWindow = 1; frame()
+	eq(lastDraw, nil, "hidden with the start menu open")
+	menuWindow = 0; frames(3)
+	eq(lastDraw, nil, "still hidden while the menu flag blinks")
+	menuWindow = 1; frames(2); menuWindow = 0
+	frames(ext.Settings.menuHold + 3)
+	if not lastDraw then fail("back after the menu closes") end
+	GameSettings.sStartMenuWindowId = nil -- a game without the symbol: never crashes, never hides
+	menuWindow = 1; frames(3)
+	if not lastDraw then fail("no start menu symbol: stays") end
+	GameSettings.sStartMenuWindowId = 0x0203CD8C; menuWindow = 0
+end
+
+function T.player_stays_in_front()
+	start("emerald")
+	step(0, 1); frames(2) -- walking down: the follower is north, its feet at the player's head
+	local x, y = anchor()
+	eq(x, PLAYER_X, "same column"); eq(y, PLAYER_BOTTOM - 16, "one tile up")
+	local l = lastDraw
+	local covered = 0
+	for _, d in ipairs(draws) do
+		if d.dx < PLAYER_X + 7 and d.dx + d.w > PLAYER_X - 7 and d.dy < PLAYER_BOTTOM and d.dy + d.h > PLAYER_BOTTOM - 29 then
+			covered = covered + 1
+		end
+		-- every piece is cut from the same frame at the same offset
+		eq(d.sx - l.sx, d.dx - l.dx, "piece x offset"); eq(d.sy - l.sy, d.dy - l.dy, "piece y offset")
+	end
+	eq(covered, 0, "no piece covers the player")
+	if #draws < 2 then fail("expected the frame split around the player, got %d piece(s)", #draws) end
+	local area = 0
+	for _, d in ipairs(draws) do area = area + d.w * d.h end
+	if area >= l.w * l.h then fail("nothing cut out") end
+	-- walking west: the follower is east, beside the player; still behind it
+	step(-1, 0); step(-1, 0); frames(2)
+	for _, d in ipairs(draws) do
+		if d.dx < PLAYER_X + 7 and d.dx + d.w > PLAYER_X - 7 and d.dy < PLAYER_BOTTOM and d.dy + d.h > PLAYER_BOTTOM - 29 then
+			fail("a piece covers the player while walking west")
+		end
+	end
+	-- walking up: the follower is south, in front of the player: drawn whole
+	step(0, -1); step(0, -1); frames(2)
+	eq(#draws, 1, "whole when south of the player")
+end
+
+function T.pieces_outside_player()
+	local l = { sx = 32, sy = 0, w = 32, h = 40, dx = 104, dy = 50 }
+	eq(#Core.pieces(l, { px = 120, pb = 96, south = true }), 1, "south: whole")
+	eq(#Core.pieces(l, { px = 200, pb = 96 }), 1, "far away: whole")
+	local p = Core.pieces(l, { px = 120, pb = 96 })
+	-- player box x 113..127, y 67..96 overlaps the frame's x 113..127 and y 67..90
+	eq(#p, 3, "above, left and right parts")
+	eq(p[1].h, 17, "top band down to the player's head"); eq(p[1].sx, 32, "top band source x")
+	eq(p[2].w, 9, "left part up to the player's box"); eq(p[3].dx, 127, "right part after it")
+	eq(p[3].sx, 32 + 23, "right part source x")
 end
 
 function T.list()

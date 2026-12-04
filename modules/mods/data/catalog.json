@@ -1773,7 +1773,7 @@
       "kind": "tracker_extension",
       "name": "Lead Follower",
       "author": "Ironmon app (original)",
-      "version": "1.0",
+      "version": "1.1",
       "description": "Your lead Pokemon walks behind you in the overworld, animated with the Tracker's own Walking Pals sprites. Purely cosmetic: it only reads game memory and draws over the screen.",
       "homepage": "",
       "info_url": "docs/LeadFollower.md",

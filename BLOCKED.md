@@ -22,7 +22,7 @@ onto a new build while BizHawk is open. Right now the "Close Ironmon?" prompt is
 then start "Ironmon Launcher" again (it picks the running game back up). To let me do this myself next time, allow
 `Stop-Process` for pythonw / ironmon_launcher.pyw in Claude Code's permission settings.
 
-## QA: Lead Follower and Coverage on screen
+## QA: Lead Follower and Coverage on screen (DONE 02:53 in a separate QA run, see QA.md round 8)
 - **What:** watch the lead Pokemon walk behind you (Lead Follower) and the Coverage line in the tracker's info box.
 - **Why blocked:** both are installed and load without errors, but attempt 3 has no in-game save yet (the title
   screen offers only NEW GAME), so there's no lead Pokemon to show. Starting a new game for the test would write

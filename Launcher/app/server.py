@@ -181,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/ping":
                 return self.send(200, {"ok": True})
             if u.path == "/api/games":
+                core.fix_last_run()
                 return self.send(200, {
                     "games": core.game_status(), "generations": catalog.GENERATIONS,
                     "last": core.state().get("last"), "bizhawkRunning": core.bizhawk_running(),

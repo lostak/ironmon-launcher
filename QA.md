@@ -269,3 +269,44 @@ The text is shorter now, but at 1346 px wide "right-click: BizHawk" is still cut
 ### Q13. Top bar overflows at 900x600: open (minor)
 At 900x600 the right side of the top bar clips: "...llscre" (Game fullscreen) runs under the gear and the window edge
 (`r7b-resize-small.png`).
+
+## Round 8 (02:40 to 02:53), build with parallel runs
+
+Restart: "Keep game", then relaunch with `startup_watch`. All probe checks are ok.
+
+- **Q7b fixed:** no Edge taskbar flash. Steady one button 4.8 s after launch; only the already-open BizHawk and Lua
+  Console showed until they were re-adopted.
+- **Focus after re-adopt: fixed** (BizHawk has the foreground).
+- **Q12 fixed:** the footer reads "Tab fast-fwd · -/= speed · right-click menu", with nothing cut (`r8-game.png`).
+- **Q13 fixed:** at 900x600 the bar goes compact ("Pop out  Rules `  F11") with no clipping (`r8-900.png`).
+- **Parallel runs:** a new "QA follower test" run of Emerald Kaizo (created via `/api/runs/new`, built and launched
+  with `run`) shows as "EMERALD · KAIZO · QA FOLLOWER TEST · ATTEMPT 1" in the header and the window title. Main
+  run stayed at attempt 3.
+- **Coverage, live: ok.** With no party it shows "no Pokemon in your party yet". With the starter (Tauros: Shadow Ball
+  plus three status moves) it shows "Cov: 2x 2, 1x 12, 0.5x 2, 0x 1 / Can't hit: NOR  Res: STE DAR", which is right
+  for a Ghost move (`nq41.png`).
+- **Lead Follower, live: works.** Tauros walks one tile behind and faces the way it walks (`nq45.png`, `nq46.png`).
+  Two problems, in Q15 below.
+- The QA run was archived afterwards and Lead Follower turned back off (Coverage stays on, as found). BizHawk is closed.
+
+### Q14. After archiving the last-played run, the Play tab still offers to continue it: FIXED (02:55, `r9-play.png`: Last played is Emerald Kaizo attempt 3, Runs shows Main only)
+- **Repro:** play an extra run, close BizHawk, archive the run (`/api/runs/archive`), then open the Play tab.
+- **Seen:** "Last played: Emerald Kaizo · QA follower test, attempt 1" with Continue, and the Runs row still lists
+  "QA follower test · #1" (`r8-after-archive.png`). state.json `last.run` is still the archived id.
+- **Expected:** "Last played" falls back to the Main run, and the archived run leaves the Runs row.
+
+### Q15. Lead Follower: stays visible in the start menu, and sometimes overlaps the player: FIXED in v1.1 (03:10, `q15-menu-open.png`, `q15-menu-closed.png`, `q15-walk.png`)
+- **Seen:** with the start menu open, the follower is still drawn (`nq49.png`; the spec says it hides in the start
+  menu). Right after opening the menu it was drawn half a tile low, over the player's head (`nq47.png`). Walking
+  left it overlaps the player's back by about half a tile (`nq50.png`). It also draws over NPCs (cosmetic, expected
+  for an overlay).
+
+## Round 9 (03:00 to 03:11), Lead Follower v1.1 recheck in a new QA run
+- Made the QA run "QA follower 2" (Emerald Kaizo), synced Lead Follower v1.1 with BizHawk closed, played the intro
+  to the starter (Lombre) by injected keys. Main run untouched.
+- **Start menu: fixed.** With the menu open the follower is gone (`q15-menu-open.png`); it comes back in place after
+  closing (`q15-menu-closed.png`). No half-tile-low frame seen.
+- **Draw order: fixed.** Walking left and right the player is drawn over the follower beside it; walking down the
+  follower sits a tile above, not overlapping; walking up the follower is below and drawn in front, as it should be
+  (`q15-walk.png`).
+- Cleanup: BizHawk closed, run ra3dw archived, Lead Follower off, Coverage still on, Runs shows Main attempt 3 as current.

@@ -7,6 +7,8 @@ Your lead Pokemon walks one tile behind you in the overworld, the way it does in
   every ruleset and works with randomized seeds (the follower ROM hacks don't).
 - **Looks:** uses the Tracker's own animated "Walking Pals" sprites: a walk cycle while moving, an idle pose
   when you stop, turning to face where it walks. If that icon set is missing it uses the normal icon.
+- **Depth:** you're drawn in front of it when it's beside or above you, so a big Pokemon never covers your
+  head or back; when it walks below you it's in front. It's an overlay, so it still draws over NPCs.
 - **When it hides:** surfing or diving, battles, the start menu and other screens (bag, summary), and right
   after a warp until you take a step. It reappears behind you on your next step.
 - **Turn it on:** enable "Lead Follower" in the Mods tab while BizHawk is closed.
