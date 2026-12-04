@@ -26,6 +26,16 @@ SETUP = {}
 BUILT = set()
 
 
+def _read(p, mode="r"):
+    with open(p, mode, **({} if "b" in mode else {"encoding": "utf-8"})) as f:
+        return f.read()
+
+
+def _write(p, data):
+    with open(p, "wb" if isinstance(data, (bytes, bytearray)) else "w", **({} if isinstance(data, (bytes, bytearray)) else {"encoding": "utf-8"})) as f:
+        f.write(data)
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -145,11 +155,11 @@ class TestChecks(unittest.TestCase):
         try:
             self.assertEqual(build.scan(d, build.personal_terms()), [])
             gba = bytearray(0x200); gba[0x04:0x08] = b"\x24\xff\xae\x51"
-            open(os.path.join(d, "ROM", "innocent.bin"), "wb").write(gba)                     # ROM by header, odd name
-            open(os.path.join(d, "Launcher", "notes.txt"), "w").write("made by " + os.path.expanduser("~"))
-            open(os.path.join(d, "modules", "gen12", "x.sav"), "wb").write(b"\0" * 10)
+            _write(os.path.join(d, "ROM", "innocent.bin"), gba)                     # ROM by header, odd name
+            _write(os.path.join(d, "Launcher", "notes.txt"), "made by " + os.path.expanduser("~"))
+            _write(os.path.join(d, "modules", "gen12", "x.sav"), b"\0" * 10)
             os.makedirs(os.path.join(d, "Launcher", "data"))
-            open(os.path.join(d, "Launcher", "data", "attempts.json"), "w").write("{}")
+            _write(os.path.join(d, "Launcher", "data", "attempts.json"), "{}")
             probs = "\n".join(build.scan(d, build.personal_terms(["Secret Name"])))
             for needle in ["innocent.bin: looks like a GBA ROM", "notes.txt: contains a personal string", "x.sav",
                            "Launcher/data/attempts.json"]:
@@ -160,7 +170,7 @@ class TestChecks(unittest.TestCase):
     def test_refuses_foreign_or_live_out(self):
         foreign = os.path.join(TMP, "foreign")
         os.makedirs(foreign)
-        open(os.path.join(foreign, "keep.txt"), "w").write("mine")
+        _write(os.path.join(foreign, "keep.txt"), "mine")
         with self.assertRaises(build.BuildError):
             build.build(foreign, quiet=True)
         self.assertTrue(os.path.exists(os.path.join(foreign, "keep.txt")))
@@ -216,15 +226,14 @@ class TestBuild(unittest.TestCase):
         self.assertIn("keep their own", notes)
         with zipfile.ZipFile(DIST + ".zip") as z:
             self.assertEqual(z.read("Ironmon/LICENSE").decode("utf-8").split(), live.split())
-        self.assertIn("LICENSE", [ln.split(" *", 1)[1] for ln in open(os.path.join(DIST, "MANIFEST.sha256"), encoding="utf-8")
-                                  .read().splitlines()])
+        self.assertIn("LICENSE", [ln.split(" *", 1)[1] for ln in _read(os.path.join(DIST, "MANIFEST.sha256")).splitlines()])
 
     def test_manifest_and_zip(self):
-        lines = open(os.path.join(DIST, "MANIFEST.sha256"), encoding="utf-8").read().splitlines()
+        lines = _read(os.path.join(DIST, "MANIFEST.sha256")).splitlines()
         self.assertGreater(len(lines), 50)
         for ln in lines:
             h, rel = ln.split(" *", 1)
-            self.assertEqual(hashlib.sha256(open(os.path.join(DIST, rel), "rb").read()).hexdigest(), h, rel)
+            self.assertEqual(hashlib.sha256(_read(os.path.join(DIST, rel), "rb")).hexdigest(), h, rel)
         with zipfile.ZipFile(DIST + ".zip") as z:
             names = z.namelist()
             self.assertTrue(all(n.startswith("Ironmon/") for n in names))
@@ -235,7 +244,7 @@ class TestBuild(unittest.TestCase):
                     self.assertIsNone(build.rom_header(z.read(n)[:0x200]), n)
 
     def test_notices_and_deps(self):
-        deps = json.load(open(os.path.join(DIST, "setup", "deps.json")))["components"]
+        deps = json.loads(_read(os.path.join(DIST, "setup", "deps.json")))["components"]
         self.assertEqual({c["id"] for c in deps}, {"bizhawk", "tracker", "randomizer", "java", "python", "jdk"})
         self.assertEqual({c["id"] for c in deps if c.get("bundle_only") or c.get("build_tool")}, {"python", "jdk"})
         for c in deps:
@@ -243,11 +252,11 @@ class TestBuild(unittest.TestCase):
                                                  "https://www.python.org/")), c["url"])
             self.assertEqual(len(c["sha256"]), 64)
             self.assertNotIn("crosscheck", c)
-        n = open(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
+        n = _read(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"))
         for word in ["BizHawk", "Ironmon Tracker", "Randomizer ZX", "Temurin", "pret", "No game ROMs"]:
             self.assertIn(word, n)
-        self.assertIn(b"\r\n", open(os.path.join(DIST, "Setup.bat"), "rb").read())
-        self.assertIn("<install folder>", open(os.path.join(DIST, "Launcher", "app", "core.py"), encoding="utf-8").read())
+        self.assertIn(b"\r\n", _read(os.path.join(DIST, "Setup.bat"), "rb"))
+        self.assertIn("<install folder>", _read(os.path.join(DIST, "Launcher", "app", "core.py")))
 
 
 class TestSetup(unittest.TestCase):
@@ -360,17 +369,17 @@ class TestFullBuild(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(FULL, *p.split("/"))), p)
         for dp, dirs, _ in os.walk(os.path.join(FULL, "Python")):
             self.assertNotIn("__pycache__", dirs, dp)
-        rep = json.load(open(os.path.join(FULL, "setup", "installed.json")))
+        rep = json.loads(_read(os.path.join(FULL, "setup", "installed.json")))
         self.assertTrue(rep["bundled"])
         self.assertEqual(set(rep["components"]), {"bizhawk", "tracker", "randomizer", "java", "python", "vc_runtime"})
-        info = json.load(open(os.path.join(FULL, "BUILD_INFO.json")))
+        info = json.loads(_read(os.path.join(FULL, "BUILD_INFO.json")))
         self.assertTrue(info["full"])
         self.assertNotIn("jdk", info["components"])
 
     def test_java_is_small_and_jlinked(self):
         size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(os.path.join(FULL, "Java")) for f in fs)
         self.assertLess(size, 90e6)                          # the full JRE is ~152 MB
-        rel = open(os.path.join(FULL, "Java", "release"), encoding="utf-8").read()
+        rel = _read(os.path.join(FULL, "Java", "release"))
         for m in bundle.JAVA_MODULES:
             self.assertIn(m, rel)
         self.assertNotIn("jdk.jlink", rel)
@@ -390,7 +399,7 @@ class TestFullBuild(unittest.TestCase):
         self.assertTrue("Visual C++ runtime: present" in r.stdout or "its own copy next to BizHawk" in r.stdout, r.stdout)
 
     def test_manifest_and_scan(self):
-        lines = open(os.path.join(FULL, "MANIFEST.sha256"), encoding="utf-8").read().splitlines()
+        lines = _read(os.path.join(FULL, "MANIFEST.sha256")).splitlines()
         listed = {ln.split(" *", 1)[1]: ln.split(" *", 1)[0] for ln in lines}
         for rel in ("Python/python314.dll", "Java/lib/modules", "BizHawk/EmuHawk.exe", "Randomizer/PokeRandoZX.jar"):
             self.assertEqual(file_hash(os.path.join(FULL, *rel.split("/"))), listed[rel], rel)
@@ -403,13 +412,13 @@ class TestFullBuild(unittest.TestCase):
         self.assertTrue(any("binary extension" in p for p in build.scan(FULL, build.personal_terms(), {})))
 
     def test_notices(self):
-        n = open(os.path.join(FULL, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
+        n = _read(os.path.join(FULL, "THIRD_PARTY_NOTICES.md"))
         for word in ["This download includes", "## Python 3.14.6", "Python/LICENSE.txt", "jlink", "Temurin JDK",
                      "Microsoft Visual C++ runtime", "vcruntime140.dll",
                      "github.com/Ajarmar/universal-pokemon-randomizer-zx/tree/v4.6.1", "github.com/adoptium/jdk21u"]:
             self.assertIn(word, n)
         self.assertNotIn("only if Java 17+", n)
-        slim = open(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"), encoding="utf-8").read()
+        slim = _read(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"))
         self.assertNotIn("## Python", slim)
         self.assertIn("Nothing listed here is bundled", slim)
 
@@ -459,10 +468,10 @@ print(json.dumps(out))
         self.assertEqual(os.path.getsize(out), os.path.getsize(rom))
 
     def test_start_scripts_prefer_bundled_python(self):
-        bat = open(os.path.join(FULL, "Start Ironmon.bat"), encoding="utf-8").read()
+        bat = _read(os.path.join(FULL, "Start Ironmon.bat"))
         self.assertLess(bat.index(r"Python\pythonw.exe"), bat.index("py -3"))
         self.assertIn(r"setup\shortcuts.py", bat)
-        setup = open(os.path.join(FULL, "Setup.bat"), encoding="utf-8").read()
+        setup = _read(os.path.join(FULL, "Setup.bat"))
         self.assertIn(r"Python\python.exe", setup)
 
 
@@ -472,7 +481,7 @@ class TestShortcut(unittest.TestCase):
     group as ONE taskbar icon."""
 
     def test_app_id_and_icon(self):
-        host = open(os.path.join(LIVE, "Launcher", "app", "host.py"), encoding="utf-8").read()
+        host = _read(os.path.join(LIVE, "Launcher", "app", "host.py"))
         self.assertIn(f'set_app_id("{shortcuts.APP_ID}")', host)            # the same ID the window sets
         self.assertEqual(shortcuts.APP_ID, "Ironmon.Launcher")
         lnk = os.path.join(TMP, "shortcuts", "Ironmon Launcher.lnk")

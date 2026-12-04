@@ -72,7 +72,7 @@ COMPONENTS = [
         "asset": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
         "dest": "", "strip_top": "auto", "marker": "bin/jlink.exe",
         "crosscheck": [], "build_tool": True,
-        "why": "Build tool only, never shipped: its jlink makes the small Java runtime (Java\) that the full build ships.",
+        "why": "Build tool only, never shipped: its jlink makes the small Java runtime (Java\\) that the full build ships.",
     },
 ]
 

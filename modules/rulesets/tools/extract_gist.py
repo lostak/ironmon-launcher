@@ -1,6 +1,21 @@
 """Pulls the Gen 3 settings strings out of the raw settings gist copy (sources/settings_gist.md)."""
 import re, sys, json
-txt = open(sys.argv[1], encoding="utf-8").read()
+
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+txt = _read(sys.argv[1], encoding="utf-8")
 def section(title):
     i = txt.index("## " + title); j = txt.find("\n## ", i + 5)
     return txt[i:j if j > 0 else None]

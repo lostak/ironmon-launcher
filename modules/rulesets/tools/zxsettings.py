@@ -19,8 +19,24 @@ CLI:
 """
 import base64, json, os, struct, sys, zlib
 
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
-LAYOUT = json.load(open(os.path.join(_HERE, "zx_fields.json"), encoding="utf-8"))
+with open(os.path.join(_HERE, "zx_fields.json"), encoding="utf-8") as _f:
+    LAYOUT = json.load(_f)
 ZX_VERSION = 322          # settings version of Randomizer ZX 4.6.1
 OLDEST_UPDATABLE = 173    # Settings.read refuses anything older
 EXP_CURVES = {0: "MEDIUM_FAST", 1: "ERRATIC", 2: "FLUCTUATING", 3: "MEDIUM_SLOW", 4: "FAST", 5: "SLOW"}
@@ -115,7 +131,7 @@ def write_rnqs(settings_string, path):
 
 def read_rnqs(path):
     """Returns the settings string ("<version><base64>") stored in a .rnqs file."""
-    raw = open(path, "rb").read()
+    raw = _read(path, "rb")
     version, length = struct.unpack(">ii", raw[:8])
     body = raw[8:8 + length]
     if len(body) != length:

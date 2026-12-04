@@ -1,5 +1,5 @@
 """Run from modules/stats:  python -m unittest discover -s tests -v"""
-import datetime as dt, json, os, sys, tempfile, unittest, urllib.request, urllib.error
+import datetime as dt, json, os, sys, tempfile, unittest, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -66,6 +66,20 @@ class TestLog(Base):
         self.assertEqual(r["cause"], "")              # cause/notes come from their own fields, as in the launcher
         self.assertEqual(r["gameName"], "Emerald")
         self.assertEqual(r["rulesetName"], "Kaizo")
+
+    def test_odd_but_readable_files(self):
+        cases = {'[1, 2]': 0, '{"attempts": [{"id": "a-1", "ruleset": "crystal-kaizo"}]}': 1, '{"attempts": null}': 0,
+                 '{"attempts": {"a": 5}}': 0, '﻿{"attempts": {"a-1": {"id": "a-1"}}}': 1}
+        for text, n in cases.items():
+            with self.subTest(text):
+                with open(self.log, "w", encoding="utf-8") as f:
+                    f.write(text)
+                rows = logdata.AttemptLog(self.log).load()
+                self.assertEqual(len(rows), n)
+                compute.dashboard(rows)
+        with open(self.state, "w", encoding="utf-8") as f:
+            f.write('﻿{"x": 1}')
+        self.assertEqual(logdata.read_json(self.state), {"x": 1})
 
     def test_missing_and_broken_file(self):
         self.assertEqual(logdata.AttemptLog(os.path.join(self.tmp.name, "nope.json")).load(), [])
@@ -182,10 +196,26 @@ class TestServer(Base):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(bad, timeout=5)
             self.assertEqual(e.exception.code, 415)
+            e.exception.close()
             urllib.request.urlopen(urllib.request.Request(url + "api/live", method="DELETE"), timeout=5)
             self.assertEqual(json.load(get("api/current"))["run"]["level"], 14)
-            with self.assertRaises(urllib.error.HTTPError):
+            with self.assertRaises(urllib.error.HTTPError) as e:
                 get("nope")
+            e.exception.close()
+        finally:
+            srv.stop()
+
+    def test_bad_body_length_is_refused_quickly(self):
+        import socket
+        srv = ironstats.OverlayServer(ironstats.Stats(self.log, self.state, self.theme), port=0)
+        url = srv.start()
+        try:
+            host, port = urllib.parse.urlparse(url).netloc.split(":")
+            for n in ("-1", str(10 ** 9)):
+                with self.subTest(n), socket.create_connection((host, int(port)), timeout=5) as c:
+                    head = "POST /api/live HTTP/1.1|Host: x|Content-Type: application/json|Content-Length: %s||{}" % n
+                    c.sendall(head.replace("|", "\r\n").encode())
+                    self.assertIn(b" 413 ", c.recv(200))      # answered, not left waiting for a body
         finally:
             srv.stop()
 

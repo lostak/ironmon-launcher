@@ -8,20 +8,35 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import zxsettings as zx, build
 
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
 def check_rom(path, game):
-    g = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))["games"][game]
+    g = _jload(os.path.join(ROOT, "manifest.json"), encoding="utf-8")["games"][game]
     with open(path, "rb") as fh:
         fh.seek(0xAC); code = fh.read(4).decode("ascii", "replace"); fh.seek(0xBC); ver = fh.read(1)[0]
     ok = code == g["rom_code"] and ver in g["rom_versions"]
     return ok, f"{os.path.basename(path)}: code {code} version {ver} -> {'OK' if ok else 'not a supported ' + g['name'] + ' ROM'}"
 
 def main():
-    m = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
+    m = _jload(os.path.join(ROOT, "manifest.json"), encoding="utf-8")
     bad = []
     for key, f in m["settings_files"].items():
         p = os.path.join(ROOT, f["file"])
         if not os.path.exists(p): bad.append(f"missing {f['file']}"); continue
-        if hashlib.sha256(open(p, "rb").read()).hexdigest() != f["sha256"]: bad.append(f"changed {f['file']}")
+        if hashlib.sha256(_read(p, "rb")).hexdigest() != f["sha256"]: bad.append(f"changed {f['file']}")
         try:
             d = zx.decode(zx.read_rnqs(p))
             bad += [f"{f['file']}: {c['field']} is {c['actual']}, rule {c['rule']} needs {c['expected']}"

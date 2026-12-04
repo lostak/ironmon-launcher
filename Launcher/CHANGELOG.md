@@ -8,6 +8,20 @@
   edge too). Minimise, maximise/restore and close are drawn as the device's small rounded buttons in the dark notch,
   top right, with the game, mode and attempt beside them. One taskbar button, every palette; game fullscreen (F11)
   turns it all off and back on.
+- **Fix: clicking the top bar crashed the launcher** (pythonw fast-fail at 08:43 and 08:44). The title bar's hit
+  test asked Tk where the bar was from inside the window procedure; that nested tkinter call clears tkinter's saved
+  thread state, and the next Tk callback during the drag aborted the process. The hit test now uses only Win32 and
+  cached numbers. Tests: `tests/test_titlebar.py` (hit test answers with Tk made unusable; an opt-in real-mouse run
+  of drag, double-click, top-edge and corner resize, drag-to-top snap, max and min buttons:
+  `set IRONMON_UI_TESTS=1`).
+- **Speed buttons follow the game**: changing speed with - and = (or BizHawk's menu) now lights the right button on
+  the Game tab. BizHawk's Lua reports its real speed (`client.getconfig().SpeedPercent`) to `dataizhawk_speed.txt`
+  when it changes (both the Gen 3 bridge and the Gen 1/2 script); the window's tick reads it. A speed between the
+  buttons shows as "SPEED 150%". Test: `tests/test_speed_sync.py`.
+- `server.py`: an invalid `\l` escape in the 500 message (a SyntaxWarning now, an error in a later Python).
+- BizHawk starts outside any job object the launcher is in, so the launcher going down can't take the run with it.
+- QA round 16: `/api/launch` checks the game and ruleset before starting anything (an unknown game was a 200 that
+  then died); `/api/runs/new` and `/api/attempt` say what's missing ("Pick a game first", "no ruleset called ...").
 - **Rules panel follows the Play tab**: the Rules panel (` key) shows the game and mode last clicked on the Play tab,
   or the run being played if that's newer; an open panel switches when the pick changes (`POST /api/selection`).
 

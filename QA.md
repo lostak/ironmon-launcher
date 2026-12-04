@@ -442,3 +442,21 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
 - R3 (gen12, judgment call): Kentacohut's Gen 1 Kaizo says the starter is always random with no favorites; the gen12 rules
   keep the favorites clause. The official gist only points to the pastebin "for more details".
 - Main is now at attempt 9 and BizHawk is open on LeafGreen Standard (the owner playing); I left both alone.
+
+## Round 16 (08:35 to 08:45), search keywords and API inputs (no BizHawk)
+- Search battery through the launcher's own rulebook: 60 everyday words x every game and ruleset. Found misleading
+  keywords in rules.json (mine) and fixed 18 rules: "fissure"/"sheer cold" found Banned moves (OHKO moves aren't banned),
+  "wonder guard"/"speed boost" found Banned abilities, "rare candy"/"master ball" found Banned items, "x items" found
+  Ultimate's banned items (only Leftovers, Soul Dew, Everstone), Let your friends grow had exp share words, weight class had
+  evolution-stone words. Added the missing everyday words: flee/run away/smoke ball (held items), sleep/metronome/mimic
+  (banned moves), evolve (let them grow), level boost (randomize), partner (doubles), Lucky Egg/Sacred Ash, the Survival
+  ability list. verify.py and test_keywords.py pass (707 searches, 0 failures); docs rebuilt. Gen 1/2 keywords had none of these.
+- **A1. /api/launch accepts an unknown game (open, launcher).** POST {"game":"zzz","ruleset":"kaizo"} answers 200
+  {"started": true}; core.launch then fails in the job on catalog.GAME["zzz"] (KeyError, raw text). Check the game
+  before starting the job and answer 400.
+- A2 (nit, launcher): POST /api/runs/new without a ruleset answers 409 with the raw text "'ruleset'". /api/attempt {}
+  says "Unknown game or ruleset: None None".
+- OK: help page path traversal is 404; /api/open refuses folders outside Ironmon; /api/open-url refuses javascript: and
+  file: links; bad JSON and missing fields on /api/launch and /api/reset-attempts give friendly 400s and are logged;
+  unknown mod is 400; /api/selection rejects an unknown game.
+- The launcher went down at 08:44, during this round (I expect the owner's restart for the new batch). BizHawk closed with it.

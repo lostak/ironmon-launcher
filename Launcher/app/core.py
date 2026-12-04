@@ -642,6 +642,17 @@ GB_KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "Start": "Enter", 
 
 
 COMMANDS_FILE = os.path.join(DATA, "bizhawk_commands.txt")
+SPEED_FILE = os.path.join(DATA, "bizhawk_speed.txt")  # BizHawk's real speed, written by the Lua (next to the above)
+
+
+def bizhawk_speed():
+    """BizHawk's current speed in percent as its Lua last reported it (- and =, the menu, the buttons), or None."""
+    try:
+        with open(SPEED_FILE, encoding="utf-8") as f:
+            pct = int(float(f.read().strip() or 0))
+    except (OSError, ValueError):
+        return None
+    return pct if 1 <= pct <= 6400 else None
 
 
 def send_bizhawk_command(cmd, arg=""):
@@ -816,12 +827,22 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     s.setdefault("played", {})[catalog.profile_id(game_id, rs_id)] = int(time.time())  # Continue doesn't touch the ROM
     save_state(s)
     progress("Opening BizHawk")
+    try:  # the new BizHawk reports its own speed; an old report mustn't light a button meanwhile
+        os.remove(SPEED_FILE)
+    except OSError:
+        pass
     # The tracker calls bare "java" for J+K+Enter, so make sure BizHawk can find it even before a reboot
     env = dict(os.environ)
     java = java_path()
     if java:
         env["PATH"] = os.path.dirname(java) + os.pathsep + env.get("PATH", "")
-    proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env)
+    # out of any job object the launcher runs in, so the launcher going down (a crash, End task, or whatever
+    # started it closing its job) never takes the run with it
+    try:
+        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env,
+                                creationflags=0x01000000)  # CREATE_BREAKAWAY_FROM_JOB
+    except OSError:  # the job doesn't allow breaking away
+        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env)
     threading.Thread(target=_raise_when_open, args=(proc.pid,), daemon=True).start()
     return {"rom": rom, "attempt": attempt}
 

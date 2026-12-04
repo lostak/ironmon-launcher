@@ -40,3 +40,7 @@ then start "Ironmon Launcher" again (it picks the running game back up). To let 
   - `modules\romtools\INTEGRATION.md:117`: `patcher.py` is gone; the launcher patches only through romtools.
 - **Why blocked:** auto mode refused my edit to modules owned by other threads. These are comments only; nothing breaks.
 - **To fix:** ask the mods and romtools threads to make these edits, or approve me doing it.
+
+## 2026-12-04 — small fixes for other owners (found by the warnings sweep)
+- Launcher\app\server.py:334 — `"...Details are in data\launcher.log."` has an invalid escape (`\l`); Python 3.14 warns (SyntaxWarning), a later Python will refuse it. Fix: double the backslash. Launcher owner.
+- modules\rulesets\tools\zxsettings.py — opens zx_fields.json without closing it (ResourceWarning in -X dev). Fix: `with open(...) as f`. Rulesets owner.

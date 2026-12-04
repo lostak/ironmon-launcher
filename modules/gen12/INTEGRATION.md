@@ -54,14 +54,28 @@ Files in the runtime folder:
 | file | written by | content |
 |---|---|---|
 | `wram.bin` | bridge | snapshot: `G12W`, format 1, u32 frame, 16-byte ROM title, 8 KB WRAM (C000-DFFF) |
-| `requests.jsonl` | bridge | `{"type": "bridge_started" | "bridge_stopped" | "roll" | "loading", "t", "title"}` |
+| `requests.jsonl` | bridge | `{"type": "bridge_started" | "bridge_stopped" | "roll" | "loading" | "saved", "t", "title"}` |
 | `overlay.txt` | app | one line of text to show on screen; delete or empty to hide |
-| `load_rom.txt` | app | a ROM path; the bridge opens it and deletes the file |
+| `load_rom.txt` | app | a ROM path, and `keep` on a second line to keep its save; the bridge opens it and deletes the file |
 | `state.json` | Session | `{"snapshot", "summary", "over"}` (see below), rewritten atomically each poll |
 | `events.jsonl` | Session | every event, one JSON object per line |
 
 `bridge_config(roll_command=...)` can also make the bridge run a shell command itself on the combo,
 if you prefer that to polling `requests()`. The launcher polls `requests()` (Launcher/app/gen12_link.py).
+
+### Saves
+
+BizHawk keeps a Game Boy game's in-game save in `BizHawk\Gameboy\SaveRAM\<ROM name>.SaveRAM` and normally
+writes it only when the ROM closes. The bridge handles saves so a run never loses or inherits one:
+
+- **New seed, blank save.** `s.load_rom(path)` closes the current ROM, moves any existing save for `path` aside as
+  `<ROM name>.SaveRAM.previous` (an older `.previous` is renamed with a date stamp; nothing is deleted), then opens it.
+- **Continue.** `s.load_rom(path, keep_save=True)` opens the ROM with its save as it is.
+- **Written while you play.** Every `flush_every` frames (60) the bridge hashes cartridge RAM. Once it has changed and
+  then held still for one check (the game finished saving), it calls `client.saveram()` and adds `{"type": "saved"}`
+  to `requests.jsonl`. Where the core has no `CartRAM` memory domain it flushes every `flush_fallback` frames (1800).
+- **Where.** `bridge_config(saveram_dir=...)` points the bridge at another SaveRAM folder; the default is
+  `BizHawk/Gameboy/SaveRAM/` beside the module folder.
 
 ## 2. Tracking with an embedded emulator
 

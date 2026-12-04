@@ -6,7 +6,22 @@ so a layout change in a future ZX version cannot be silently misread.
 """
 import json, re, sys
 
-src = open(sys.argv[1], encoding="utf-8").read()
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
+src = _read(sys.argv[1], encoding="utf-8")
 enums = {m.group(1): [v.strip() for v in m.group(2).split(",") if v.strip()]
          for m in re.finditer(r"public enum (\w+)\s*\{([^}]*)\}", src)}
 body = src[src.index("public static Settings fromString"):src.index("public static class TweakForROMFeedback")]
@@ -45,8 +60,8 @@ for need in ("int genLimit = FileFunctions.readFullIntBigEndian(data, 28)",
              "int codeTweaks = FileFunctions.readFullIntBigEndian(data, 32)",
              "LENGTH_OF_SETTINGS_DATA = 51"):
     assert need in src, need
-misc = {m[2]: int(eval(m[1].replace("<<", "<<"))) for m in re.finditer(r"new MiscTweak\(([^,]+), \"(\w+)\"", open(sys.argv[2], encoding="utf-8").read())}
+misc = {m[2]: int(eval(m[1].replace("<<", "<<"))) for m in re.finditer(r"new MiscTweak\(([^,]+), \"(\w+)\"", _read(sys.argv[2], encoding="utf-8"))}
 misc = {k: v for k, v in sorted(misc.items(), key=lambda kv: kv[1])}
-json.dump({"fields": fields, "miscTweaks": misc, "lengthOfData": 51, "genLimitOffset": 28, "miscTweaksOffset": 32},
-          open(sys.argv[3], "w"), indent=1)
+_jdump({"fields": fields, "miscTweaks": misc, "lengthOfData": 51, "genLimitOffset": 28, "miscTweaksOffset": 32},
+       sys.argv[3], indent=1)
 print(len(fields), "fields")

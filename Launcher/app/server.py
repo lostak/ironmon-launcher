@@ -30,6 +30,26 @@ _nav_cond = threading.Condition()
 SELECTION = {"game": None, "ruleset": None, "t": 0.0}
 
 
+class BadRequest(ValueError):
+    """A request with a clear problem; its message is shown as is (a 400)."""
+
+
+def game_and_ruleset(b, run=True):
+    """The request's game and ruleset (with its run, "rs@run", when `run`), checked before anything starts
+    (QA round 16: an unknown game used to start a launch that then died on a KeyError)."""
+    game, rs = b.get("game"), b.get("ruleset")
+    if not game:
+        raise BadRequest("Pick a game first (the request has no game).")
+    if game not in catalog.GAME:
+        raise BadRequest(f"There's no game called '{game}'.")
+    if not rs:
+        raise BadRequest(f"Pick a ruleset for {catalog.GAME[game]['name']} first (the request has no ruleset).")
+    base = catalog.base_ruleset(str(rs))
+    if not catalog.ruleset(game, base):
+        raise BadRequest(f"{catalog.GAME[game]['name']} has no ruleset called '{rs}'.")
+    return game, (catalog.with_run(base, b.get("run") or None) if run else base)
+
+
 def rules_target():
     """(game, ruleset) the Rules panel should show: the newer of the Play tab's pick and the last launch."""
     last = core.state().get("last") or {}
@@ -301,12 +321,17 @@ class Handler(BaseHTTPRequestHandler):
         """A request that broke: bad input (a missing or wrong-typed field) is a friendly 400, anything else a 500.
         Both are logged to data/launcher.log, never shown as raw Python text (QA round 13)."""
         bad_input = isinstance(e, (KeyError, ValueError, TypeError, json.JSONDecodeError))
+        if isinstance(e, BadRequest):
+            try:
+                return self.send(400, {"error": str(e)})
+            except OSError:
+                return
         core.note_error(f"server {self.command} {urlparse(self.path).path}")
         try:
             if bad_input:
                 what = f" (missing {e.args[0]!r})" if isinstance(e, KeyError) and e.args else ""
                 return self.send(400, {"error": f"That request is missing something or has a wrong value{what}."})
-            return self.send(500, {"error": "Something went wrong in the launcher. Details are in data\launcher.log."})
+            return self.send(500, {"error": "Something went wrong in the launcher. Details are in data\\launcher.log."})
         except OSError:
             pass  # the page went away mid-reply
 
@@ -321,13 +346,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             b = self.body()
             if u.path == "/api/launch":
-                rs = catalog.with_run(b["ruleset"], b.get("run") or None)  # an extra run: "<ruleset>@<run id>"
-                ok = start_job(core.launch, b["game"], rs, bool(b.get("newSeed")))
+                game, rs = game_and_ruleset(b)  # an extra run: "<ruleset>@<run id>"
+                ok = start_job(core.launch, game, rs, bool(b.get("newSeed")))
                 return self.send(200 if ok else 409, {"started": ok})
             if u.path in ("/api/runs/new", "/api/runs/archive", "/api/runs/restore", "/api/runs/rename"):
                 try:
                     if u.path.endswith("/new"):
-                        return self.send(200, core.new_run(b["game"], b["ruleset"], b.get("name")))
+                        game, rs = game_and_ruleset(b, run=False)
+                        return self.send(200, core.new_run(game, rs, b.get("name")))
                     if u.path.endswith("/archive"):
                         res = core.archive_run(str(b["id"]))
                         attempts.archive_run_attempts(core.run_profile(str(b["id"])))
@@ -337,11 +363,13 @@ class Handler(BaseHTTPRequestHandler):
                         attempts.restore_run_attempts(core.run_profile(str(b["id"])))
                         return self.send(200, res)
                     return self.send(200, core.rename_run(str(b["id"]), b.get("name")))
-                except (core.LaunchError, KeyError) as e:
+                except core.LaunchError as e:
                     return self.send(409, {"error": str(e)})
+                except KeyError as e:
+                    return self.send(400, {"error": f"The request has no {e.args[0] if e.args else 'value'}."})
             if u.path == "/api/reset-attempts":
                 try:
-                    return self.send(200, core.reset_attempts(b["game"], catalog.with_run(b["ruleset"], b.get("run") or None)))
+                    return self.send(200, core.reset_attempts(*game_and_ruleset(b)))
                 except core.LaunchError as e:
                     return self.send(409, {"error": str(e)})
             if u.path == "/api/overlay":
@@ -390,6 +418,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(*mods_post(u.path[len("/api/mods/"):], b))
             if u.path == "/api/attempt":
                 try:
+                    game_and_ruleset(b, run=False)
                     return self.send(200, attempts.add_manual(b))
                 except ValueError as e:
                     return self.send(400, {"error": str(e)})

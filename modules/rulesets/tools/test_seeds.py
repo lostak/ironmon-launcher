@@ -7,9 +7,24 @@ and are deleted afterwards; only the logs' key lines are kept.
 """
 import json, os, re, shutil, subprocess, sys, time
 
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-M = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
+M = _jload(os.path.join(ROOT, "manifest.json"), encoding="utf-8")
 JAR = os.path.normpath(os.path.join(ROOT, M["randomizer"]["jar"]))
 JAVA = shutil.which("java") or r"C:\Program Files\Eclipse Adoptium\jre-21.0.13.10002-hotspot\bin\java.exe"
 
@@ -22,7 +37,7 @@ def randomize(settings, src, dst):
     return {"exit": p.returncode, "seconds": round(time.time() - t, 1),
             "stdout": p.stdout.strip()[-600:], "stderr": p.stderr.strip()[-600:],
             "rom_ok": os.path.exists(dst) and os.path.getsize(dst) > 0,
-            "log": open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""}
+            "log": _read(log, encoding="utf-8", errors="replace") if os.path.exists(log) else ""}
 
 
 def header(path):
@@ -78,7 +93,7 @@ def main():
         results.append(res)
         print(rs["id"], res["result"])
     out = {"game": game, "tested": time.strftime("%Y-%m-%d %H:%M"), "clean_rom": os.path.basename(clean), "results": results}
-    json.dump(out, open(os.path.join(ROOT, "validation", f"{game}_seed_test.json"), "w", encoding="utf-8"), indent=1)
+    _jdump(out, os.path.join(ROOT, "validation", f"{game}_seed_test.json"), "w", encoding="utf-8", indent=1)
     shutil.rmtree(scratch, ignore_errors=True)
 
 

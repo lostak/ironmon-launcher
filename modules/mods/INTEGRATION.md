@@ -49,7 +49,7 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 | --- | --- |
 | `lib.list(kind=None, game=None)` | List of mod dicts (below). ROM patches first in apply order, enabled ones numbered. |
 | `lib.get(id)` | One mod dict. |
-| `lib.scan()` | Imports files dropped in `Mods\`. `{"added": [mod], "errors": [{"file","error"}]}`. Call when the tab opens. |
+| `lib.scan(settle=1)` | Imports files dropped in `Mods\`. `{"added": [mod], "errors": [{"file","error"}]}`. Call when the tab opens. Leaves files changed in the last `settle` seconds and partial downloads (`.part`, `.crdownload`...) for the next scan; a folder with a `.lua` in it is added as one extension package. |
 | `lib.add_file(path)` / `lib.add_bytes(name, data)` | Add a picked / uploaded file. `{"added": [mod, ...]}` (a zip can hold an extension and a patch). |
 | `lib.set_enabled(id, on)` / `lib.set_enabled_many({id: bool})` | Turn mods on/off together. Extensions are installed/enabled in the tracker at once if BizHawk is closed; otherwise `result["tracker"]["pending"]` is true and they go in on the next `sync_tracker()`. |
 | `lib.move(id, index)` / `lib.set_order([ids])` | ROM patch order (index 0 = applied first). |
@@ -131,7 +131,9 @@ not on GitHub):
 
 After the window closes (or on the tab's next refresh), call `lib.verify_download(id, path)` for
 each `dest` (`{"ok", "asset", "text"}`: checks sha256 or sha1 against the release) and then
-`lib.scan()`, which adds the files exactly like a drag-and-drop. Suggested UI: on a "Get it" card,
+`lib.scan()`, which adds the files exactly like a drag-and-drop. (An extension released as several
+loose files, such as Archipelago Emerald, downloads into `Mods\<id>\`, and scan adds that folder as
+one package.) Suggested UI: on a "Get it" card,
 a "Download in a terminal" button next to the page link, shown when `get_it` is not null.
 
 ### Check report
@@ -312,6 +314,10 @@ Suggested endpoints, following the existing `server.py` JSON + Origin checks:
 `POST /api/mods/add` (body = file bytes, `?name=`); `POST /api/mods/target` `{id, game, version}`;
 `POST /api/mods/remove` `{id}`; `POST /api/mods/sync`.
 
+State file safety: if `Mods\mods.json` is broken JSON (e.g. cut off by a crash), the library copies it
+to `mods.json.broken-<time>` and starts clean, once. If it can't be read at all right now (locked),
+every call raises `ModsError` instead of resetting it: show the message and let the user retry.
+
 ## Command line
 
 ```
@@ -342,6 +348,10 @@ tracker sync (install, CRLF and LauncherBridge preserved, pending while BizHawk 
 hand-installed files, user edits kept on uninstall, tampered bundle refused).
 
 ## Maintaining the catalog
+
+- `python tools\check_updates.py` lists catalog mods whose GitHub project has a newer release (or, for
+  Kaizo For Busy People, a newer commit) than the catalog records. Read-only; `--json` for scripts.
+  Pinned older releases (Faster Emerald 1.2.1, Faster Sapphire) are reported as `pinned`, not newer.
 
 - Give every entry `details` (2 to 4 plain sentences), `features` (short list) and `screenshot`
   (`null`, or a module-relative path to a bundled image we're allowed to ship). The tests check them.

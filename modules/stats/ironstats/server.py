@@ -56,6 +56,9 @@ class Stats:
         return {"css": css, "t": t.get("t")}
 
 
+MAX_BODY = 64 * 1024          # live values are a few hundred bytes
+
+
 def _filters(q):
     def one(k):
         v = q.get(k, [None])[0]
@@ -111,6 +114,8 @@ def make_handler(stats):
                 return self.send(415, {"error": "send Content-Type: application/json"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
+                if not 0 <= n <= MAX_BODY:     # a negative length would block read() until the client hangs up
+                    return self.send(413, {"error": f"body must be 0 to {MAX_BODY} bytes"})
                 data = json.loads(self.rfile.read(n) or b"{}")
                 if not isinstance(data, dict):
                     raise ValueError("expected a JSON object")

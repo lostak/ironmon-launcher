@@ -177,6 +177,7 @@ class Host:
         bar = self.topbar = tk.Canvas(self.root, bg=self.C["bar"], height=BAR_H, highlightthickness=0, bd=0)
         bar.pack(side="top", fill="x")
         bar.pack_propagate(False)
+        self.lid_hwnd = bar.winfo_id()  # for lid_zone, which may not call Tk
         self.topline = tk.Frame(self.root, bg=self.C["line"], height=1)
         self.topline.pack(side="top", fill="x")
         self.badge = tk.Canvas(bar, width=200, height=BAR_H - 10, bg=self.C["bar"], highlightthickness=0, bd=0)
@@ -316,8 +317,17 @@ class Host:
         if self.game:
             w.activate(self.game)
 
+    def sync_speed(self):
+        """The speed buttons follow BizHawk's real speed, however it changed (QA: - and = changed the game but not the
+        buttons). A speed between buttons lights none and shows its value next to SPEED."""
+        pct = core.bizhawk_speed()
+        if pct and pct != self.speed:
+            self.speed = pct
+            self.paint_speed()
+
     def paint_speed(self):
-        self.speed_label.configure(image=pixfont.image("SPEED", self.C["muted"], 2))
+        odd = self.speed not in self.speed_buttons  # e.g. 150% from pressing - and = in BizHawk
+        self.speed_label.configure(image=pixfont.image(f"SPEED {self.speed}%" if odd else "SPEED", self.C["muted"], 2))
         for pct, b in self.speed_buttons.items():
             on = pct == self.speed
             b.configure(bg=self.C["accent"] if on else self.C["shadow"],
@@ -472,14 +482,19 @@ class Host:
 
     def lid_zone(self, x, y):
         """For titlebar.py: a screen point on the top bar is "button" (min/max/close), "caption" (empty lid: drags
-        the window) or None. The tabs and action buttons are their own windows, so they never get here."""
-        bar = self.topbar
-        if self.fullscreen or not bar.winfo_ismapped():
+        the window) or None. The tabs and action buttons are their own windows, so they never get here.
+        Runs inside the window procedure, so it must not call Tk (no winfo_*): a tkinter call made there clears
+        tkinter's saved thread state, and the next Tk callback (e.g. while the window is dragged) aborts the whole
+        process. That was the 'clicking the top bar crashes' bug. Plain Win32 and cached numbers only."""
+        hwnd = getattr(self, "lid_hwnd", None)
+        if self.fullscreen or not hwnd or not w.user32.IsWindowVisible(hwnd):
             return None
-        bx, by = bar.winfo_rootx(), bar.winfo_rooty()
-        if not (bx <= x < bx + bar.winfo_width() and by <= y < by + bar.winfo_height()):
+        import ctypes.wintypes as wt
+        r = wt.RECT()
+        w.user32.GetWindowRect(hwnd, ctypes.byref(r))
+        if not (r.left <= x < r.right and r.top <= y < r.bottom):
             return None
-        return "button" if self._wbtn_at(x - bx, y - by) else "caption"
+        return "button" if self._wbtn_at(x - r.left, y - r.top) else "caption"
 
     def paint_caption(self):
         """Windows 11 title bar in the shell colour (ignored on older Windows)."""
@@ -931,6 +946,8 @@ class Host:
                 w.force_foreground(self.game)  # the hidden console kept the keyboard after launch: give it to the game
             self.console_view.poll()
             self.update_title()
+            if self.game:
+                self.sync_speed()
             for hwnd in others:  # tracker dialogs and BizHawk tool windows: bring new ones to the front once
                 if hwnd not in self.owned:
                     self.owned.add(hwnd)

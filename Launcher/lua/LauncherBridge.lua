@@ -191,7 +191,19 @@ local function LauncherBridge()
 		if not line then return nil end
 		return line:match("^(%S+)%s+(%S+)%s*(%S*)")
 	end
+	-- BizHawk's real speed for the launcher's speed buttons (it changes with - and =, the menu, or the buttons):
+	-- written next to the commands file, only when it changes.
+	local speedPath, lastSpeed = nil, nil
+	local function reportSpeed()
+		if not speedPath then return end
+		local ok, pct = pcall(function() return client.getconfig().SpeedPercent end)
+		pct = ok and tonumber(pct) or nil
+		if not pct or pct == lastSpeed then return end
+		local f = io.open(speedPath, "w")
+		if f then f:write(tostring(math.floor(pct)), "\n") f:close() lastSpeed = pct end
+	end
 	local function checkCommands()
+		pcall(reportSpeed)
 		local id, cmd, arg = readCommand()
 		if not id or id == lastCommandId then return end
 		lastCommandId = id
@@ -273,6 +285,8 @@ local function LauncherBridge()
 		commandsPath = TrackerAPI.getExtensionSetting(KEY, "CommandsFile")
 		if type(commandsPath) ~= "string" or commandsPath == "" then commandsPath = nil end
 		lastCommandId = select(1, readCommand())  -- don't replay an old command
+		speedPath = commandsPath and (commandsPath:match("^(.*[/\\])") or "") .. "bizhawk_speed.txt" or nil
+		lastSpeed = nil
 		-- The tracker's data hooks don't run on the title screen or in menus, so the speed buttons also poll
 		-- from BizHawk's own frame event, about four times a second of real time (cheap at any speed).
 		if commandsPath and event and event.onframeend then

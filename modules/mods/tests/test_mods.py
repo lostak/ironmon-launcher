@@ -288,8 +288,11 @@ class CatalogTests(unittest.TestCase):
         with open(lib.p["state"], "w", encoding="utf-8") as fh:
             fh.write('{"enabled": {"hp_ruler": tr')  # cut off mid-write
         self.assertEqual(len(lib.list()), len(self.cat["mods"]))
+        lib.list()
         kept = [n for n in os.listdir(lib.p["mods"]) if n.startswith("mods.json.broken-")]
-        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(kept), 1, "copied once, then a clean state file is written")
+        with open(lib.p["state"], encoding="utf-8") as fh:
+            self.assertIsInstance(json.load(fh), dict)
         # wrong types inside an otherwise valid file don't crash list()
         with open(lib.p["state"], "w", encoding="utf-8") as fh:
             json.dump({"enabled": [], "order": {"x": 1}, "user": {"a": 5, "b": {"no": "kind"}}, "installed": {"c": 1}}, fh)
@@ -478,10 +481,41 @@ class AddTests(LibCase):
             fh.write(ips([(0x40, b"\x05")]))
         with open(os.path.join(self.tmp, "Mods", "junk.doc"), "wb") as fh:
             fh.write(b"nope")
-        res = self.lib.scan()
+        self.assertEqual(self.lib.scan()["added"], [], "just written: may still be downloading")
+        res = self.lib.scan(settle=0)
         self.assertEqual([a["id"] for a in res["added"]], ["user:drop_emerald"])
         self.assertEqual([e["file"] for e in res["errors"]], ["junk.doc"])
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "Mods", "drop emerald.ips")))
+
+    def test_drop_zone_skips_partial_and_backup_files(self):
+        self.lib.ensure_folders()
+        for n in ("x emerald.ips.part", "y.crdownload", "mods.json.broken-20261204-010101", "desktop.ini", "~lock.ips"):
+            with open(os.path.join(self.tmp, "Mods", n), "wb") as fh:
+                fh.write(b"PATCH")
+        res = self.lib.scan(settle=0)
+        self.assertEqual((res["added"], res["errors"]), ([], []))
+
+    def test_drop_zone_folder_is_one_extension(self):
+        # e.g. Archipelago Emerald: a .lua and a .json released as loose files
+        g = self.lib.get("emerald_archipelago")["get_it"]
+        self.assertEqual({os.path.dirname(a["dest"]) for a in g["assets"]},
+                         {os.path.join(self.tmp, "Mods", "emerald_archipelago")})
+        folder = os.path.join(self.tmp, "Mods", "emerald_archipelago")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "ArchipelagoEmeraldExtension.lua"), "w") as fh:
+            fh.write("local function E() return {} end\nreturn E\n")
+        with open(os.path.join(folder, "ArchipelagoEmerald.json"), "w") as fh:
+            fh.write("{}")
+        res = self.lib.scan(settle=0)
+        self.assertEqual([a["id"] for a in res["added"]], ["emerald_archipelago"], res["errors"])
+        self.assertFalse(os.path.exists(folder), "moved to Mods\removed")
+        v = self.lib.get("emerald_archipelago")
+        self.assertTrue(v["available"])
+        self.assertIsNone(v["get_it"])
+        pkg = os.path.join(self.tmp, "Mods", "extensions", "emerald_archipelago")
+        self.assertTrue(os.path.isfile(os.path.join(pkg, "ArchipelagoEmerald.json")))
+        # reserved folders are never treated as drops
+        self.assertEqual(self.lib.scan(settle=0)["added"], [])
 
     def test_readd_replaces_and_remove_retires(self):
         a = self.add("x emerald.ips", ips([(0x40, b"\x05")]))

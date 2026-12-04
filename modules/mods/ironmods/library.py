@@ -36,6 +36,32 @@ MAX_ZIP_FILES = 5000
 MAX_PATCH = 64 * 1024 * 1024
 
 
+# files in the drop zone that aren't (finished) mods
+SKIP_SUFFIXES = (".tmp", ".part", ".partial", ".crdownload", ".download", ".opdownload", ".ini", ".db")
+SETTLE_SECONDS = 1  # a file changed this recently may still be downloading
+
+
+def _newest_mtime(folder):
+    newest = os.path.getmtime(folder)
+    for root, _, names in os.walk(folder):
+        for n in names:
+            newest = max(newest, os.path.getmtime(os.path.join(root, n)))
+    return newest
+
+
+def _read_tree(folder):
+    files, total = {}, 0
+    for root, _, names in os.walk(folder):
+        for n in names:
+            p = os.path.join(root, n)
+            total += os.path.getsize(p)
+            if total > MAX_ZIP_TOTAL:
+                raise ModsError("That folder is too big to be a mod.")
+            with open(p, "rb") as fh:
+                files[os.path.relpath(p, folder).replace(os.sep, "/")] = fh.read()
+    return files
+
+
 class ModsError(Exception):
     """A user-facing problem; the message can be shown as it is."""
 
@@ -141,8 +167,10 @@ def _get_it(entry, mods_dir):
     if not d or entry.get("bundled"):
         return None
     assets, cmds = [], []
+    # an extension released as several loose files (not a zip) goes into its own folder, added as one package
+    loose = entry.get("kind") == "tracker_extension" and len(d["assets"]) > 1         and not any(a["name"].lower().endswith(".zip") for a in d["assets"])
     for a in d["assets"]:
-        dest = os.path.join(mods_dir, a["name"])
+        dest = os.path.join(mods_dir, entry["id"], a["name"]) if loose else os.path.join(mods_dir, a["name"])
         item = dict(a, dest=dest)
         cmd = (f"curl.exe -L --fail --create-dirs -o {_ps(dest)} {_ps(a['url'])}; "
                f"if ($LASTEXITCODE -ne 0) {{ Write-Host {_ps('Download failed: ' + a['name'])} }}")
@@ -187,13 +215,15 @@ class Library:
                 st = json.load(fh)
         except FileNotFoundError:
             st = {}
-        except (OSError, ValueError):
-            # unreadable (e.g. cut off by a crash): keep a copy instead of silently overwriting it on the next save
-            st = {}
-            self._keep_broken_state()
+        except ValueError:
+            # broken JSON (e.g. cut off by a crash): keep a copy instead of silently overwriting it on the next save
+            st = None
+        except OSError as e:
+            # locked or unreadable right now: don't treat it as broken, and don't let a save overwrite it
+            raise ModsError(f"Couldn't read the mods list ({self.p['state']}): {e}. Try again in a moment.")
         if not isinstance(st, dict):
             self._keep_broken_state()
-            st = {}
+            st = {"_recovered": True}
         st.setdefault("schema", 1)
         if not isinstance(st.get("order"), list):
             st["order"] = []
@@ -204,6 +234,8 @@ class Library:
         st["user"] = {i: u for i, u in st["user"].items() if isinstance(u, dict) and u.get("kind")}
         st["installed"] = {i: v for i, v in st["installed"].items() if isinstance(v, dict)}
         st.setdefault("pending_tracker", False)
+        if st.pop("_recovered", False):
+            self._save(st)  # the broken file is kept beside it; start clean so it's copied only once
         return st
 
     def _keep_broken_state(self):
@@ -431,13 +463,39 @@ class Library:
         return out
 
     # ------------------------------------------------------------ adding files
-    def scan(self):
-        """Import every file dropped straight into the Mods folder. Returns {"added": [...], "errors": [...]}."""
+    def scan(self, settle=SETTLE_SECONDS):
+        """Import every file dropped straight into the Mods folder. Returns {"added": [...], "errors": [...]}.
+
+        Files changed in the last `settle` seconds are left for the next scan (they may still be downloading),
+        and so are partial downloads (.part, .crdownload...). A folder with a .lua in it is added as one
+        extension package (multi-file downloads land in Mods\\<id>\\)."""
         self.ensure_folders()
         added, errors = [], []
+        reserved = {os.path.basename(self.p[k]).lower() for k in ("patches", "extensions", "built", "removed")}
+        now = datetime.datetime.now().timestamp()
         for n in sorted(os.listdir(self.p["mods"])):
             path = os.path.join(self.p["mods"], n)
-            if not os.path.isfile(path) or n.lower() in ("mods.json", "readme.txt") or n.endswith(".tmp"):
+            low = n.lower()
+            if os.path.isdir(path):
+                # a folder holding an extension's files (e.g. a multi-file download): add it as one package
+                if low in reserved or not any(x.lower().endswith(".lua") for x in os.listdir(path)):
+                    continue
+                if now - _newest_mtime(path) < settle:
+                    continue
+                try:
+                    files = _read_tree(path)
+                    added.append(self._add_extension_files(n, files, n))
+                    self._retire(path)
+                except (ModsError, OSError) as e:
+                    errors.append({"file": n, "error": str(e)})
+                continue
+            if (low in ("mods.json", "readme.txt") or low.endswith(SKIP_SUFFIXES) or ".broken-" in low
+                    or low.startswith(("~", "."))):
+                continue
+            try:
+                if now - os.path.getmtime(path) < settle:
+                    continue  # still being written (a download in progress); the next scan picks it up
+            except OSError:
                 continue
             try:
                 res = self.add_file(path)

@@ -18,10 +18,24 @@ local function readCommand()
 end
 lastId = select(1, readCommand())  -- don't replay an old command
 
+-- BizHawk's real speed for the launcher's speed buttons (it changes with - and =, the menu, or the buttons):
+-- written next to the commands file, only when it changes.
+local speedPath = cfg.commands and ((cfg.commands:match("^(.*[/\\])") or "") .. "bizhawk_speed.txt") or nil
+local lastSpeed = nil
+local function reportSpeed()
+	if not speedPath then return end
+	local ok, pct = pcall(function() return client.getconfig().SpeedPercent end)
+	pct = ok and tonumber(pct) or nil
+	if not pct or pct == lastSpeed then return end
+	local f = io.open(speedPath, "w")
+	if f then f:write(tostring(math.floor(pct)), "\n") f:close() lastSpeed = pct end
+end
+
 local frame = 0
 event.onframeend(function()
 	frame = frame + 1
 	if frame % 20 ~= 0 then return end
+	pcall(reportSpeed)
 	local id, cmd, arg = readCommand()
 	if not id or id == lastId then return end
 	lastId = id

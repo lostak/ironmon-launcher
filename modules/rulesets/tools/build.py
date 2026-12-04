@@ -12,8 +12,23 @@ ROOT = os.path.dirname(HERE)                      # modules/rulesets
 sys.path.insert(0, HERE)
 import zxsettings as zx
 
-STRINGS = json.load(open(os.path.join(ROOT, "sources", "gen3_strings_from_gist.json"), encoding="utf-8"))
-RULES = json.load(open(os.path.join(ROOT, "rules", "rules.json"), encoding="utf-8"))
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
+STRINGS = _jload(os.path.join(ROOT, "sources", "gen3_strings_from_gist.json"), encoding="utf-8")
+RULES = _jload(os.path.join(ROOT, "rules", "rules.json"), encoding="utf-8")
 
 MODES = ["standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"]
 VANILLA = "original"      # plays the clean ROM as it is: no steps, no settings, no Ironmon rules
@@ -140,7 +155,7 @@ def main():
         path = os.path.join(ROOT, "settings", name)
         zx.write_rnqs(s, path)
         assert zx.read_rnqs(path) == s, "rnqs round trip failed"
-        data = open(path, "rb").read()
+        data = _read(path, "rb")
         files[key] = {"file": f"settings/{name}", "string": s, "sha256": hashlib.sha256(data).hexdigest(),
                       "made_for_rom": decoded["_romName"], "settings_version": decoded["_version"],
                       "key_settings": {k: decoded[k] for k in KEY_FIELDS}}
@@ -223,8 +238,8 @@ def main():
                            "unsupported": "Cannot be built for this game.",
                            "vanilla": "The unmodified game: no steps; play the clean ROM (slot clean_rom) directly."},
     }
-    json.dump(manifest, open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8"), indent=1)
-    json.dump(report, open(os.path.join(ROOT, "validation", "settings_checks.json"), "w", encoding="utf-8"), indent=1)
+    _jdump(manifest, os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8", indent=1)
+    _jdump(report, os.path.join(ROOT, "validation", "settings_checks.json"), "w", encoding="utf-8", indent=1)
     n = sum(len(v["checks"]) for v in report["strings"].values())
     bad = [(k, c) for k, v in report["strings"].items() for c in v["checks"] if not c["ok"]]
     print(f"{len(files)} settings files, {len(rulesets)} rulesets, {n} rule checks, {len(bad)} failed")

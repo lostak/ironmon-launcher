@@ -163,5 +163,27 @@ class ServerSecurity(unittest.TestCase):
         self.assertGreaterEqual(len(json.loads(body)["rows"]), 1)
 
 
+    # ------------------------------------------------------------ bad game / ruleset (QA round 16, A1 + A2)
+    def test_launch_checks_game_and_ruleset_first(self):
+        for body, word in (({"game": "zzz", "ruleset": "kaizo"}, "no game called 'zzz'"),
+                           ({"game": "emerald", "ruleset": "zzz"}, "no ruleset called 'zzz'"),
+                           ({"ruleset": "kaizo"}, "no game"),
+                           ({"game": "emerald"}, "no ruleset")):
+            status, out = self.request("POST", "/api/launch", body)
+            self.assertEqual(status, 400, body)
+            self.assertIn(word, json.loads(out)["error"], body)
+        self.wait_job()
+        self.assertEqual(self.launched, [])   # nothing was started
+
+    def test_clear_messages_for_runs_and_attempts(self):
+        status, out = self.request("POST", "/api/runs/new", {"game": "emerald"})
+        self.assertEqual(status, 400)
+        self.assertIn("no ruleset", json.loads(out)["error"])
+        status, out = self.request("POST", "/api/attempt", {})
+        self.assertEqual(status, 400)
+        self.assertNotIn("None", json.loads(out)["error"])
+        self.assertIn("Pick a game", json.loads(out)["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

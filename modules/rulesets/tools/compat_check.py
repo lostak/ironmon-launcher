@@ -9,7 +9,22 @@ import json, os, re, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import zxsettings as zx
-M = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
+
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+M = _jload(os.path.join(ROOT, "manifest.json"), encoding="utf-8")
 jar = os.path.normpath(os.path.join(ROOT, M["randomizer"]["jar"]))
 ini = zipfile.ZipFile(jar).read("com/dabomstew/pkrandom/config/gen3_offsets.ini").decode("utf-8", "replace")
 entries, cur = {}, None
@@ -44,7 +59,7 @@ for gid, g in M["games"].items():
             dropped = sorted(set(tw) - av)
             problems += bool(dropped)
             out.setdefault(gid, {}).setdefault(name, {})[key] = {"tweaks": tw, "dropped_by_randomizer": dropped}
-json.dump({"checked_against": "gen3_offsets.ini in " + os.path.basename(jar), "games": out},
-          open(os.path.join(ROOT, "validation", "compat.json"), "w"), indent=1)
+_jdump({"checked_against": "gen3_offsets.ini in " + os.path.basename(jar), "games": out},
+       os.path.join(ROOT, "validation", "compat.json"), indent=1)
 for gid, v in out.items(): print(gid, list(v))
 print("settings dropped on some ROM:", problems)

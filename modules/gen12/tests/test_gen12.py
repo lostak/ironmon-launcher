@@ -1,5 +1,5 @@
 """Tests for the Gen 1/2 Ironmon module. Run:  python -m unittest discover -s tests -v   (from modules/gen12)"""
-import base64, json, os, struct, sys, tempfile, unittest, zlib
+import base64, json, os, re, struct, sys, tempfile, unittest, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -640,6 +640,17 @@ class TestSettingsAndRules(unittest.TestCase):
 
 class TestLuaBridge(unittest.TestCase):
     """Runs lua/gen12_bridge.lua in BizHawk's own Lua 5.4 DLL with the BizHawk API mocked."""
+
+    def test_guide_documents_every_setting_and_request(self):
+        src = _read(os.path.join(ROOT, "lua", "gen12_bridge.lua"))
+        guide = _read(os.path.join(ROOT, "INTEGRATION.md"))
+        block = re.search(r"local cfg = \{(.*?)\}\s*\ndo", src, re.S).group(1)
+        keys = set(re.findall(r"(\w+)\s*=", block)) - {"dump", "requests", "overlay", "load", "every"}
+        kinds = set(re.findall(r'appendRequest\("(\w+)"\)', src))
+        self.assertGreaterEqual(kinds, {"roll", "saved"})
+        for word in sorted(keys | kinds):
+            with self.subTest(word):
+                self.assertIn(word, guide, f"INTEGRATION.md doesn't mention {word}")
 
     def test_bridge_writes_dump(self):
         import lua_harness

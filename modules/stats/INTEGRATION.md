@@ -59,7 +59,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /api/current` | `current()` below |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/theme` | `{"css": {"--bg": ..., "--em": ...}, "t": ...}` from `ui_theme.json`, launcher defaults otherwise |
-| `POST /api/live`, `DELETE /api/live` | set or clear live values (JSON content type required, so web pages can't post) |
+| `POST /api/live`, `DELETE /api/live` | set or clear live values (JSON content type required, so web pages can't post; body up to 64 KB) |
 
 The server binds to 127.0.0.1 only and sends no CORS headers.
 

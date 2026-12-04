@@ -72,18 +72,20 @@ class AttemptLog:
             return self._rows
         if mtime != self._mtime:
             try:
-                with open(self.path, encoding="utf-8") as f:
+                with open(self.path, encoding="utf-8-sig") as f:     # -sig: a file saved by Notepad starts with a BOM
                     db = json.load(f)
             except (OSError, ValueError):
                 return self._rows  # mid-write; keep the last good copy
-            self._rows = [view(r) for r in (db.get("attempts") or {}).values() if isinstance(r, dict)]
+            att = db.get("attempts") if isinstance(db, dict) else None
+            recs = att.values() if isinstance(att, dict) else att if isinstance(att, list) else []
+            self._rows = [view(r) for r in recs if isinstance(r, dict)]
             self._mtime = mtime
         return self._rows
 
 
 def read_json(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
     except (OSError, ValueError):
         return None

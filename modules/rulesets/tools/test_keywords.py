@@ -13,6 +13,21 @@ import os
 import re
 import sys
 
+
+def _read(path, mode="r", **kw):
+    with open(path, mode, **kw) as f:
+        return f.read()
+
+
+def _jload(path, **kw):
+    with open(path, **kw) as f:
+        return json.load(f)
+
+
+def _jdump(obj, path, mode="w", indent=None, **kw):
+    with open(path, mode, **kw) as f:
+        json.dump(obj, f, indent=indent)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = os.path.join(HERE, "..", "rules", "rules.json")
 GAMES = {"ruby": "rse", "sapphire": "rse", "emerald": "rse", "firered": "frlg", "leafgreen": "frlg"}
@@ -74,7 +89,7 @@ def hits(rules, game, q):
 
 
 def main():
-    data = json.load(open(RULES, encoding="utf-8"))
+    data = _jload(RULES, encoding="utf-8")
     fails = []
     # shape: keywords are lower-case strings; keywords_by_game only names Gen 3 games
     for r in [r for m in data["modes"].values() for r in m["rules"]] + \
