@@ -12,7 +12,8 @@ Constants = {
 	ButtonTypes = { FULL_BORDER = 1, NO_BORDER = 2, IMAGE = 5 },
 }
 Theme = { COLORS = setmetatable({}, { __index = function(_, k) return 0xFF000000 end }) }
-Utils = { calcShadowColor = function(c) return c end }
+Utils = { calcShadowColor = function(c) return c end,
+	getbits = function(v, start, n) return (v >> start) & ((1 << n) - 1) end }
 Drawing = {
 	drawText = function(x, y, text) table.insert(DRAWN, { x = x, y = y, text = text }) end,
 	drawButton = function() end,

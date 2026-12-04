@@ -2325,13 +2325,7 @@
       "license": "MIT",
       "bundled": true,
       "bundle_dir": "bundled/tracker/tp_coverage",
-      "games": [
-        "ruby",
-        "sapphire",
-        "emerald",
-        "firered",
-        "leafgreen"
-      ],
+      "games": [],
       "extension": {
         "key": "TPCoverage"
       },

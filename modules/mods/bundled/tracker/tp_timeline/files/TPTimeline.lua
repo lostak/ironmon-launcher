@@ -10,7 +10,7 @@
 
 local function TPTimeline()
 	local self = {}
-	self.version = "1.0"
+	self.version = "1.1"
 	self.name = "Run Timeline"
 	self.author = "Ironmon Launcher"
 	self.description = "Keeps a timeline of the run with play time and lead level: badges, bosses beaten, level-ups, evolutions, new leads and faints. Open the full list with the Options button."
@@ -34,12 +34,15 @@ local function TPTimeline()
 	end
 
 	-- Events between two observed states. A state is
-	--   { badges = {bool x8}, lead = { personality, pokemonID, name, level, curHP } or nil, enemyName = "..." }
+	--   { badges = {bool x8}, lead = { personality, pokemonID, name, level, curHP } or nil, enemyName = "...",
+	--     badgeMap = true/false (on a map where a badge can be earned) or nil (unknown) }
 	function self.diff(prev, cur)
 		local out = {}
 		if not prev or not cur then return out end
+		-- badgeMap: false when the player isn't somewhere a badge can be earned (cur.badgeMap nil: unknown, allowed).
+		-- Loading a save looks like badges appearing out of nowhere, on the title or overworld map, so it never counts.
 		for i = 1, 8 do
-			if cur.badges[i] and not prev.badges[i] then
+			if cur.badges[i] and not prev.badges[i] and cur.badgeMap ~= false then
 				table.insert(out, { kind = "badge", text = string.format("Badge %d earned", i) })
 			end
 		end
@@ -117,6 +120,14 @@ local function TPTimeline()
 	-- for tests
 	self._run = function() return run end
 
+	-- One observation step: (events, state to keep). With no Pokemon in the party (title screen, or the moment
+	-- before a save loads) nothing is compared and the baseline starts over, so loading a save never reads as
+	-- "Badge 1 earned" or a level-up.
+	function self.step(prev, cur)
+		if not cur or not cur.lead then return {}, nil end
+		return self.diff(prev, cur), cur
+	end
+
 	---------------------------------------------------------------- tracker glue
 
 	local function filePath(name)
@@ -156,6 +167,18 @@ local function TPTimeline()
 		return { personality = p.personality, pokemonID = p.pokemonID, name = mon.name or "?", level = p.level or 0, curHP = p.curHP or 0 }
 	end
 
+	-- The badges in game memory right now. The Tracker's own badge list (TrackerAPI.getBadgeList) refreshes only
+	-- every 3 seconds, so just after a save loads it still shows none, and the next refresh would read as
+	-- "Badge 1 earned". Reading the bits the same way the Tracker does avoids that.
+	function self.badgesNow()
+		if type(Program.readBadgeBits) ~= "function" then return TrackerAPI.getBadgeList() end
+		local ok, bits = pcall(Program.readBadgeBits)
+		if not ok or type(bits) ~= "number" then return TrackerAPI.getBadgeList() end
+		local out = {}
+		for i = 1, 8 do out[i] = Utils.getbits(bits, i - 1, 1) ~= 0 end
+		return out
+	end
+
 	local function observe()
 		local enemyName = ""
 		if Battle.inActiveBattle() then
@@ -164,7 +187,10 @@ local function TPTimeline()
 				enemyName = string.format("%s Lv %d", PokemonData.Pokemon[e.pokemonID].name, e.level or 0)
 			end
 		end
-		return { badges = TrackerAPI.getBadgeList(), lead = leadState(), enemyName = enemyName }
+		local badgeMaps = type(RouteData) == "table" and type(RouteData.Locations) == "table" and RouteData.Locations.CanObtainBadge
+		local badgeMap = nil
+		if type(badgeMaps) == "table" and next(badgeMaps) ~= nil then badgeMap = badgeMaps[TrackerAPI.getMapId()] == true end
+		return { badges = self.badgesNow(), lead = leadState(), enemyName = enemyName, badgeMap = badgeMap }
 	end
 
 	local function addEvent(e, level)
@@ -192,10 +218,11 @@ local function TPTimeline()
 		startRunIfNew()
 		if run.id == "" then return end
 		local cur = observe()
-		for _, e in ipairs(self.diff(last, cur)) do
+		local events
+		events, last = self.step(last, cur)
+		for _, e in ipairs(events) do
 			addEvent(e, cur.lead and cur.lead.level)
 		end
-		last = cur
 	end
 
 	function self.afterBattleEnds()

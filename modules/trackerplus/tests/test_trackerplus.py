@@ -232,6 +232,44 @@ class TestTimeline(LuaCase):
             "badge:Badge 1 earned", "evolve:Mudkip evolved into Marshtomp", "level:Marshtomp reached Lv 16",
             "faint:Marshtomp fainted to Nosepass Lv 24", "lead:New lead: Skitty Lv 12", "0", "0"])
 
+    def test_loading_a_save_is_not_an_event(self):
+        out = self.lua('''
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            local b0 = { false, false, false, false, false, false, false, false }
+            local b1 = { true, false, false, false, false, false, false, false }
+            local lead = { personality = 7, pokemonID = 258, name = "Mudkip", level = 15, curHP = 40 }
+            local out = {}
+            -- before the save loads: tracked run, but no party and no badges in memory yet
+            local ev, last = t.step(nil, { badges = b0, lead = nil })
+            table.insert(out, #ev .. tostring(last))
+            ev, last = t.step(last, { badges = b1, lead = lead })            -- the save is in: baseline only
+            table.insert(out, #ev)
+            ev, last = t.step({ badges = b0, lead = lead }, { badges = b0, lead = nil })   -- back at the title screen
+            table.insert(out, #ev .. tostring(last))
+            ev = t.step({ badges = b0, lead = lead }, { badges = b1, lead = lead })        -- a real badge still counts
+            table.insert(out, ev[1].text)
+            -- FRLG's intro shows the party before the save's badges load; the badges then appear on an ordinary map
+            ev = t.step({ badges = b0, lead = lead }, { badges = b1, lead = lead, badgeMap = false })
+            table.insert(out, #ev)
+            ev = t.step({ badges = b0, lead = lead }, { badges = b1, lead = lead, badgeMap = true })   -- in the gym
+            table.insert(out, ev[1].text)
+            return table.concat(out, "|")''')
+        self.assertEqual(out.split("|"), ["0nil", "0", "0nil", "Badge 1 earned", "0", "Badge 1 earned"])
+
+    def test_badges_read_from_memory(self):
+        out = self.lua('''
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            BADGES[1] = false                                   -- the Tracker's badge list hasn't refreshed yet
+            local function row(b) local s = "" for i = 1, 8 do s = s .. (b[i] and "1" or "0") end return s end
+            local fallback = row(t.badgesNow())                 -- no Program.readBadgeBits: the Tracker's list
+            Program.readBadgeBits = function() return 5 end     -- badges 1 and 3 in memory
+            local mem = row(t.badgesNow())
+            Program.readBadgeBits = function() error("bad read") end
+            local failed = row(t.badgesNow())
+            Program.readBadgeBits = nil
+            return table.concat({ fallback, mem, failed }, "|")''')
+        self.assertEqual(out, "00000000|10100000|00000000")
+
     def test_boss_event_filter(self):
         out = self.lua('''
             local t = loadExtension(EXT .. "/TPTimeline.lua")
@@ -487,6 +525,24 @@ class TestLeadDetails(LuaCase):
             "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP", "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP",
             "Lv 14: 280 exp to Lv 15 (30%) / Evolves Lv 16, move Lv 19", "Modest: +SpA -Atk / Blaze: Fire x1.5 at low HP",
             "Lead Details: / no Pokemon in your party yet"])
+
+    def test_no_duplicate_page_with_level_planner(self):
+        out = self.lua('''
+            local d = loadExtension(EXT .. "/TPLeadDetails.lua")
+            PokemonData.Pokemon[4] = { name = "Charmander", evolution = "16", movelvls = { { 7, 13, 19 } }, abilities = { 66, 66 } }
+            AbilityData.Abilities[66] = { id = 66, name = "Blaze" }
+            PARTY[1] = { pokemonID = 4, level = 14, currentExp = 120, totalExp = 400, nature = 15, abilityNum = 0 }
+            local before = tostring(d.plannerOn()) .. #d.pages(d.leadInfo(), d.plannerOn())
+            CustomCode = { ExtensionLibrary = { TPLevelPlanner = { isEnabled = true } } }
+            local on = tostring(d.plannerOn()) .. #d.pages(d.leadInfo(), d.plannerOn())
+            d.now = function() return 4 end
+            local l = d.getLines()
+            CustomCode.ExtensionLibrary.TPLevelPlanner.isEnabled = false
+            local off = tostring(d.plannerOn())
+            local onlyProgress = #d.pages({ level = 5, currentExp = 1, totalExp = 2 }, true)
+            CustomCode = nil
+            return table.concat({ before, on, l[1], off, onlyProgress }, "|")''')
+        self.assertEqual(out.split("|"), ["false2", "true1", "Modest: +SpA -Atk", "false", "1"])
 
     def test_turns_on_built_ins_once(self):
         out = self.lua('''

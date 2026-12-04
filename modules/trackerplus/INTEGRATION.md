@@ -7,9 +7,9 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 | --- | --- | --- |
 | **Boss Level Check** (`TPBossCheck.lua`) | A new slot in the tracker's rotating info box, outside battle only | The next gym leader, Elite Four member or champion you haven't beaten, and their estimated ace level under your ruleset compared with your lead's level. Example: "Next: Leader Wattson" / "Ace ~Lv 38, you 30 (-8)". |
 | **Level Planner** (`TPLevelPlanner.lua`) | Info-box slot, outside battle | Your lead's exp to the next level, its evolution level or method, and the next level at which it learns a move. Example: "Lv 18: 342 exp to Lv 19" / "Evolves Lv 20, move Lv 21". |
-| **Run Timeline** (`TPTimeline.lua`) | Info-box slot showing the newest event for 12 s, plus a full "RUN TIMELINE" screen (opened from the extension's Options button) | A timestamped log of the run: badges, boss wins, evolutions, levels, faints (with the opponent's name) and lead changes. |
+| **Run Timeline** (`TPTimeline.lua`) | Info-box slot showing the newest event for 12 s, plus a full "RUN TIMELINE" screen (opened from the extension's Options button) | A timestamped log of the run: badges, boss wins, evolutions, levels, faints (with the opponent's name) and lead changes. Badges are read from game memory and only count on a map where a badge can be earned, so loading a save never logs one. |
 | **Coverage** (`TPCoverage.lua`) | Info-box slot (in and out of battle), plus a full "LEAD COVERAGE" table (Options button, 2 pages) | Type by type, the best multiplier your lead's damaging moves reach and the move that does it. Summary: "Coverage: 2x 9, 1x 6, 0.5x 1, 0x 1" / "Can't hit: GHO  Res: STE". Fixed-damage, OHKO and typeless moves don't count; Hidden Power counts once its type is marked. Best move = highest multiplier, then power x STAB. |
-| **Lead Details** (`TPLeadDetails.lua`) | Info-box slot, in and out of battle, while you look at your own Pokemon; two pages, 4 s each | Page 1: nature with its raised and lowered stat, and what the ability does ("Adamant: +Atk -SpA" / "Intimidate: foe Atk -1 on entry"). Page 2: exp to the next level with %, evolution and next move level. On its first run it also turns on two Tracker options that are off out of the box (the exp bar, and stat numbers coloured by nature), once; the player can turn them off again. On by default. |
+| **Lead Details** (`TPLeadDetails.lua`) | Info-box slot, in and out of battle, while you look at your own Pokemon; two pages, 4 s each | Page 1: nature with its raised and lowered stat, and what the ability does ("Adamant: +Atk -SpA" / "Intimidate: foe Atk -1 on entry"). Page 2: exp to the next level with %, evolution and next move level (left out when Level Planner is on, since it shows the same). On its first run it also turns on two Tracker options that are off out of the box (the exp bar, and stat numbers coloured by nature), once; the player can turn them off again. On by default. |
 
 ## Ironmon-fair
 
@@ -54,7 +54,7 @@ the mode is unknown, it shows "Vanilla ace Lv N".
 | `_src/` | pret `trainer_parties.h`, `opponents.h` and `trainers.h` for the three games (source data, not shipped). |
 | `catalog_entries.json` | Entries for `mods/data/catalog.json`, in its schema. |
 | `tools/export_for_mods.py <dest>` | Writes `<dest>/<id>/files/<Key>.lua` and `LICENSE` (the app's MIT license) for each entry. |
-| `tests/` | `test_trackerplus.py` (26 tests), `mock_tracker.lua` and `lua_run.py`. |
+| `tests/` | `test_trackerplus.py` (29 tests), `mock_tracker.lua` and `lua_run.py`. |
 
 ## Tests
 
@@ -100,3 +100,11 @@ run\t<romHash>-<trainerID>
 - `kind` is one of: badge, boss, evolve, level, faint, lead, start.
 - When a new run is detected, the old file is moved to `TPTimeline_previous.txt`.
 - Stats could read it to build per-run timelines. Nothing does yet.
+
+## Live check (2026-12-04)
+
+All five extensions were run in BizHawk 2.10 + Tracker 9.4.0 on a LeafGreen save, in a separate copy of BizHawk and the Tracker
+(C:\Users\<you>\IronmonLiveCheck). Two fixes came out of it: Lead Details no longer repeats Level Planner's exp page, and the
+Timeline no longer logs "Badge 1 earned" each time a save loads (FRLG's intro shows the party before the save's badges load).
+For a copy that doesn't write into the real install, point `ironmon_tracker\knownworkingdir.txt` and the paths in
+`ironmon_tracker\NewRunProfiles.json` at the copy, and clear `Active_Profile` in its Settings.ini.

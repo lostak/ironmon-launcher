@@ -2,7 +2,8 @@
 -- More about the Pokemon you're looking at, without clicking anything:
 --   * a slot in the tracker's rotating info box (in and out of battle) that flips between
 --       "Adamant: +Atk -SpA" / "Intimidate: foe Atk -1 on entry"   (nature and what the ability does)
---       "Lv 18: 342 exp to Lv 19 (68%)" / "Evolves Lv 20, move Lv 21"
+--       "Lv 18: 342 exp to Lv 19 (68%)" / "Evolves Lv 20, move Lv 21"   (left out when Level Planner is on, as it
+--       shows the same in its own slot)
 --   * the first time it runs it turns on two Tracker options that are off out of the box: the exp bar under the
 --     level, and stat numbers coloured by nature. Change them back in the Tracker's settings any time; this
 --     extension won't turn them on again.
@@ -13,7 +14,7 @@
 
 local function TPLeadDetails()
 	local self = {}
-	self.version = "1.0"
+	self.version = "1.1"
 	self.name = "Lead Details"
 	self.author = "Ironmon Launcher"
 	self.description = "Shows your Pokemon's nature (+/- stats), what its ability does, exp to the next level and its evolution and next move level in the tracker's info box, and turns on the exp bar and nature-coloured stats."
@@ -136,14 +137,17 @@ local function TPLeadDetails()
 	end
 
 	-- The pages for one Pokemon. info: {nature, natureNames, abilityId, abilityName, level, currentExp, totalExp,
-	-- evo, moveLevels}. Returns a list of {line1, line2}.
-	function self.pages(info)
+	-- evo, moveLevels}. Returns a list of {line1, line2}. skipProgress: leave out the exp/evolution page (the Level
+	-- Planner extension already shows the same two lines in its own slot).
+	function self.pages(info, skipProgress)
 		if not info then return { { "Lead Details:", "no Pokemon in your party yet" } } end
 		local out = {}
 		local n = self.natureLine(info.nature, info.natureNames)
 		local a = self.abilityLine(info.abilityId, info.abilityName)
 		if n or a then table.insert(out, { n or "", a or "" }) end
-		if (info.level or 0) > 0 then table.insert(out, self.progressLines(info, info.evo, info.moveLevels)) end
+		if (info.level or 0) > 0 and not (skipProgress and #out > 0) then
+			table.insert(out, self.progressLines(info, info.evo, info.moveLevels))
+		end
 		if #out == 0 then out = { { "Lead Details:", "nothing to show yet" } } end
 		return out
 	end
@@ -170,8 +174,15 @@ local function TPLeadDetails()
 		}
 	end
 
+	-- True when the Level Planner extension is installed and turned on
+	function self.plannerOn()
+		local lib = type(CustomCode) == "table" and CustomCode.ExtensionLibrary or nil
+		local planner = type(lib) == "table" and lib.TPLevelPlanner or nil
+		return type(planner) == "table" and planner.isEnabled == true
+	end
+
 	function self.getLines()
-		local pages = self.pages(self.leadInfo())
+		local pages = self.pages(self.leadInfo(), self.plannerOn())
 		return pages[self.pageFor(#pages, self.now())]
 	end
 
