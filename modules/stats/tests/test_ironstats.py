@@ -51,7 +51,8 @@ class Base(unittest.TestCase):
         self.log = os.path.join(self.tmp.name, "attempts.json")
         self.state = os.path.join(self.tmp.name, "state.json")
         self.theme = os.path.join(self.tmp.name, "ui_theme.json")
-        json.dump(sample_db(), open(self.log, "w"))
+        with open(self.log, "w", encoding="utf-8") as f:
+            json.dump(sample_db(), f)
         self.rows = logdata.AttemptLog(self.log).load()
 
     def tearDown(self):
@@ -70,7 +71,8 @@ class TestLog(Base):
         self.assertEqual(logdata.AttemptLog(os.path.join(self.tmp.name, "nope.json")).load(), [])
         lg = logdata.AttemptLog(self.log)
         self.assertEqual(len(lg.load()), 6)
-        open(self.log, "w").write("{ half written")
+        with open(self.log, "w", encoding="utf-8") as f:
+            f.write("{ half written")
         os.utime(self.log, ns=(1, 10**18))
         self.assertEqual(len(lg.load()), 6)           # keeps the last good copy
 
@@ -155,7 +157,8 @@ class TestCompute(Base):
 
 class TestServer(Base):
     def test_endpoints(self):
-        json.dump({"css": {"--bg": "#000000", "--em": "#ff00ff", "bad": "x"}, "t": 5}, open(self.theme, "w"))
+        with open(self.theme, "w", encoding="utf-8") as f:
+            json.dump({"css": {"--bg": "#000000", "--em": "#ff00ff", "bad": "x"}, "t": 5}, f)
         srv = ironstats.OverlayServer(ironstats.Stats(self.log, self.state, self.theme), port=0)
         url = srv.start()
         try:

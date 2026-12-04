@@ -21,7 +21,7 @@ import threading
 import time
 import tkinter as tk
 
-from . import core, pixfont, skins, winutil as w
+from . import core, pixfont, skins, titlebar, winutil as w
 
 TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
 PAGE_BORDER, PAGE_CAPTION = 7, 30  # Edge app-window frame, in 96-dpi pixels
@@ -31,6 +31,7 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 TABS = (("play", "Play"), ("game", "Game"), ("console", "Console"), ("log", "Attempt log"), ("stats", "Stats"),
         ("mods", "Mods"), ("help", "Help"))
 PAGE_TABS = {"play", "log", "stats", "mods", "help"}
+BAR_H, BAR_STEP = 78, 22  # top bar height and the drop of the Pokedex lid's angled step, in px
 MONO = "Consolas"  # becomes Cascadia Mono when Windows has it (checked once Tk is up)
 FRAME = 7  # the red shell frame round every tab, in px
 RULES_VK = 0xC0  # the ` key (left of 1): opens the Rules panel. BizHawk binds nothing to it, nor do the game keys
@@ -139,6 +140,14 @@ class Host:
         self.paint_caption()
 
         self.build_bar()
+        # no native caption: the lid is the title bar (drag, double-click, snap, resize; titlebar.py)
+        try:
+            self.root.update_idletasks()
+            self.titlebar = titlebar.TitleBar(self.top, self.lid_zone, enabled=lambda: not self.fullscreen)
+            self.titlebar.lid(self.root.winfo_id(), self.topbar.winfo_id(), self.badge.winfo_id())
+        except Exception:
+            self.titlebar = None
+            core.note_error("host.titlebar")
         self.body = tk.Frame(self.root, bg=self.C["bg"])
         # a thin frame of the shell colour (the window's own background) round every tab's content
         self.body.pack(side="top", fill="both", expand=True, padx=FRAME, pady=(0, FRAME))
@@ -163,21 +172,19 @@ class Host:
 
     # ------------------------------------------------------------ chrome
     def build_bar(self):
-        bar = self.topbar = tk.Frame(self.root, bg=self.C["bar"], height=56)
+        # The bar is a canvas so it can be drawn as the Pokedex lid (paint_bar): the left part is raised and holds the
+        # lens, the three lights, the wordmark and the MON logo; an angled step drops to the lower edge the tabs sit on.
+        bar = self.topbar = tk.Canvas(self.root, bg=self.C["bar"], height=BAR_H, highlightthickness=0, bd=0)
         bar.pack(side="top", fill="x")
         bar.pack_propagate(False)
         self.topline = tk.Frame(self.root, bg=self.C["line"], height=1)
         self.topline.pack(side="top", fill="x")
-        # the device badge: a lens and three lights, then the name in the launcher's pixel font
-        self.badge = tk.Canvas(bar, width=44, height=48, bg=self.C["bar"], highlightthickness=0, bd=0)
-        self.badge.pack(side="left", padx=(8, 0))
-        self.wordmark = tk.Label(bar, bg=self.C["bar"], bd=0)
-        self.wordmark.pack(side="left", padx=(2, 14))
-        self.paint_badge()
+        self.badge = tk.Canvas(bar, width=200, height=BAR_H - 10, bg=self.C["bar"], highlightthickness=0, bd=0)
+        self.badge.pack(side="left", padx=(10, 0), pady=5)
         self.tabs = {}
         for key, label in TABS:
             f = tk.Frame(bar, bg=self.C["bar"])
-            f.pack(side="left", padx=(6, 0), pady=10)
+            f.pack(side="left", padx=(6, 0), pady=(BAR_STEP + 8, 6))
             lab = tk.Label(f, bg=self.C["bar"], bd=0, cursor="hand2")
             lab.pack(side="top", fill="both", expand=True, ipadx=10, ipady=7)  # Tk ignores padx on image labels
             lab.pix = label.upper()
@@ -189,12 +196,14 @@ class Host:
                 wdg.bind("<Leave>", lambda e: self.paint_tabs())
             self.tabs[key] = (lab, line)
         self.actions = tk.Frame(bar, bg=self.C["bar"])
-        self.actions.pack(side="right", padx=8)
+        self.actions.pack(side="right", padx=8, pady=(BAR_STEP + 6, 4))
         self.popout = self.action("Pop out", self.toggle_popout)
         self.full = self.action("Game fullscreen  F11", self.toggle_fullscreen)
         self.rules_btn = self.action("Rules  `", self.toggle_rules)
         self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9))
-        self.status.pack(side="right")
+        self.status.pack(side="right", pady=(BAR_STEP + 6, 4))
+        bar.bind("<Configure>", lambda e: self.paint_bar())
+        self.paint_badge()
 
     # ------------------------------------------------------------ game stage (frame + toolbar)
     def _state(self):
@@ -276,6 +285,7 @@ class Host:
         title = f"{self.cap}  —  {TITLE}" if self.cap else TITLE
         if self.root.title() != title:
             self.root.title(title)
+            self.paint_window_buttons()
 
     def read_caption(self):
         """e.g. 'Emerald · Kaizo · Attempt 4' for the frame's header."""
@@ -319,19 +329,157 @@ class Host:
         return dict(self.C, bar=sk["well"], line=skins.shade(sk["panel"], 0.12), fg=sk["ink"], muted=sk["mute"])
 
     def paint_badge(self):
-        """The Iron Dex logo, then 'IRONMON' in the pixel font, in the current palette."""
+        """The lid's raised section, like the Pokedex: the big blue lens in a white ring, three small lights (red,
+        yellow, green), 'IRONMON' in the pixel font under the lights and the MON logo. Compact windows drop the
+        wordmark. Redraws the bar shape too, since the step sits right after this section."""
         c, C = self.badge, self.C
         c.delete("all")
         c.configure(bg=C["bar"])
+        h = BAR_H - 10
         if not getattr(self, "logo", None):
             try:
                 self.logo = tk.PhotoImage(file=os.path.join(ASSETS, "logo-36.png"))
             except Exception:
                 self.logo = None
-        if self.logo:
-            c.create_image(22, 24, image=self.logo)
-        word = C["fg"] if self.skin.get("shell") and _lum(C["bar"]) < 0.5 else C["accent"]
-        self.wordmark.configure(image=pixfont.image("IRONMON", word, 3, shadow=C["shadow"]))
+        # lens: dark rim, white ring, blue glass with a highlight
+        cx, cy, r = 30, h // 2, 25
+        c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=C["shadow"], outline="")
+        c.create_oval(cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2, fill="#f4f6f8", outline="")
+        g = r - 8
+        c.create_oval(cx - g, cy - g, cx + g, cy + g, fill=skins.shade(C["blue"], -0.35), outline="")
+        c.create_oval(cx - g + 2, cy - g + 2, cx + g - 1, cy + g - 1, fill=C["blue"], outline="")
+        c.create_oval(cx - g + 4, cy - g + 3, cx - 1, cy - 3, fill=skins.shade(C["blue"], 0.55), outline="")
+        x = cx + r + 14
+        # three lights
+        for i, col in enumerate(("#e8372c", "#ffd23a", "#3ee07a")):
+            lx = x + 4 + i * 17
+            c.create_oval(lx - 6, 6, lx + 6, 18, fill=C["shadow"], outline="")
+            c.create_oval(lx - 5, 7, lx + 5, 17, fill=col, outline="")
+            c.create_oval(lx - 3, 9, lx, 12, fill=skins.shade(col, 0.6), outline="")
+        right = x + 3 * 17
+        if not getattr(self, "compact", False):
+            word = C["fg"] if self.skin.get("shell") and _lum(C["bar"]) < 0.5 else C["accent"]
+            self.word_img = pixfont.image("IRONMON", word, 3, shadow=C["shadow"])
+            c.create_image(x - 2, h - 8, image=self.word_img, anchor="sw")
+            right = max(right, x - 2 + self.word_img.width())
+        if self.logo and getattr(self, "compact", False):  # narrow: the logo takes the wordmark's place under the lights
+            c.create_image(x - 2, h - 3, image=self.logo, anchor="sw")
+            right = max(right, x - 2 + self.logo.width())
+        elif self.logo:
+            c.create_image(right + 12, cy, image=self.logo, anchor="w")
+            right += 12 + self.logo.width()
+        c.configure(width=right + 6)
+        self.paint_bar()
+
+    def paint_bar(self):
+        """The lid shape behind the bar's widgets: raised on the left, then an angled step down to the lower edge.
+        Above the lower edge is the window's dark background; a darker groove follows the step, as on the device."""
+        bar, C = self.topbar, self.C
+        bar.delete("shape")
+        W = max(bar.winfo_width(), 1)
+        try:
+            sx = self.badge.winfo_x() + int(self.badge.cget("width")) + 14
+        except Exception:
+            sx = 260
+        d, H = BAR_STEP, BAR_H
+        notch = skins.shade(C["bar"], -0.55)
+        bar.configure(bg=C["bar"])
+        # the dark area above the lower part, so the raised lid reads as a step
+        bar.create_polygon(sx, 0, W, 0, W, d, sx + d, d, fill=notch, outline="", tags="shape")
+        # rim along the top edge of the lid and the step, then a groove a few px inside it (the device's inset line)
+        hi = skins.shade(C["bar"], 0.18)
+        bar.create_line(0, 1, sx, 1, sx + d, d + 1, W, d + 1, fill=hi, width=2, tags="shape")
+        bar.create_line(sx + 2, 5, sx + d + 1, d + 5, W, d + 5, fill=C["shadow"], width=2, tags="shape")
+        bar.tag_lower("shape")
+        self.paint_window_buttons()
+
+    # ------------------------------------------------------------ the lid is the title bar
+    WBTN_W, WBTN_H, WBTN_GAP = 32, 16, 5
+
+    def paint_window_buttons(self, hover=None):
+        """Minimise, maximise/restore and close, drawn as the Pokedex's small rounded buttons in the lid's dark notch
+        (top right), and the game/mode/attempt caption left of them (the window has no native title bar)."""
+        bar, C = self.topbar, self.C
+        bar.delete("wbtn")
+        self.wbtn_rects = {}
+        if self.fullscreen:
+            return
+        W = max(bar.winfo_width(), 1)
+        bw, bh, gap = self.WBTN_W, self.WBTN_H, self.WBTN_GAP
+        y0 = (BAR_STEP - bh) // 2
+        zoomed = bool(w.user32.IsZoomed(self.top))
+        x = W - 10
+        for key in ("close", "max", "min"):
+            x0 = x - bw
+            self.wbtn_rects[key] = (x0, 0, x + gap // 2, BAR_STEP)  # the click area reaches the window's top edge
+            hot = hover == key
+            dark = _lum(C["bar"]) < 0.25  # on a near-black lid the buttons are lighter than it, not darker
+            fill = ("#e8372c" if key == "close" else skins.shade(C["bar"], 0.4 if dark else 0.12)) if hot                 else skins.shade(C["bar"], 0.2 if dark else -0.2)
+            r = bh // 2
+            pts = (x0 + r, y0, x - r, y0, x, y0, x, y0 + r, x, y0 + bh - r, x, y0 + bh, x - r, y0 + bh,
+                   x0 + r, y0 + bh, x0, y0 + bh, x0, y0 + bh - r, x0, y0 + r, x0, y0)
+            bar.create_polygon(*[v + (1 if i % 2 else 0) for i, v in enumerate(pts)], smooth=True, fill=C["shadow"],
+                               outline="", tags=("wbtn", "wb_" + key))
+            bar.create_polygon(*pts, smooth=True, fill=fill, outline="", tags=("wbtn", "wb_" + key))
+            gc = "#ffffff" if hot else C["fg"]
+            cx, cy = (x0 + x) // 2, y0 + bh // 2
+            if key == "min":
+                bar.create_line(cx - 5, cy + 3, cx + 5, cy + 3, fill=gc, width=2, tags=("wbtn", "wb_" + key))
+            elif key == "max" and not zoomed:
+                bar.create_rectangle(cx - 5, cy - 4, cx + 5, cy + 4, outline=gc, width=2, tags=("wbtn", "wb_" + key))
+            elif key == "max":
+                bar.create_rectangle(cx - 2, cy - 5, cx + 6, cy + 2, outline=gc, width=1, tags=("wbtn", "wb_" + key))
+                bar.create_rectangle(cx - 6, cy - 2, cx + 2, cy + 5, outline=gc, fill=fill, width=2, tags=("wbtn", "wb_" + key))
+            else:
+                bar.create_line(cx - 4, cy - 4, cx + 5, cy + 5, fill=gc, width=2, tags=("wbtn", "wb_" + key))
+                bar.create_line(cx - 4, cy + 4, cx + 5, cy - 5, fill=gc, width=2, tags=("wbtn", "wb_" + key))
+            x = x0 - gap
+        cap = getattr(self, "cap", "") or ""
+        if cap and not getattr(self, "compact", False):
+            bar.create_text(x - 10, BAR_STEP // 2, text=cap, anchor="e", fill=C["muted"], font=(MONO, 9),
+                            tags=("wbtn", "wcap"))
+        if not getattr(self, "_wbtn_bound", False):
+            self._wbtn_bound = True
+            bar.bind("<Motion>", self._wbtn_motion, add="+")
+            bar.bind("<Leave>", lambda e: self._wbtn_hover(None), add="+")
+            bar.bind("<ButtonRelease-1>", self._wbtn_click, add="+")
+
+    def _wbtn_at(self, x, y):
+        for key, (x0, y0, x1, y1) in (getattr(self, "wbtn_rects", None) or {}).items():
+            if x0 <= x < x1 and y0 <= y < y1:
+                return key
+        return None
+
+    def _wbtn_hover(self, key):
+        if key != getattr(self, "_wbtn_hot", None):
+            self._wbtn_hot = key
+            self.paint_window_buttons(key)
+
+    def _wbtn_motion(self, e):
+        self._wbtn_hover(self._wbtn_at(e.x, e.y))
+
+    def _wbtn_click(self, e):
+        key = self._wbtn_at(e.x, e.y)
+        if key == "min":
+            w.user32.ShowWindow(self.top, 6)       # SW_MINIMIZE
+        elif key == "max":
+            w.user32.ShowWindow(self.top, 9 if w.user32.IsZoomed(self.top) else 3)  # restore / maximise
+        elif key == "close":
+            self.on_close()
+        if key:
+            self._wbtn_hot = None
+            self.root.after(50, self.paint_window_buttons)
+
+    def lid_zone(self, x, y):
+        """For titlebar.py: a screen point on the top bar is "button" (min/max/close), "caption" (empty lid: drags
+        the window) or None. The tabs and action buttons are their own windows, so they never get here."""
+        bar = self.topbar
+        if self.fullscreen or not bar.winfo_ismapped():
+            return None
+        bx, by = bar.winfo_rootx(), bar.winfo_rooty()
+        if not (bx <= x < bx + bar.winfo_width() and by <= y < by + bar.winfo_height()):
+            return None
+        return "button" if self._wbtn_at(x - bx, y - by) else "caption"
 
     def paint_caption(self):
         """Windows 11 title bar in the shell colour (ignored on older Windows)."""
@@ -471,10 +619,7 @@ class Host:
         if compact != getattr(self, "compact", None):
             self.compact = compact
             self.full.configure(text="F11" if compact else "Game fullscreen  F11")
-            if compact:
-                self.wordmark.pack_forget()
-            else:
-                self.wordmark.pack(side="left", padx=(2, 14), after=self.badge)
+            self.paint_badge()  # compact drops the wordmark from the lid
         self.popout.configure(text=("Dock" if compact else "Dock game") if self.popped else ("Pop out" if compact else "Pop out game"))
         if self.game:
             if not self.popout.winfo_ismapped():
@@ -548,6 +693,11 @@ class Host:
         try:
             fg = w.user32.GetForegroundWindow()
             self.sync_stacking(fg)
+            if getattr(self, "rules_win", None) is not None and getattr(self, "rules_target", None):
+                from . import server
+                if server.rules_target() != self.rules_target:  # the pick changed while it's open: show the new rules
+                    self.close_rules(refocus=False)
+                    self.toggle_rules()
             if getattr(self, "rules_win", None) is not None and self.rules_hwnd:
                 if fg == self.rules_hwnd:
                     self.rules_had_fg = True
@@ -890,8 +1040,9 @@ class Host:
             return self.close_rules()
         from . import rulebook
         try:
-            last = core.state().get("last") or {}
-            data = rulebook.rules(last.get("game"), last.get("ruleset")) if last.get("game") and last.get("ruleset") \
+            from . import server
+            game, mode = self.rules_target = server.rules_target()  # the Play tab's pick, or the game being played
+            data = rulebook.rules(game, mode) if game and mode \
                 else {"rules": [], "error": "Pick a game and ruleset on the Play tab first."}
         except Exception as e:
             data = {"rules": [], "error": f"Couldn't read the rules: {e}"}

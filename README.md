@@ -137,10 +137,10 @@ Where no license is published, the files can't be redistributed, so they never a
 The ruleset text and randomizer settings strings follow the community's official sources:
 
 - [Ironmon randomizer settings gist](https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621) (UTDZac): every settings string, copied by script
-- [Ironmon rules gist](https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1) (valiant-code): Standard, Ultimate, Kaizo and Survival rules
+- [Ironmon rules gist](https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1) (valiant-code): Standard, Ultimate, Kaizo and Survival rules, also published at [ironmon.gg](https://ironmon.gg)
 - [Kaizo / Survival / Ultimate ruleset details and banned moves](https://gist.github.com/psydetrack/884443c4c4054decce2804bb513d8d45) (psydetrack)
 - [Super Kaizo IronMON](https://github.com/PyroMikeGit/SuperKaizoIronMON) (PyroMikeGit) and [Subpar Kaizo IronMON](https://github.com/arexbold/SubparKaizoIronMON) (arexbold)
-- Gen 1 rules pastes: [Kaizo](https://pastebin.com/XgD2iwLc), [Survival](https://pastebin.com/gjTsm2J4), [Super Kaizo](https://pastebin.com/KAn4VdPC)
+- Gen 1 rules pastes (the Kaizo one by Kentacohut): [Kaizo](https://pastebin.com/XgD2iwLc), [Survival](https://pastebin.com/gjTsm2J4), [Super Kaizo](https://pastebin.com/KAn4VdPC)
 - [Heart Gold rules gist](https://gist.github.com/piebandit/b58c02bad84f4ba9ac81c229f8f712bc) (piebandit), referenced from the Super Kaizo docs
 - [Serebii's legendary list](https://www.serebii.net/pokemon/legendary.shtml), for the legendary bans
 

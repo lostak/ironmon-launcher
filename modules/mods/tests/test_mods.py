@@ -281,6 +281,42 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(lib.verify_download("faster_firered", bad + ".missing")["ok"])
         self.assertFalse(lib.verify_download("hp_ruler", bad)["ok"])
 
+    def test_broken_state_file_is_kept_and_recovered(self):
+        root = tempfile.mkdtemp()
+        lib = library.Library(root=root)
+        os.makedirs(lib.p["mods"], exist_ok=True)
+        with open(lib.p["state"], "w", encoding="utf-8") as fh:
+            fh.write('{"enabled": {"hp_ruler": tr')  # cut off mid-write
+        self.assertEqual(len(lib.list()), len(self.cat["mods"]))
+        kept = [n for n in os.listdir(lib.p["mods"]) if n.startswith("mods.json.broken-")]
+        self.assertEqual(len(kept), 1)
+        # wrong types inside an otherwise valid file don't crash list()
+        with open(lib.p["state"], "w", encoding="utf-8") as fh:
+            json.dump({"enabled": [], "order": {"x": 1}, "user": {"a": 5, "b": {"no": "kind"}}, "installed": {"c": 1}}, fh)
+        self.assertEqual(len(lib.list()), len(self.cat["mods"]))
+        with open(lib.p["state"], "w", encoding="utf-8") as fh:
+            json.dump([1, 2], fh)
+        self.assertEqual(len(lib.list()), len(self.cat["mods"]))
+
+    def test_check_updates_compare(self):
+        sys.path.insert(0, os.path.join(MODULE, "tools"))
+        import check_updates as cu
+        by = {m["id"]: m for m in self.cat["mods"]}
+        ff = by["faster_firered"]
+        self.assertEqual(cu.repo_of(ff), "DrMaple/Faster-FireRed")
+        self.assertEqual(cu.compare(ff, ff["download_assets"]["tag"]), "current")
+        self.assertEqual(cu.compare(ff, "v9.9.9"), "newer")
+        self.assertEqual(cu.compare(ff, None), "unknown")
+        self.assertEqual(cu.compare(by["faster_emerald_121"], "1.3.2"), "pinned")
+        k = by["kaizo_for_busy_people"]
+        commit = cu.pinned_commit(k)
+        self.assertRegex(commit, r"^[0-9a-f]{40}$")
+        self.assertEqual(cu.compare(k, commit), "current")
+        self.assertEqual(cu.compare(k, "f" * 40), "newer")
+        rows = cu.check(fetch=lambda repo: None)
+        self.assertNotIn("lead_follower", [r["id"] for r in rows], "our own mods are skipped")
+        self.assertIn("hp_ruler", [r["id"] for r in rows], "bundled GitHub mods are checked too")
+
     def test_only_permissive_licenses_are_bundled(self):
         for m in self.cat["mods"]:
             if m.get("bundled"):

@@ -96,7 +96,7 @@ Rules and details for one game only. Everything above applies to every game.
 - **Slateport after badge 2.** Do not go to Slateport until you have the 2nd badge.
 - **One HM friend for Tate & Liza.** Bring at most one HM friend into Gym 7. If it faints before the leader, deposit and withdraw it at a PC to revive it.
 - **No Wattson quest TM.** Only the 8 TMs handed over right after beating Gym Leaders may be used; Wattson's extra quest TM is not allowed.
-- **early hidden items.** Hidden items before entering Gym 1 may be picked up.
+- **Early hidden items.** Hidden items before entering Gym 1 may be picked up.
 - **Seashore House banned.** The Seashore House (soda shack) is banned.
 - **Trick House.** The Trick House is banned until after the Safari Zone pivot.
 - **Safari pivot.** The mid-game pivot happens in the Lilycove Safari Zone, with the same rules as FireRed/LeafGreen; Pokeblocks are banned. The creator marks this as a work in progress and allows forcing a pivot before surfing east of Route 118 instead.
@@ -106,7 +106,7 @@ Rules and details for one game only. Everything above applies to every game.
 - **Win condition.** Beat the Elite Four and the Champion.
 - **S.S. Anne rival first.** Fight the rival on the S.S. Anne before any other trainer there.
 - **Lavender rival.** On your first visit you must fight the rival to leave Lavender Town (come back later for story progress).
-- **early hidden items.** Hidden items before Mt. Moon may be picked up.
+- **Early hidden items.** Hidden items before Mt. Moon may be picked up.
 - **Misty right after Nugget Bridge.** Do Misty's gym immediately after getting the Nugget on Nugget Bridge.
 - **Erika before the hideout.** Beat Erika's gym before entering the Rocket Hideout.
 - **S.S. Anne.** On the S.S. Anne fight only the rival (for Cut).

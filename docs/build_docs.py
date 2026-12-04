@@ -137,14 +137,20 @@ def cap(s):
     return s[:1].upper() + s[1:]
 
 
+def replaces(r):
+    """The ids a rule replaces: "replaces" may be one id or a list."""
+    x = r.get("replaces")
+    return [x] if isinstance(x, str) else list(x or [])
+
+
 def expand(rules_file, mode):
     """[(source mode name, [rule, ...])] in inherit order, with replaced rules left out."""
     modes = rules_file["modes"]
     chain = modes[mode]["inherits"] + [mode]
-    replaced = {r["replaces"] for m in chain for r in modes[m]["rules"] if r.get("replaces")}
+    replaced = {x for m in chain for r in modes[m]["rules"] for x in replaces(r)}
     # a core rule that every game family replaces with its own version (e.g. Gen 1 and Gen 2 "Banned items")
     # is shown once, in the game notes, not here as well
-    by_family = [{r["replaces"] for r in lst if mode in r["modes"] and r.get("replaces")}
+    by_family = [{x for r in lst if mode in r["modes"] for x in replaces(r)}
                  for lst in (rules_file.get("game_rules") or {}).values()]
     if by_family:
         replaced |= set.intersection(*by_family)
@@ -155,7 +161,7 @@ def expand(rules_file, mode):
         for r in modes[m]["rules"]:
             if r["id"] in replaced:
                 continue
-            note = f" *(Replaces \"{titles.get(r['replaces'], r['replaces'])}\".)*" if r.get("replaces") else ""
+            note = "".join(f" *(Replaces \"{titles.get(x, x)}\".)*" for x in replaces(r))
             rules.append(f"- **{r['title']}.** {sentence(r['text'])}{note}")
         if rules:
             out.append((m, modes[m]["name"], rules))

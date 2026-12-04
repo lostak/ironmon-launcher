@@ -128,7 +128,11 @@ def write_all(folder=SETTINGS_DIR):
         check_string(s)
         p = os.path.join(folder, FILES[key])
         data = rnqs_bytes(s)
-        if not os.path.exists(p) or open(p, "rb").read() != data:
+        old = None
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                old = f.read()
+        if old != data:
             with open(p, "wb") as f:
                 f.write(data)
         out[key] = p

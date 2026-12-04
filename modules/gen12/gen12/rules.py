@@ -2,7 +2,8 @@
 import json, os
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RULES = json.load(open(os.path.join(_ROOT, "rules", "rules.json"), encoding="utf-8"))
+with open(os.path.join(_ROOT, "rules", "rules.json"), encoding="utf-8") as _f:
+    RULES = json.load(_f)
 MODES = list(RULES["modes"])
 
 

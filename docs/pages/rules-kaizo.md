@@ -156,6 +156,7 @@ Rules and details for one game only. Everything above applies to every game.
 - **Early Saffron.** If a random drink lets you into Saffron early, you may collect items and fight non-story trainers there, but may not skip Rock Tunnel, enter the Game Corner, Lavender Town or Celadon Gym, or buy a drink to replace the one you used.
 - **No Force Change.** The Force Change evolution setting is off (so Dratini can't jump straight to Dragonite).
 - **Two randomizer passes.** Gen 1 has no fluctuating EXP curve, so each seed is made with PART 1 then PART 2 (Medium Slow to Slow), or with a pseudo-fluctuating patch plus PART 1 only.
+- **Random starter.** Your starter is always chosen at random. No favorites in Gen 1 Kaizo, Survival or Super Kaizo.
 - **480 BST cap.** Pokemon over 480 BST are banned: Dragonite, Articuno, Zapdos, Moltres, Mew, Mewtwo. Reroll if your starter is one.
 - **Trapping moves banned.** Wrap, Bind, Fire Spin and Clamp are banned (the first rival battle excepted).
 - **Rival fights first.** Fight the rival on the S.S. Anne and in Pokemon Tower before doing anything else there (a Pokemon Center visit is fine).

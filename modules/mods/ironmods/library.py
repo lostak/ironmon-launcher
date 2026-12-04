@@ -185,15 +185,37 @@ class Library:
         try:
             with open(self.p["state"], encoding="utf-8") as fh:
                 st = json.load(fh)
+        except FileNotFoundError:
+            st = {}
         except (OSError, ValueError):
+            # unreadable (e.g. cut off by a crash): keep a copy instead of silently overwriting it on the next save
+            st = {}
+            self._keep_broken_state()
+        if not isinstance(st, dict):
+            self._keep_broken_state()
             st = {}
         st.setdefault("schema", 1)
-        for k in ("order", ):
-            st.setdefault(k, [])
+        if not isinstance(st.get("order"), list):
+            st["order"] = []
+        st["order"] = [i for i in st["order"] if isinstance(i, str)]
         for k in ("enabled", "user", "installed"):
-            st.setdefault(k, {})
+            if not isinstance(st.get(k), dict):
+                st[k] = {}
+        st["user"] = {i: u for i, u in st["user"].items() if isinstance(u, dict) and u.get("kind")}
+        st["installed"] = {i: v for i, v in st["installed"].items() if isinstance(v, dict)}
         st.setdefault("pending_tracker", False)
         return st
+
+    def _keep_broken_state(self):
+        src = self.p["state"]
+        if not os.path.exists(src):
+            return
+        dst = src + ".broken-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        try:
+            if not os.path.exists(dst):
+                shutil.copyfile(src, dst)
+        except OSError:
+            pass
 
     def _save(self, st):
         os.makedirs(self.p["mods"], exist_ok=True)

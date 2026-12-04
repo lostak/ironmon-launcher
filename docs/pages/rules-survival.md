@@ -168,8 +168,8 @@ Rules and details for one game only. Everything above applies to every game.
 
 - **Win condition.** Beat the Elite Four and the Champion.
 - **No early Sevii Islands.** Do not travel to the Sevii Islands with Bill before beating the Elite 4.
-- **weak Pokemon may visit Sevii.** At 499 BST or less, the Sevii Islands are legal, but only straight after leaving Blaine's gym when Bill offers. No Pokecenter heals from leaving Cinnabar until you are done there, no returning afterwards; the Move Relearner is allowed.
-- **rival fights.** The S.S. Anne and Pokemon Tower rival fights are not forced straight away, but Pokemon Tower must then be done in one go after getting the Silph Scope.
+- **Weak Pokemon may visit Sevii.** At 499 BST or less, the Sevii Islands are legal, but only straight after leaving Blaine's gym when Bill offers. No Pokecenter heals from leaving Cinnabar until you are done there, no returning afterwards; the Move Relearner is allowed.
+- **Rival fights.** The S.S. Anne and Pokemon Tower rival fights are not forced straight away, but Pokemon Tower must then be done in one go after getting the Silph Scope.
 
 ### Red, Blue and Yellow
 
@@ -181,8 +181,9 @@ Rules and details for one game only. Everything above applies to every game.
 - **Early Saffron.** If a random drink lets you into Saffron early, you may collect items and fight non-story trainers there, but may not skip Rock Tunnel, enter the Game Corner, Lavender Town or Celadon Gym, or buy a drink to replace the one you used.
 - **No Force Change.** The Force Change evolution setting is off (so Dratini can't jump straight to Dragonite).
 - **Two randomizer passes.** Gen 1 has no fluctuating EXP curve, so each seed is made with PART 1 then PART 2 (Medium Slow to Slow), or with a pseudo-fluctuating patch plus PART 1 only.
+- **Random starter.** Your starter is always chosen at random. No favorites in Gen 1 Kaizo, Survival or Super Kaizo.
 - **480 BST cap.** Pokemon over 480 BST are banned: Dragonite, Articuno, Zapdos, Moltres, Mew, Mewtwo. Reroll if your starter is one.
-- **Trapping moves for weak Pokemon.** Wrap, Bind, Fire Spin and Clamp are legal only for a Pokemon under 351 BST that can still evolve.
+- **Trapping moves for weak Pokemon.** Wrap, Bind, Fire Spin and Clamp are legal only for a Pokemon with 351 BST or lower that can still evolve.
 - **Rival fights first.** Fight the rival on the S.S. Anne and in Pokemon Tower before doing anything else there (a Pokemon Center visit is fine).
 - **Dungeons.** Mt. Moon, Diglett's Cave, S.S. Anne, Rock Tunnel, Game Corner + Rocket Hideout, Pokemon Tower, Silph Co., Seafoam Islands, Victory Road.
 - **HM friend.** If Roar or Whirlwind drags your HM friend in, switch back immediately. You may box the HM friend when it isn't needed.

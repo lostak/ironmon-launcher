@@ -1,6 +1,25 @@
 # Changelog
 
+## 2026-12-04 (late afternoon): the lid is the title bar
+
+- **No native title bar**: the Pokedex lid is the window's top edge (`app/titlebar.py` subclasses the window: no
+  caption in `WM_NCCALCSIZE`, `HTCAPTION` on the empty lid in `WM_NCHITTEST`). Drag the lid to move, double-click to
+  maximise, drag to a screen edge or Win+arrows to snap, right-click for the system menu, resize from any edge (the top
+  edge too). Minimise, maximise/restore and close are drawn as the device's small rounded buttons in the dark notch,
+  top right, with the game, mode and attempt beside them. One taskbar button, every palette; game fullscreen (F11)
+  turns it all off and back on.
+- **Rules panel follows the Play tab**: the Rules panel (` key) shows the game and mode last clicked on the Play tab,
+  or the run being played if that's newer; an open panel switches when the pick changes (`POST /api/selection`).
+
 ## 2026-12-04 (afternoon, module swaps): one copy of everything
+
+- **Pokedex top bar**: the bar is drawn as the device lid. A raised left section holds the big blue lens, the three
+  lights, the IRONMON wordmark and the MON logo, then an angled step drops to the lower edge the tabs sit on, with
+  the device's inset line following the step. Follows every palette; narrow windows put the logo under the lights.
+- New ROMs are checked at every startup too (dropped ROMs copied in, every ROM folder rescanned).
+
+- ROMs dropped in `OneDrive\Desktop\Ironmon\ROM` (subfolders and zips too) are copied into the launcher's ROM
+  folder when that game has none yet: clean ROMs only, nothing moved, overwritten or deleted (LeafGreen didn't show).
 
 - QA round 13: the attempt table scrolls sideways when narrow instead of squeezing names; the six tiles wrap 3+3;
   Ctrl+1..7 work whatever has the keyboard (read in the window's key poll); bad API requests get a friendly 400 and

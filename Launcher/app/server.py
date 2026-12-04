@@ -25,6 +25,19 @@ NAV = {"seq": 0, "want": None, "current": "play", "pick": None}  # pick: a tab f
 _nav_cond = threading.Condition()
 
 
+# What's picked on the Play tab right now (the page reports every change). The Rules panel shows this, unless a game
+# was launched after the pick, in which case it shows the game being played (QA R1: "accurate for whatever you click").
+SELECTION = {"game": None, "ruleset": None, "t": 0.0}
+
+
+def rules_target():
+    """(game, ruleset) the Rules panel should show: the newer of the Play tab's pick and the last launch."""
+    last = core.state().get("last") or {}
+    if SELECTION["game"] and SELECTION["ruleset"] and SELECTION["t"] >= float(last.get("t") or 0):
+        return SELECTION["game"], SELECTION["ruleset"]
+    return last.get("game"), last.get("ruleset")
+
+
 def request_tab(name):
     with _nav_cond:
         NAV["seq"] += 1
@@ -238,8 +251,8 @@ class Handler(BaseHTTPRequestHandler):
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/rules":
                 from . import rulebook
-                last = core.state().get("last") or {}
-                game, mode = q.get("game") or last.get("game"), q.get("mode") or last.get("ruleset")
+                cur_game, cur_mode = rules_target()
+                game, mode = q.get("game") or cur_game, q.get("mode") or cur_mode
                 if q.get("game") and q["game"] not in catalog.GAME:
                     return self.send(404, {"rules": [], "error": f"There's no game called {q['game']!r}."})
                 if game not in catalog.GAME or not mode:
@@ -361,6 +374,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "Not a web link"})
                 os.startfile(url)
                 return self.send(200, {"ok": True})
+            if u.path == "/api/selection":
+                game, rs = b.get("game"), catalog.base_ruleset(str(b.get("ruleset") or ""))
+                if game not in catalog.GAME or not catalog.ruleset(game, rs):
+                    return self.send(400, {"error": "Unknown game or ruleset."})
+                SELECTION.update(game=game, ruleset=rs, t=time.time())
+                return self.send(200, {"ok": True})
             if u.path == "/api/nav":
                 if b.get("current") in ("play", "log", "stats", "mods", "help"):
                     NAV["current"] = b["current"]
@@ -387,6 +406,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve():
+    try:  # new ROMs at every startup: copy clean ones dropped on the OneDrive desktop, then rescan every game folder
+        added = core.adopt_dropped_roms()
+        if added:
+            core._log("startup: added ROMs for " + ", ".join(added))
+        for g in catalog.GAMES:
+            core.find_rom(g["id"])  # romtools identifies (and caches) whatever is in each ROM folder now
+    except Exception:
+        core.note_error("server.startup_roms")
     try:  # runs archived by an older launcher: their attempts leave the log and stats too (QA Q18)
         attempts.sync_archived_runs(core.archived_run_profiles())
     except Exception:

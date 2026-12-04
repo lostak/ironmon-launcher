@@ -508,8 +508,14 @@ async function archiveRun(id,name){
   if(res.error){alert(res.error);return}
   sel.run=null;await loadGames();
 }
+let sentPick="";
+function reportPick(){  // the Rules panel (` key) follows what's picked here (QA R1)
+  const k=sel.game+"|"+sel.ruleset;if(k===sentPick||!sel.game||!sel.ruleset)return;sentPick=k;
+  fetch("/api/selection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:sel.game,ruleset:sel.ruleset})}).catch(()=>{sentPick=""});
+}
 function renderGo(){
   const game=gameById(sel.game), r0=game.rulesets.find(x=>x.id===sel.ruleset), run=activeRun(game,r0);
+  reportPick();
   const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;

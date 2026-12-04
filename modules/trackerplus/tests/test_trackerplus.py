@@ -315,7 +315,8 @@ class TestCoverage(LuaCase):
         path = os.path.join(TRACKER, "data", "MoveData.lua")
         if not os.path.exists(path):
             self.skipTest("Ironmon Tracker not installed")
-        src = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
         block = re.search(r"MoveData\.TypeToEffectiveness = \{(.*?)\n\}", src, re.S).group(1)
         theirs = {}
         for atk, body in re.findall(r"(\w+) = \{([^}]*)\}", block):

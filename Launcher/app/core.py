@@ -843,10 +843,53 @@ def _raise_when_open(pid, timeout=60):
         time.sleep(0.5)
 
 
+# Where the owner drops ROMs: the "Ironmon" folder on his OneDrive desktop (the shortcuts live there too). A clean ROM
+# dropped there (or in a subfolder, or zipped) is copied into the launcher's own ROM folder when that game has none.
+DROP_ROMS = os.path.join(os.environ.get("OneDrive") or os.path.join(os.path.expanduser("~"), "OneDrive"),
+                         "Desktop", "Ironmon", "ROM")
+ROM_EXTS = (".gba", ".gb", ".gbc", ".zip")
+
+
+def adopt_dropped_roms(rt=None):
+    """Copies clean ROMs from DROP_ROMS into ROM/<Game> for games that have no ROM yet. Never moves or deletes the
+    user's file, never overwrites, and only takes files romtools identifies as clean. Returns the game ids adopted."""
+    rt = rt or romtools()
+    if not rt or not os.path.isdir(DROP_ROMS) or os.path.normcase(os.path.abspath(DROP_ROMS)) == os.path.normcase(ROMS):
+        return []
+    adopted = []
+    for base, _dirs, files in os.walk(DROP_ROMS):
+        for name in sorted(files):
+            if os.path.splitext(name)[1].lower() not in ROM_EXTS:
+                continue
+            src = os.path.join(base, name)
+            try:
+                info = rt.identify(src)
+            except Exception:
+                continue
+            gid = info.get("game")
+            if info.get("status") != "clean" or gid not in catalog.GAME or gid in adopted:
+                continue
+            if rt.find_roms(game_folder(gid), gid):
+                continue  # that game already has a ROM: leave it alone
+            dst = os.path.join(game_folder(gid), name)
+            if os.path.exists(dst):
+                continue
+            os.makedirs(game_folder(gid), exist_ok=True)
+            shutil.copy2(src, dst + ".part")
+            os.replace(dst + ".part", dst)
+            _log(f"Added the {catalog.GAME[gid]['name']} ROM from {src}")
+            adopted.append(gid)
+    return adopted
+
+
 def game_status():
     """Everything the UI needs to draw the pickers."""
     out = []
     rt = romtools()
+    try:
+        adopt_dropped_roms(rt)
+    except Exception:
+        note_error("core.adopt_dropped_roms")
     for g in catalog.GAMES:
         rom = find_rom(g["id"]) if rt else None
         rulesets = []

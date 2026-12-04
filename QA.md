@@ -423,3 +423,22 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
   double period ("...very limited healing.. 3 attempts.", "...mid-game pivot.. 60% level boost."). The Continue banner reads
   "Last played: , attempt 2." (the run name is missing from its label).
 - V3: not rechecked yet (PC in use). host.py now reads Ctrl+1..7 in poll_keys.
+
+## Round 15 (08:30), rules accuracy for every game and ruleset (the owner: "make sure the rules are accurate for whatever version you click on")
+- Sources re-fetched today and byte-identical to the saved copies: ironmon.gg (the valiant-code rules gist), the
+  UTDZac settings gist (game-specific rules + Kaizo Doubles), the Super Kaizo README, and Kentacohut's Gen 1 Kaizo pastebin.
+- All 60 game x ruleset combos pulled from /api/rules and checked against them: right mode rules inherited
+  (Standard 15, Ultimate 9, Kaizo 15, Survival 8 + 4 replacements + 2 Elite 4), right replacements (Survival
+  heal/TM/move/ability rules, Doubles two pivots, Super Kaizo draining moves, FRLG Survival rival fights, FRLG Super Kaizo
+  Sevii), right game rules per family (RSE dungeons and Kaizo extras on Ruby/Sapphire/Emerald, FRLG rival and Sevii rules,
+  Emerald vs R/S win condition, Gen 1/2 rules). Numbers and wording spot-checked (BST caps, weight class, heal limit, PP Up,
+  flutes, E4 rules). No wrong Gen 3 rule found.
+- Fixed (mine): three titles read "Survival: weak Pokemon may visit Sevii", "Survival: rival fights", "Super Kaizo: early
+  hidden items"; the Help pages strip the prefix, leaving a lower-case title. Capitalised, docs rebuilt.
+- **R1. Rules panel ignores what you click (open, launcher).** The ` Rules panel reads state.json `last`, which only changes
+  when a game is launched. Clicking LeafGreen Survival on Play and opening Rules still shows the last launched game
+  (now LeafGreen Standard). It should follow the Play tab's current selection (or show both).
+- **R2. Gen 1 Survival trapping rule (open, gen12).** g1.trapping_survival says "under 351 BST"; the gist says "351 BST or lower".
+- R3 (gen12, judgment call): Kentacohut's Gen 1 Kaizo says the starter is always random with no favorites; the gen12 rules
+  keep the favorites clause. The official gist only points to the pastebin "for more details".
+- Main is now at attempt 9 and BizHawk is open on LeafGreen Standard (the owner playing); I left both alone.

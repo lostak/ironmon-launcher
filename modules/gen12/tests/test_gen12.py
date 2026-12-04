@@ -20,6 +20,16 @@ class Clock:
         return self.t
 
 
+def _read(p, mode="r"):
+    with open(p, mode, **({} if "b" in mode else {"encoding": "utf-8"})) as f:
+        return f.read()
+
+
+def _write(p, data):
+    with open(p, "wb" if isinstance(data, bytes) else "w", **({} if isinstance(data, bytes) else {"encoding": "utf-8"})) as f:
+        f.write(data)
+
+
 def types(events):
     return [e["type"] for e in events]
 
@@ -351,7 +361,7 @@ class TestFilesAndSession(unittest.TestCase):
             ev = s.poll()
             self.assertEqual(types(ev), ["session"])
             self.assertEqual(s.poll(), [])                      # same file, nothing new
-            st = json.load(open(os.path.join(d, "state.json"), encoding="utf-8"))
+            st = json.loads(_read(os.path.join(d, "state.json")))
             self.assertEqual(st["snapshot"]["party"][0]["species"]["name"], "Charmander")
             self.assertEqual(st["summary"]["attempt"], 3)
             fg.set_party([starter(fg, level=7)])
@@ -360,7 +370,7 @@ class TestFilesAndSession(unittest.TestCase):
                 f.write(memory.build_dump(2, "PM_CRYSTAL", fg.image()))
             os.utime(os.path.join(d, "wram.bin"), ns=(1, 2_000_000_000_000_000_000))
             self.assertEqual(types(s.poll()), ["level_up"])
-            lines = open(os.path.join(d, "events.jsonl"), encoding="utf-8").read().splitlines()
+            lines = _read(os.path.join(d, "events.jsonl")).splitlines()
             self.assertEqual([json.loads(x)["type"] for x in lines], ["session", "level_up"])
             with open(os.path.join(d, "requests.jsonl"), "a") as f:
                 f.write('{"type":"roll","t":1}\n{"type":"ro')
@@ -369,9 +379,9 @@ class TestFilesAndSession(unittest.TestCase):
                 f.write('ll","t":2}\n')
             self.assertEqual(s.requests(), [{"type": "roll", "t": 2}])
             s.set_overlay("Attempt 3")
-            self.assertEqual(open(os.path.join(d, "overlay.txt")).read(), "Attempt 3")
+            self.assertEqual(_read(os.path.join(d, "overlay.txt")), "Attempt 3")
             cfg = s.bridge_config(script_dir=d, roll_command='"C:/x y/python.exe" roll')
-            self.assertIn("roll_command", open(cfg).read())
+            self.assertIn("roll_command", _read(cfg))
 
 
 class TestSettingsAndRules(unittest.TestCase):
@@ -382,7 +392,7 @@ class TestSettingsAndRules(unittest.TestCase):
 
     def test_rnqs_files(self):
         for k, s in settings.STRINGS.items():
-            raw = open(settings.settings_path(k), "rb").read()
+            raw = _read(settings.settings_path(k), "rb")
             version, n = struct.unpack(">ii", raw[:8])
             self.assertEqual(version, 321)
             self.assertEqual(raw[8:].decode("ascii"), s[3:])
@@ -428,10 +438,10 @@ class TestSettingsAndRules(unittest.TestCase):
             self.assertEqual((r["patches"], r["source"], r["steps"]), ([], None, []), g)   # vanilla: no Crystal patch either
         with tempfile.TemporaryDirectory() as d:
             rom = os.path.join(d, "Crystal.gbc")
-            open(rom, "wb").write(b"vanilla rom")
+            _write(rom, b"vanilla rom")
             out = settings.make_seed("crystal", "original", rom, os.path.join(d, "s", "o.gbc"), "java", "zx.jar", os.path.join(d, "w"))
-            self.assertEqual(open(out, "rb").read(), b"vanilla rom")                    # a copy; nothing randomized
-            self.assertEqual(open(rom, "rb").read(), b"vanilla rom")
+            self.assertEqual(_read(out, "rb"), b"vanilla rom")                    # a copy; nothing randomized
+            self.assertEqual(_read(rom, "rb"), b"vanilla rom")
         m = gen12.manifest()
         for g in m["games"].values():
             self.assertEqual(g["rulesets"]["original"]["steps"], [])
@@ -465,8 +475,8 @@ class TestSettingsAndRules(unittest.TestCase):
 
         def fake(java, jar, settings_file, rom_in, rom_out, log=True):
             calls.append((os.path.basename(settings_file), os.path.basename(rom_in), os.path.basename(rom_out)))
-            open(rom_out, "wb").write(b"x")
-            open(os.path.splitext(rom_out)[0] + ".log", "w").write("log")
+            _write(rom_out, b"x")
+            _write(os.path.splitext(rom_out)[0] + ".log", "log")
             return rom_out
 
         real = settings.randomize
@@ -474,7 +484,7 @@ class TestSettingsAndRules(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as d:
                 rom = os.path.join(d, "Crystal.gbc")
-                open(rom, "wb").write(b"rom")
+                _write(rom, b"rom")
                 out = settings.make_seed("crystal", "kaizo", rom, os.path.join(d, "seed1.gbc"), "java", "zx.jar", os.path.join(d, "w"))
                 settings.make_seed("crystal", "kaizo", rom, os.path.join(d, "seed2.gbc"), "java", "zx.jar", os.path.join(d, "w"))
                 self.assertEqual([c[0] for c in calls], ["Gen2 60 Percent Prereq.rnqs", "Gen2 Kaizo.rnqs", "Gen2 Kaizo.rnqs"])
@@ -482,7 +492,7 @@ class TestSettingsAndRules(unittest.TestCase):
                 self.assertTrue(out.endswith("seed1.gbc"))
                 calls.clear()
                 rom = os.path.join(d, "Yellow.gb")
-                open(rom, "wb").write(b"rom")
+                _write(rom, b"rom")
                 settings.make_seed("yellow", "survival", rom, os.path.join(d, "y.gbc"), "java", "zx.jar", os.path.join(d, "w"))
                 self.assertEqual([c[0] for c in calls], ["Gen1 Part1 Survival.rnqs", "Gen1 Part2 Slow EXP.rnqs"])
                 self.assertEqual(calls[1][1], calls[0][2])
@@ -589,6 +599,24 @@ class TestSettingsAndRules(unittest.TestCase):
             hits = [r["id"] for r in every if word in " ".join(r["keywords"]).lower()]
             self.assertGreaterEqual(len(hits), 4, word)
 
+    def test_gen1_rules_match_their_sources(self):
+        """QA R2/R3: Gen 1 rules as the settings gist and the Gen 1 Kaizo/Survival rulesets word them."""
+        sv1 = {r["id"]: r for r in rules.ruleset(1, "survival", "yellow")["rules"]}
+        self.assertIn("351 BST or lower", sv1["g1.trapping_survival"]["text"])
+        for mode in ("kaizo", "survival", "superkaizo"):
+            got = {r["id"]: r for r in rules.ruleset(1, mode, "yellow")["rules"]}
+            with self.subTest(mode):
+                self.assertNotIn("std.random_starter", got)       # starter always random, no favorites
+                self.assertNotIn("sv.favorites", got)
+                self.assertIn("No favorites", got["g1.random_starter"]["text"])
+        for gen, game, mode in ((1, "red", "standard"), (1, "red", "ultimate"), (2, "crystal", "kaizo")):
+            ids = [r["id"] for r in rules.ruleset(gen, mode, game)["rules"]]
+            self.assertIn("std.random_starter", ids)              # favorites clause still applies there
+            self.assertNotIn("g1.random_starter", ids)
+        ids = [r["id"] for r in rules.ruleset(1, "kaizo", "red")["rules"]]
+        std = [r["id"] for r in rules.RULES["modes"]["standard"]["rules"]]
+        self.assertEqual(ids.index("g1.random_starter"), std.index("std.random_starter"))
+
     def test_leader_and_boss_names_find_rules(self):
         def hits(gen, mode, game, word):
             return [r["id"] for r in rules.ruleset(gen, mode, game)["rules"]
@@ -625,11 +653,11 @@ class TestLuaBridge(unittest.TestCase):
             result = lua_harness.run_bridge(lua, os.path.join(ROOT, "lua", "gen12_bridge.lua"), d, fg.image(), b"POKEMON YELLOW",
                                             frames=70, hold_combo=True)
             self.assertEqual(result, "done", result)
-            raw = open(os.path.join(d, "wram.bin"), "rb").read()
+            raw = _read(os.path.join(d, "wram.bin"), "rb")
             frame, title, img = memory.parse_dump(raw)
             self.assertEqual(title, "POKEMON YELLOW")
             self.assertEqual(img.data, fg.image())
-            reqs = [json.loads(x)["type"] for x in open(os.path.join(d, "requests.jsonl")).read().splitlines()]
+            reqs = [json.loads(x)["type"] for x in _read(os.path.join(d, "requests.jsonl")).splitlines()]
             self.assertEqual(reqs, ["bridge_started", "loading", "roll"])
             self.assertFalse(os.path.exists(os.path.join(d, "load_rom.txt")))
             # and the Python side reads it
@@ -674,7 +702,7 @@ end
                                         frames=frames, extra_cfg=extra_cfg, extra_lua=mock)
         self.assertEqual(result, "done", result)
         p = os.path.join(d, "calls.txt")
-        return open(p).read().splitlines() if os.path.exists(p) else []
+        return _read(p).splitlines() if os.path.exists(p) else []
 
     def read(self, p):
         with open(p, encoding="utf-8") as f:
@@ -708,7 +736,7 @@ end
             self.assertEqual(len(flushes), 1, calls)               # one flush for one save, none while nothing changes
             self.assertTrue(100 < flushes[0] <= 100 + 2 * 30 + 1, flushes)
             self.assertEqual(self.read(os.path.join(d, "seed.SaveRAM")), "flushed")
-            reqs = [json.loads(x)["type"] for x in open(os.path.join(d, "requests.jsonl")).read().splitlines()]
+            reqs = [json.loads(x)["type"] for x in _read(os.path.join(d, "requests.jsonl")).splitlines()]
             self.assertIn("saved", reqs)
 
     def test_without_cart_ram_it_falls_back_to_a_timed_flush(self):
