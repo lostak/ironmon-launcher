@@ -6,7 +6,7 @@
     s.current()
     srv = ironstats.OverlayServer(s); url = srv.start()   # http://127.0.0.1:47920/
 """
-from . import compute, logdata
+from . import compute, logdata, svgchart
 from .server import Stats, OverlayServer, DEFAULT_PORT
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

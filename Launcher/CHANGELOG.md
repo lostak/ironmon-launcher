@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-04 (evening): Custom ruleset and changeable controls
+
+- **Custom ruleset** (every game, Gen 1/2 too): pick exactly what the randomizer changes, with no Ironmon rules.
+  "4. Your seed" on the Play tab has one card per part of the seed (starters, wild Pokemon, trainers, stats, types,
+  abilities, evolutions, moves, TMs, tutors, move data, items, static Pokemon), each a dropdown with Details for the
+  smaller options, plus "Run ends when" (whole party or lead faints), level changes and extras like running shoes.
+  Presets: Everything random, Ironmon-like, Nothing random, and any you save ("Save as preset…", works for every game).
+  Picks are saved per run as you change them and the next seed uses them; Custom runs have their own saves and
+  attempt counts like any ruleset. The settings string is built over the game's Standard string with the
+  randomizer's own byte layout (`app/customrules.py`). Tests: `tests/test_custom_ruleset.py` (encoder round trip of
+  every shipped string, every option value, presets for every game, real ZX randomizer runs on the Gen 3 ROMs here).
+- **Change controls** (Play tab, under the key list): every GBA/Game Boy button's key and controller button, the
+  speed keys (faster, slower, hold to fast forward, with Ctrl/Shift/Alt allowed), the Rules and fullscreen keys (and
+  a controller button for each), and the new-seed combo. Click a box and press the key or controller button; Esc
+  cancels, Backspace clears. Two things on one key are flagged red and can't be saved; a key BizHawk already uses
+  (e.g. F, frame advance) is flagged yellow. Reset to defaults gives back WASD, K=A, J=B, U/O=L/R, Enter=Start,
+  Space=Select. Saved in `data/bindings.json`; written into BizHawk's config and the tracker's new-seed buttons when
+  a game opens; the launcher's own keys change at once and the top bar's buttons show them. While a box waits for a
+  key the launcher's hotkeys stand down, so F11 or ` can be bound. Gen 1/2's new-seed combo stays A + B + Start (the
+  Gen 1/2 script has it built in). Tests: `tests/test_bindings.py`.
+
 ## 2026-12-04 (late afternoon): the lid is the title bar
 
 - **No native title bar**: the Pokedex lid is the window's top edge (`app/titlebar.py` subclasses the window: no
@@ -15,7 +36,7 @@
   of drag, double-click, top-edge and corner resize, drag-to-top snap, max and min buttons:
   `set IRONMON_UI_TESTS=1`).
 - **Speed buttons follow the game**: changing speed with - and = (or BizHawk's menu) now lights the right button on
-  the Game tab. BizHawk's Lua reports its real speed (`client.getconfig().SpeedPercent`) to `dataizhawk_speed.txt`
+  the Game tab. BizHawk's Lua reports its real speed (`client.getconfig().SpeedPercent`) to `data/bizhawk_speed.txt`
   when it changes (both the Gen 3 bridge and the Gen 1/2 script); the window's tick reads it. A speed between the
   buttons shows as "SPEED 150%". Test: `tests/test_speed_sync.py`.
 - `server.py`: an invalid `\l` escape in the 500 message (a SyntaxWarning now, an error in a later Python).

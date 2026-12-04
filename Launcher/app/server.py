@@ -28,7 +28,28 @@ _nav_cond = threading.Condition()
 # What's picked on the Play tab right now (the page reports every change). The Rules panel shows this, unless a game
 # was launched after the pick, in which case it shows the game being played (QA R1: "accurate for whatever you click").
 SELECTION = {"game": None, "ruleset": None, "t": 0.0}
+CAPTURE = {"until": 0.0}  # the Controls panel is waiting for a key: the launcher's own hotkeys stand down
 
+
+def capturing():
+    return time.time() < CAPTURE["until"]
+
+
+
+def bizhawk_hotkeys():
+    """BizHawk's own hotkeys ({name: key}) so the Controls panel can warn about a key both would use."""
+    try:
+        with open(os.path.join(core.BIZHAWK, "config.ini"), encoding="utf-8-sig") as f:
+            return json.load(f).get("HotkeyBindings") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def bindings_view(b=None):
+    from . import bindings
+    b = b or bindings.load()
+    return {"bindings": b, "defaults": bindings.defaults(), "catalog": bindings.catalog_for_ui(),
+            "conflicts": bindings.conflicts(b, bizhawk_hotkeys()), "describe": bindings.describe(b)}
 
 class BadRequest(ValueError):
     """A request with a clear problem; its message is shown as is (a 400)."""
@@ -269,6 +290,18 @@ class Handler(BaseHTTPRequestHandler):
                     scan.setdefault("errors", []).extend(dl_notes)
                 return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
+            if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
+                return self.send(200, bindings_view())
+            if u.path == "/api/custom":  # the Custom ruleset's options, this run's picks and the presets
+                from . import customrules
+                game = q.get("game")
+                if game not in catalog.GAME:
+                    raise BadRequest(f"There's no game called '{game}'." if game else "Pick a game first.")
+                rs = catalog.with_run("custom", q.get("run") or None)
+                picks = customrules.picks_for(game, rs)
+                return self.send(200, {"options": customrules.options(game), "picks": picks,
+                                       "summary": customrules.summary(game, picks),
+                                       "presets": customrules.presets(game)})
             if u.path == "/api/rules":
                 from . import rulebook
                 cur_game, cur_mode = rules_target()
@@ -402,6 +435,45 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "Not a web link"})
                 os.startfile(url)
                 return self.send(200, {"ok": True})
+            if u.path == "/api/backup/now":  # the log, the saves and today's snapshot zip, right away
+                backup.run()
+                path = backup.nightly(force=True)
+                return self.send(200, {"ok": bool(path), "backup": backup.status()})
+            if u.path == "/api/bindings/capture":
+                CAPTURE["until"] = time.time() + 20 if b.get("on") else 0.0
+                return self.send(200, {"ok": True})
+            if u.path in ("/api/bindings", "/api/bindings/reset"):
+                from . import bindings
+                if u.path.endswith("/reset"):
+                    bindings.reset()
+                else:
+                    try:
+                        bindings.save(b.get("bindings"))
+                    except ValueError as e:
+                        raise BadRequest(str(e))
+                # BizHawk reads its config when it opens: the new keys apply from the next game launch
+                return self.send(200, dict(bindings_view(), bizhawkRunning=core.bizhawk_running()))
+            if u.path in ("/api/custom", "/api/custom/preset"):
+                from . import customrules
+                game = b.get("game")
+                if game not in catalog.GAME:
+                    raise BadRequest(f"There's no game called '{game}'." if game else "Pick a game first.")
+                try:
+                    if u.path.endswith("/preset"):
+                        if b.get("delete"):
+                            customrules.delete_preset(b["delete"])
+                        else:
+                            customrules.save_preset(b.get("name"), b.get("picks"), game)
+                        return self.send(200, {"presets": customrules.presets(game)})
+                    rs = catalog.with_run("custom", b.get("run") or None)
+                    picks = customrules.save_picks(game, rs, b.get("picks"))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                try:  # the tracker's New Run (J+K+Enter) reads this file: new picks apply to the next seed
+                    core.settings_files(game, rs)
+                except Exception:
+                    core.note_error("server custom settings")
+                return self.send(200, {"picks": picks, "summary": customrules.summary(game, picks)})
             if u.path == "/api/selection":
                 game, rs = b.get("game"), catalog.base_ruleset(str(b.get("ruleset") or ""))
                 if game not in catalog.GAME or not catalog.ruleset(game, rs):
@@ -449,4 +521,6 @@ def serve():
         traceback.print_exc()
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    if not os.environ.get("IRONMON_NO_NIGHTLY"):
+        backup.start_nightly()
     return httpd

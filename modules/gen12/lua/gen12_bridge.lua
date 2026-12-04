@@ -2,7 +2,9 @@
 --
 -- It does no game logic. Several times a second it copies Game Boy work RAM (C000-DFFF, 8 KB) into a
 -- snapshot file that the Python tracker (modules/gen12/gen12) decodes. It also:
---   * reports a held J+K+Enter (B + A + Start) as a "roll" request, for the app to load a new seed
+--   * reports the new-seed combo, held for a second, as a "roll" request, for the app to load a new seed.
+--     The combo is the one picked in the launcher ("combo" in Launcher/data/bindings.json, re-read every
+--     few seconds); A + B + Start when there is none, or when it uses buttons a Game Boy doesn't have.
 --   * shows a line of text on screen that the app can set (overlay file)
 --   * keeps the in-game save safe: BizHawk only writes SaveRAM to disk when the ROM closes, so a crash or
 --     a hard kill would lose every in-game save since. The bridge watches cartridge RAM and, once a change
@@ -16,7 +18,8 @@
 -- Config: an optional file gen12_bridge_config.lua next to this script that returns a table:
 --   return { dump = "C:/.../wram.bin", requests = "C:/.../requests.jsonl", overlay = "C:/.../overlay.txt",
 --            load = "C:/.../load_rom.txt", every = 15, roll_command = nil,
---            saveram_dir = "C:/.../BizHawk/Gameboy/SaveRAM", flush_every = 60 }
+--            saveram_dir = "C:/.../BizHawk/Gameboy/SaveRAM", flush_every = 60,
+--            bindings = "C:/.../Launcher/data/bindings.json", combo = nil }   -- combo = {"A", "B", "Select"} fixes it
 -- The app can make BizHawk open a ROM (e.g. a fresh seed) by writing its full path into the load file;
 -- the bridge picks it up within a second, deletes the file and opens it with a blank save. A second line
 -- "keep" opens it with its existing save instead (e.g. to continue a run).
@@ -28,7 +31,9 @@ local runtime = here .. "..\\runtime\\"
 local cfg = { dump = runtime .. "wram.bin", requests = runtime .. "requests.jsonl", overlay = runtime .. "overlay.txt",
 	load = runtime .. "load_rom.txt", every = 15, roll_command = nil,
 	-- BizHawk's Game Boy save folder (GB_GBC_SGB: ./Gameboy/SaveRAM) in the usual Ironmon layout
-	saveram_dir = here .. "../../../BizHawk/Gameboy/SaveRAM/", flush_every = 60, flush_fallback = 1800 }
+	saveram_dir = here .. "../../../BizHawk/Gameboy/SaveRAM/", flush_every = 60, flush_fallback = 1800,
+	-- the launcher's control bindings; its "combo" is the new-seed combo
+	bindings = here .. "../../../Launcher/data/bindings.json", combo = nil }
 do
 	local ok, user = pcall(dofile, here .. "gen12_bridge_config.lua")
 	if ok and type(user) == "table" then
@@ -135,10 +140,51 @@ local function appendRequest(kind)
 	end
 end
 
+local DEFAULT_COMBO = { "A", "B", "Start" }
+local GB_BUTTONS = { A = true, B = true, Start = true, Select = true, Up = true, Down = true, Left = true, Right = true }
+
+-- A combo the bridge can use: 2 to 4 different Game Boy buttons, or nil.
+local function validCombo(list)
+	if type(list) ~= "table" or #list < 2 or #list > 4 then return nil end
+	local seen = {}
+	for _, b in ipairs(list) do
+		if not GB_BUTTONS[b] or seen[b] then return nil end
+		seen[b] = true
+	end
+	return list
+end
+
+-- The "combo" list from bindings.json, read without a JSON library: only that one array of names is needed.
+local function readBindingsCombo(path)
+	local f = path and io.open(path, "rb")
+	if not f then return nil end
+	local text = f:read("*a") or ""
+	f:close()
+	local arr = text:match('"combo"%s*:%s*(%b[])')
+	if not arr then return nil end
+	local out = {}
+	for name in arr:gmatch('"([^"]*)"') do table.insert(out, name) end
+	return out
+end
+
+local combo, comboAge = DEFAULT_COMBO, nil
+local function currentCombo()       -- called once a frame
+	if comboAge == nil or comboAge >= 300 then   -- re-read every ~5 s, so a rebind applies without a restart
+		comboAge = 0
+		combo = validCombo(cfg.combo) or validCombo(readBindingsCombo(cfg.bindings)) or DEFAULT_COMBO
+	end
+	comboAge = comboAge + 1
+	return combo
+end
+
 local function checkCombo()
 	local pad = joypad.get() or {}
 	local function down(k) return pad[k] or pad["P1 " .. k] end
-	if down("A") and down("B") and down("Start") then
+	local held = true
+	for _, b in ipairs(currentCombo()) do
+		if not down(b) then held = false break end
+	end
+	if held then
 		comboFrames = comboFrames + 1
 		if comboFrames == 60 then
 			appendRequest("roll")

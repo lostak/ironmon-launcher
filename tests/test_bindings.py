@@ -1,0 +1,139 @@
+"""Changeable controls (the owner, 2026-12-04): keyboard keys, controller buttons, speed and launcher hotkeys, the
+new-seed combo. Saved in data/bindings.json, written into BizHawk's config.ini and the tracker's Settings.ini when a
+game opens. The defaults are the keys the launcher always used, so nothing changes until the player changes it."""
+import http.client
+import json
+import os
+import shutil
+import unittest
+
+import sandbox
+
+box = sandbox.get()
+core, server = box.core, box.server
+from app import bindings  # noqa: E402  (the sandbox's copy)
+
+CFG = {"AllTrollers": {
+    "GBA Controller": {b: "" for b in ("Up", "Down", "Left", "Right", "A", "B", "L", "R", "Start", "Select", "Power")},
+    "Gameboy Controller": {**{b: "" for b in ("Up", "Down", "Left", "Right", "A", "B", "Start", "Select")},
+                           **{"P1 " + b: "" for b in ("Up", "A")}}},
+    "HotkeyBindings": {"Fast Forward": "Tab", "Increase Speed": "Equals", "Decrease Speed": "Minus",
+                       "Frame Advance": "F", "Pause": "Pause"}}
+
+
+class Bindings(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(bindings.reset)
+
+    def test_defaults_are_the_old_keys(self):
+        d = bindings.describe(bindings.defaults())
+        self.assertEqual((d["move"], d["a"], d["b"], d["l"], d["r"], d["start"], d["select"]),
+                         ("W A S D", "K", "J", "U", "O", "Enter", "Space"))
+        self.assertEqual((d["rules"], d["fullscreen"], d["speedUp"], d["speedDown"]), ("`", "F11", "=", "-"))
+        self.assertEqual(bindings.tracker_combo(bindings.defaults()), "A, B, Start")
+        self.assertEqual(bindings.conflicts(bindings.defaults(), CFG["HotkeyBindings"]), [])
+
+    def test_conflicts(self):
+        b = bindings.defaults()
+        b["launcher"]["rules"]["key"] = "K"
+        c = bindings.conflicts(b)
+        self.assertEqual([x["level"] for x in c], ["error"])
+        self.assertIn("Rules panel", c[0]["text"])
+        with self.assertRaises(ValueError):
+            bindings.save(b)
+        b = bindings.defaults()
+        b["buttons"]["A"]["key"] = "F"   # BizHawk's frame advance: allowed, but flagged
+        c = bindings.conflicts(b, CFG["HotkeyBindings"])
+        self.assertEqual([x["level"] for x in c], ["warn"])
+        b = bindings.defaults()
+        b["buttons"]["B"]["pad"] = ["X1 A"]
+        self.assertTrue(any(x["level"] == "error" and x["kind"] == "pad" for x in bindings.conflicts(b)))
+
+    def test_junk_is_refused(self):
+        for bad in ({"buttons": {"A": {"key": "Escape"}}}, {"buttons": {"A": {"key": "Ctrl+K"}}},
+                    {"launcher": {"rules": {"key": "Nope"}}}, {"buttons": {"A": {"pad": ["Q"]}}},
+                    {"combo": ["A"]}, {"combo": ["A", "A"]}, {"combo": ["A", "Z"]}, []):
+            with self.assertRaises(ValueError, msg=bad):
+                bindings.clean(bad)
+        self.assertEqual(bindings.clean({"hotkeys": {"speedUp": {"key": "Ctrl+Equals"}}})["hotkeys"]["speedUp"]["key"],
+                         "Ctrl+Equals")
+
+    def test_written_into_bizhawk_and_tracker(self):
+        b = bindings.defaults()
+        b["buttons"]["A"] = {"key": "L", "pad": ["X1 B"]}
+        b["buttons"]["L"]["key"] = "Q"
+        b["hotkeys"]["speedUp"]["key"] = "Ctrl+Equals"
+        b["combo"] = ["L", "R", "Select"]
+        bindings.save(b)
+        os.makedirs(core.BIZHAWK, exist_ok=True)
+        path = os.path.join(core.BIZHAWK, "config.ini")
+        with open(path, "wb") as f:
+            f.write(b"\xef\xbb\xbf" + json.dumps(CFG).encode())
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        core.ensure_controls()
+        with open(path, encoding="utf-8-sig") as f:
+            cfg = json.load(f)
+        gba, gb = cfg["AllTrollers"]["GBA Controller"], cfg["AllTrollers"]["Gameboy Controller"]
+        self.assertEqual(gba["A"], "L, X1 B")
+        self.assertEqual(gba["L"].split(",")[0], "Q")
+        self.assertTrue(gb["A"].startswith("L") and gb["P1 A"].startswith("L"))
+        self.assertNotIn("L", gb)   # no shoulder buttons on a Game Boy
+        self.assertEqual(cfg["HotkeyBindings"]["Increase Speed"], "Ctrl+Equals")
+        self.assertEqual(cfg["HotkeyBindings"]["Frame Advance"], "F")   # BizHawk's own are left alone
+        self.assertEqual(bindings.tracker_combo(bindings.load()), "L, R, Select")
+        self.assertEqual(bindings.launcher_keys()["rules"][0], 0xC0)
+
+    def test_defaults_leave_bizhawk_config_alone(self):
+        cfg = json.loads(json.dumps(CFG))
+        bindings.apply_to_bizhawk(cfg, bindings.defaults())
+        again = json.loads(json.dumps(cfg))
+        self.assertFalse(bindings.apply_to_bizhawk(again, bindings.defaults()))   # second pass: nothing to change
+
+
+class Api(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.port = box.start_server()
+
+    def setUp(self):
+        self.addCleanup(bindings.reset)
+
+    def call(self, method, path, body=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        h = {"Origin": f"http://127.0.0.1:{self.port}"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            h.update({"Content-Type": "application/json", "Content-Length": str(len(data))})
+        c.request(method, path, data, h)
+        r = c.getresponse()
+        out = r.status, json.loads(r.read() or b"{}")
+        c.close()
+        return out
+
+    def test_get_save_reset(self):
+        st, d = self.call("GET", "/api/bindings")
+        self.assertEqual(st, 200)
+        self.assertEqual(d["bindings"], bindings.defaults())
+        self.assertIn("catalog", d)
+        b = d["bindings"]
+        b["launcher"]["fullscreen"]["key"] = "F10"
+        st, d = self.call("POST", "/api/bindings", {"bindings": b})
+        self.assertEqual((st, d["describe"]["fullscreen"]), (200, "F10"))
+        b["launcher"]["fullscreen"]["key"] = "W"
+        st, d = self.call("POST", "/api/bindings", {"bindings": b})
+        self.assertEqual(st, 400)
+        self.assertIn("both on", d["error"])
+        self.assertEqual(bindings.load()["launcher"]["fullscreen"]["key"], "F10")   # the bad save changed nothing
+        st, d = self.call("POST", "/api/bindings/reset", {})
+        self.assertEqual((st, d["bindings"]), (200, bindings.defaults()))
+
+    def test_capture_quiets_the_launcher_keys(self):
+        self.call("POST", "/api/bindings/capture", {"on": True})
+        self.assertTrue(server.capturing())
+        self.call("POST", "/api/bindings/capture", {"on": False})
+        self.assertFalse(server.capturing())
+
+
+if __name__ == "__main__":
+    unittest.main()

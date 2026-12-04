@@ -45,6 +45,7 @@ RULESET_INFO = {
     "survival": ("Survival", "Kaizo variant with a few PC heals but harsher encounters."),
     "superkaizo": ("Super Kaizo", "Kaizo with Smart AI trainers, 6-mon gym leaders and a mid-game pivot."),
     "doubles": ("Kaizo Doubles", "Every trainer battle is a 2v2 double battle."),
+    "custom": ("Custom", "Pick exactly what the randomizer changes. No Ironmon rules."),
 }
 
 # ---------------------------------------------------------------- games
@@ -210,10 +211,13 @@ def ruleset(game_id, rs_id):
     """Resolved recipe for one game + ruleset, or None if that combination doesn't exist.
     Raises ManifestMissing when the manifest for the game's generation can't be read: playing with
     out-of-date settings silently would be worse than saying so. A run-qualified id gets its ruleset's recipe."""
-    rs_id = base_ruleset(rs_id)
+    full, rs_id = rs_id, base_ruleset(rs_id)
     g = GAME[game_id]
     if rs_id not in RULESET_INFO:
         return None
+    if rs_id == "custom":  # built from the run's own picks (customrules.py), on the game's Standard settings
+        from . import customrules
+        return customrules.recipe(game_id, full)
     if g["gen"] == 3:
         if not MANIFEST:
             raise ManifestMissing(f"Can't read {MANIFEST_PATH}")

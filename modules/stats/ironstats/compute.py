@@ -107,6 +107,49 @@ def streaks(rows, now=None):
     }
 
 
+# ---------------------------------------------------------------- charts
+_K = ["Brock", "Misty", "Lt. Surge", "Erika", "Koga", "Sabrina", "Blaine", "Giovanni"]
+_H = ["Roxanne", "Brawly", "Wattson", "Flannery", "Norman", "Winona", "Tate & Liza"]
+_J = ["Falkner", "Bugsy", "Whitney", "Morty", "Chuck", "Jasmine", "Pryce", "Clair",
+      "Brock", "Misty", "Lt. Surge", "Erika", "Janine", "Sabrina", "Blaine", "Blue"]
+# The leader whose badge is the Nth one, in the usual order, per game
+LEADERS = {"red": _K, "blue": _K, "yellow": _K, "firered": _K, "leafgreen": _K,
+           "gold": _J, "silver": _J, "crystal": _J,
+           "ruby": _H + ["Wallace"], "sapphire": _H + ["Wallace"], "emerald": _H + ["Juan"]}
+
+
+def badge_label(badges, game=None):
+    """0 -> 'No badges'; 3 with game 'emerald' -> '3 badges (after Wattson)'."""
+    if not badges:
+        return "No badges"
+    leaders = LEADERS.get(game) or []
+    after = f" (after {leaders[badges - 1]})" if 0 < badges <= len(leaders) else ""
+    return f"{badges} badge{'s' if badges != 1 else ''}{after}"
+
+
+def charts(rows):
+    """Bar-chart data for where runs end. Each chart is [{"label", "count"}], biggest or in order.
+
+    deathsByLocation: every location deaths happened at (most first).
+    deathsByBadge:    deaths at each badge count, 0 up to the most reached, named by the leader when one game is shown.
+    endedAfter:       the last big fight beaten before each death.
+    """
+    died = [r for r in rows if r.get("status") == "Died"]
+    games = {r.get("game") for r in rows}
+    game = games.pop() if len(games) == 1 else None
+    top = max([r.get("badges") or 0 for r in died] or [0])
+    by_badge = [0] * (top + 1)
+    for r in died:
+        by_badge[r.get("badges") or 0] += 1
+    rel = lambda items: [{"label": x["name"], "count": x["count"]} for x in items]
+    return {
+        "deathsByLocation": rel(_count([r.get("location") or "Unknown" for r in died], n=30)),
+        "deathsByBadge": [{"label": badge_label(b, game), "badges": b, "count": c} for b, c in enumerate(by_badge)]
+        if died else [],
+        "endedAfter": rel(_count([r.get("furthest") or "Before any big fight" for r in died], n=30)),
+    }
+
+
 # ---------------------------------------------------------------- the summary
 def personal_bests(rows):
     """Attempts that pushed the record further, oldest first (attempts with no progress at all are skipped)."""
@@ -184,6 +227,7 @@ def summarize(rows, now=None):
         "starters": starter_list,
         "streaks": streaks(rows, now),
         "personalBests": personal_bests(rows),
+        "charts": charts(rows),
         "perDay": _count((_day(r["started"]).isoformat() for r in rows if r.get("started")), n=10_000),
     }
 
@@ -260,6 +304,8 @@ def current(rows, state=None, live=None, now=None):
         "run": cur,
         "attempt": (cur or {}).get("n"),
         "best": brief(best),
+        "newPbs": new_pbs(rows, {**run, **{k: v for k, v in (cur or {}).items() if k in ("level", "badges", "playtime", "status")}})
+        if run else [],
         "isBest": bool(run and best and run.get("id") == best.get("id") and progress_key(run) > (0, 0, 0, 0, 0)),
         "totals": {"attempts": len(same), "wins": sum(r.get("status") == "Won" for r in same),
                    "deaths": sum(r.get("status") == "Died" for r in same)},
@@ -267,3 +313,235 @@ def current(rows, state=None, live=None, now=None):
                   "best": brief(_best(todays))},
         "generated": int(now),
     }
+
+
+# ---------------------------------------------------------------- personal bests, death recap, run notes
+# Bigger is better unless "low" is set. value(r) -> number or None (None: this attempt doesn't count).
+PB_CATEGORIES = [
+    {"id": "furthest", "label": "Furthest run"},
+    {"id": "badges", "label": "Most badges", "value": lambda r: r.get("badges") or None},
+    {"id": "level", "label": "Highest level", "value": lambda r: r.get("level") or None},
+    {"id": "trainers", "label": "Most trainers beaten", "value": lambda r: r.get("trainers") or None},
+    {"id": "playtime", "label": "Longest run", "value": lambda r: r.get("playtime") or None},
+    {"id": "fastestWin", "label": "Fastest win", "low": True,
+     "value": lambda r: r.get("playtime") if r.get("status") == "Won" and r.get("playtime") else None},
+]
+
+
+def base_ruleset(rs):
+    """'kaizo@4K2Q' (a parallel run) -> 'kaizo': personal bests are per game and ruleset, across runs."""
+    return str(rs or "").split("@", 1)[0]
+
+
+def pb_group(r):
+    return (r.get("game"), base_ruleset(r.get("ruleset")))
+
+
+def _pb_value(cat, r):
+    if cat["id"] == "furthest":
+        k = progress_key(r)
+        return k if k > (0, 0, 0, 0, 0) else None
+    return cat["value"](r)
+
+
+def pb_text(cat_id, r):
+    """How a record reads on screen: 'Won', '5 badges · Lv 38', '1:02:05', '42'."""
+    if cat_id == "furthest":
+        if r.get("status") == "Won":
+            return "Won"
+        parts = [f"{r.get('badges') or 0} badge{'s' if (r.get('badges') or 0) != 1 else ''}"]
+        if r.get("furthest"):
+            parts.append(r["furthest"])
+        if r.get("level"):
+            parts.append(f"Lv {r['level']}")
+        return " · ".join(parts)
+    if cat_id in ("playtime", "fastestWin"):
+        return clock(r.get("playtime"))
+    if cat_id == "level":
+        return f"Lv {r.get('level')}"
+    return str(r.get(cat_id) or 0)
+
+
+def _better(cat, a, b):
+    """Is value a better than b (b None: nothing to beat)?"""
+    if a is None:
+        return False
+    if b is None:
+        return True
+    return a < b if cat.get("low") else a > b
+
+
+def records(rows, game=None, ruleset=None):
+    """The personal best in each category, per game and ruleset:
+    [{"game", "gameName", "ruleset", "rulesetName", "attempts", "records": {cat: {"label", "value", "attempt"}}}]."""
+    groups = {}
+    for r in chrono(rows):
+        if game and r.get("game") != game or ruleset and base_ruleset(r.get("ruleset")) != base_ruleset(ruleset):
+            continue
+        groups.setdefault(pb_group(r), []).append(r)
+    out = []
+    for (g, rs), items in groups.items():
+        recs = {}
+        for cat in PB_CATEGORIES:
+            best = None
+            for r in items:
+                v = _pb_value(cat, r)
+                if _better(cat, v, best and best[0]):
+                    best = (v, r)
+            if best:
+                v = best[0]
+                recs[cat["id"]] = {"label": cat["label"], "value": list(v) if isinstance(v, tuple) else v,
+                                   "text": pb_text(cat["id"], best[1]), "attempt": brief(best[1])}
+        out.append({"game": g, "gameName": items[0].get("gameName"), "ruleset": rs,
+                    "rulesetName": logdata_name(rs), "attempts": len(items), "records": recs})
+    out.sort(key=lambda o: -o["attempts"])
+    return out
+
+
+def logdata_name(rs):
+    from .logdata import RULESET_NAMES, _name
+    return _name(RULESET_NAMES, rs)
+
+
+def new_pbs(rows, rec):
+    """The categories in which rec beats every earlier attempt of the same game and ruleset.
+    [{"id", "label", "value", "previous", "previousAttempt"}]; empty for the very first attempt of a game and ruleset,
+    so the first run doesn't flash "new PB" for everything."""
+    if not rec:
+        return []
+    started = rec.get("started") or 0
+    earlier = [r for r in rows if pb_group(r) == pb_group(rec) and r.get("id") != rec.get("id")
+               and ((r.get("started") or 0), r.get("n") or 0) < (started, rec.get("n") or 0)]
+    if not earlier:
+        return []
+    out = []
+    for cat in PB_CATEGORIES:
+        v = _pb_value(cat, rec)
+        prev = None
+        for r in earlier:
+            pv = _pb_value(cat, r)
+            if _better(cat, pv, prev and prev[0]):
+                prev = (pv, r)
+        if _better(cat, v, prev and prev[0]):
+            out.append({"id": cat["id"], "label": cat["label"], "value": list(v) if isinstance(v, tuple) else v,
+                        "text": pb_text(cat["id"], rec),
+                        "previousText": pb_text(cat["id"], prev[1]) if prev else None,
+                        "previous": (list(prev[0]) if isinstance(prev[0], tuple) else prev[0]) if prev else None,
+                        "previousAttempt": prev[1].get("n") if prev else None})
+    return out
+
+
+def clock(seconds):
+    """3725 -> '1:02:05'; None -> ''."""
+    if seconds is None:
+        return ""
+    s = max(0, int(seconds))
+    return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}"
+
+
+_NOTE_RE = re.compile(r"^\[(?P<time>\d+:\d\d:\d\d)(?: · (?P<where>[^\]]*))?\] ?(?P<text>.*)$")
+
+
+def note_line(text, playtime=None, location=None):
+    """One run note as a line of the attempt's notes: '[1:02:05 · Route 30] Brock has Mega Punch'.
+    Without a play time the note is kept as plain text."""
+    text = " ".join(str(text or "").split())
+    if not text:
+        return ""
+    if playtime is None:
+        return text
+    where = " ".join(str(location or "").replace("]", ")").split())
+    return f"[{clock(playtime)}{' · ' + where if where else ''}] {text}"
+
+
+def add_note(notes, text, playtime=None, location=None):
+    """The attempt's notes with one more line at the end (notes is the attempt log's "notes" string)."""
+    line = note_line(text, playtime, location)
+    if not line:
+        return notes or ""
+    return f"{notes.rstrip()}\n{line}" if (notes or "").strip() else line
+
+
+def parse_notes(notes):
+    """[{"time": "1:02:05" or None, "where": str or None, "text"}] for each non-empty line."""
+    out = []
+    for ln in str(notes or "").splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        m = _NOTE_RE.match(ln)
+        out.append({"time": m["time"], "where": m["where"] or None, "text": m["text"]} if m
+                   else {"time": None, "where": None, "text": ln})
+    return out
+
+
+def _killer_line(r):
+    trainer, mon = r.get("killerTrainer"), r.get("killerMon")
+    if trainer and mon:
+        return f"{trainer}'s {mon}"
+    return trainer or mon or None
+
+
+def recap(rows, rec_id=None, now=None):
+    """The end-of-run card for one attempt (rec_id; default: the latest finished attempt).
+    Everything is also in "lines", ready to show as text. None when there's no such attempt."""
+    if rec_id:
+        r = next((x for x in rows if x.get("id") == rec_id), None)
+    else:
+        done = [x for x in rows if x.get("status") in FINISHED]
+        r = max(done, key=lambda x: (x.get("ended") or x.get("lastSeen") or x.get("started") or 0, x.get("n") or 0),
+                default=None)
+    if not r:
+        return None
+    same = [x for x in rows if pb_group(x) == pb_group(r)]
+    ranked = sorted(same, key=progress_key, reverse=True)
+    rank = next(i for i, x in enumerate(ranked, 1) if x.get("id") == r.get("id"))
+    died = [x for x in same if x.get("status") == "Died" and x.get("id") != r.get("id")]
+    lv = [x["level"] for x in died if x.get("level")]
+    pt = [x["playtime"] for x in died if x.get("playtime")]
+    killer = _killer_line(r)
+    status = r.get("status")
+    if status == "Won":
+        headline = "You beat the game!"
+    elif status == "Died":
+        headline = f"Knocked out by {killer}" if killer else "Knocked out"
+        if r.get("location"):
+            headline += f" at {r['location']}"
+    elif status == "Reset":
+        headline = "Run reset"
+    else:
+        headline = "Run in progress"
+    team = [m for m in (r.get("team") or []) if isinstance(m, dict) and m.get("name")]
+    if not team and r.get("lead"):
+        team = [{"name": _strip_level(r["lead"]), "level": r.get("level")}]
+    pbs = new_pbs(rows, r)
+    card = {
+        "id": r.get("id"), "attempt": r.get("n"), "status": status, "headline": headline, "ended": r.get("ended"),
+        "game": r.get("game"), "gameName": r.get("gameName"), "ruleset": r.get("ruleset"),
+        "rulesetName": r.get("rulesetName"), "profile": r.get("profile"),
+        "killer": {"trainer": r.get("killerTrainer"), "pokemon": r.get("killerMon"), "cause": r.get("cause") or None},
+        "location": r.get("location"), "team": team, "starter": r.get("starter"),
+        "badges": r.get("badges") or 0, "level": r.get("level"), "trainers": r.get("trainers") or 0,
+        "milestones": [m.get("name") for m in r.get("milestones") or [] if m.get("name")],
+        "furthest": r.get("furthest"),
+        "time": {"playtime": r.get("playtime"), "playtimeText": clock(r.get("playtime")),
+                 "wallClock": run_length(r, now), "wallClockText": clock(run_length(r, now))},
+        "rank": rank, "of": len(same),
+        "vsAverage": {"level": round(r["level"] - sum(lv) / len(lv), 1) if lv and r.get("level") else None,
+                      "playtime": int(r["playtime"] - sum(pt) / len(pt)) if pt and r.get("playtime") else None},
+        "newPbs": pbs, "notes": parse_notes(r.get("notes")),
+    }
+    lines = [f"Attempt {r.get('n')} · {r.get('gameName')} {r.get('rulesetName')}", headline]
+    if card["killer"]["cause"]:
+        lines.append(f"Cause: {card['killer']['cause']}")
+    if team:
+        lines.append("Team: " + ", ".join(f"{m['name']}{' Lv ' + str(m['level']) if m.get('level') else ''}" for m in team))
+    lines.append(f"Badges: {card['badges']}" + (f" · Furthest: {r['furthest']}" if r.get("furthest") else ""))
+    if r.get("playtime"):
+        lines.append(f"Time: {clock(r['playtime'])}")
+    lines.append(f"Run {rank} of {len(same)} for this game and ruleset")
+    if pbs:
+        lines.append("New PB: " + ", ".join(p["label"].lower() for p in pbs))
+    lines += [f"Note: {n['text']}" for n in card["notes"]]
+    card["lines"] = lines
+    return card

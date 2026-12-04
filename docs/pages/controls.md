@@ -1,5 +1,7 @@
 # Controls
 
+The keys below are the defaults. To change any of them (keyboard or controller), press **Change controls…** under the key list on the Play tab: click a box, press the new key or controller button, and Save. Esc cancels, Backspace clears, and Reset to defaults puts these back. Clashes are flagged before you can save. BizHawk picks up new game keys the next time a game opens.
+
 BizHawk is set up for keyboard play, and an Xbox-style controller works too. For Game Boy games the app checks the keys each time it opens a game.
 
 ## Game buttons

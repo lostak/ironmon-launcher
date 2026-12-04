@@ -119,10 +119,12 @@ class Session:
             f.write(os.path.abspath(rom_path).replace("\\", "/") + "\n" + ("keep\n" if keep_save else ""))
         os.replace(tmp, self.load_path)
 
-    def bridge_config(self, script_dir=None, every=15, roll_command=None, saveram_dir=None):
+    def bridge_config(self, script_dir=None, every=15, roll_command=None, saveram_dir=None, bindings=None, combo=None):
         """Writes gen12_bridge_config.lua so the bridge uses this session's runtime folder.
         saveram_dir: BizHawk's Game Boy save folder (BizHawk/Gameboy/SaveRAM). Left out, the bridge uses the
-        one in the usual Ironmon layout (modules/gen12/lua/../../../BizHawk/Gameboy/SaveRAM)."""
+        one in the usual Ironmon layout (modules/gen12/lua/../../../BizHawk/Gameboy/SaveRAM).
+        bindings: the launcher's bindings.json, whose "combo" is the new-seed combo (default: Launcher/data/bindings.json
+        in the usual layout). combo: a fixed list of buttons instead, e.g. ["A", "B", "Select"]."""
         script_dir = script_dir or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lua")
 
         def q(p):
@@ -139,6 +141,10 @@ class Session:
             lines.append(f"  roll_command = {q(roll_command)},")
         if saveram_dir:
             lines.append(f"  saveram_dir = {q(saveram_dir)},")
+        if bindings:
+            lines.append(f"  bindings = {q(bindings)},")
+        if combo:
+            lines.append("  combo = { " + ", ".join(q(str(b)) for b in combo) + " },")
         lines.append("}")
         path = os.path.join(script_dir, "gen12_bridge_config.lua")
         with open(path, "w", encoding="utf-8") as f:

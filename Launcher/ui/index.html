@@ -151,6 +151,40 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
 .setlist .grow,.mcard .grow{flex:1}
 .mcard{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
 .mprob{color:var(--gold);font-size:13px}
+/* Custom ruleset: roomy cards, one per part of the seed, mod-style inline details */
+#customBox{margin-top:6px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:12px}
+.cgrid .ext{padding:14px 16px;gap:8px}
+.cgrid .ext select{width:100%}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.crow select{width:auto;max-width:60%}
+.crow.off{opacity:.45}
+.cpresets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cpresets .k,.cfoot .k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-right:4px}
+.cfoot{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start;margin-top:16px}
+.cfoot .tw{display:flex;flex-wrap:wrap;gap:8px 14px;max-width:760px}
+.cfoot label.tick{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.csum{margin:4px 0 0}
+.chip .x{margin-left:6px;opacity:.7}
+/* Controls panel: one row per button, a key box and a controller box, conflicts in red */
+.keysbar{display:flex;justify-content:flex-end;margin-top:8px}
+dialog.ctl{width:min(860px,96vw)}
+.ctlin{padding:18px 20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
+.ctlin h3{margin:0}
+.ctlsec{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:6px 22px}
+.ctlsec h4{grid-column:1/-1;margin:10px 0 2px;font:12px var(--mono);text-transform:uppercase;color:var(--mute)}
+.crow2{display:grid;grid-template-columns:1fr 130px 150px;gap:8px;align-items:center}
+.crow2 .bind{font:13px var(--mono);text-align:left;padding:6px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow2 .bind.wait{outline:2px solid var(--hot);animation:blink 1s steps(2) infinite}
+.crow2 .bind.bad{border-color:var(--red);color:var(--red)}
+.crow2 .bind.warn{border-color:var(--gold)}
+.crow2 .bind.empty{color:var(--mute);font-style:italic}
+@keyframes blink{50%{opacity:.55}}
+.ctlmsg{min-height:1.2em;font-size:13px}
+.ctlmsg .e{color:var(--red);display:block}.ctlmsg .w{color:var(--gold);display:block}
+.combo{display:flex;flex-wrap:wrap;gap:8px 14px;grid-column:1/-1}
+.combo label{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);font-weight:400}
+.combo input{width:auto}
 .extgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}
 .ext{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px;align-content:start}
 .ext.on{border-color:var(--em);box-shadow:0 0 0 1px var(--em) inset}
@@ -355,13 +389,15 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="panel score" id="score"></div>
     <div class="go" id="go"></div>
     </div></div>
-    <div class="keys">
+    <div id="customBox" hidden></div>
+    <div class="keys" id="keysRow">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span>
       <span><kbd>K</kbd> A &nbsp; <kbd>J</kbd> B</span>
       <span><kbd>U</kbd> L &nbsp; <kbd>O</kbd> R</span>
       <span><kbd>Enter</kbd> Start &nbsp; <kbd>Space</kbd> Select</span>
       <span style="grid-column:1/-1">New seed after a death: hold <kbd>J</kbd>+<kbd>K</kbd>+<kbd>Enter</kbd> in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>
     </div>
+    <div class="keysbar"><button id="ctlBtn" title="Change the keyboard keys and controller buttons">Change controls…</button></div>
   </section>
 
   <!-- LOG -->
@@ -432,6 +468,21 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <button type="submit" class="pri" id="saveBtn">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="ctlDlg" class="ctl" aria-labelledby="ctlTitle">
+  <div class="ctlin">
+    <h3 id="ctlTitle">Controls</h3>
+    <div class="note">Click a key box, then press the key you want (<kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> clears it).
+      Click a controller box, then press a button on your controller. BizHawk picks the new keys up the next time a game opens.</div>
+    <div id="ctlBody"></div>
+    <div class="ctlmsg" id="ctlMsg" role="status"></div>
+    <div class="acts">
+      <button type="button" class="left" id="ctlReset" title="Back to WASD, K=A, J=B, U/O=L/R, Enter=Start, Space=Select">Reset to defaults</button>
+      <button type="button" id="ctlCancel">Cancel</button>
+      <button type="button" class="pri" id="ctlSave">Save</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="recapDlg">
@@ -537,8 +588,207 @@ function renderGo(){
   if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}',${runArg})">Reset attempts</button>`;
   if(run.extra)html+=`<button class="ghost" ${busy?"disabled":""} onclick="archiveRun('${run.id}','${esc(run.name)}')">Archive this run</button>`;
   $("go").innerHTML=html;
+  if(r.id==="custom")loadCustom(game,run.id);else{custKey="";$("customBox").hidden=true}
   renderScore(game,r,run.id?`${game.id}-${r.id}@${run.id}`:`${game.id}-${r.id}`);
 }
+// ---------------------------------------------------------------- Custom ruleset: pick what the randomizer changes
+// One card per part of the seed: a main dropdown (Unchanged = not randomized) and Details with the smaller options.
+// Every change is saved for this run at once (/api/custom) and the next seed uses it. Presets are named sets of picks.
+let CUST=null,custKey="",custTimer=null;
+async function loadCustom(game,run){
+  const key=game.id+"|"+(run||"");custKey=key;
+  let d;try{d=await api(`/api/custom?game=${encodeURIComponent(game.id)}${run?"&run="+encodeURIComponent(run):""}`)}catch(e){d={error:String(e)}}
+  if(custKey!==key)return;
+  if(d.error){$("customBox").innerHTML=`<div class="banner err"><div class="grow">${esc(d.error)}</div></div>`;$("customBox").hidden=false;return}
+  CUST=Object.assign(d,{game,run});renderCustom();
+}
+function custOpt(o,disabled){
+  const v=CUST.picks[o.kind==="level"?"_level_"+o.field:o.field], id=`c_${o.field}`;
+  if(o.kind==="bool")return `<div class="crow ${disabled?"off":""}"><label for="${id}">${esc(o.label)}</label><label class="sw"><input id="${id}" type="checkbox" ${v?"checked":""} ${disabled?"disabled":""} data-f="${o.field}" data-k="bool"><span></span></label></div>`;
+  let opts;
+  if(o.kind==="enum")opts=o.values.map(x=>`<option value="${x.v}" ${x.v===v?"selected":""}>${esc(x.label)}</option>`);
+  else if(o.kind==="level")opts=o.choices.map(c=>`<option value="${c}" ${c===v?"selected":""}>${c===0?"Unchanged":(c>0?"+":"")+c+"%"}</option>`);
+  else opts=o.choices.map(c=>`<option value="${c}" ${c===v?"selected":""}>${c}</option>`);
+  if(o.kind==="level"&&!o.choices.includes(v))opts.push(`<option value="${v}" selected>${v>0?"+":""}${v}%</option>`);
+  const off=disabled||(o.needs&&!CUST.picks[o.needs]);
+  return `<div class="crow ${off?"off":""}"><label for="${id}">${esc(o.label)}</label><select id="${id}" ${off?"disabled":""} data-f="${o.field}" data-k="${o.kind}">${opts.join("")}</select></div>`;
+}
+function renderCustom(){
+  const d=CUST,o=d.options,p=d.picks,box=$("customBox");
+  const presetChips=d.presets.map(x=>`<button class="chip" data-preset="${esc(x.id)}" title="Set every option to ${esc(x.name)}">${esc(x.name)}${x.builtin?"":`<span class="x" data-del="${esc(x.name)}" title="Delete this preset">✕</span>`}</button>`).join("");
+  let h=`<h2>4. Your seed</h2><div class="panel">
+    <div class="cpresets"><span class="k">Start from</span>${presetChips}<button class="chip ghost" id="cSave" title="Keep these picks under a name, for any game">Save as preset…</button></div>
+    <div class="note csum" id="cSum" role="status">${esc(d.summary)}</div>
+    <div class="cgrid">`;
+  for(const g of o.groups){
+    const mv=g.mode?p[g.mode.field]:null, on=g.mode?mv!=="UNCHANGED":g.details.some(x=>p[x.field]);
+    h+=`<div class="ext ${on?"on":""}"><div class="exth"><b>${esc(g.label)}</b>${on?`<span class="pill good">Random</span>`:`<span class="pill">Unchanged</span>`}</div>`;
+    if(g.mode)h+=`<select id="c_${g.mode.field}" aria-label="${esc(g.label)}" data-f="${g.mode.field}" data-k="enum">${g.mode.values.map(x=>`<option value="${x.v}" ${x.v===mv?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
+    if(g.details.length){
+      const inner=g.details.map(x=>custOpt(x,false)).join("");
+      h+=g.mode?`<details class="mdet" data-g="${g.id}" ${custOpen.has(g.id)?"open":""}><summary>Details</summary>${inner}</details>`:inner;
+    }
+    h+=`</div>`;
+  }
+  h+=`</div><div class="cfoot">
+    <div><span class="k">Run ends when</span><br><select id="c__gameOver" aria-label="Run ends when" data-f="_gameOver" data-k="str">${o.gameOver.map(x=>`<option value="${x.v}" ${x.v===p._gameOver?"selected":""}>${esc(x.label)}</option>`).join("")}</select></div>
+    <div><span class="k">Extras</span><div class="tw">${o.tweaks.map(t=>`<label class="tick"><input type="checkbox" id="tw_${t.id}" data-tw="${t.id}" ${(p._tweaks||[]).includes(t.id)?"checked":""}>${esc(t.label)}</label>`).join("")}</div></div>
+    <div><span class="k">Rules</span><div class="note">None. Custom has no Ironmon rules: play however you like.</div></div>
+  </div></div>`;
+  box.innerHTML=h;box.hidden=false;
+}
+const custOpen=new Set();
+function custChanged(){
+  clearTimeout(custTimer);
+  custTimer=setTimeout(async()=>{
+    const d=CUST,res=await api("/api/custom",{game:d.game.id,run:d.run||null,picks:d.picks});
+    if(res.error){showJob(`<div class="grow"><b>Couldn't save that.</b> ${esc(res.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
+    d.picks=res.picks;d.summary=res.summary;const el=$("cSum");if(el)el.textContent=res.summary;
+  },250);
+}
+$("customBox").addEventListener("change",e=>{
+  const t=e.target;if(!CUST)return;
+  if(t.dataset.tw){const s=new Set(CUST.picks._tweaks||[]);t.checked?s.add(t.dataset.tw):s.delete(t.dataset.tw);CUST.picks._tweaks=[...s]}
+  else if(t.dataset.f){const k=t.dataset.k,f=t.dataset.f;
+    const v=k==="bool"?t.checked:(k==="int"||k==="level")?+t.value:t.value;
+    CUST.picks[k==="level"?"_level_"+f:f]=v}
+  else return;
+  const fid=t.id;custChanged();renderCustom();
+  if(fid&&e_kb){const el=$(fid);if(el)el.focus()}  // keyboard users stay on the option they changed
+});
+$("customBox").addEventListener("toggle",e=>{const g=e.target.dataset&&e.target.dataset.g;if(g)e.target.open?custOpen.add(g):custOpen.delete(g)},true);
+$("customBox").addEventListener("click",async e=>{
+  if(!CUST)return;
+  const del=e.target.closest("[data-del]");
+  if(del){e.stopPropagation();if(!confirm(`Delete the preset "${del.dataset.del}"?`))return;
+    const r=await api("/api/custom/preset",{game:CUST.game.id,delete:del.dataset.del});if(r.error){alert(r.error);return}
+    CUST.presets=r.presets;renderCustom();return}
+  const pre=e.target.closest("[data-preset]");
+  if(pre){const x=CUST.presets.find(y=>y.id===pre.dataset.preset);if(x){CUST.picks=JSON.parse(JSON.stringify(x.picks));renderCustom();custChanged()}return}
+  if(e.target.id==="cSave"){const name=prompt("Name this preset (it works for every game):");if(!name)return;
+    const r=await api("/api/custom/preset",{game:CUST.game.id,name,picks:CUST.picks});if(r.error){alert(r.error);return}
+    CUST.presets=r.presets;renderCustom()}
+});
+// ---------------------------------------------------------------- Controls: the player's keys and controller buttons
+// Saved in data/bindings.json (/api/bindings); BizHawk's config gets them when a game opens. While a box waits for a
+// key the launcher's own hotkeys stand down (/api/bindings/capture), so F11 or ` can be bound without firing.
+const KEYCODE={Backquote:"Backtick",Minus:"Minus",Equal:"Equals",BracketLeft:"LeftBracket",BracketRight:"RightBracket",
+  Backslash:"Backslash",Semicolon:"Semicolon",Quote:"Apostrophe",Comma:"Comma",Period:"Period",Slash:"Slash",Tab:"Tab",
+  Enter:"Enter",Space:"Space",ArrowUp:"Up",ArrowDown:"Down",ArrowLeft:"Left",ArrowRight:"Right",Insert:"Insert",
+  Delete:"Delete",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown",CapsLock:"CapsLock",Pause:"Pause",
+  ScrollLock:"ScrollLock",NumpadEnter:"KeypadEnter",NumpadAdd:"KeypadAdd",NumpadSubtract:"KeypadSubtract",
+  NumpadMultiply:"KeypadMultiply",NumpadDivide:"KeypadDivide",NumpadDecimal:"KeypadDecimal"};
+// the browser's standard gamepad layout, as BizHawk names XInput buttons
+const PADIDX=["A","B","X","Y","LeftShoulder","RightShoulder","LeftTrigger","RightTrigger","Back","Start","LeftThumb",
+  "RightThumb","DpadUp","DpadDown","DpadLeft","DpadRight"].map(x=>"X1 "+x);
+const PRETTY={Backtick:"`",Minus:"-",Equals:"=",LeftBracket:"[",RightBracket:"]",Backslash:"\\",Semicolon:";",
+  Apostrophe:"'",Comma:",",Period:".",Slash:"/"};
+function keyName(e){
+  const c=e.code;let k=KEYCODE[c];
+  if(!k&&/^Key[A-Z]$/.test(c))k=c.slice(3);
+  if(!k&&/^Digit\d$/.test(c))k="Number"+c.slice(5);
+  if(!k&&/^Numpad\d$/.test(c))k="Keypad"+c.slice(6);
+  if(!k&&/^F\d{1,2}$/.test(c))k=c;
+  return k||null;
+}
+function prettyKey(n){if(!n)return"";return n.split("+").map(p=>PRETTY[p]||p.replace(/^Number/,"").replace(/^X1 /,"").replace(/^J1 /,"Pad ")).join("+")}
+let CTL=null,CTLWAIT=null,padTimer=null;
+async function openControls(){
+  const d=await api("/api/bindings");if(d.error){alert(d.error);return}
+  CTL={b:JSON.parse(JSON.stringify(d.bindings)),saved:d.bindings,d};renderControls(d.conflicts);
+  $("ctlMsg").textContent="";$("ctlDlg").showModal();
+}
+function ctlCheck(){  // the same checks the server makes, so a clash shows the moment it's made
+  const uses={},out=[];
+  for(const [sec,list] of [["buttons",CTL.d.catalog.buttons],["hotkeys",CTL.d.catalog.hotkeys],["launcher",CTL.d.catalog.launcher]])
+    for(const x of list){const v=CTL.b[sec][x.id];
+      if(v.key)(uses["k|"+v.key]=uses["k|"+v.key]||[]).push(x.label);
+      for(const p of v.pad)(uses["p|"+p]=uses["p|"+p]||[]).push(x.label)}
+  for(const [k,who] of Object.entries(uses)){const w=[...new Set(who)];if(w.length>1)
+    out.push({level:"error",kind:k[0]==="k"?"key":"pad",name:k.slice(2),text:`${w.join(" and ")} are both on ${k[0]==="k"?"the "+prettyKey(k.slice(2))+" key":"controller "+prettyKey(k.slice(2))}.`})}
+  // BizHawk's other hotkeys: warnings from the server's last look, still true if the key is still used
+  for(const c of (CTL.d.conflicts||[]))if(c.level==="warn"&&uses["k|"+c.name])out.push(c);
+  return out;
+}
+function renderControls(){
+  const c=ctlCheck(),bad=new Set(c.filter(x=>x.level==="error").map(x=>x.kind+"|"+x.name)),
+        warn=new Set(c.filter(x=>x.level==="warn").map(x=>x.kind+"|"+x.name)),cat=CTL.d.catalog;
+  const box=(sec,id,kind)=>{const v=CTL.b[sec][id];
+    const val=kind==="key"?v.key:(v.pad.find(p=>p.startsWith("X1 ")&&!/Stick/.test(p))||v.pad[0]||"");
+    const cls=[!val?"empty":"",(kind==="key"?bad.has("key|"+val):v.pad.some(p=>bad.has("pad|"+p)))?"bad":"",
+               kind==="key"&&warn.has("key|"+val)?"warn":"",CTLWAIT&&CTLWAIT.sec===sec&&CTLWAIT.id===id&&CTLWAIT.kind===kind?"wait":""].join(" ");
+    const shown=CTLWAIT&&CTLWAIT.sec===sec&&CTLWAIT.id===id&&CTLWAIT.kind===kind?(kind==="key"?"Press a key…":"Press a button…"):(prettyKey(val)||"none");
+    return `<button type="button" class="bind ${cls}" data-sec="${sec}" data-id="${id}" data-kind="${kind}" aria-label="${kind==="key"?"Key":"Controller button"} for ${esc(id)}: ${esc(prettyKey(val)||"none")}">${esc(shown)}</button>`};
+  const rows=(sec,list,pad)=>list.map(x=>`<div class="crow2"><span>${esc(x.label)}</span>${box(sec,x.id,"key")}${pad?box(sec,x.id,"pad"):"<span></span>"}</div>`).join("");
+  const combo=cat.buttons.map(x=>`<label><input type="checkbox" data-combo="${x.id}" ${CTL.b.combo.includes(x.id)?"checked":""}>${esc(x.label)}</label>`).join("");
+  $("ctlBody").innerHTML=`<div class="ctlsec"><h4>Game buttons (keyboard · controller)</h4>${rows("buttons",cat.buttons,true)}</div>
+    <div class="ctlsec"><h4>Speed (BizHawk)</h4>${rows("hotkeys",cat.hotkeys,false)}</div>
+    <div class="ctlsec"><h4>Launcher</h4>${rows("launcher",cat.launcher,true)}</div>
+    <div class="ctlsec"><h4>New seed after a death (hold together)</h4><div class="combo">${combo}</div>
+      <div class="note" style="grid-column:1/-1">Right now: ${esc(CTL.b.combo.map(x=>prettyKey(CTL.b.buttons[x].key)).join(" + "))}. Gen 3 games use these buttons; Red, Blue, Yellow, Gold, Silver and Crystal always use A + B + Start (on your keys above).</div></div>`;
+  $("ctlMsg").innerHTML=c.map(x=>`<span class="${x.level==="error"?"e":"w"}">${x.level==="error"?"✕":"!"} ${esc(x.text)}</span>`).join("");
+  $("ctlSave").disabled=c.some(x=>x.level==="error");
+}
+function ctlStop(){
+  CTLWAIT=null;clearInterval(padTimer);padTimer=null;api("/api/bindings/capture",{on:false});
+}
+function ctlSet(val){
+  const {sec,id,kind}=CTLWAIT,v=CTL.b[sec][id];
+  if(kind==="key")v.key=val;
+  else v.pad=val?[val,...v.pad.filter(p=>/Stick/.test(p))]:v.pad.filter(p=>/Stick/.test(p));
+  ctlStop();renderControls();
+  const el=document.querySelector(`#ctlBody .bind[data-sec="${sec}"][data-id="${id}"][data-kind="${kind}"]`);if(el)el.focus();
+}
+$("ctlBody").addEventListener("click",e=>{
+  const t=e.target.closest(".bind");if(!t)return;
+  if(CTLWAIT)ctlStop();
+  CTLWAIT={sec:t.dataset.sec,id:t.dataset.id,kind:t.dataset.kind};
+  api("/api/bindings/capture",{on:true});renderControls();
+  if(CTLWAIT&&CTLWAIT.kind==="pad"){
+    const held=new Set();(navigator.getGamepads?[...navigator.getGamepads()]:[]).forEach(g=>g&&g.buttons.forEach((b,i)=>b.pressed&&held.add(g.index+":"+i)));
+    padTimer=setInterval(()=>{for(const g of (navigator.getGamepads?navigator.getGamepads():[])){if(!g)continue;
+      g.buttons.forEach((b,i)=>{const k=g.index+":"+i;if(b.pressed&&!held.has(k)&&PADIDX[i]&&CTLWAIT)ctlSet(PADIDX[i]);else if(!b.pressed)held.delete(k)})}},50);
+  }
+});
+$("ctlBody").addEventListener("change",e=>{
+  const id=e.target.dataset.combo;if(!id)return;
+  const s=new Set(CTL.b.combo);e.target.checked?s.add(id):s.delete(id);
+  const order=CTL.d.catalog.buttons.map(x=>x.id).filter(x=>s.has(x));
+  if(order.length<2||order.length>4){e.target.checked=!e.target.checked;$("ctlMsg").innerHTML=`<span class="e">The new-seed combo is 2 to 4 buttons.</span>`;return}
+  CTL.b.combo=order;renderControls();
+});
+document.addEventListener("keydown",e=>{
+  if(!CTLWAIT||!$("ctlDlg").open)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.key==="Escape"){ctlStop();renderControls();return}
+  if(CTLWAIT.kind==="pad"){if(e.key==="Backspace"||e.key==="Delete")ctlSet("");return}
+  if(e.key==="Backspace"&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&CTLWAIT.sec!=="buttons"){ctlSet("");return}
+  if(["Control","Shift","Alt","Meta"].includes(e.key))return;  // wait for the real key
+  const k=keyName(e);if(!k){$("ctlMsg").innerHTML=`<span class="e">That key can't be bound. Try another.</span>`;return}
+  const mods=CTLWAIT.sec==="hotkeys"?[e.ctrlKey&&"Ctrl",e.shiftKey&&"Shift",e.altKey&&"Alt"].filter(Boolean):[];
+  ctlSet([...mods,k].join("+"));
+},true);
+$("ctlDlg").addEventListener("close",()=>{if(CTLWAIT)ctlStop()});
+$("ctlDlg").addEventListener("cancel",e=>{if(CTLWAIT)e.preventDefault()});  // Esc cancels the capture, not the panel
+$("ctlCancel").onclick=()=>$("ctlDlg").close();
+$("ctlReset").onclick=()=>{CTL.b=JSON.parse(JSON.stringify(CTL.d.defaults));if(CTLWAIT)ctlStop();renderControls()};
+$("ctlSave").onclick=async()=>{
+  const r=await api("/api/bindings",{bindings:CTL.b});
+  if(r.error){$("ctlMsg").innerHTML=`<span class="e">${esc(r.error)}</span>`;return}
+  CTL.d=r;renderKeysRow(r.describe);$("ctlDlg").close();
+  showJob(`<div class="grow"><b>Controls saved.</b> ${r.bizhawkRunning?"Close and reopen the game for BizHawk to use them; the launcher's own keys work now.":"They're used the next time a game opens."}</div><button onclick="showJob('')">OK</button>`,"ok");
+};
+$("ctlBtn").onclick=openControls;
+function renderKeysRow(d){
+  const k=x=>x.split(" ").filter(Boolean).map(y=>`<kbd>${esc(y)}</kbd>`).join("");
+  const combo=d.newSeed.split(" + ").map(x=>`<kbd>${esc(x)}</kbd>`).join("+");
+  $("keysRow").innerHTML=`<span>${k(d.move)} move</span><span><kbd>${esc(d.a)}</kbd> A &nbsp; <kbd>${esc(d.b)}</kbd> B</span>
+    <span><kbd>${esc(d.l)}</kbd> L &nbsp; <kbd>${esc(d.r)}</kbd> R</span><span><kbd>${esc(d.start)}</kbd> Start &nbsp; <kbd>${esc(d.select)}</kbd> Select</span>
+    <span><kbd>${esc(d.speedDown)}</kbd> <kbd>${esc(d.speedUp)}</kbd> slower / faster &nbsp; hold <kbd>${esc(d.fastForward)}</kbd> fast forward</span>
+    <span><kbd>${esc(d.rules||"none")}</kbd> Rules &nbsp; <kbd>${esc(d.fullscreen||"none")}</kbd> fullscreen</span>
+    <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
+}
+api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
 // Scoreboard on the Play tab for the picked game and ruleset: attempt, deaths, best badges, the run in progress
 let scoreKey="";
 async function renderScore(game,r,profile){
@@ -576,6 +826,9 @@ let e_kb=false;document.addEventListener("keydown",()=>{e_kb=true},true);documen
 async function openFolder(p){await api("/api/open",{path:p})}
 // folder links carry the path in data-folder (no path text inside an inline script)
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-folder]");if(a){e.preventDefault();openFolder(a.dataset.folder)}});
+document.addEventListener("click",async e=>{if(e.target.id!=="backupNow")return;e.preventDefault();e.target.textContent="backing up…";
+  const r=await api("/api/backup/now",{});if(r.backup&&G){G.backup=r.backup;renderBackup()}
+  showJob(r.ok?`<div class="grow"><b>Backed up.</b> The log, every save and a snapshot zip are in the OneDrive backup folder.</div><button onclick="showJob('')">OK</button>`:`<div class="grow"><b>Couldn't make the snapshot.</b> Details are in the launcher log.</div><button onclick="showJob('')">OK</button>`,r.ok?"ok":"err")});
 
 async function doLaunch(game,ruleset,newSeed,run=null){
   const g=G&&gameById(game);if(g)sel={gen:g.gen,game,ruleset,run};  // Play shows the run being started, even if it fails
@@ -602,9 +855,13 @@ async function loadLog(){
 }
 function bars(el,list,empty){const max=Math.max(1,...list.map(x=>x[1]));el.innerHTML=list.length?list.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><span class="v">${v}</span></div>`).join(""):`<div class="empty">${empty}</div>`}
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
+function renderBackup(){
+  if(G&&G.backup){const n=G.backup.nightly;
+    $("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}${n?` · nightly snapshot ${fmtDate(n.at)} (${n.count} kept)`:""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a> · <a href="#" id="backupNow">back up now</a>`}
+}
 function renderLog(){
   const d=logData,s=d.stats;
-  if(G&&G.backup)$("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a>`;
+  renderBackup();
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
     .concat(d.combos.map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));

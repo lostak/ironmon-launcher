@@ -201,6 +201,7 @@ class Host:
         self.popout = self.action("Pop out", self.toggle_popout)
         self.full = self.action("Game fullscreen  F11", self.toggle_fullscreen)
         self.rules_btn = self.action("Rules  `", self.toggle_rules)
+        self.label_keys()
         self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9))
         self.status.pack(side="right", pady=(BAR_STEP + 6, 4))
         bar.bind("<Configure>", lambda e: self.paint_bar())
@@ -633,7 +634,7 @@ class Host:
         compact = self.root.winfo_width() < 1240
         if compact != getattr(self, "compact", None):
             self.compact = compact
-            self.full.configure(text="F11" if compact else "Game fullscreen  F11")
+            self.label_keys()
             self.paint_badge()  # compact drops the wordmark from the lid
         self.popout.configure(text=("Dock" if compact else "Dock game") if self.popped else ("Pop out" if compact else "Pop out game"))
         if self.game:
@@ -703,8 +704,68 @@ class Host:
         if seam and self.seam is not None and w.user32.IsWindowVisible(seam):
             w.pin_above(seam, self.game)
 
+    def launcher_keys(self):
+        """The Rules and fullscreen keys (and controller buttons) the player picked (bindings.py), re-read when the
+        Controls panel saves them. {id: (virtual-key code or None, XInput button mask)}."""
+        from . import bindings
+        try:
+            mt = os.path.getmtime(bindings.STORE)
+        except OSError:
+            mt = 0
+        if getattr(self, "_lkeys_mt", None) != mt:
+            self._lkeys_mt = mt
+            try:
+                self._lkeys = bindings.launcher_keys()
+            except Exception:
+                core.note_error("host.launcher_keys")
+                self._lkeys = {"rules": (RULES_VK, 0), "fullscreen": (0x7A, 0)}
+        return self._lkeys
+
+    def pad_pressed(self, mask):
+        """True once per press of any XInput button in `mask` (controller 1), like GetAsyncKeyState's low bit."""
+        if not mask:
+            return False
+        try:
+            if not hasattr(self, "_xinput"):
+                class XS(ctypes.Structure):
+                    _fields_ = [("packet", ctypes.c_uint32), ("buttons", ctypes.c_uint16), ("lt", ctypes.c_uint8),
+                                ("rt", ctypes.c_uint8), ("lx", ctypes.c_int16), ("ly", ctypes.c_int16),
+                                ("rx", ctypes.c_int16), ("ry", ctypes.c_int16)]
+                self._xs = XS()
+                self._xinput = None
+                for dll in ("xinput1_4", "xinput1_3", "xinput9_1_0"):
+                    try:
+                        self._xinput = getattr(ctypes.windll, dll).XInputGetState
+                        break
+                    except OSError:
+                        continue
+                self._pad_prev = {}   # mask -> buttons seen at its last check
+            if not self._xinput or self._xinput(0, ctypes.byref(self._xs)) != 0:
+                return False
+            now = self._xs.buttons
+            first = mask not in self._pad_prev
+            hit = not first and bool(now & mask & ~self._pad_prev[mask])
+            self._pad_prev[mask] = now
+            return hit
+        except Exception:
+            return False
+
+    def label_keys(self):
+        """The top bar's buttons show the player's keys for fullscreen and the Rules panel."""
+        from . import bindings
+        try:
+            d = bindings.describe()
+            full, rules = d["fullscreen"] or "", d["rules"] or ""
+        except Exception:
+            full, rules = "F11", "`"
+        compact = getattr(self, "compact", False)
+        self.full.configure(text=full if compact and full else f"Game fullscreen  {full}".strip())
+        self.rules_btn.configure(text=f"Rules  {rules}".strip())
+        self._labelled_mt = getattr(self, "_lkeys_mt", None)
+
     def poll_keys(self):
-        """F11 / Esc work even while BizHawk has the keyboard (its window is a separate process)."""
+        """F11 / Esc work even while BizHawk has the keyboard (its window is a separate process). The Rules and
+        fullscreen keys are the player's (Controls panel); Esc and Ctrl+1..7 are fixed."""
         try:
             fg = w.user32.GetForegroundWindow()
             self.sync_stacking(fg)
@@ -718,11 +779,18 @@ class Host:
                     self.rules_had_fg = True
                 elif self.rules_had_fg and fg:  # the game or another app took over: the panel steps aside
                     self.close_rules(refocus=False)
+            keys = self.launcher_keys()
+            if getattr(self, "_labelled_mt", None) != getattr(self, "_lkeys_mt", None):
+                self.label_keys()
+            (rules_vk, rules_pad), (full_vk, full_pad) = keys.get("rules", (None, 0)), keys.get("fullscreen", (None, 0))
             if fg in (self.game, self.top):
-                f11 = w.user32.GetAsyncKeyState(0x7A) & 1
+                f11 = (w.user32.GetAsyncKeyState(full_vk) & 1 if full_vk else 0) or self.pad_pressed(full_pad)
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
-                grave = w.user32.GetAsyncKeyState(RULES_VK) & 1
+                grave = (w.user32.GetAsyncKeyState(rules_vk) & 1 if rules_vk else 0) or self.pad_pressed(rules_pad)
                 digits = [w.user32.GetAsyncKeyState(0x31 + i) & 1 for i in range(len(TABS))]  # 1..7, pressed since last poll
+                if server.capturing():  # the Controls panel is reading a key: it's for the binding, not for us
+                    f11 = grave = esc = 0
+                    digits = [0] * len(TABS)
                 ctrl = w.user32.GetAsyncKeyState(0x11) & 0x8000
                 if ctrl and any(digits):
                     self.pick(TABS[digits.index(1)][0])
@@ -732,10 +800,12 @@ class Host:
                     self.toggle_fullscreen()
                 elif esc and self.fullscreen:
                     self.toggle_fullscreen(False)
-            else:
-                w.user32.GetAsyncKeyState(0x7A)
-                w.user32.GetAsyncKeyState(0x1B)
-                w.user32.GetAsyncKeyState(RULES_VK)
+            else:  # flush presses made in other apps
+                for vk in (full_vk, rules_vk, 0x1B):
+                    if vk:
+                        w.user32.GetAsyncKeyState(vk)
+                self.pad_pressed(rules_pad)
+                self.pad_pressed(full_pad)
                 for i in range(len(TABS)):
                     w.user32.GetAsyncKeyState(0x31 + i)
         except Exception:

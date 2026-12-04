@@ -7,12 +7,15 @@ Backup folder: OneDrive\\Desktop\\Ironmon\\Attempt log backup
   runs\\                 seed logs and death screenshots
   saves\\<system>\\       the in-game saves (BizHawk .SaveRAM files), latest copy of each
   daily\\attempts-YYYY-MM-DD.json   one snapshot per day, last 30 kept
+  nightly\\ironmon-YYYY-MM-DD.zip   once a day: the whole log, the launcher's own settings and every in-game save,
+                                    so any day of the last two weeks can be put back (last 14 kept)
 """
 import glob
 import os
 import shutil
 import threading
 import time
+import zipfile
 
 from . import core
 
@@ -29,6 +32,10 @@ def _dest():
 
 DEST = _dest()
 KEEP_DAILY = 30
+KEEP_NIGHTLY = 14
+# the launcher's own files worth keeping (not caches, seeds or window pictures)
+NIGHTLY_DATA = ("attempts.json", "runs.json", "state.json", "custom_rules.json", "bindings.json", "ui_theme.json",
+                "goals.json", "session.json", "stream.json", "settings", "events")
 DELAY = 20  # seconds: batch bursts of changes into one copy
 
 _timer = None
@@ -86,4 +93,65 @@ def soon():
 
 def status():
     p = os.path.join(DEST, "attempts.json")
-    return {"folder": DEST, "last": int(os.path.getmtime(p)) if os.path.exists(p) else None}
+    return {"folder": DEST, "last": int(os.path.getmtime(p)) if os.path.exists(p) else None, "nightly": last_nightly()}
+
+
+def nightly_files():
+    """(path on disk, name in the zip) for everything the nightly snapshot holds."""
+    out = []
+    for name in NIGHTLY_DATA:
+        p = os.path.join(core.DATA, name)
+        if os.path.isfile(p):
+            out.append((p, "data/" + name))
+        elif os.path.isdir(p):
+            for root, _, files in os.walk(p):
+                for f in files:
+                    full = os.path.join(root, f)
+                    out.append((full, "data/" + os.path.relpath(full, core.DATA).replace(os.sep, "/")))
+    for pattern, top in ((("*", "SaveRAM", "*.SaveRAM"), "saves"), (("*", "State", "*.State"), "states")):
+        for f in glob.glob(os.path.join(core.BIZHAWK, *pattern)):
+            out.append((f, top + "/" + os.path.relpath(f, core.BIZHAWK).replace(os.sep, "/")))
+    return out
+
+
+def nightly(force=False):
+    """Today's snapshot zip, if there isn't one yet (or force). Old ones past KEEP_NIGHTLY are removed.
+    Returns the zip's path, or None when nothing was written. Never raises."""
+    try:
+        folder = os.path.join(DEST, "nightly")
+        path = os.path.join(folder, time.strftime("ironmon-%Y-%m-%d.zip"))
+        if os.path.exists(path) and not force:
+            return None
+        files = nightly_files()
+        if not files:
+            return None
+        os.makedirs(folder, exist_ok=True)
+        tmp = path + ".tmp"
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for src, name in files:
+                try:
+                    z.write(src, name)
+                except OSError:  # a save being written right now: tomorrow's snapshot gets it
+                    pass
+        os.replace(tmp, path)
+        for old in sorted(glob.glob(os.path.join(folder, "ironmon-*.zip")))[:-KEEP_NIGHTLY]:
+            os.remove(old)
+        return path
+    except Exception:
+        core.note_error("backup.nightly")
+        return None
+
+
+def last_nightly():
+    zips = sorted(glob.glob(os.path.join(DEST, "nightly", "ironmon-*.zip")))
+    return {"path": zips[-1], "at": int(os.path.getmtime(zips[-1])), "count": len(zips)} if zips else None
+
+
+def start_nightly(every=1800):
+    """Checks at startup and every half hour that today's snapshot exists, so it happens even if the launcher is
+    closed at night."""
+    def loop():
+        while True:
+            nightly()
+            time.sleep(every)
+    threading.Thread(target=loop, daemon=True, name="nightly-backup").start()

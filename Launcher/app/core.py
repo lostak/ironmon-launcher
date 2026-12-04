@@ -599,9 +599,10 @@ def configure_tracker(game_id, rs_id, src):
             guid = g
             break
     prof = profiles.get(guid, {})
+    over = catalog.ruleset(game_id, rs_id).get("gameOver") or "LeadPokemonFaints"  # Custom picks its own
     prof.update({
         "GUID": guid, "Name": name, "Mode": "Generate",
-        "GameVersion": prof.get("GameVersion", ""), "GameOverCondition": "LeadPokemonFaints",
+        "GameVersion": prof.get("GameVersion", ""), "GameOverCondition": over,
         "AttemptsCount": attempts_count(game_id, rs_id), "LastUsedDate": int(time.time()),
     })
     paths = prof.setdefault("Paths", {})
@@ -612,10 +613,12 @@ def configure_tracker(game_id, rs_id, src):
 
     os.makedirs(TRACKER_EXT_DIR, exist_ok=True)
     shutil.copyfile(EXT_SRC, os.path.join(TRACKER_EXT_DIR, "LauncherBridge.lua"))
+    from . import bindings
     ini_set(TRACKER_SETTINGS, {
+        "controls": {"Load_next_seed": bindings.tracker_combo(bindings.load())},  # the player's new-seed buttons
         "config": {"Randomizer_JAR": JAR, "Source_ROM": src, "Settings_File": settings},
         "tracker": {"Active_Profile": guid, "Generate_ROM_each_time": "true", "Use_premade_ROMs": "false",
-                    "Game_Over_condition": "LeadPokemonFaints"},
+                    "Game_Over_condition": over},
         "extensions": {"LauncherBridge": "true"},
         "extconfig": {"LauncherBridge_EventsFile": TRACKER_EVENTS, "LauncherBridge_RunsDir": RUNS,
                       "LauncherBridge_SaveRamDir": os.path.join(BIZHAWK, "GBA", "SaveRAM"),
@@ -638,7 +641,8 @@ def lua_str(s):
 
 
 # ---------------------------------------------------------------- BizHawk controls
-GB_KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "Start": "Enter", "Select": "Space", "B": "J", "A": "K"}
+# The game buttons and speed keys are the player's (bindings.py, the Controls panel); defaults: WASD, K=A, J=B,
+# U/O=L/R, Enter=Start, Space=Select.
 
 
 COMMANDS_FILE = os.path.join(DATA, "bizhawk_commands.txt")
@@ -716,7 +720,9 @@ def ensure_tracker_theme():
 
 
 def ensure_controls():
-    """Keyboard only: WASD, K=A, J=B, Enter=Start, Space=Select (GBA also U/O = L/R, already set)."""
+    """Writes the player's bindings (bindings.py) into BizHawk's config before it opens: the GBA and Game Boy
+    controllers, and the speed hotkeys. Also the launcher's look settings for BizHawk (no menu or status bar)."""
+    from . import bindings
     cfg_path = os.path.join(BIZHAWK, "config.ini")
     if not os.path.exists(cfg_path):
         return
@@ -730,20 +736,9 @@ def ensure_controls():
         if key in cfg and cfg[key] != val:
             cfg[key] = val
             changed = True
+    if bindings.apply_to_bizhawk(cfg, bindings.load()):
+        changed = True
     for ctrl in ("Gameboy Controller", "Gameboy Controller H"):
-        binds = cfg.get("AllTrollers", {}).get(ctrl)
-        if binds is None:
-            continue
-        for btn, key in GB_KEYS.items():
-            for name in (btn, f"P1 {btn}"):
-                if name not in binds:
-                    continue
-                parts = [p.strip() for p in binds[name].split(",")]
-                pads = [p for p in parts if p.startswith(("J1", "X1"))]
-                new = ", ".join([key] + pads)
-                if binds[name] != new:
-                    binds[name] = new
-                    changed = True
         auto = cfg.get("AllTrollersAutoFire", {}).get(ctrl)
         if auto:
             for btn in ("A", "B"):
@@ -921,7 +916,12 @@ def game_status():
                 needs.append({"kind": "module", "label": "ROM tools", "why": ROMTOOLS_MISSING, "fix": "", "error": "missing"})
             else:
                 try:
-                    ready = rt.readiness(g["id"], r["id"])
+                    if r.get("custom"):  # romtools doesn't know Custom: only what any seed needs (Java, randomizer...)
+                        ready = rt.readiness(g["id"], "standard")
+                        ready = dict(ready, items=[it for it in ready.get("items") or []
+                                                   if it.get("id") in ("java", "randomizer", "emulator", "tracker")])
+                    else:
+                        ready = rt.readiness(g["id"], r["id"])
                 except Exception:
                     note_error("core.game_status")
             if ready is not None:

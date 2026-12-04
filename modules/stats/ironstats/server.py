@@ -3,6 +3,9 @@
 GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent  &scale=1.25)
 GET  /api/current      current run, attempt number, best for that game+mode, today's tally
 GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<unix>)
+GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
+GET  /api/recap        end-of-run card for an attempt (?id=<attempt id>; default: the latest finished attempt)
+GET  /api/chart/<name>.svg   deathsByLocation | deathsByBadge | endedAfter as an SVG bar chart (same filters as /api/stats)
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
 POST /api/live         JSON with fresher values for the current run (profile, n, lead, level, hp, maxHp, badges, location)
 DELETE /api/live       forget pushed values
@@ -11,7 +14,7 @@ import json, os, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-from . import compute, logdata
+from . import compute, logdata, svgchart
 
 DEFAULT_PORT = 47920
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overlay.html")
@@ -43,6 +46,22 @@ class Stats:
 
     def current(self):
         return compute.current(self.rows(), logdata.read_json(self.state_path), self.live)
+
+    def records(self, game=None, ruleset=None):
+        return compute.records(self.rows(), game, ruleset)
+
+    def recap(self, rec_id=None):
+        return compute.recap(self.rows(), rec_id)
+
+    CHARTS = {"deathsByLocation": "Deaths by location", "deathsByBadge": "Deaths by badge",
+              "endedAfter": "Last big fight beaten"}
+
+    def chart_svg(self, name, **filters):
+        """One of compute.charts() as an SVG bar chart; None for an unknown chart name."""
+        if name not in self.CHARTS:
+            return None
+        rows = compute.filter_rows(self.rows(), **filters)
+        return svgchart.bars(compute.charts(rows)[name], self.CHARTS[name])
 
     def set_live(self, data):
         self.live = dict(data) if data else None
@@ -99,6 +118,17 @@ def make_handler(stats):
                     return self.send(200, stats.current())
                 if u.path == "/api/stats":
                     return self.send(200, stats.dashboard(**_filters(parse_qs(u.query))))
+                if u.path == "/api/records":
+                    f = _filters(parse_qs(u.query))
+                    return self.send(200, stats.records(f["game"], f["ruleset"]))
+                if u.path == "/api/recap":
+                    card = stats.recap(parse_qs(u.query).get("id", [None])[0])
+                    return self.send(200, card) if card else self.send(404, {"error": "no such attempt"})
+                if u.path.startswith("/api/chart/") and u.path.endswith(".svg"):
+                    svg = stats.chart_svg(u.path[len("/api/chart/"):-4], **_filters(parse_qs(u.query)))
+                    if svg is None:
+                        return self.send(404, {"error": "unknown chart"})
+                    return self.send(200, svg.encode("utf-8"), "image/svg+xml")
                 if u.path == "/api/theme":
                     return self.send(200, stats.theme())
                 return self.send(404, {"error": "not found"})

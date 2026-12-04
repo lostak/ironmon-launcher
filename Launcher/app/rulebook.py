@@ -63,6 +63,9 @@ def rules(game_id, mode):
     g = catalog.GAME.get(game_id)
     if not g:
         return {"error": "Unknown game.", "rules": []}
+    if catalog.base_ruleset(mode) == "custom":  # Custom: the player's own seed and no rules to follow
+        return {"game": g["name"], "mode": "custom", "name": "Custom", "rules": [],
+                "summary": "Custom has no Ironmon rules. Play however you like."}
     data = _load(FILES[g["gen"]])
     modes = data.get("modes") or {}
     m = modes.get(mode)

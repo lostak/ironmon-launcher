@@ -382,6 +382,9 @@ class TestFilesAndSession(unittest.TestCase):
             self.assertEqual(_read(os.path.join(d, "overlay.txt")), "Attempt 3")
             cfg = s.bridge_config(script_dir=d, roll_command='"C:/x y/python.exe" roll')
             self.assertIn("roll_command", _read(cfg))
+            cfg = s.bridge_config(script_dir=d, bindings="C:/x/bindings.json", combo=["A", "Select"])
+            self.assertIn('bindings = "C:/x/bindings.json"', _read(cfg))
+            self.assertIn('combo = { "A", "Select" }', _read(cfg))
 
 
 class TestSettingsAndRules(unittest.TestCase):
@@ -417,7 +420,7 @@ class TestSettingsAndRules(unittest.TestCase):
                     r = catalog.ruleset(g["id"], rs)
                 except catalog.ManifestMissing as e:
                     self.fail(f"catalog can't read the gen12 manifest: {e}")
-                if r:
+                if r and not r.get("custom"):          # a custom ruleset is built from the player's own picks
                     used.update(r["steps"])
                     if r.get("prereq"):
                         used.add(r["prereq"])
@@ -675,6 +678,43 @@ class TestLuaBridge(unittest.TestCase):
             s = Session(d, ruleset="kaizo")
             s.poll()
             self.assertEqual(s.state()["snapshot"]["party"][0]["species"]["name"], "Charmander")
+
+    def _rolls(self, held, bindings=None, extra_cfg=""):
+        """Run the bridge for 70 frames holding the buttons in held; how many roll requests it made."""
+        import lua_harness
+        lua = lua_harness.find_lua()
+        if not lua:
+            self.skipTest("lua54.dll not found")
+        fg = FakeGame("yellow")
+        fg.set_party([starter(fg)])
+        with tempfile.TemporaryDirectory() as d:
+            if bindings is not None:
+                _write(os.path.join(d, "bindings.json"), json.dumps(bindings, indent=1))
+            pad = "{" + ", ".join(f"{b} = true" for b in held) + "}"
+            result = lua_harness.run_bridge(lua, os.path.join(ROOT, "lua", "gen12_bridge.lua"), d, fg.image(),
+                                            b"POKEMON YELLOW", frames=70, extra_cfg=extra_cfg,
+                                            extra_lua=f"joypad = {{ get = function() return {pad} end }}")
+            self.assertEqual(result, "done", result)
+            reqs = [json.loads(x)["type"] for x in _read(os.path.join(d, "requests.jsonl")).splitlines()]
+            return reqs.count("roll")
+
+    def test_new_seed_combo_follows_the_launcher_bindings(self):
+        # the owner's rebinding (Launcher/data/bindings.json "combo"), as the launcher saves it
+        mine = {"buttons": {"A": {"key": "K"}}, "combo": ["B", "Select", "Up"], "hotkeys": {}}
+        self.assertEqual(self._rolls(["B", "Select", "Up"], mine), 1)
+        self.assertEqual(self._rolls(["A", "B", "Start"], mine), 0)          # the old combo no longer rolls
+        self.assertEqual(self._rolls(["B", "Select"], mine), 0)              # all of it has to be held
+
+    def test_new_seed_combo_falls_back_to_a_b_start(self):
+        self.assertEqual(self._rolls(["A", "B", "Start"]), 1)                # no bindings file
+        for combo in (["L", "R", "Start"], ["A"], ["A", "A", "B"], "A+B", ["A", "B", "Start", "Select", "Up"]):
+            with self.subTest(combo):                                         # a combo a Game Boy can't use
+                self.assertEqual(self._rolls(["A", "B", "Start"], {"combo": combo}), 1)
+        self.assertEqual(self._rolls(["A", "B", "Start"], "{ not json"), 1)
+
+    def test_config_combo_wins_over_the_bindings_file(self):
+        self.assertEqual(self._rolls(["Select", "Start"], {"combo": ["B", "Select", "Up"]},
+                                     extra_cfg='combo = { "Select", "Start" }'), 1)
 
     # ------------------------------------------------------------ saves
     # A mock BizHawk that writes <rom>.SaveRAM when a ROM closes (as the real one does) and on client.saveram().

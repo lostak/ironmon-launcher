@@ -213,7 +213,7 @@ class TestServer(Base):
             host, port = urllib.parse.urlparse(url).netloc.split(":")
             for n in ("-1", str(10 ** 9)):
                 with self.subTest(n), socket.create_connection((host, int(port)), timeout=5) as c:
-                    head = "POST /api/live HTTP/1.1|Host: x|Content-Type: application/json|Content-Length: %s||{}" % n
+                    head = "POST /api/live HTTP/1.1|Host: x|Content-Type: application/json|Content-Length: %s||" % n   # no body: an unread body makes Windows reset the socket
                     c.sendall(head.replace("|", "\r\n").encode())
                     self.assertIn(b" 413 ", c.recv(200))      # answered, not left waiting for a body
         finally:

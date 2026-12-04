@@ -1,0 +1,168 @@
+"""The Custom ruleset (the owner, 2026-12-04): pick what the randomizer changes, no Ironmon rules, presets.
+
+The settings encoder writes picks over the game's Standard string using modules/rulesets' byte layout; these tests
+check it against the decoder for every shipped string and every option, then run the real randomizer on Custom
+seeds (Gen 3 ROMs that exist on this PC; Gen 1/2 when a ROM is there)."""
+import json
+import os
+import tempfile
+import unittest
+
+import sandbox
+
+box = sandbox.get()
+core, catalog = box.core, box.catalog
+from app import customrules as cr  # noqa: E402  (the sandbox's copy)
+
+ROMS = {g["id"]: core.find_rom(g["id"]) for g in catalog.GAMES}
+
+
+class Encoder(unittest.TestCase):
+    def test_round_trip_every_shipped_string(self):
+        z, n = cr.zx(), 0
+        for g in catalog.GAMES:
+            for rs in catalog.RULESET_INFO:
+                if rs == "custom":
+                    continue
+                r = catalog.ruleset(g["id"], rs)
+                for s in (r["steps"] + ([r["prereq"]] if r["prereq"] else [])) if r else []:
+                    d = z.decode(s)
+                    vals = {k: v for k, v in d.items() if not k.startswith("_") and k != "genRestrictions"}
+                    self.assertEqual(cr.encode(s, vals), s, (g["id"], rs))
+                    n += 1
+        self.assertGreater(n, 40)
+
+    def test_every_option_value_lands(self):
+        z = cr.zx()
+        for game in ("yellow", "crystal", "emerald", "firered"):
+            base = cr.base_string(game)
+            before = z.decode(base)
+            for f, o in cr.FIELDS.items():
+                if o["kind"] == "enum":
+                    choices = [v for v, _ in o["values"]]
+                elif o["kind"] == "bool":
+                    choices = [True, False]
+                elif o["kind"] == "int":
+                    choices = o["choices"]
+                else:
+                    continue
+                for v in choices:
+                    d = z.decode(cr.encode(base, {f: v}))
+                    self.assertEqual(d[f], v, (game, f, v))
+                    changed = {k for k in d if d[k] != before[k]} - {f}
+                    self.assertFalse(changed, (game, f, v, changed))  # nothing else moved
+
+    def test_levels_and_tweaks(self):
+        z = cr.zx()
+        p = cr.default_picks("emerald")
+        p.update(_level_trainers=25, _level_wild=-25, _tweaks=["fastestText", "runningShoes"])
+        d = z.decode(cr.build("emerald", p))
+        self.assertEqual((d["trainersLevelModified"], d["trainersLevelModifier"]), (True, 25))
+        self.assertEqual((d["wildLevelsModified"], d["wildLevelModifier"]), (True, -25))
+        self.assertIn("runningShoes", d["miscTweaks"])
+        p.update(_level_trainers=0, _tweaks=[])
+        d = z.decode(cr.build("emerald", p))
+        self.assertFalse(d["trainersLevelModified"])
+        self.assertNotIn("runningShoes", d["miscTweaks"])
+
+    def test_presets_build_for_every_game(self):
+        z = cr.zx()
+        for g in catalog.GAMES:
+            names = {}
+            for pid, _, p in cr.builtin_presets(g["id"]):
+                names[pid] = z.decode(cr.build(g["id"], p))
+            self.assertEqual(names["nothing"]["wildPokemonMod"], "UNCHANGED")
+            self.assertEqual(names["nothing"]["trainersMod"], "UNCHANGED")
+            self.assertEqual(names["everything"]["wildPokemonMod"], "RANDOM")
+            self.assertEqual(names["everything"]["startersMod"], "COMPLETELY_RANDOM")
+            if g["gen"] == 3:
+                self.assertEqual(names["everything"]["abilitiesMod"], "RANDOMIZE")
+            else:  # no abilities before Gen 3: left as the base has it
+                self.assertEqual(names["everything"]["abilitiesMod"], "UNCHANGED")
+
+    def test_junk_is_refused(self):
+        for bad in ({"startersMod": "BOGUS"}, {"blockWildLegendaries": "yes"}, {"guaranteedMoveCount": 9},
+                    {"_gameOver": "never"}, {"_level_wild": 500}, {"_tweaks": "fastestText"}, []):
+            with self.assertRaises(ValueError, msg=bad):
+                cr.clean(bad, "emerald")
+        self.assertNotIn("whatever", cr.clean({"whatever": 1}, "emerald"))  # unknown keys are dropped
+
+
+class Integration(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(lambda: os.path.exists(cr.STORE) and os.remove(cr.STORE))
+
+    def test_every_game_has_custom_without_rules(self):
+        from app import rulebook
+        for g in catalog.GAMES:
+            ids = [r["id"] for r in catalog.rulesets_for(g["id"])]
+            self.assertIn("custom", ids, g["id"])
+            r = catalog.ruleset(g["id"], "custom")
+            self.assertEqual((len(r["steps"]), r["prereq"], r["patches"]), (1, None, []))
+            rules = rulebook.rules(g["id"], "custom")
+            self.assertEqual(rules["rules"], [])
+            self.assertNotIn("error", rules)
+
+    def test_picks_are_per_run_and_set_the_game_over(self):
+        p = cr.default_picks("emerald")
+        p["_gameOver"] = "lead"
+        p["startersMod"] = "UNCHANGED"
+        cr.save_picks("emerald", "custom@r1", p)
+        self.assertEqual(cr.picks_for("emerald", "custom@r1")["startersMod"], "UNCHANGED")
+        self.assertEqual(catalog.ruleset("emerald", "custom@r1")["gameOver"], "LeadPokemonFaints")
+        other = cr.default_picks("emerald")
+        cr.save_picks("emerald", "custom", other)
+        self.assertEqual(catalog.ruleset("emerald", "custom")["gameOver"], "EntirePartyFaints")
+        self.assertEqual(cr.picks_for("emerald", "custom@r1")["startersMod"], "UNCHANGED")  # untouched
+        self.assertNotEqual(catalog.ruleset("emerald", "custom")["steps"], catalog.ruleset("emerald", "custom@r1")["steps"])
+
+    def test_tracker_gets_the_game_over_condition(self):
+        p = cr.default_picks("emerald")
+        cr.save_picks("emerald", "custom", p)
+        os.makedirs(os.path.dirname(core.TRACKER_PROFILES), exist_ok=True)
+        core.configure_tracker("emerald", "custom", "src.gba")
+        prof = json.load(open(core.TRACKER_PROFILES, encoding="utf-8"))
+        mine = [v for v in prof.values() if v["Name"] == catalog.file_stem("emerald", "custom")]
+        self.assertEqual(mine[0]["GameOverCondition"], "EntirePartyFaints")
+        with open(core.TRACKER_SETTINGS, encoding="utf-8") as f:
+            self.assertIn("Game_Over_condition=EntirePartyFaints", f.read().replace(" ", ""))
+
+    def test_presets_saved_and_deleted(self):
+        p = cr.default_picks("emerald")
+        p["typesMod"] = "UNCHANGED"
+        cr.save_preset("  Types stay ", p, "emerald")
+        mine = [x for x in cr.presets("crystal") if not x["builtin"]]
+        self.assertEqual([x["name"] for x in mine], ["Types stay"])
+        self.assertEqual(mine[0]["picks"]["typesMod"], "UNCHANGED")
+        cr.delete_preset("Types stay")
+        self.assertFalse([x for x in cr.presets("emerald") if not x["builtin"]])
+        with self.assertRaises(ValueError):
+            cr.save_preset("", p, "emerald")
+
+
+@unittest.skipIf(os.environ.get("IRONMON_FAST") or not core.java_path() or not os.path.exists(core.JAR),
+                 "IRONMON_FAST, or no Java or randomizer")
+class RealRandomizer(unittest.TestCase):
+    def test_custom_seeds_randomize(self):
+        tmp = tempfile.mkdtemp()
+        tried = 0
+        for g in catalog.GAMES:
+            rom = ROMS.get(g["id"])
+            if not rom or not rom["ok"]:
+                continue
+            for pid, _, p in cr.builtin_presets(g["id"]):
+                rn = core.write_rnqs(os.path.join(tmp, f"{g['id']}-{pid}.rnqs"), cr.build(g["id"], p))
+                out = os.path.join(tmp, f"{g['id']}-{pid}{os.path.splitext(rom['path'])[1]}")
+                core.run_randomizer(rn, rom["path"], out)   # raises if ZX refuses the settings
+                with open(out + ".log", encoding="utf-8", errors="replace") as f:
+                    log = f.read()
+                self.assertEqual("--Random Starters--" in log, pid != "nothing", (g["id"], pid))
+                tried += 1
+            if tried >= 6:
+                break
+        if not tried:
+            self.skipTest("no ROMs in the sandbox")
+
+
+if __name__ == "__main__":
+    unittest.main()

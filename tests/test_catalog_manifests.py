@@ -156,7 +156,8 @@ class Gen12Catalog(unittest.TestCase):
 
 class AllRulesets(unittest.TestCase):
     def catalog_ids(self):
-        return {f"{g['id']}-{r['id']}" for g in catalog.GAMES for r in catalog.rulesets_for(g["id"])}
+        # Custom is built by the launcher from the player's picks (customrules.py), not from a manifest
+        return {f"{g['id']}-{r['id']}" for g in catalog.GAMES for r in catalog.rulesets_for(g["id"]) if not r.get("custom")}
 
     def test_every_offered_ruleset_is_in_a_manifest(self):
         known = {r["id"] for r in GEN3["rulesets"]} | {f"{g}-{rs}" for g, rs, _ in gen12_rulesets(True)}

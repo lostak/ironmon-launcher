@@ -127,7 +127,11 @@ def start(game_id, rs_id):
     gen12 = _import()
     attempt = core.attempts_count(game_id, rs_id)
     base = catalog.base_ruleset(rs_id)
-    gen12_rs = base if base in ("standard", "ultimate", "kaizo", "survival", "original") else "kaizo"
+    if base == "custom":  # no Ironmon rules: "original" ends the run when the whole party faints
+        lead = (catalog.ruleset(game_id, rs_id) or {}).get("gameOver") == "LeadPokemonFaints"
+        gen12_rs = "standard" if lead else "original"
+    else:
+        gen12_rs = base if base in ("standard", "ultimate", "kaizo", "survival", "original") else "kaizo"
     session = gen12.Session(RUNTIME, ruleset=gen12_rs, attempt=attempt, game=game_id)
     session.bridge_config()
     write_wrapper_config()

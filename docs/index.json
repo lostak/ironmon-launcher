@@ -189,10 +189,14 @@
     "rules panel",
     "rules search",
     "backtick",
-    "search rules"
+    "search rules",
+    "change controls",
+    "rebind",
+    "bindings",
+    "gamepad"
    ],
    "file": "pages/controls.md",
-   "summary": "BizHawk is set up for keyboard play, and an Xbox-style controller works too. For Game Boy games the app checks the keys each time it opens a game.",
+   "summary": "The keys below are the defaults. To change any of them (keyboard or controller), press Change controls… under the key list on the Play tab: click a box, press the new key or controller button, and Save. Esc cancels, Backspace clears, and Reset to defaults puts these back. Clashes are flagged before you can save. BizHawk picks up new game keys the next time a game opens.",
    "headings": [
     {
      "id": "game-buttons",
@@ -274,6 +278,41 @@
     {
      "id": "screenshot",
      "title": "Screenshot",
+     "level": 2
+    }
+   ]
+  },
+  "custom-ruleset": {
+   "title": "Custom ruleset",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "custom",
+    "pick",
+    "random everything",
+    "no rules",
+    "presets",
+    "options",
+    "randomizer options",
+    "seed options",
+    "party faints"
+   ],
+   "file": "pages/custom-ruleset.md",
+   "summary": "Pick exactly what the randomizer changes, and play with no Ironmon rules.",
+   "headings": [
+    {
+     "id": "what-it-does",
+     "title": "What it does",
+     "level": 2
+    },
+    {
+     "id": "presets",
+     "title": "Presets",
+     "level": 2
+    },
+    {
+     "id": "runs-saves-and-rules",
+     "title": "Runs, saves and rules",
      "level": 2
     }
    ]
@@ -1099,6 +1138,7 @@
   "ruleset.superkaizo": "rules-superkaizo",
   "ruleset.doubles": "rules-doubles",
   "ruleset.original": "rules-original",
+  "ruleset.custom": "custom-ruleset",
   "ruleset.standard.ruby": "rules-standard#ruby-and-sapphire",
   "ruleset.standard.sapphire": "rules-standard#ruby-and-sapphire",
   "ruleset.standard.emerald": "rules-standard#emerald",

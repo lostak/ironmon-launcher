@@ -38,7 +38,7 @@ s.bridge_config()                 # writes lua/gen12_bridge_config.lua pointing 
 while app_running:                # e.g. every 250 ms on a background thread
     for ev in s.poll():           # new events; also keeps runtime_dir/state.json and events.jsonl current
         handle(ev)
-    for req in s.requests():      # {"type": "roll"} when the player holds J+K+Enter (B+A+Start) ~1 s
+    for req in s.requests():      # {"type": "roll"} when the player holds the new-seed combo ~1 s
         if req["type"] == "roll":
             new_rom = make_next_seed()                 # your pipeline, or gen12.settings.make_seed(...)
             s.new_attempt(attempt=13)
@@ -59,6 +59,11 @@ Files in the runtime folder:
 | `load_rom.txt` | app | a ROM path, and `keep` on a second line to keep its save; the bridge opens it and deletes the file |
 | `state.json` | Session | `{"snapshot", "summary", "over"}` (see below), rewritten atomically each poll |
 | `events.jsonl` | Session | every event, one JSON object per line |
+
+The new-seed combo is the one picked in the launcher: the bridge reads `"combo"` from `Launcher/data/bindings.json`
+(the `bindings` setting) every ~5 seconds, so a rebind applies without restarting BizHawk. It falls back to A + B + Start
+when there's no file, or the combo isn't 2 to 4 different Game Boy buttons (L and R are GBA-only).
+`bridge_config(combo=["A", "B", "Select"])` fixes the combo instead; `bridge_config(bindings=...)` points at another file.
 
 `bridge_config(roll_command=...)` can also make the bridge run a shell command itself on the combo,
 if you prefer that to polling `requests()`. The launcher polls `requests()` (Launcher/app/gen12_link.py).

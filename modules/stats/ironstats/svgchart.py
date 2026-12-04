@@ -1,0 +1,43 @@
+"""Horizontal bar charts as plain SVG, so the Stats tab and OBS can show them with no chart library.
+
+    svg = svgchart.bars(compute.charts(rows)["deathsByLocation"], title="Deaths by location")
+Colours are CSS variables (--ink, --mute, --em, --line) with the launcher's defaults as fallbacks, so the
+chart follows the launcher's look when it's inlined in its page.
+"""
+from xml.sax.saxutils import escape
+
+ROW, LABEL_W, BAR_W, PAD = 22, 190, 260, 8
+
+
+def _clip(text, n=30):
+    text = str(text)
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
+def bars(items, title="", width=None, empty="Nothing to show yet"):
+    """items: [{"label", "count"}]. Returns an SVG document (str)."""
+    items = [i for i in items or [] if i.get("count") is not None]
+    width = width or LABEL_W + BAR_W + 50
+    bar_w = width - LABEL_W - 50
+    top = 26 if title else PAD
+    h = top + max(1, len(items)) * ROW + PAD
+    hi = max([i["count"] for i in items] or [0])
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {h}" width="{width}" height="{h}" '
+           f'role="img" aria-label="{escape(title or "chart", {chr(34): "&quot;"})}" '
+           'font-family="Segoe UI, system-ui, sans-serif" font-size="12">']
+    if title:
+        out.append(f'<text x="{PAD}" y="17" font-size="13" font-weight="600" fill="var(--ink, #e9e9ec)">{escape(title)}</text>')
+    if not items:
+        out.append(f'<text x="{PAD}" y="{top + 15}" fill="var(--mute, #959aa5)">{escape(empty)}</text>')
+    for k, i in enumerate(items):
+        y = top + k * ROW
+        w = 0 if not hi else max(2, round(bar_w * i["count"] / hi)) if i["count"] else 0
+        label = _clip(i.get("label", ""))
+        out.append(f'<text x="{LABEL_W - 8}" y="{y + 15}" text-anchor="end" fill="var(--ink, #e9e9ec)">'
+                   f'<title>{escape(str(i.get("label", "")))}</title>{escape(label)}</text>')
+        out.append(f'<rect x="{LABEL_W}" y="{y + 4}" width="{bar_w}" height="{ROW - 8}" rx="3" fill="var(--line, #2e333d)"/>')
+        if w:
+            out.append(f'<rect x="{LABEL_W}" y="{y + 4}" width="{w}" height="{ROW - 8}" rx="3" fill="var(--em, #e8702a)"/>')
+        out.append(f'<text x="{LABEL_W + bar_w + 6}" y="{y + 15}" fill="var(--mute, #959aa5)">{i["count"]}</text>')
+    out.append("</svg>")
+    return "".join(out)

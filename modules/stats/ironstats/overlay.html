@@ -46,6 +46,13 @@ body.clear{background:transparent}
 .foot{display:flex;gap:14px;margin-top:6px;font-size:11px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
 .foot .num{color:var(--ink);font-size:13px;letter-spacing:0}
 .empty{color:var(--mute);font-size:13px}
+.pbs{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--em2)}
+.pbs span{color:var(--ink);letter-spacing:.02em;text-transform:none;font-weight:600}
+.card.flash{animation:pbflash .5s steps(2) 6}
+@keyframes pbflash{50%{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--em2),0 0 0 6px var(--bar),0 0 30px 10px color-mix(in srgb,var(--em2) 60%,transparent)}}
+.recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
+.recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
+.recap .line.m{color:var(--mute)}
 
 /* bar layout: one strip for the bottom of the screen */
 body.bar .card{width:auto;display:flex;align-items:center;gap:18px;padding:8px 14px}
@@ -103,13 +110,49 @@ function render(d) {
     ${hp != null ? `<div class="row hide-bar"><span class="lbl">HP</span><div class="hp"><i style="width:${hp}%;${hp < 25 ? "background:var(--red)" : hp < 50 ? "background:var(--gold)" : ""}"></i></div></div>` : ""}
     <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
     ${r.location ? `<div class="row hide-bar"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
+    ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
     <div class="best">${bestLine(d.best)}</div>
     <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
       <span>Deaths <span class="num">${d.totals.deaths}</span></span>
       <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
 }
+// "New PB!" flashes the card once for each record the run breaks.
+let pbSeen = null;
+function flashOnNewPb(d) {
+  const ids = new Set((d.newPbs || []).map(p => `${d.run && d.run.id}:${p.id}`));
+  const fresh = pbSeen && [...ids].some(i => !pbSeen.has(i));
+  pbSeen = ids;
+  if (fresh) {
+    const c = document.getElementById("card");
+    c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
+  }
+}
+// When a run ends, the card shows its recap for a while (?recap=0 turns this off, ?recap=40 sets the seconds).
+const RECAP_S = q.get("recap") === "0" ? 0 : +(q.get("recap") || 25);
+let recapUntil = 0, recapFor = null;
+function renderRecap(c) {
+  const card = document.getElementById("card");
+  const lines = (c.lines || []).slice(2);
+  card.innerHTML = `<div class="recap">
+    <div class="top"><span class="title">${esc(c.gameName)} ${esc(c.rulesetName)}</span>
+      <span class="att num"><small>ATTEMPT</small>${esc(c.attempt)}</span></div>
+    <h2>${esc(c.headline)}</h2>
+    ${lines.map(l => `<div class="line${/^(Run|Note)/.test(l) ? " m" : ""}">${esc(l)}</div>`).join("")}</div>`;
+}
 async function tick() {
-  try { render(await (await fetch("/api/current", {cache: "no-store"})).json()); } catch (e) {}
+  try {
+    const d = await (await fetch("/api/current", {cache: "no-store"})).json();
+    const r = d.run, now = d.generated || Date.now() / 1000;
+    if (RECAP_S && r && (r.status === "Died" || r.status === "Won") && r.ended && now - r.ended < RECAP_S && recapFor !== r.id) {
+      recapFor = r.id;
+      recapUntil = r.ended + RECAP_S;
+      const c = await (await fetch("/api/recap?id=" + encodeURIComponent(r.id), {cache: "no-store"})).json();
+      if (c && c.headline) { renderRecap(c); return; }
+    }
+    if (now < recapUntil) return;
+    render(d);
+    flashOnNewPb(d);
+  } catch (e) {}
 }
 let themeStamp = null;
 async function theme() {

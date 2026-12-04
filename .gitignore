@@ -112,3 +112,6 @@ downloads/
 *.tar
 *.gz
 *.xz
+
+# ---- Release script outputs ----
+/release/out/

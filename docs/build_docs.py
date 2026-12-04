@@ -42,8 +42,9 @@ PATCH_NAMES = {"smart_ai": "Smart AI patch", "pseudo_fluct_crystal": "pseudo-flu
 HAND_PAGES = [
     ("getting-started", "basics", "Getting started", ["start", "rom", "folder", "first", "setup", "patch", "attempt", "continue", "runs", "new run", "parallel", "several runs", "archive", "restore run", "save", "saveram", "crash", "original", "vanilla"], "ready"),
     ("readiness", "basics", "What the readiness messages mean", ["ready", "missing", "rom", "clean", "modified", "bad dump", "patch", "java", "60%", "source rom", "version"], "ready"),
-    ("controls", "basics", "Controls", ["keys", "keyboard", "controller", "wasd", "new seed", "j k enter", "tracker buttons", "save state", "rules panel", "rules search", "backtick", "search rules"], "ready"),
+    ("controls", "basics", "Controls", ["keys", "keyboard", "controller", "wasd", "new seed", "j k enter", "tracker buttons", "save state", "rules panel", "rules search", "backtick", "search rules", "change controls", "rebind", "bindings", "gamepad"], "ready"),
     ("speed-and-fullscreen", "basics", "Speed, fullscreen and looks", ["speed", "fast forward", "tab", "fullscreen", "f11", "tracker off", "look", "palette", "frame", "pop out", "screenshot"], "ready"),
+    ("custom-ruleset", "rules", "Custom ruleset", ["custom", "pick", "random everything", "no rules", "presets", "options", "randomizer options", "seed options", "party faints"], "ready"),
     ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "saves backup", "stats", "streaks", "overlay", "obs", "stream"], "ready"),
     ("mods", "log", "Mods", ["mods", "patch", "ips", "bps", "ups", "extensions", "tracker extension", "smart ai", "faster emerald", "faster firered", "conflict", "legal", "mods folder", "lead follower", "following pokemon", "coverage", "boss level", "level planner", "timeline", "bizhawk add-on"], "ready"),
     ("troubleshooting", "help", "Troubleshooting", ["not responding", "frozen", "tracker disappeared", "lua console", "keys", "randomizer failed", "java", "overlay", "restore", "backup"], "ready"),
@@ -85,6 +86,7 @@ CONTEXTS = {
 for _m in MODES:
     CONTEXTS[f"ruleset.{_m}"] = f"rules-{_m}"
 CONTEXTS["ruleset.original"] = "rules-original"
+CONTEXTS["ruleset.custom"] = "custom-ruleset"
 GAME_ANCHORS = {}   # mode -> {game id: anchor of its Game notes heading}, filled while pages are built
 
 

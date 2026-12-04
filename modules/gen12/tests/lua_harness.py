@@ -62,15 +62,17 @@ if EXTRA and EXTRA ~= "" then assert(load(EXTRA))() end
 
 def run_bridge(lib, script, out_dir, wram, title, frames=60, hold_combo=False, extra_cfg="", extra_lua=""):
     """extra_cfg: more fields for the bridge config table; extra_lua: runs after the mock, to change parts of it.
-    The save folder is out_dir unless extra_cfg sets saveram_dir, so no test touches a real BizHawk folder."""
+    The save folder is out_dir unless extra_cfg sets saveram_dir, so no test touches a real BizHawk folder, and the
+    bindings file is out_dir/bindings.json, so the real launcher's combo never leaks in."""
     L = lib.luaL_newstate()
     lib.luaL_openlibs(L)
     try:
         def q(s):
             return '"' + s.replace("\\", "/") + '"'
-        cfg = "{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15, saveram_dir = %s%s }" % (
+        cfg = "{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15, saveram_dir = %s, bindings = %s%s }" % (
             q(os.path.join(out_dir, "wram.bin")), q(os.path.join(out_dir, "requests.jsonl")), q(os.path.join(out_dir, "overlay.txt")),
-            q(os.path.join(out_dir, "load_rom.txt")), q(out_dir), (", " + extra_cfg) if extra_cfg else "")
+            q(os.path.join(out_dir, "load_rom.txt")), q(out_dir), q(os.path.join(out_dir, "bindings.json")),
+            (", " + extra_cfg) if extra_cfg else "")
         driver = (
             "local mock = load([==[" + MOCK + "]==])\n"
             f"mock('{bytes(wram).hex()}', '{title.decode()}', {frames}, {'true' if hold_combo else 'false'}, {cfg}, [==[{extra_lua}]==])\n"
