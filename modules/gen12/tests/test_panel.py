@@ -216,6 +216,38 @@ class TestPanel(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(d, "off", "panel.txt")))
 
 
+class TestLayout(unittest.TestCase):
+    """Measured with the bridge's real font (9 px Franklin Gothic Medium, whose widths match a live BizHawk
+    screenshot): nothing runs into its neighbour or past the panel, for ordinary and worst-case Pokemon."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import preview_panel
+        self.pp = preview_panel
+
+    def test_sample_panels_have_no_overlaps(self):
+        try:
+            from PIL import ImageFont
+            ImageFont.truetype(self.pp.FONT, 9)
+        except (ImportError, OSError):
+            self.skipTest("Pillow or Franklin Gothic Medium not available")
+        found = []
+        for label, text in self.pp.samples():
+            found += [f"{label}: {p}" for p in self.pp.problems(text)]
+        self.assertEqual(found, [])
+
+    def test_problems_finds_collisions(self):
+        text = panel.render([("T", 4, 3, "FFFFFF", "abcdefghij"), ("T", 10, 3, "FFFFFF", "x"), ("T", 140, 13, "FFFFFF", "wide")])
+        found = self.pp.problems(text, measure=lambda s: 5 * len(s))
+        self.assertEqual(len(found), 2)
+        self.assertIn("runs into 'x'", found[0])
+        self.assertIn("past the panel", found[1])
+
+    def test_no_effect_colour_reads_on_the_background(self):
+        self.assertEqual(panel._mix("EEF5F8", "16212B"), "828B91")
+        self.assertEqual(panel._mix("zz", "16212B"), "zz")
+
+
 class TestBridgePanel(unittest.TestCase):
     def test_bridge_dumps_rom_banks_and_draws_the_panel(self):
         import lua_harness

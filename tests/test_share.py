@@ -81,14 +81,17 @@ class SeedFiles(unittest.TestCase):
         with mock.patch.object(share, "_vanilla_bytes", lambda g: clean):
             out = share.export_seed("emerald", "kaizo")
             self.assertTrue(out["name"].endswith("seed 424242.ironseed"))
-            data = open(out["path"], "rb").read()
+            with open(out["path"], "rb") as f:
+                data = f.read()
             d = share.inspect(data=data)
             self.assertEqual((d["seed"], d["exact"]), ("424242", True))
             got = share.import_share(data=data)
         self.assertEqual(got["attempt"], 1)
         new_rom = core.current_rom("emerald", catalog.with_run("kaizo", got["run"]))
-        self.assertEqual(open(new_rom, "rb").read(), seeded)
-        self.assertIn("424242", open(new_rom + ".log").read())
+        with open(new_rom, "rb") as f:
+            self.assertEqual(f.read(), seeded)
+        with open(new_rom + ".log", encoding="utf-8", errors="replace") as f:
+            self.assertIn("424242", f.read())
         # a friend whose ROM differs is told so, and nothing is made
         with mock.patch.object(share, "_vanilla_bytes", lambda g: fake_rom(seed=9)):
             with self.assertRaises(share.ShareError) as e:
@@ -97,6 +100,19 @@ class SeedFiles(unittest.TestCase):
         with self.assertRaises(share.ShareError):
             share.inspect(data=b"not a zip")
 
+
+
+class ZipBomb(unittest.TestCase):
+    def test_huge_member_refused_before_reading(self):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("share.json", "{}")
+            z.writestr("seed.ips", bytes(share.MAX_MEMBER + 1))   # compresses to almost nothing
+        self.assertLess(len(buf.getvalue()), 100_000)
+        with self.assertRaises(share.ShareError):
+            share.read_seed_file(buf.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

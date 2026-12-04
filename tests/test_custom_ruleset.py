@@ -140,6 +140,31 @@ class Integration(unittest.TestCase):
             cr.save_preset("", p, "emerald")
 
 
+class GameSpecific(unittest.TestCase):
+    """QA C1/C2 (2026-12-04)."""
+    def tutors(self, game, preset):
+        p = next(x for i, _, x in cr.builtin_presets(game) if i == preset)
+        return cr.zx().decode(cr.build(game, p))["moveTutorMovesMod"]
+
+    def test_crystal_has_tutors_and_nothing_means_nothing(self):
+        self.assertIn("tutors", [g["id"] for g in cr.options("crystal")["groups"]])
+        self.assertNotIn("tutors", [g["id"] for g in cr.options("gold")["groups"]])
+        self.assertEqual(self.tutors("crystal", "nothing"), "UNCHANGED")
+        self.assertEqual(self.tutors("crystal", "everything"), "RANDOM")
+        self.assertEqual(self.tutors("gold", "everything"), "UNCHANGED")   # no tutors to randomize
+
+    def test_hidden_options_never_inherit_random(self):
+        for g in ("red", "gold", "crystal"):
+            d = cr.zx().decode(cr.build(g, next(x for i, _, x in cr.builtin_presets(g) if i == "nothing")))
+            self.assertEqual(d["abilitiesMod"], "UNCHANGED", g)
+
+    def test_standard_preset_name_says_when_it_is_only_part_of_standard(self):
+        names = {g: dict((i, n) for i, n, _ in cr.builtin_presets(g))["ironmon"] for g in ("red", "crystal", "emerald")}
+        self.assertEqual(names["emerald"], "Like Ironmon Standard")
+        self.assertIn("main pass only", names["red"])
+        self.assertIn("main pass only", names["crystal"])
+
+
 class Setups(unittest.TestCase):
     """the owner (2026-12-04): Custom runs are grouped by the setup they started with, not lumped together."""
     def setUp(self):

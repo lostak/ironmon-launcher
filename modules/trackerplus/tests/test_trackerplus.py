@@ -462,6 +462,9 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(keys, sorted(n[:-4] for n in os.listdir(EXT) if n.endswith(".lua")))
         self.assertEqual(len({e["id"] for e in entries}), len(entries))
         for e in entries:
+            with open(os.path.join(EXT, e["extension"]["key"] + ".lua"), encoding="utf-8") as f:
+                lua_version = re.search(r'self\.version\s*=\s*"([^"]+)"', f.read()).group(1)
+            self.assertEqual(e["version"], lua_version, e["id"])     # the mods catalog checks the same
             self.assertEqual(e["kind"], "tracker_extension")
             self.assertIn(e["ironmon"]["category"], ("info", "display"))
             self.assertEqual(e["license"], "MIT")
@@ -599,6 +602,51 @@ class TestTrackerCompatibility(unittest.TestCase):
                 if not (defined or in_table):
                     missing.append(f"{name}: {g}.{attr}")
         self.assertEqual(missing, [])
+
+
+class TestLiveCheckTool(unittest.TestCase):
+    """tools/live_check.py: the private copy must never point back at the real install."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import live_check
+        self.lc = live_check
+
+    def test_settings_are_isolated(self):
+        real = "\n".join([
+            "[config]", r"Randomizer_JAR=C:\x\ZX.jar", r"Source_ROM=C:\x\LG.gba", r"Settings_File=C:\x\a.rnqs", "",
+            "[tracker]", "Generate_ROM_each_time=true", "Use_premade_ROMs=false", "Active_Profile=launcher-leafgreen-custom", "",
+            "[network]", "AutoConnectStartup=true", "",
+            "[extensions]", "LauncherBridge=true", "TPCoverage=true", "LeadFollower=false", "",
+            "[theme]", "Default_text=EEF5F8", "",
+            "[extconfig]", r"LauncherBridge_EventsFile=C:\x\tracker.jsonl", "Other_Key=1", ""])
+        out = self.lc.isolate_settings(real)
+        for gone in ("ZX.jar", "LG.gba", "a.rnqs", "launcher-leafgreen-custom", "tracker.jsonl", "LauncherBridge=true",
+                     "Generate_ROM_each_time=true", "AutoConnectStartup=true"):
+            self.assertNotIn(gone, out)
+        for kept in ("LeadFollower=false", "LauncherBridge=false", "TPLeadDetails=true", "TPTimeline=true",
+                     "TPCoverage=true", "Default_text=EEF5F8", "Other_Key=1", "\n\n[theme]"):
+            self.assertIn(kept, out)
+        self.assertEqual(out.count("TPCoverage="), 1)
+        bare = self.lc.isolate_settings("[tracker]\nX=1\n")
+        self.assertIn("[extensions]\nLauncherBridge=false\nTPBossCheck=true", bare)
+
+    def test_changes_ignore_the_launcher_browser_profile(self):
+        window = os.path.join(self.lc.IRONMON, "Launcher", "data", "window", "Default", "LOG")
+        notes = os.path.join(self.lc.IRONMON, "Ironmon-Tracker", "tracker_notes", "x.tdat")
+        before = {window: (1, 1), notes: (1, 1)}
+        after = {window: (2, 1), notes: (2, 1)}
+        self.assertEqual(self.lc.changed(before, after), [notes])
+        self.assertEqual(self.lc.changed(before, dict(before)), [])
+
+    def test_refuses_a_copy_inside_the_real_install(self):
+        with self.assertRaises(SystemExit):
+            orig = self.lc.busy
+            self.lc.busy = lambda: None
+            try:
+                self.lc.main(["--rom", "x.gba", "--save", "x.SaveRAM", "--copy", os.path.join(self.lc.IRONMON, "copy")])
+            finally:
+                self.lc.busy = orig
 
 
 if __name__ == "__main__":

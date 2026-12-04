@@ -753,6 +753,28 @@ def hide_lua_console(cfg):
     return True
 
 
+GAME_SPOT = None   # (x, y) on screen where the launcher window docks the game: kept current by host.py
+
+
+def park_main_window(cfg):
+    """With the launcher window running, BizHawk's own window opens right where the Game tab will dock it, not
+    wherever it was last: in the live check (2026-12-04) it showed for ~0.3-1 s at its old spot before snapping in,
+    and BizHawk won't stay off screen (it pulls a window it resizes back onto the screen). The launcher's window
+    hook then tucks it away until the frame places it. BizHawk saves the docked spot when it closes, so a BizHawk
+    opened by hand still opens on screen. Returns True if the config changed."""
+    if not GAME_SPOT:
+        return False
+    try:
+        x, y = (int(v) for v in GAME_SPOT)
+    except (TypeError, ValueError):
+        return False
+    want = {"MainWindowPosition": f"{x}, {y}", "SaveWindowPosition": True}
+    if all(cfg.get(k) == v for k, v in want.items()):
+        return False
+    cfg.update(want)
+    return True
+
+
 def ensure_controls():
     """Writes the player's bindings (bindings.py) into BizHawk's config before it opens: the GBA and Game Boy
     controllers, and the speed hotkeys. Also the launcher's look settings for BizHawk (no menu or status bar)."""
@@ -773,6 +795,8 @@ def ensure_controls():
     if bindings.apply_to_bizhawk(cfg, bindings.load()):
         changed = True
     if hide_lua_console(cfg):
+        changed = True
+    if park_main_window(cfg):
         changed = True
     for ctrl in ("Gameboy Controller", "Gameboy Controller H"):
         auto = cfg.get("AllTrollersAutoFire", {}).get(ctrl)
@@ -876,11 +900,18 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         env["PATH"] = os.path.dirname(java) + os.pathsep + env.get("PATH", "")
     # out of any job object the launcher runs in, so the launcher going down (a crash, End task, or whatever
     # started it closing its job) never takes the run with it
+    # With the launcher window running, BizHawk starts hidden (its first ShowWindow takes SW_HIDE from STARTUPINFO)
+    # and the Game tab shows it once it's docked: no window ever pops up first (the owner: nothing may pop up).
+    si = None
+    if GAME_SPOT:
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = 0   # SW_HIDE
     try:
-        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env,
+        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env, startupinfo=si,
                                 creationflags=0x01000000)  # CREATE_BREAKAWAY_FROM_JOB
     except OSError:  # the job doesn't allow breaking away
-        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env)
+        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env, startupinfo=si)
     threading.Thread(target=_raise_when_open, args=(proc.pid,), daemon=True).start()
     return {"rom": rom, "attempt": attempt}
 

@@ -285,6 +285,7 @@ dialog.share{width:min(640px,94vw)}
 .pchip{border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .pchip.on{background:var(--goodbg);border-color:var(--goodline)}.pchip:hover{border-color:var(--goodline)}
 .pchip .pneed{font-size:11px;opacity:.75;margin-left:4px}
+.mneeds{color:var(--gold,var(--mute));font-size:12px}
 .pmiss{display:flex;gap:8px;align-items:center;margin-top:6px}.pmiss span{flex:1}
 /* What's new card */
 dialog.news{width:min(680px,94vw)}
@@ -1517,7 +1518,7 @@ function renderMods(){
   h+=`</div><div class="panel"><h3>${g&&g.gen===3?"Tracker extensions":"BizHawk add-ons"} <span class="note">${g&&g.gen===3?"added to the Ironmon Tracker":"loaded with the Game Boy tracker at the next launch"}</span></h3><div class="extgrid">`;
   h+=exts.map(m=>{const t=m.tracker||{};return `<div class="ext ${m.enabled?"on":""}">
       <div class="exth"><b>${esc(m.name)}</b>${m.available?`<label class="sw"><input type="checkbox" ${m.enabled?"checked":""} onchange="modToggle('${m.id}',this.checked)"><span></span></label>`:""}</div>
-      <div class="note">${esc(m.description||"")}</div>
+      <div class="note">${esc(m.description||"")}</div>${(m.about&&m.about.requires)||m.requires?`<div class="note mneeds">Needs ${esc((m.about&&m.about.requires)||m.requires)}</div>`:""}
       <div>${modBadge(m)}${m.source==="bundled"?`<span class="pill">Included</span>`:""}${t.pending?`<span class="pill warn">applies when BizHawk closes</span>`:""}${t.installed_by_hand?`<span class="pill">Installed by hand</span>`:""}</div>${modProblems(m)}
       ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}
     </div>`}).join("")||`<div class="note">No extensions.</div>`;
@@ -1579,7 +1580,7 @@ function modDetails(m){
     ["Legal",legal?`<b class="${LEGAL_CLS[m.legal]==="good"?"g":LEGAL_CLS[m.legal]==="bad"?"r":"y"}">${esc(legal)}</b>${why?`<div class="note">${esc(why)}</div>`:""}`:""],
     ["Conflicts",conflicts.length?conflicts.map(esc).join(", "):"None known"],
     ["Includes",Array.isArray(m.includes)&&m.includes.length?m.includes.map(modName).map(esc).join(", "):""],
-    ["Needs",esc(m.requires_rom_hack||"")],
+    ["Needs",esc([m.requires_rom_hack,A.requires||m.requires].filter(Boolean).join(" · "))],
     ["Author",esc(A.author||m.author||"")],["License",esc(A.license||m.license||"")],
     ["Version",esc(m.version?"v"+m.version:"")]].filter(r=>r[1]);
   const text=m.details||"",feats=Array.isArray(m.features)?m.features:[];

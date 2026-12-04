@@ -54,7 +54,8 @@ the mode is unknown, it shows "Vanilla ace Lv N".
 | `_src/` | pret `trainer_parties.h`, `opponents.h` and `trainers.h` for the three games (source data, not shipped). |
 | `catalog_entries.json` | Entries for `mods/data/catalog.json`, in its schema. |
 | `tools/export_for_mods.py <dest>` | Writes `<dest>/<id>/files/<Key>.lua` and `LICENSE` (the app's MIT license) for each entry. |
-| `tests/` | `test_trackerplus.py` (29 tests), `mock_tracker.lua` and `lua_run.py`. |
+| `tools/live_check.py` | Live check in a private copy of BizHawk + Tracker (see "Live check" below). |
+| `tests/` | `test_trackerplus.py` (32 tests), `mock_tracker.lua` and `lua_run.py`. |
 
 ## Tests
 
@@ -108,3 +109,9 @@ All five extensions were run in BizHawk 2.10 + Tracker 9.4.0 on a LeafGreen save
 Timeline no longer logs "Badge 1 earned" each time a save loads (FRLG's intro shows the party before the save's badges load).
 For a copy that doesn't write into the real install, point `ironmon_tracker\knownworkingdir.txt` and the paths in
 `ironmon_tracker\NewRunProfiles.json` at the copy, and clear `Active_Profile` in its Settings.ini.
+
+`tools/live_check.py --rom <rom.gba> --save <file.SaveRAM> [--seconds 90]` does all of that: it builds or reuses the
+private copy, puts the current extensions in, loads the save, grabs the BizHawk window every 2 s, writes
+`shots\<time>\infobox.png` (each distinct info-box state) and checks that nothing in the real Tracker, `Launcher\data`
+(apart from the launcher's browser profile) or BizHawk changed. It refuses to start while any BizHawk is running,
+because the launcher can take over a new BizHawk window as the game. Run it only with the launcher and BizHawk closed.

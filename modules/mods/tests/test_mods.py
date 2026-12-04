@@ -324,6 +324,24 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn("lead_follower", [r["id"] for r in rows], "our own mods are skipped")
         self.assertIn("hp_ruler", [r["id"] for r in rows], "bundled GitHub mods are checked too")
 
+    def test_bundled_versions_match_their_lua(self):
+        import re
+        for m in self.cat["mods"]:
+            if not (m.get("bundled") and m["kind"] == "tracker_extension"):
+                continue
+            f = os.path.join(MODULE, *m["bundle_dir"].split("/"), "files", m["extension"]["key"] + ".lua")
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                found = re.search(r'self\.version\s*=\s*"([^"]+)"', fh.read())
+            if found:
+                self.assertEqual(str(m["version"]), found.group(1), m["id"] + ": re-run the export or update the catalog")
+
+    def test_conflicts_are_symmetric(self):
+        by = {m["id"]: m for m in self.cat["mods"]}
+        for m in self.cat["mods"]:
+            for other in m.get("conflicts_with", []):
+                self.assertIn(other, by, m["id"])
+                self.assertIn(m["id"], by[other].get("conflicts_with", []), f"{other} should list {m['id']}")
+
     def test_only_permissive_licenses_are_bundled(self):
         for m in self.cat["mods"]:
             if m.get("bundled"):
@@ -756,6 +774,36 @@ class TrackerTests(LibCase):
         self.assertFalse(self.lib.get("calc_atk")["enabled"])
         with self.assertRaises(ironmods.ModsError):
             self.lib.apply_preset("fast_start", "crystal")
+
+    def test_check_warns_when_custom_code_is_off(self):
+        self.lib.set_enabled("calc_atk", True)
+        texts = lambda: " ".join(i["text"] for i in self.lib.check("emerald", "kaizo")["issues"])
+        self.assertNotIn("Allow custom code", texts())
+        ini = self.ini().replace("Enable_custom_extensions=true", "Enable_custom_extensions=false")
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+            fh.write(ini)
+        self.assertIn("Allow custom code", texts())
+        self.lib.sync_tracker()
+        self.assertNotIn("Allow custom code", texts(), "a sync turns it back on")
+
+    def test_check_names_outside_requirements(self):
+        self.lib.set_enabled("favorites_as_sources", True)
+        issues = self.lib.check("emerald", "kaizo")["issues"]
+        self.assertTrue(any("needs OBS" in i["text"] for i in issues), issues)
+        self.assertIn("OBS", self.lib.get("favorites_as_sources")["about"]["requires"])
+
+    def test_check_offers_updates_for_hand_installed_extensions(self):
+        # an old Auto-Pedometer put in the Tracker folder by hand
+        with open(self.ext_dir("AutoPedometer.lua"), "w") as fh:
+            fh.write('local function E()\n local self = {}\n self.version = "1.0"\n return self end\nreturn E\n')
+        ini = self.ini().replace("[extensions]\r\n", "[extensions]\r\nAutoPedometer=true\r\n")
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+            fh.write(ini)
+        self.assertIn("AutoPedometer=true", self.ini())
+        texts = " ".join(i["text"] for i in self.lib.check("firered", "kaizo")["issues"])
+        self.assertIn("Auto-Pedometer 1.0 is installed; 1.1 is out", texts)
+        self.assertEqual(library._version_tuple("v1.2.10"), (1, 2, 10))
+        self.assertLess(library._version_tuple("1.9"), library._version_tuple("1.10"))
 
     def test_folder_package_installs_subfolders(self):
         self.lib.set_enabled("smacker_tracker", True)

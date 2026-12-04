@@ -26,6 +26,9 @@ from . import romdata
 
 WIDTH, HEIGHT = 150, 144          # 144: the Game Boy screen's height
 LINE = 10
+# Move table columns, from measured widths at the bridge's font (9 px Franklin Gothic Medium): a 12-letter move name
+# is ~58 px (3 px clear before Type), "NOR" 18, "40/40" 24, "Pow" 16, "100" 15 (tools/preview_panel.py checks nothing overlaps)
+COL_TYPE, COL_PP, COL_POW, COL_ACC = 65, 86, 113, 132
 STAT_LABELS = {"atk": "ATK", "def": "DEF", "spe": "SPD", "spc": "SPC", "spa": "SAT", "spd": "SDF"}
 STAGE_LABELS = {"atk": "Atk", "def": "Def", "spe": "Spe", "spc": "Spc", "spa": "SpA", "spd": "SpD", "acc": "Acc",
                 "eva": "Eva"}
@@ -51,6 +54,14 @@ def theme(settings_path=TRACKER_SETTINGS):
     except (OSError, configparser.Error, UnicodeDecodeError):
         pass
     return out
+
+
+def _mix(a, b):
+    """The colour halfway between two RRGGBB colours (a dimmed text colour that still reads on the background)."""
+    try:
+        return "".join(f"{(int(a[i:i + 2], 16) + int(b[i:i + 2], 16)) // 2:02X}" for i in (0, 2, 4))
+    except (TypeError, ValueError):
+        return a
 
 
 def max_pp(base, ups):
@@ -169,7 +180,7 @@ def build(snap, rom=None, colors=None):
     # moves
     y = max(y + 2, HEIGHT - 5 * LINE - 2)
     out.append(("R", 2, y - 2, WIDTH - 4, 1, c["Upper_box_border"]))
-    for x, h in ((4, "Move"), (66, "Type"), (90, "PP"), (112, "Pow"), (130, "Acc")):
+    for x, h in ((4, "Move"), (COL_TYPE, "Type"), (COL_PP, "PP"), (COL_POW, "Pow"), (COL_ACC, "Acc")):
         text(x, y, h, c["Header_text"])
     y += LINE
     enemy_types = (((snap or {}).get("battle") or {}).get("enemy_mon") or {}).get("types")
@@ -179,20 +190,20 @@ def build(snap, rom=None, colors=None):
         info = rom.move(m["id"]) if rom else None
         text(4, y, _clip(m.get("name"), 12))
         if info:
-            text(66, y, _abbr(info["type"]))
+            text(COL_TYPE, y, _abbr(info["type"]))
             left = pp_now.get(m["id"], m.get("pp"))
             mx = max_pp(info["pp"], m.get("pp_ups"))
-            text(90, y, f"{left}/{mx}", c["Negative_text"] if left == 0 else None)
+            text(COL_PP, y, f"{left}/{mx}", c["Negative_text"] if left == 0 else None)
             power = str(info["power"]) if info["power"] > 1 else "-"
             col = None
             if chart is not None and info["power"]:
                 eff = rom.effectiveness(info["type"], enemy_types, chart)
                 col = (c["Positive_text"] if eff > 1 else c["Negative_text"] if 0 < eff < 1
-                       else c["Upper_box_border"] if eff == 0 else None)
-            text(112, y, power, col)
-            text(130, y, f"{info['accuracy']}")
+                       else _mix(c["Default_text"], c["Upper_box_background"]) if eff == 0 else None)
+            text(COL_POW, y, power, col)
+            text(COL_ACC, y, f"{info['accuracy']}")
         else:
-            text(90, y, f"{m.get('pp')}")
+            text(COL_PP, y, f"{m.get('pp')}")
         y += LINE
     return out
 

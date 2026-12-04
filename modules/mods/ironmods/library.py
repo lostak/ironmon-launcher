@@ -62,6 +62,11 @@ def _read_tree(folder):
     return files
 
 
+def _version_tuple(v):
+    """'v1.2.10' -> (1, 2, 10); anything without digits -> ()."""
+    return tuple(int(x) for x in re.findall(r"\d+", str(v or ""))[:4])
+
+
 class ModsError(Exception):
     """A user-facing problem; the message can be shown as it is."""
 
@@ -157,6 +162,7 @@ def _about(v, entry, names=None):
         "conflicts": [(names or {}).get(c, c) for c in v["conflicts_with"]],
         "author": v["author"] or "Unknown",
         "license": license_text,
+        "requires": v.get("requires") or "",
     }
 
 
@@ -371,6 +377,7 @@ class Library:
             "exclusive": bool(entry.get("exclusive")), "tags": list(entry.get("tags") or []),
             "randomizer": entry.get("randomizer"),
             "requires_rom_hack": entry.get("requires_rom_hack", ""),
+            "requires": entry.get("requires", ""),  # something outside the app it needs to do anything
             # an explicit choice wins; otherwise the catalog's "default_on" (e.g. Coverage on for Gen 3)
             "enabled": bool(st["enabled"][mod_id]) if mod_id in st["enabled"] else bool(entry.get("default_on")),
             "default_on": bool(entry.get("default_on")), "order": None,
@@ -1069,9 +1076,13 @@ class Library:
                                    "text": f"The author says apply {m['name']} before {by_id[later]['name']}. Move it up."})
         for m in active:
             if m["randomizer"] and m["randomizer"].get("works") is False:
-                issues.append({"level": "error", "mods": [m["id"]],
-                               "text": f"{m['name']} is a whole ROM hack that the Ironmon randomizer can't read, so it can't be "
-                                       "used for a seed. Play it on its own, outside Ironmon runs."})
+                if m["category"] == "rom_hack":
+                    text = (f"{m['name']} is a whole ROM hack that the Ironmon randomizer can't read, so it can't be "
+                            "used for a seed. Play it on its own, outside Ironmon runs.")
+                else:
+                    text = (f"{m['name']} needs its own randomizer, so the launcher's can't make a seed with it. "
+                            f"{m['randomizer'].get('evidence') or ''}").strip()
+                issues.append({"level": "error", "mods": [m["id"]], "text": text})
             if m["exclusive"] and len(active) > 1:
                 issues.append({"level": "error", "mods": [x["id"] for x in active],
                                "text": f"{m['name']} rebuilds the whole game, so no other ROM patch can go with it."})
@@ -1125,6 +1136,7 @@ class Library:
             if len(ms) > 1:
                 issues.append({"level": "error", "mods": [x["id"] for x in ms],
                                "text": f"{' and '.join(x['name'] for x in ms)} both install {k}.lua. Turn one off."})
+        issues += self._extension_health(enabled, mods, game)
         if rinfo and len(active) > 0 and not any(i["level"] == "error" for i in issues):
             issues += self._byte_conflicts(active, rom, rinfo, clean_rom)
         exts = [{"id": m["id"], "name": m["name"], "enabled": m["enabled"], "tracker": m["tracker"]}
@@ -1132,6 +1144,43 @@ class Library:
         return {"ok": not any(i["level"] == "error" for i in issues), "game": game, "mode": mode,
                 "patches": patches, "extensions": exts, "issues": issues, "skip_ruleset_patches": sorted(set(skip_rs)),
                 "skip_prereq": skip_prereq}
+
+    def _extension_health(self, enabled, mods, game):
+        """Tracker-side problems that would make an enabled extension do nothing, plus available updates."""
+        issues = []
+        exts = [m for m in enabled if m["kind"] == "tracker_extension" and (not m["games"] or game in m["games"])]
+        ini_path = self.p["tracker_ini"]
+        if exts and os.path.exists(ini_path) and not trk.custom_code_enabled(ini_path):
+            issues.append({"level": "warn", "mods": [m["id"] for m in exts],
+                           "text": "The Tracker's \"Allow custom code to run\" is off, so no extension runs. Starting a game "
+                                   "from the launcher turns it back on (or use the Tracker's gear, Extensions)."})
+        for m in exts:
+            if m.get("requires"):
+                issues.append({"level": "info", "mods": [m["id"]], "text": f"{m['name']} needs {m['requires']} to do anything."})
+        by_id = cat.by_id(self.catalog_path)
+        for m in mods:
+            if m["kind"] != "tracker_extension" or not (m["enabled"] or m["tracker"].get("enabled")):
+                continue
+            entry = by_id.get(m["id"]) or by_id.get(((self._load()["user"].get(m["id"]) or {}).get("catalog_id")) or "")
+            if not entry or entry.get("bundled") or not entry.get("version"):
+                continue
+            have = self._installed_version(m)
+            if have and _version_tuple(have) < _version_tuple(entry["version"]):
+                issues.append({"level": "info", "mods": [m["id"]],
+                               "text": f"{m['name']} {have} is installed; {entry['version']} is out. "
+                                       "Get the new one from its page (or the download button) and drop it in the Mods folder."})
+        return issues
+
+    def _installed_version(self, m):
+        """The version the extension's own Lua declares, for one added by the user or installed in the Tracker by hand."""
+        if m["source"] == "user":
+            return (self._load()["user"].get(m["id"]) or {}).get("meta", {}).get("version")
+        if m["tracker"].get("installed_by_hand"):
+            for k in m.get("keys") or []:
+                p = os.path.join(self.p["tracker_ext"], k + ".lua")
+                if os.path.exists(p):
+                    return trk.lua_meta(p).get("version")
+        return None
 
     def _byte_conflicts(self, active, rom, rinfo, clean_rom=None):
         issues = []

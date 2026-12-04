@@ -22,6 +22,12 @@ import tkinter as tk, sys
 r = tk.Tk(); r.title("Lua Console"); r.geometry("300x200-6000-6000")  # off screen: tests never flash a window at the player
 r.after(1500, r.destroy); r.mainloop()
 '''
+# BizHawk's way: shown first with a placeholder title, named "Lua Console" a moment later
+CHILD_RENAMED = r'''
+import tkinter as tk, sys
+r = tk.Tk(); r.title("(will take value from WindowTitle/WindowTitleStatic)"); r.geometry("300x200-6000-6000")
+r.after(300, lambda: r.title("Lua Console")); r.after(1800, r.destroy); r.mainloop()
+'''
 
 
 class HiddenCorner(unittest.TestCase):
@@ -46,15 +52,43 @@ class HiddenCorner(unittest.TestCase):
         self.assertIn(core.LUA_CONSOLE_TOOL, fresh["CommonToolSettings"])
 
 
+class GameWindow(unittest.TestCase):
+    """BizHawk's own window never pops up either (live check 2026-12-04): with the launcher window running it opens at
+    the dock spot and starts hidden (STARTUPINFO SW_HIDE); the Game tab shows it once it's docked."""
+    def setUp(self):
+        self.addCleanup(setattr, core, "GAME_SPOT", core.GAME_SPOT)
+
+    def test_opens_at_the_dock_spot_only_with_the_window(self):
+        cfg = {"MainWindowPosition": "73, 134", "MainWindowSize": "480, 320"}
+        core.GAME_SPOT = None
+        self.assertFalse(core.park_main_window(cfg))   # no launcher window: BizHawk opens where it was
+        core.GAME_SPOT = (300, 200)
+        self.assertTrue(core.park_main_window(cfg))
+        self.assertEqual((cfg["MainWindowPosition"], cfg["SaveWindowPosition"]), ("300, 200", True))
+        self.assertFalse(core.park_main_window(cfg))
+
+    def test_console_frame_is_past_the_screen_edge(self):
+        # the visible frame starts ~7 px right of the window's corner (Windows 10/11 invisible borders): the corner
+        # point is the last pixel of the work area, so not one pixel of the frame is on screen
+        x, y = w.hidden_corner(1229, 634, [((0, 0, 1366, 768), (0, 0, 1366, 720))])
+        self.assertEqual((x, y), (1365, 719))
+
+
 @unittest.skipIf(os.environ.get("IRONMON_FAST"), "IRONMON_FAST")
 class Hook(unittest.TestCase):
     def test_hidden_as_it_appears(self):
+        self.check(CHILD)
+
+    def test_hidden_when_named_after_showing(self):
+        self.check(CHILD_RENAMED)
+
+    def check(self, code):
         import tkinter as tk
         root = tk.Tk()
         root.withdraw()
         exe = os.path.basename(sys.executable)
         self.assertTrue(w.hide_when_shown("Lua Console", exe))
-        child = subprocess.Popen([sys.executable, "-c", CHILD])
+        child = subprocess.Popen([sys.executable, "-c", code])
         seen = None
         hidden_after = None
         t0 = time.time()

@@ -414,6 +414,23 @@ function T.pieces_outside_player()
 	eq(p[3].sx, 32 + 23, "right part source x")
 end
 
+function T.hides_under_tracker_overlays()
+	start("emerald")
+	step(1, 0); frames(2)
+	if not lastDraw then fail("expected a follower") end
+	Program.isScreenOverlayOpen = function() return true end; frame()
+	eq(lastDraw, nil, "hidden under a Tracker overlay (e.g. the log viewer)")
+	Program.isScreenOverlayOpen = function() return false end; frames(2)
+	if not lastDraw then fail("back after the overlay closes") end
+	LogOverlay = { isGameOver = true }; frame()
+	eq(lastDraw, nil, "hidden on the Game Over screen")
+	LogOverlay = nil; frames(2)
+	if not lastDraw then fail("back after Game Over") end
+	Program.isScreenOverlayOpen = function() error("boom") end; frames(2)
+	if not lastDraw then fail("a failing Tracker call doesn't hide or crash it") end
+	Program.isScreenOverlayOpen = nil
+end
+
 function T.list()
 	local names = {}
 	for k in pairs(T) do if k ~= "list" then names[#names + 1] = k end end

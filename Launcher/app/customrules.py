@@ -135,11 +135,13 @@ GROUPS = [
          UNCH, ("RANDOM_PREFER_TYPE", "Random, prefer own type"), ("COMPLETELY_RANDOM", "Random"), ("FULL", "Everyone")]),
                  _b("keepFieldMoveTMs", "Keep field-move TMs"),
                  _b("fullHMCompat", "Everyone learns HMs")]},
-    {"id": "tutors", "label": "Move tutors", "gens": [3], "mode": _e("moveTutorMovesMod", "Tutor moves", [
-        UNCH, ("RANDOM", "Random")], G3),
-     "details": [_e("moveTutorsCompatibilityMod", "Who can learn them", [
-         UNCH, ("RANDOM_PREFER_TYPE", "Random, prefer own type"), ("COMPLETELY_RANDOM", "Random"), ("FULL", "Everyone")], G3),
-                 _b("keepFieldMoveTutors", "Keep field-move tutors", G3)]},
+    # Crystal has three move tutors (Gold and Silver none): "games" adds games outside "gens" (QA C1)
+    {"id": "tutors", "label": "Move tutors", "gens": [3], "games": ["crystal"],
+     "mode": dict(_e("moveTutorMovesMod", "Tutor moves", [UNCH, ("RANDOM", "Random")], G3), games=["crystal"]),
+     "details": [dict(_e("moveTutorsCompatibilityMod", "Who can learn them", [
+         UNCH, ("RANDOM_PREFER_TYPE", "Random, prefer own type"), ("COMPLETELY_RANDOM", "Random"), ("FULL", "Everyone")],
+         G3), games=["crystal"]),
+                 dict(_b("keepFieldMoveTutors", "Keep field-move tutors", G3), games=["crystal"])]},
     {"id": "movedata", "label": "Move stats", "mode": None,
      "details": [_b("randomizeMovePowers", "Random power"), _b("randomizeMoveAccuracies", "Random accuracy"),
                  _b("randomizeMovePPs", "Random PP"), _b("randomizeMoveTypes", "Random types")]},
@@ -167,6 +169,11 @@ GAME_OVER = [("party", "Whole party faints"), ("lead", "Lead Pokemon faints (Iro
 
 def _gen(game_id):
     return catalog.GAME[game_id]["gen"]
+
+
+def _shown(item, game_id):
+    """Is this card or option offered for this game? Its generation is in "gens", or the game is in "games"."""
+    return _gen(game_id) in item.get("gens", ALL) or game_id in item.get("games", ())
 
 
 def base_string(game_id):
@@ -251,8 +258,23 @@ def builtin_presets(game_id):
     nothing = _picks_with(lambda gid, vals: "UNCHANGED", lambda f: False,
                           {"trainersForceFullyEvolvedLevel": 40, "movesetsGoodDamagingPercent": 50,
                            "_tweaks": ["fastestText"], "_gameOver": "party"})
-    return [("everything", "Random everything", everything), ("ironmon", "Like Ironmon Standard", ironmon_picks(game_id)),
+    return [("everything", "Random everything", everything), ("ironmon", ironmon_preset_name(game_id), ironmon_picks(game_id)),
             ("nothing", "Nothing random", nothing)]
+
+
+def ironmon_preset_name(game_id):
+    """'Like Ironmon Standard', unless that game's Standard is more than the one randomizer pass Custom makes (QA C2:
+    Gen 1 adds a slow-curve second pass, Crystal the pseudo-fluctuating patch). Then the name says what's missing."""
+    try:
+        r = catalog.ruleset(game_id, "standard") or {}
+    except Exception:
+        r = {}
+    extra = []
+    if len(r.get("steps") or []) > 1:
+        extra.append("no second pass")
+    if r.get("patches"):
+        extra.append("no patches")
+    return "Like Ironmon Standard" + (" (main pass only)" if extra else "")
 
 
 def clean(picks, game_id):
@@ -351,13 +373,14 @@ def encode(base, values):
 
 def settings_values(game_id, picks):
     """The picks as decode-style values for this game (options it doesn't have are left as the base has them)."""
-    gen = _gen(game_id)
     vals = {}
     for f, o in FIELDS.items():
-        if gen not in o["gens"]:
-            continue
         group = next(g for g in GROUPS if g["mode"] is o or o in g["details"])
-        if gen not in group.get("gens", ALL):
+        if not (_shown(o, game_id) and _shown(group, game_id)):
+            # not offered for this game: a "random" left over from the Standard base string must not sneak in
+            # (QA C1: Crystal's tutors stayed RANDOM under "Nothing random")
+            if o["kind"] == "enum" and "UNCHANGED" in [v for v, _ in o["values"]]:
+                vals[f] = "UNCHANGED"
             continue
         if o["kind"] == "level":
             pct = int(picks.get("_level_" + f, 0))
@@ -469,10 +492,9 @@ def recipe(game_id, rs_id):
 
 def summary(game_id, picks):
     """One line for the Play tab: what's random in these picks."""
-    gen = _gen(game_id)
     on = []
     for g in GROUPS:
-        if gen not in g.get("gens", ALL):
+        if not _shown(g, game_id):
             continue
         if g["mode"] and picks.get(g["mode"]["field"], "UNCHANGED") != "UNCHANGED":
             on.append(g["label"].lower())
@@ -485,14 +507,12 @@ def summary(game_id, picks):
 
 def options(game_id):
     """The option list for the Play tab, for this game's generation."""
-    gen = _gen(game_id)
-
     def keep(o):
-        return gen in o["gens"]
+        return _shown(o, game_id)
 
     groups = []
     for g in GROUPS:
-        if gen not in g.get("gens", ALL):
+        if not _shown(g, game_id):
             continue
         groups.append({"id": g["id"], "label": g["label"],
                        "mode": ({**g["mode"], "values": [{"v": v, "label": l} for v, l in g["mode"]["values"]]}
@@ -521,8 +541,7 @@ def setup_label(game_id, picks):
     for x in presets(game_id):
         if x["picks"] == picks:
             return x["name"]
-    gen = _gen(game_id)
-    on = [g["label"] for g in GROUPS if gen in g.get("gens", ALL) and (
+    on = [g["label"] for g in GROUPS if _shown(g, game_id) and (
         (g["mode"] and picks.get(g["mode"]["field"], "UNCHANGED") != "UNCHANGED")
         or (not g["mode"] and any(picks.get(o["field"]) for o in g["details"])))]
     if not on:

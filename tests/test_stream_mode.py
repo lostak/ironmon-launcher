@@ -25,7 +25,9 @@ class Stream(unittest.TestCase):
         st = stream.set_on(True)
         self.assertTrue(st["on"])
         self.assertEqual(self.calls, [True])
-        read = lambda k: open(st["files"][k], encoding="utf-8").read()
+        def read(k):
+            with open(st["files"][k], encoding="utf-8") as f:
+                return f.read()
         self.assertEqual((read("attempt"), read("deaths"), read("best"), read("run")),
                          ("Attempt 12", "Deaths 11", "Best: Leader Brawly", "Emerald Kaizo"))
         stream.restore()   # a restart with it left on: the overlay comes back

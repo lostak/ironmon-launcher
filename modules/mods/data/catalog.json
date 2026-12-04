@@ -101,7 +101,8 @@
       },
       "conflicts_with": [
         "faster_firered_super_kaizo",
-        "kaizo_for_busy_people"
+        "kaizo_for_busy_people",
+        "factory_kaizo"
       ],
       "details": "Faster FireRed cuts the slow parts of FireRed so each Ironmon attempt gets to the action sooner. The intro and Oak's Parcel errand are shorter, healing is instant, and several small chores are removed. It doesn't change Pokemon, trainers or difficulty, so it stacks under the randomizer like a clean ROM.",
       "features": [
@@ -181,7 +182,8 @@
       "replaces_ruleset_patch": "smart_ai_frlg",
       "conflicts_with": [
         "faster_firered",
-        "kaizo_for_busy_people"
+        "kaizo_for_busy_people",
+        "factory_kaizo"
       ],
       "details": "This is Faster FireRed built for the Super Kaizo ruleset. It has the same time-savers plus the Smart AI patch that Super Kaizo uses, so it replaces the ruleset's own Smart AI step. A 'No Blocks' variant also removes the story roadblocks.",
       "features": [
@@ -879,7 +881,8 @@
       ],
       "conflicts_with": [
         "faster_firered",
-        "faster_firered_super_kaizo"
+        "faster_firered_super_kaizo",
+        "factory_kaizo"
       ],
       "details": "Kaizo For Busy People is Faster FireRed plus big time-savers for casual Kaizo play when you're short on time. It lets you cycle encounters, gives area Poke Balls on early routes, adds HEAL to the Start menu and makes HMs usable from the bag. It makes the challenge much easier, and the author asks that it isn't streamed as a real attempt.",
       "features": [
@@ -904,6 +907,80 @@
             "sha256": "a8a40cc1b6f31e60733b758a82b6e9f8a14c82f3016a546fb77ad5038131990c",
             "contains": [
               "Kaizo Ironmon.ips"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "factory_kaizo",
+      "kind": "rom_patch",
+      "name": "Factory Kaizo IronMON",
+      "author": "DrMaple",
+      "version": "1.1.1",
+      "description": "FireRed patch for the Factory Kaizo IronMON ruleset, with Faster FireRed built in. Needs the custom randomizer from the same release.",
+      "homepage": "https://github.com/DrMaple/FactoryKaizoIronMON",
+      "info_url": "https://github.com/DrMaple/FactoryKaizoIronMON",
+      "download": "https://github.com/DrMaple/FactoryKaizoIronMON/releases/latest",
+      "license": null,
+      "bundled": false,
+      "games": [
+        "firered"
+      ],
+      "files": [
+        {
+          "name": "FasterFireRedAndFactory1.1.1.ips",
+          "format": "ips",
+          "size": 242845,
+          "sha1": "896d8ca6acd7e4bde17722cbf176b45e1e8df5bc",
+          "game": "firered",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "factory"
+        ]
+      },
+      "ironmon": {
+        "category": "separate_challenge",
+        "rulesets": "all",
+        "note": "FireRed v1.1. A ruleset of its own (Factory Kaizo) that needs the custom PokeRandomizerZX build from the release, not the launcher's randomizer. Already includes Faster FireRed."
+      },
+      "randomizer": {
+        "works": false,
+        "evidence": "The author's release says it requires their custom randomizer (PokeRandomizerZX_Factory1.1.zip)."
+      },
+      "conflicts_with": [
+        "faster_firered",
+        "faster_firered_super_kaizo",
+        "kaizo_for_busy_people"
+      ],
+      "includes": [
+        "faster_firered"
+      ],
+      "unlisted": true,
+      "details": "Factory Kaizo is a FireRed IronMON variant by DrMaple with its own ruleset. This patch sets up the game for it and already contains Faster FireRed. The run is randomized with the custom randomizer from the same release, so the launcher's normal seed builder can't use it.",
+      "features": [
+        "FireRed patch for the Factory Kaizo ruleset",
+        "Faster FireRed included",
+        "Custom randomizer in the same release",
+        "FireRed v1.1"
+      ],
+      "screenshot": null,
+      "download_assets": {
+        "repo": "DrMaple/FactoryKaizoIronMON",
+        "tag": "1.1.1",
+        "checked": "2026-12-04",
+        "assets": [
+          {
+            "name": "FasterFireRedAndFactory1.1.1.ips",
+            "url": "https://github.com/DrMaple/FactoryKaizoIronMON/releases/download/1.1.1/FasterFireRedAndFactory1.1.1.ips",
+            "size": 242845,
+            "sha1": "896d8ca6acd7e4bde17722cbf176b45e1e8df5bc",
+            "sha256": "a9b0d2ebe79ce55fc1b31181c2b43e3434802f8aec8165ed22e2ba74738f0308",
+            "contains": [
+              "FasterFireRedAndFactory1.1.1.ips"
             ]
           }
         ]
@@ -963,7 +1040,7 @@
       "kind": "tracker_extension",
       "name": "Roguemon",
       "author": "Crozwords & something_smart",
-      "version": null,
+      "version": "1.4.3",
       "description": "Tracks and automates Roguemon rewards and level caps.",
       "homepage": "https://github.com/something-smart/Roguemon-IronmonExtension",
       "info_url": "https://github.com/something-smart/Roguemon-IronmonExtension",
@@ -1010,7 +1087,7 @@
       "kind": "tracker_extension",
       "name": "Emerald Archipelago",
       "author": "WollyTD",
-      "version": null,
+      "version": "1.0",
       "description": "Makes the tracker work with Emerald ROMs generated by Archipelago.",
       "homepage": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension",
       "info_url": "https://github.com/MicheleLeva/ArchipelagoEmeraldExtension",
@@ -1062,7 +1139,7 @@
       "kind": "tracker_extension",
       "name": "Ironmon Connect",
       "author": "WaffleSmacker",
-      "version": null,
+      "version": "2.3",
       "description": "Real-time run tracking for streamers and viewers on ironmonconnect.com.",
       "homepage": "https://github.com/WaffleSmacker/IronmonConnect-IronmonExtension",
       "info_url": "https://github.com/WaffleSmacker/IronmonConnect-IronmonExtension",
@@ -1099,7 +1176,8 @@
             "sha256": "54f8058e1b735ef7e63e7b4aebc98069d69242a9bc7d7408afca2996b4be57e4"
           }
         ]
-      }
+      },
+      "requires": "a Twitch account connected on ironmonconnect.com"
     },
     {
       "id": "smacker_tracker",
@@ -1244,7 +1322,8 @@
             "sha256": "4c1252967943a62660b1137c6add7ae2e8457a67594a2aaab9c98fd305544c67"
           }
         ]
-      }
+      },
+      "requires": "the Tracker's Animated Pokemon pop-out add-on"
     },
     {
       "id": "im_attached",
@@ -1280,7 +1359,7 @@
       "kind": "tracker_extension",
       "name": "Auto-Pedometer",
       "author": "ninjafriend",
-      "version": null,
+      "version": "1.1",
       "description": "Turns on the tracker's pedometer in Mt. Moon and the Underground Tunnels.",
       "homepage": "https://github.com/jtigues/AutoPedometerTrackerExtension",
       "info_url": "https://github.com/jtigues/AutoPedometerTrackerExtension",
@@ -1508,7 +1587,7 @@
       "kind": "tracker_extension",
       "name": "Name That Pokemon",
       "author": "ratcityretro",
-      "version": null,
+      "version": "1.2",
       "description": "Lets chat queue nicknames for your Pokemon with a stream command or redeem.",
       "homepage": "https://github.com/ratcityretro/NameThatPokemon-IronmonExtension",
       "info_url": "https://github.com/ratcityretro/NameThatPokemon-IronmonExtension",
@@ -1545,7 +1624,8 @@
             "source_archive": true
           }
         ]
-      }
+      },
+      "requires": "the Tracker's Stream Connect, set up with your streaming bot"
     },
     {
       "id": "hp_ruler",
@@ -1604,7 +1684,8 @@
         "Images of your favourite Pokemon",
         "Auto-updating OBS sources"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "requires": "OBS (or other streaming software) to show the image sources"
     },
     {
       "id": "faster_battle_intro",
@@ -1653,7 +1734,7 @@
       "kind": "tracker_extension",
       "name": "Encounter Automation",
       "author": "jciii91",
-      "version": null,
+      "version": "1.3",
       "description": "Automates searching for wild encounters (Pivot Hunter).",
       "homepage": "https://github.com/jciii91/ironmon-encounter-automation",
       "info_url": "https://github.com/jciii91/ironmon-encounter-automation",
@@ -1697,7 +1778,7 @@
       "kind": "tracker_extension",
       "name": "Safari Info Command",
       "author": "rudyp",
-      "version": null,
+      "version": "1.0",
       "description": "Stream Connect command with info on the Safari Zone pivot and its items.",
       "homepage": "https://github.com/rudypdev/Pivot-IronmonExtension",
       "info_url": "https://github.com/rudypdev/Pivot-IronmonExtension",
@@ -1737,7 +1818,8 @@
             "source_archive": true
           }
         ]
-      }
+      },
+      "requires": "the Tracker's Stream Connect, set up with your streaming bot"
     },
     {
       "id": "pixel_font",
@@ -1953,7 +2035,8 @@
             "sha256": "e35991ceb6e8e474060e2c87913c318d933823e7046c3eef03b23b8d41a3c90f"
           }
         ]
-      }
+      },
+      "requires": "a nicknames.txt list next to the extension"
     },
     {
       "id": "soullink_tracker",
@@ -2045,7 +2128,8 @@
             "sha256": "654cba2911327fc0fc5f26604937c5d1a38dd73c63aa7b084326e01f916663c4"
           }
         ]
-      }
+      },
+      "requires": "Streamer.bot running, with the author's import and a Discord webhook"
     },
     {
       "id": "ironmon_rivals",
@@ -2138,7 +2222,7 @@
       "kind": "tracker_extension",
       "name": "Lead Follower",
       "author": "Ironmon app (original)",
-      "version": "1.1",
+      "version": "1.2",
       "description": "Your lead Pokemon walks behind you in the overworld, animated with the Tracker's own Walking Pals sprites. Purely cosmetic: it only reads game memory and draws over the screen.",
       "homepage": "",
       "info_url": "docs/LeadFollower.md",
@@ -2178,7 +2262,7 @@
       "kind": "bizhawk_script",
       "name": "Lead Follower (Game Boy)",
       "author": "Ironmon app (original)",
-      "version": "1.0",
+      "version": "1.1",
       "description": "Your lead Pokemon walks behind you in Red, Blue, Gold, Silver and Crystal, animated with the Ironmon Tracker's Walking Pals sprites. Purely cosmetic: it only reads game memory and draws over the screen.",
       "homepage": "",
       "info_url": "docs/LeadFollower.md",
@@ -2286,7 +2370,7 @@
       "kind": "tracker_extension",
       "name": "Run Timeline",
       "author": "Ironmon Launcher",
-      "version": "1.0",
+      "version": "1.1",
       "description": "Keeps a timeline of the run with play time and lead level: badges, bosses beaten, level-ups, evolutions, new leads and faints. Saved as TPTimeline.txt in the extensions folder.",
       "homepage": "",
       "info_url": "../trackerplus/INTEGRATION.md",
@@ -2353,7 +2437,7 @@
       "kind": "tracker_extension",
       "name": "Lead Details",
       "author": "Ironmon Launcher",
-      "version": "1.0",
+      "version": "1.1",
       "description": "Shows your Pokemon's nature (+/- stats), what its ability does, exp to the next level and its evolution and next move level in the tracker's info box, and turns on the Tracker's exp bar and nature-coloured stats.",
       "homepage": "",
       "download": "",

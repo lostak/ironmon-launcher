@@ -6,7 +6,7 @@
 -- License: MIT. Written for the owner's Ironmon app, 2026.
 local function LeadFollower()
 	local self = {}
-	self.version = "1.1"
+	self.version = "1.2"
 	self.name = "Lead Follower"
 	self.author = "Ironmon app"
 	self.description = "Your lead Pokemon walks behind you in the overworld. Purely cosmetic: it only reads game memory and draws over the screen. BizHawk only."
@@ -284,6 +284,16 @@ local function LeadFollower()
 	end
 	self.startMenuOpen = startMenuOpen
 
+	-- The Tracker's own screens drawn over the game (log viewer, Game Over...): the follower would sit on top of them
+	local function trackerCoversGame()
+		local ok, covered = pcall(function()
+			return (Program.isScreenOverlayOpen and Program.isScreenOverlayOpen())
+				or (LogOverlay ~= nil and LogOverlay.isGameOver == true)
+		end)
+		return ok and covered and true or false
+	end
+	self.trackerCoversGame = trackerCoversGame
+
 	local function leadSpecies()
 		local mon = Tracker.getPokemon(1, true)
 		if mon == nil or (mon.isEgg == 1 or mon.isEgg == true) then return nil end
@@ -315,7 +325,9 @@ local function LeadFollower()
 				local f = Core.readFrame(g, readMem)
 				local draw = Core.step(state, f, self.Settings)
 				if startMenuOpen() then menuFrames = 0 else menuFrames = menuFrames + 1 end
-				if draw == nil or Battle.inActiveBattle() or menuFrames <= self.Settings.menuHold then return nil end
+				if draw == nil or Battle.inActiveBattle() or menuFrames <= self.Settings.menuHold or trackerCoversGame() then
+					return nil
+				end
 				local id = leadSpecies()
 				if id == nil then return nil end
 				draw.species = id

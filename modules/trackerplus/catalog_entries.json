@@ -1,134 +1,134 @@
 {
- "about": "Catalog entries for modules/mods (same schema as mods/data/catalog.json 'mods' items). Files: run tools/export_for_mods.py.",
- "mods": [
-  {
-   "id": "tp_boss_check",
-   "kind": "tracker_extension",
-   "name": "Boss Level Check",
-   "author": "Ironmon Launcher",
-   "version": "1.0",
-   "description": "Shows the next gym leader, Elite Four member or champion you haven't beaten, where they are, their estimated ace level for your ruleset, and your lead's level against it.",
-   "homepage": "",
-   "download": "",
-   "license": "MIT",
-   "bundled": true,
-   "bundle_dir": "bundled/tracker/tp_boss_check",
-   "games": [],
-   "extension": {
-    "key": "TPBossCheck"
-   },
-   "ironmon": {
-    "category": "info",
-    "rulesets": "all",
-    "note": "Uses public vanilla boss levels and the ruleset's published level modifiers only; never reads the boss's party from the ROM. Not reviewed by the Tracker team."
-   }
-  },
-  {
-   "id": "tp_level_planner",
-   "kind": "tracker_extension",
-   "name": "Level Planner",
-   "author": "Ironmon Launcher",
-   "version": "1.0",
-   "description": "Shows your lead's exp to the next level, its evolution level and its next move level in the tracker's info box outside battle.",
-   "homepage": "",
-   "download": "",
-   "license": "MIT",
-   "bundled": true,
-   "bundle_dir": "bundled/tracker/tp_level_planner",
-   "games": [],
-   "extension": {
-    "key": "TPLevelPlanner"
-   },
-   "ironmon": {
-    "category": "info",
-    "rulesets": "all",
-    "note": "Combines values the game and the Tracker already show; never names upcoming moves. Not reviewed by the Tracker team."
-   }
-  },
-  {
-   "id": "tp_timeline",
-   "kind": "tracker_extension",
-   "name": "Run Timeline",
-   "author": "Ironmon Launcher",
-   "version": "1.0",
-   "description": "Keeps a timeline of the run with play time and lead level: badges, bosses beaten, level-ups, evolutions, new leads and faints. Saved as TPTimeline.txt in the extensions folder.",
-   "homepage": "",
-   "download": "",
-   "license": "MIT",
-   "bundled": true,
-   "bundle_dir": "bundled/tracker/tp_timeline",
-   "games": [],
-   "extension": {
-    "key": "TPTimeline"
-   },
-   "ironmon": {
-    "category": "display",
-    "rulesets": "all",
-    "note": "Records only what already happened on screen."
-   }
-  },
-  {
-   "id": "tp_coverage",
-   "kind": "tracker_extension",
-   "name": "Coverage",
-   "author": "Ironmon Launcher",
-   "version": "1.0",
-   "description": "Shows what your lead's moves hit super effectively, neutrally, resisted or not at all, type by type, with the best move for each: a summary in the tracker's info box and a full table.",
-   "homepage": "",
-   "download": "",
-   "license": "MIT",
-   "bundled": true,
-   "bundle_dir": "bundled/tracker/tp_coverage",
-   "games": [],
-   "extension": {
-    "key": "TPCoverage"
-   },
-   "ironmon": {
-    "category": "info",
-    "rulesets": "all",
-    "note": "Uses only your own Pokemon's moves and the Gen 3 type chart; never looks at the enemy. Hidden Power counts once its type is marked in the Tracker. Complements the Tracker's Coverage Calculator (which counts Pokemon for chosen move types). Not reviewed by the Tracker team."
-   }
-  },
-  {
-   "id": "tp_lead_details",
-   "kind": "tracker_extension",
-   "name": "Lead Details",
-   "author": "Ironmon Launcher",
-   "version": "1.0",
-   "description": "Shows your Pokemon's nature (+/- stats), what its ability does, exp to the next level and its evolution and next move level in the tracker's info box, and turns on the Tracker's exp bar and nature-coloured stats.",
-   "homepage": "",
-   "download": "",
-   "license": "MIT",
-   "bundled": true,
-   "bundle_dir": "bundled/tracker/tp_lead_details",
-   "games": [
-    "ruby",
-    "sapphire",
-    "emerald",
-    "firered",
-    "leafgreen"
-   ],
-   "extension": {
-    "key": "TPLeadDetails"
-   },
-   "ironmon": {
-    "category": "info",
-    "rulesets": "all",
-    "note": "Only your own Pokemon, and only what the in-game summary shows (nature, ability, exp) or the Tracker already shows (evolution and move levels). Never names an upcoming move. Not reviewed by the Tracker team."
-   },
-   "info_url": "../trackerplus/INTEGRATION.md",
-   "original": true,
-   "default_on": true,
-   "details": "Lead Details puts more about your Pokemon on the main tracker screen without any clicks. A slot in the info box flips between its nature with the stat it raises and lowers plus a one-line summary of its ability, and its exp to the next level with its evolution and next move level. The first time it runs it also turns on the Tracker's exp bar and nature-coloured stat numbers; you can turn those off again in the Tracker's settings.",
-   "features": [
-    "Nature with its + and - stat",
-    "What the ability does, in a few words",
-    "Exp to the next level and progress",
-    "Evolution level or method and the next move level",
-    "Turns on the exp bar and nature-coloured stats once",
-    "On by default for Gen 3 games"
-   ],
-   "screenshot": null
-  }
- ]
+  "about": "Catalog entries for modules/mods (same schema as mods/data/catalog.json 'mods' items). Files: run tools/export_for_mods.py.",
+  "mods": [
+    {
+      "id": "tp_boss_check",
+      "kind": "tracker_extension",
+      "name": "Boss Level Check",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Shows the next gym leader, Elite Four member or champion you haven't beaten, where they are, their estimated ace level for your ruleset, and your lead's level against it.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_boss_check",
+      "games": [],
+      "extension": {
+        "key": "TPBossCheck"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Uses public vanilla boss levels and the ruleset's published level modifiers only; never reads the boss's party from the ROM. Not reviewed by the Tracker team."
+      }
+    },
+    {
+      "id": "tp_level_planner",
+      "kind": "tracker_extension",
+      "name": "Level Planner",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Shows your lead's exp to the next level, its evolution level and its next move level in the tracker's info box outside battle.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_level_planner",
+      "games": [],
+      "extension": {
+        "key": "TPLevelPlanner"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Combines values the game and the Tracker already show; never names upcoming moves. Not reviewed by the Tracker team."
+      }
+    },
+    {
+      "id": "tp_timeline",
+      "kind": "tracker_extension",
+      "name": "Run Timeline",
+      "author": "Ironmon Launcher",
+      "version": "1.1",
+      "description": "Keeps a timeline of the run with play time and lead level: badges, bosses beaten, level-ups, evolutions, new leads and faints. Saved as TPTimeline.txt in the extensions folder.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_timeline",
+      "games": [],
+      "extension": {
+        "key": "TPTimeline"
+      },
+      "ironmon": {
+        "category": "display",
+        "rulesets": "all",
+        "note": "Records only what already happened on screen."
+      }
+    },
+    {
+      "id": "tp_coverage",
+      "kind": "tracker_extension",
+      "name": "Coverage",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Shows what your lead's moves hit super effectively, neutrally, resisted or not at all, type by type, with the best move for each: a summary in the tracker's info box and a full table.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_coverage",
+      "games": [],
+      "extension": {
+        "key": "TPCoverage"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Uses only your own Pokemon's moves and the Gen 3 type chart; never looks at the enemy. Hidden Power counts once its type is marked in the Tracker. Complements the Tracker's Coverage Calculator (which counts Pokemon for chosen move types). Not reviewed by the Tracker team."
+      }
+    },
+    {
+      "id": "tp_lead_details",
+      "kind": "tracker_extension",
+      "name": "Lead Details",
+      "author": "Ironmon Launcher",
+      "version": "1.1",
+      "description": "Shows your Pokemon's nature (+/- stats), what its ability does, exp to the next level and its evolution and next move level in the tracker's info box, and turns on the Tracker's exp bar and nature-coloured stats.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_lead_details",
+      "games": [
+        "ruby",
+        "sapphire",
+        "emerald",
+        "firered",
+        "leafgreen"
+      ],
+      "extension": {
+        "key": "TPLeadDetails"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Only your own Pokemon, and only what the in-game summary shows (nature, ability, exp) or the Tracker already shows (evolution and move levels). Never names an upcoming move. Not reviewed by the Tracker team."
+      },
+      "info_url": "../trackerplus/INTEGRATION.md",
+      "original": true,
+      "default_on": true,
+      "details": "Lead Details puts more about your Pokemon on the main tracker screen without any clicks. A slot in the info box flips between its nature with the stat it raises and lowers plus a one-line summary of its ability, and its exp to the next level with its evolution and next move level. The first time it runs it also turns on the Tracker's exp bar and nature-coloured stat numbers; you can turn those off again in the Tracker's settings.",
+      "features": [
+        "Nature with its + and - stat",
+        "What the ability does, in a few words",
+        "Exp to the next level and progress",
+        "Evolution level or method and the next move level",
+        "Turns on the exp bar and nature-coloured stats once",
+        "On by default for Gen 3 games"
+      ],
+      "screenshot": null
+    }
+  ]
 }

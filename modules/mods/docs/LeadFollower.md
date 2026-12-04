@@ -9,7 +9,8 @@ Your lead Pokemon walks one tile behind you in the overworld, the way it does in
   when you stop, turning to face where it walks. If that icon set is missing it uses the normal icon.
 - **Depth:** you're drawn in front of it when it's beside or above you, so a big Pokemon never covers your
   head or back; when it walks below you it's in front. It's an overlay, so it still draws over NPCs.
-- **When it hides:** surfing or diving, battles, the start menu and other screens (bag, summary), and right
+- **When it hides:** surfing or diving, battles, the start menu and other screens (bag, summary), the Tracker's own screens drawn over the game (log
+  viewer, Game Over), and right
   after a warp until you take a step. It reappears behind you on your next step.
 - **Turn it on:** enable "Lead Follower" in the Mods tab while BizHawk is closed.
 - **Tuning:** it repaints the Tracker every 2 frames while moving. If BizHawk feels slow, add
@@ -23,5 +24,5 @@ Developer notes: the "Following Pokemon" section of `modules/mods/INTEGRATION.md
 "Lead Follower (Game Boy)" does the same in the Gen 1 and Gen 2 games. Turn it on in the Mods tab with a
 Gen 1/2 game selected; it starts with BizHawk the next time you launch a run. Your lead walks one tile
 behind you at Game Boy size, hides in battle, while surfing and whenever a menu or text box would cover
-it. It isn't for Yellow, where Pikachu already follows you. It uses the same Tracker sprites, so the
+it. Like the Gen 3 one, you stay in front of it unless it walks below you. It isn't for Yellow, where Pikachu already follows you. It uses the same Tracker sprites, so the
 Ironmon Tracker folder needs to be there even though the Tracker itself doesn't run for these games.

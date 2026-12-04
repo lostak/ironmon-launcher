@@ -160,6 +160,7 @@ class Host:
             self.titlebar = None
             core.note_error("host.titlebar")
         self.hook_lua_console()
+        self.hook_game_window()
         self.body = tk.Frame(self.root, bg=self.C["bg"])
         # a thin frame of the shell colour (the window's own background) round every tab's content
         self.body.pack(side="top", fill="both", expand=True, padx=FRAME, pady=(0, FRAME))
@@ -843,6 +844,8 @@ class Host:
                 w.place(self.game, cx + gx, cy + gy, gw, gh)
                 w.clip(self.game, None, None)
             self.placed = None if hide else w.client_size(self.game)
+            self.placed_rect = w.window_rect(self.game)
+            core.GAME_SPOT = self.placed_rect[:2]   # the next BizHawk opens right here (core.park_main_window)
             self.place_seam((cx + seam[0], cy + seam[1], seam[2], seam[3]) if seam else None)
         else:
             self.place_seam(None)
@@ -910,6 +913,10 @@ class Host:
                 w.close(h)
 
     def adopt(self, hwnd):
+        try:
+            w.unveil(hwnd)   # created with a placeholder title, it may have been made transparent (hook_lua_console)
+        except Exception:
+            core.note_error("host.adopt unveil")
         if hwnd not in self.saved:
             prior = None
             if not (w.get_style(hwnd) & w.WS_CAPTION):
@@ -970,12 +977,58 @@ class Host:
     def hook_lua_console(self):
         """Hides BizHawk's Lua Console the moment it's shown (winutil.hide_when_shown), not at the next tick: no
         flash when a game starts. Showing it from the Console tab (native_console) turns that off."""
+        exe = os.environ.get("IRONMON_GAME_EXE") or "emuhawk.exe"
+
+        # No veil needed: the console's saved spot (core.hide_lua_console) puts its visible frame past the screen's
+        # right edge (Windows 10/11 frames have ~7 px invisible borders), so the ~50 ms before the hook hides it show
+        # nothing: checked live with DwmGetWindowAttribute(EXTENDED_FRAME_BOUNDS), 2026-12-04.
         try:
-            self._lua_hook = w.hide_when_shown("Lua Console", os.environ.get("IRONMON_GAME_EXE") or "emuhawk.exe",
+            self._lua_hook = w.hide_when_shown("Lua Console", exe,
                                                skip=lambda: self.native_console)
         except Exception:
             self._lua_hook = None
             core.note_error("host.hook_lua_console")
+
+    def hook_game_window(self):
+        """BizHawk's own window used to open where it last was for a moment (~1 s) before the launcher docked it
+        into the Game tab: a window popping up (the owner: nothing else may pop up). Now a new BizHawk window is
+        parked off screen the instant it's shown, while no game is docked, and the next tick docks it into place.
+        If it isn't docked within a few seconds (it was popped out, or something went wrong) it's put back on
+        screen (tick, unpark_stale)."""
+        self.parked = {}
+        self.adopted_at, self.placed_rect, self.need_layout = 0.0, None, False
+
+        def park(hwnd):   # Win32 only (runs in the hook's thread): no Tk here
+            if os.environ.get("IRONMON_NO_GAME") or self.popped:
+                return
+            if self.game and hwnd != self.game:
+                return   # another BizHawk while ours is docked: not ours to move
+            if hwnd == self.game:
+                # docked already, but BizHawk shows its window where it likes once it's ready (live check: the
+                # launcher adopts it while it's still hidden). Only in the first seconds, and never once it's where
+                # the frame put it, so later title changes can't move a docked game.
+                if time.time() - self.adopted_at > 5 or w.window_rect(hwnd) == self.placed_rect:
+                    return
+            elif hwnd in self.parked:
+                return
+            self.parked[hwnd] = time.time()
+            w.park_offscreen(hwnd)
+            self.need_layout = True   # the next tick puts it in the frame
+        try:
+            self._game_hook = w.when_shown("BizHawk", os.environ.get("IRONMON_GAME_EXE") or "emuhawk.exe", park)
+        except Exception:
+            self._game_hook = None
+            core.note_error("host.hook_game_window")
+
+    def unpark_stale(self):
+        """A parked BizHawk window that hasn't been docked after 6 s comes back on screen."""
+        for hwnd, t in list(getattr(self, "parked", {}).items()):
+            if hwnd == self.game or not w.is_window(hwnd):
+                self.parked.pop(hwnd, None)
+            elif time.time() - t > 6:
+                self.parked.pop(hwnd, None)
+                l, tp, r, b = w.window_rect(hwnd)
+                w.move(hwnd, 80, 80, r - l, b - tp)
 
     def scan_emuhawk(self):
         main = console = None
@@ -1001,6 +1054,7 @@ class Host:
             if main and main != self.game:
                 self.aspect, self.game_aspect = self.picture_shape(main)
                 self.game, self.popped = main, False
+                self.adopted_at = time.time()
                 self.adopt(main)
                 fg = w.user32.GetForegroundWindow()
                 ours = fg in (self.top, main) or (self.page and fg == self.page) or                     w.user32.GetAncestor(fg, 2) == self.top or (fg and not w.user32.IsWindowVisible(fg)
@@ -1026,6 +1080,13 @@ class Host:
                 w.show(console, False)  # it stays open (closing it stops the tracker), just out of sight
             if console and not self.native_console and self.game and w.user32.GetForegroundWindow() == console:
                 w.force_foreground(self.game)  # the hidden console kept the keyboard after launch: give it to the game
+            self.unpark_stale()
+            if not self.game and not core.GAME_SPOT:   # no game docked yet: the frame's corner is close enough
+                bx, by, _, _ = self.body_rect()
+                core.GAME_SPOT = (bx + 60, by + 60)
+            if self.need_layout and self.game:
+                self.need_layout = False
+                self.layout()
             self.console_view.poll()
             self.update_title()
             if self.game:
@@ -1322,6 +1383,7 @@ class Host:
     def console_into_view(self):
         """BizHawk's console opens parked off screen (core.hide_lua_console): bring it over the launcher to show it."""
         try:
+            w.unveil(self.console)   # it was made transparent before its first show (hook_lua_console)
             r, c = wt.RECT(), wt.RECT()
             w.user32.GetWindowRect(self.top, ctypes.byref(r))
             w.user32.GetWindowRect(self.console, ctypes.byref(c))

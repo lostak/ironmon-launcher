@@ -24,6 +24,19 @@ from . import catalog, core
 PREFIX = "IRON1-"
 SHARES = os.path.join(core.DATA, "shares")
 MAX_PATCH = 64 * 1024 * 1024
+MAX_MEMBER = 16 * 1024 * 1024   # one file inside a .ironseed, unpacked (a real seed patch is ~100 KB): no zip bombs
+
+
+def _read_member(z, name, limit=MAX_MEMBER):
+    """A zip member's bytes, refusing one that says (or turns out) to unpack bigger than limit (QA, 2026-12-04)."""
+    info = z.getinfo(name)
+    if info.file_size > limit:
+        raise ShareError("That seed file is far bigger than a seed, so it wasn't opened.")
+    with z.open(info) as f:
+        data = f.read(limit + 1)
+    if len(data) > limit:
+        raise ShareError("That seed file is far bigger than a seed, so it wasn't opened.")
+    return data
 
 
 class ShareError(ValueError):
@@ -197,9 +210,9 @@ def read_seed_file(data):
         raise ShareError("That file is too big to be a seed file.")
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            obj = json.loads(z.read("share.json"))
-            patch = z.read("seed.ips")
-            log = z.read("seed.log").decode("utf-8", "replace") if "seed.log" in z.namelist() else ""
+            obj = json.loads(_read_member(z, "share.json", 1024 * 1024))
+            patch = _read_member(z, "seed.ips")
+            log = _read_member(z, "seed.log").decode("utf-8", "replace") if "seed.log" in z.namelist() else ""
     except (zipfile.BadZipFile, KeyError, ValueError):
         raise ShareError("That isn't a seed file (.ironseed).")
     decode_code(_encode(obj))   # same checks as a code: a game and ruleset this launcher has

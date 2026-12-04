@@ -105,6 +105,8 @@ link out to explain a mod:
   - `conflicts`: names of mods that can't be on with it (empty list = none known).
   - `author`, and `license`: e.g. `"MIT (included with the app)"`, `"MIT (not included: get it from
     the link)"` or `"No license stated, so it isn't included: get it from the link"`.
+  - `requires`: what it needs outside the app to do anything (e.g. `"Streamer.bot running, with the
+    author's import and a Discord webhook"`), or `""`. Also on the mod dict itself.
 
 Suggested panel: `details` as a paragraph, `features` as bullets, then a two-column table of the
 `about` rows (Games, Rulesets, Legal, Conflicts, Author, License) with `legality_why` under Legal,
@@ -155,7 +157,11 @@ casual mod, separate challenge, apply order) and `info` are shown. What's checke
 conflicts and "already includes", the author's apply order, ROM version (FireRed v1.1 patches on a
 v1.0 ROM), patches that write the same bytes differently (also against the ruleset patch already
 in the ROM), two extensions with the same Lua file, mods meant for other rulesets, and the
-category's Ironmon status.
+category's Ironmon status. For tracker extensions it also warns when the Tracker's "Allow custom
+code to run" is off (nothing would run; the next launch sync turns it back on), names what an
+extension needs outside the app (`requires`, e.g. Streamer.bot or OBS), and says when a newer
+release is out for one you added yourself or installed in the Tracker by hand (its Lua `version`
+against the catalog's).
 
 `skip_ruleset_patches` lists ruleset patch ids (romtools ids) an enabled mod already contains:
 today only Faster FireRed Super Kaizo, which includes `smart_ai_frlg`.

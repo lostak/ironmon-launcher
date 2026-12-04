@@ -15,6 +15,16 @@
 - **Mod presets** on the Mods tab: a chip row for the mods module's one-click sets (Fast start, Know your lead,
   Battle math, Just for fun, Streaming), lit when all its mods are on. Anything not downloaded yet is listed with
   "Download in a terminal". `/api/mods` returns `presets`; `POST /api/mods/preset`. Test: `test_mods_presets`.
+- **Nothing pops up when a game starts** (checked live with QA's flash_watch on Emerald Kaizo and LeafGreen
+  Custom). BizHawk starts hidden (STARTUPINFO SW_HIDE) at the dock spot (`core.park_main_window`, `GAME_SPOT`)
+  and is first shown already docked; before, its own window showed for 0.3 to 1 s where it last was. The Lua
+  Console hook now runs on its own thread (it waited behind the busy Tk loop, ~2 s live) and also catches the
+  console being named after it's shown; its saved spot keeps its visible frame past the screen edge for the ~40 ms
+  until it's hidden. If the launcher dies before docking, the watchdog shows BizHawk on screen.
+- QA C1: Crystal Custom has the Move tutors card, and an option a game doesn't show is forced off instead of
+  inheriting "random" from Standard. QA C2: "Like Ironmon Standard (main pass only)" for Gen 1 and Crystal, whose
+  Standard adds a second pass or a patch. A `.ironseed` member over 16 MB is refused before it's unpacked.
+- Mods: what a mod needs outside the app (OBS, Streamer.bot, a Twitch account) shows on its card and in Details.
 - A page that closes mid-reply no longer writes a traceback to launcher.log, and a wrong-typed field is a 400.
 
 ## 2026-12-04 (night): ideas 1-9, no more console flash

@@ -34,10 +34,12 @@ gui = {
 local logged = {}
 console = { log = function(s) logged[#logged + 1] = s end }
 
+local mod
 local function load(game, trackerDir)
 	callbacks, exits, draws, clears = {}, {}, {}, 0
 	IRONMODS_CONFIG = { game = game, tracker_dir = trackerDir or TRACKER }
-	return dofile(SCRIPT)
+	mod = dofile(SCRIPT)
+	return mod
 end
 
 -- WRAM offset for a C000-DFFF address in bank 0/1
@@ -45,7 +47,18 @@ local function w(addr, v) wram[addr - 0xC000] = v & 0xFF end
 local function r(addr) return wram[addr - 0xC000] or 0 end
 local function frame() for _, fn in ipairs(callbacks) do fn() end end
 local function frames(n) for _ = 1, n do frame() end end
-local function last() return draws[#draws] end
+-- the whole follower frame (it's drawn in pieces around the player); nil when nothing is drawn
+local function last()
+	if #draws == 0 or not mod.lastLayout then return nil end
+	local l = mod.lastLayout
+	return { path = draws[1].path, sx = l.sx, sy = l.sy, sw = l.sw, sh = l.sh, x = l.x, y = l.y, w = l.w, h = l.h }
+end
+local function overPlayer()
+	for _, d in ipairs(draws) do
+		if d.x < 79 and d.x + d.w > 65 and d.y < 80 and d.y + d.h > 64 then return true end
+	end
+	return false
+end
 -- the follower's foot point, from the last draw
 local function anchorX() local d = last(); return d and (d.x + d.w / 2) end
 
@@ -218,6 +231,22 @@ function T.gen1_dex_table()
 	local n = 0
 	for _ in pairs(m.GEN1_DEX) do n = n + 1 end
 	eq(n, 151, "all 151")
+end
+
+function T.player_stays_in_front()
+	gen2(C); load("crystal"); frames(2)
+	step2(C, 0, 1) -- walking down: the follower is north, standing over the player's head
+	if not last() then fail("expected a follower") end
+	if overPlayer() then fail("a piece covers the player (follower north)") end
+	if #draws < 2 then fail("expected the frame split around the player, got %d", #draws) end
+	for _, d in ipairs(draws) do
+		eq(d.sw, d.w * 2, "pieces keep the half scale (w)"); eq(d.sh, d.h * 2, "pieces keep the half scale (h)")
+		eq(d.sx - last().sx, (d.x - last().x) * 2, "piece source x")
+	end
+	step2(C, -1, 0); step2(C, -1, 0) -- walking west: beside the player
+	if overPlayer() then fail("a piece covers the player (follower east)") end
+	step2(C, 0, -1); step2(C, 0, -1) -- walking up: the follower is south, in front
+	eq(#draws, 1, "whole when south of the player")
 end
 
 function T.list()

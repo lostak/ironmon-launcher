@@ -218,6 +218,7 @@ class CustomSetups(unittest.TestCase):
         c = compute.recap(rows, rows[3]["id"], NOW)
         self.assertEqual((c["rank"], c["of"], c["setup"]["label"]), (2, 2, "No items"))
         self.assertEqual(c["lines"][0], "Attempt 4 · Emerald Custom · No items")
+        self.assertIn("Run 2 of 2 for this custom setup", c["lines"])
         live = rows_of(custom(1, "s1", 1, 2, 20), custom(2, "s2", 2, 0, 5))
         live[1]["status"] = "Running"
         cur = compute.current(live, None, None, NOW)
@@ -253,6 +254,10 @@ class Endpoints(unittest.TestCase):
                 _, page = get("")
                 self.assertIn(b"/api/recap", page)
                 self.assertIn(b"New PB!", page)
+                # Custom runs: the setup label goes on its own cut-off line under "<Game> Custom", on the card and
+                # the recap alike, instead of wrapping the title (a label like "Random starters ... + 8 more")
+                self.assertEqual(page.count(b"${titleHtml("), 2)
+                self.assertIn(b"text-overflow:ellipsis", page)
             finally:
                 srv.stop()
 

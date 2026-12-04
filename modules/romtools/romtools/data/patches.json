@@ -1,69 +1,173 @@
 {
-  "_about": "Patches the Ironmon rulesets need. the owner supplies the files (never downloaded); drop them in ROM\\<Game>\\. A file is matched to an entry by format plus filename hints, and by exact size where the size is known (from each release's GitHub API listing, checked 2026-12-04; the releases publish no hashes). IPS patches carry no checksums, so the source ROM is checked against known clean hashes before patching. BPS patches carry CRC32s of their source, target and themselves, which are always checked.",
-  "patches": [
+ "_about": "Patches the Ironmon rulesets need. the owner supplies the files (never downloaded); drop them in ROM\\<Game>\\. A file is matched to an entry by format plus filename hints, and by exact size where the size is known (from each release's GitHub API listing, checked 2026-12-04; the releases publish no hashes). IPS patches carry no checksums, so the source ROM is checked against known clean hashes before patching. BPS patches carry CRC32s of their source, target and themselves, which are always checked.",
+ "patches": [
+  {
+   "id": "smart_ai_emerald",
+   "label": "Smart AI",
+   "used_by": [
+    "emerald-superkaizo"
+   ],
+   "format": "ips",
+   "targets": [
     {
-      "id": "smart_ai_emerald",
-      "label": "Smart AI",
-      "used_by": ["emerald-superkaizo"],
-      "format": "ips",
-      "targets": [{"game": "emerald", "version": 0, "file": "Emerald.US.All.Trainers.Have.Smart.AI.ips", "size": 4100}],
-      "match": {"all": ["smart"]},
-      "page": "https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai",
-      "what": "Gives every trainer Smart AI (AI flags only). Apply to the clean ROM before the 60% prereq step."
+     "game": "emerald",
+     "version": 0,
+     "file": "Emerald.US.All.Trainers.Have.Smart.AI.ips",
+     "size": 4100,
+     "release": "smart-ai"
     },
     {
-      "id": "smart_ai_frlg",
-      "label": "Smart AI",
-      "used_by": ["firered-superkaizo", "leafgreen-superkaizo"],
-      "format": "ips",
-      "targets": [
-        {"game": "firered",   "version": 0, "file": "Fire.Red.US.v1.0.All.Trainers.Have.Smart.AI.ips",   "size": 11969},
-        {"game": "firered",   "version": 1, "file": "Fire.Red.US.v1.1.All.Trainers.Have.Smart.AI.ips",   "size": 11969},
-        {"game": "leafgreen", "version": 0, "file": "Leaf.Green.US.v1.0.All.Trainers.Have.Smart.AI.ips", "size": 11969},
-        {"game": "leafgreen", "version": 1, "file": "Leaf.Green.US.v1.1.All.Trainers.Have.Smart.AI.ips", "size": 11969}
-      ],
-      "match": {"all": ["smart"]},
-      "version_from_name": true,
-      "page": "https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2",
-      "what": "Gives every trainer Smart AI. There is one file per game and version, all the same size: the version (v1.0 or v1.1) must come from the file name and match the ROM."
-    },
-    {
-      "id": "faster_firered_super_kaizo",
-      "label": "Faster FireRed Super Kaizo (includes Smart AI)",
-      "used_by": ["firered-superkaizo"],
-      "alternative_to": "smart_ai_frlg",
-      "format": "ips",
-      "targets": [
-        {"game": "firered", "version": 1, "file": "Faster.FireRed.Super.Kaizo.1.0.2.ips", "size": 225818},
-        {"game": "firered", "version": 1, "file": "Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips", "size": 235494}
-      ],
-      "match": {"all": ["faster"]},
-      "page": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/latest",
-      "what": "Quality-of-life patch with Smart AI included. FireRed 1.1 only."
-    },
-    {
-      "id": "pseudo_fluct_crystal",
-      "label": "Pseudo-Fluctuating growth",
-      "used_by": ["crystal-standard", "crystal-ultimate", "crystal-kaizo", "crystal-survival"],
-      "format": "bps",
-      "targets": [
-        {"game": "crystal", "version": 0, "file": "pokecrystal_pseudofluctuating.bps"},
-        {"game": "crystal", "version": 1, "file": "pokecrystal11_pseudofluctuating.bps"}
-      ],
-      "match": {"any": ["pseudo", "fluct"]},
-      "page": "https://www.stealmylyrics.com/kaizo/patch/",
-      "what": "Stops Pokemon evolving into legendaries. Required for every Crystal ruleset; apply to the clean ROM before randomizing. The patch's own source CRC decides which Crystal version it fits."
-    },
-    {
-      "id": "pseudo_fluct_gen1",
-      "label": "Pseudo-Fluctuating growth",
-      "used_by": ["red-*", "blue-*", "yellow-*"],
-      "optional": true,
-      "format": "bps",
-      "targets": [{"game": "red", "version": 0}, {"game": "blue", "version": 0}, {"game": "yellow", "version": 0}],
-      "match": {"any": ["pseudo", "fluct"]},
-      "page": "https://www.stealmylyrics.com/kaizo/patch/",
-      "what": "Optional for Gen 1: the gist allows this patch + the PART 1 string instead of the two-pass method."
+     "game": "emerald",
+     "version": 0,
+     "file": "Emerald.US.All.Trainers.Have.Smart.AI.ips",
+     "size": 5592,
+     "release": "smart-ai-v2"
     }
-  ]
+   ],
+   "match": {
+    "all": [
+     "smart"
+    ]
+   },
+   "page": "https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai",
+   "what": "Gives every trainer Smart AI (AI flags only). Apply to the clean ROM before the 60% prereq step. v1 (smart-ai, 4,100 bytes, the release the Super Kaizo README links) and v2 (smart-ai-v2, 5,592 bytes, the same AI plus PRESS SMART on the title screen) are both accepted."
+  },
+  {
+   "id": "smart_ai_frlg",
+   "label": "Smart AI",
+   "used_by": [
+    "firered-superkaizo",
+    "leafgreen-superkaizo"
+   ],
+   "format": "ips",
+   "targets": [
+    {
+     "game": "firered",
+     "version": 0,
+     "file": "Fire.Red.US.v1.0.All.Trainers.Have.Smart.AI.ips",
+     "size": 11969
+    },
+    {
+     "game": "firered",
+     "version": 1,
+     "file": "Fire.Red.US.v1.1.All.Trainers.Have.Smart.AI.ips",
+     "size": 11969
+    },
+    {
+     "game": "leafgreen",
+     "version": 0,
+     "file": "Leaf.Green.US.v1.0.All.Trainers.Have.Smart.AI.ips",
+     "size": 11969
+    },
+    {
+     "game": "leafgreen",
+     "version": 1,
+     "file": "Leaf.Green.US.v1.1.All.Trainers.Have.Smart.AI.ips",
+     "size": 11969
+    }
+   ],
+   "match": {
+    "all": [
+     "smart"
+    ]
+   },
+   "version_from_name": true,
+   "page": "https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2",
+   "what": "Gives every trainer Smart AI. There is one file per game and version, all the same size: the version (v1.0 or v1.1) must come from the file name and match the ROM."
+  },
+  {
+   "id": "faster_firered_super_kaizo",
+   "label": "Faster FireRed Super Kaizo (includes Smart AI)",
+   "used_by": [
+    "firered-superkaizo"
+   ],
+   "alternative_to": "smart_ai_frlg",
+   "format": "ips",
+   "targets": [
+    {
+     "game": "firered",
+     "version": 1,
+     "file": "Faster.FireRed.Super.Kaizo.1.0.2.ips",
+     "size": 225818
+    },
+    {
+     "game": "firered",
+     "version": 1,
+     "file": "Faster.FireRed.Super.Kaizo.1.0.2.No.Blocks.ips",
+     "size": 235494
+    }
+   ],
+   "match": {
+    "all": [
+     "faster"
+    ]
+   },
+   "page": "https://github.com/DrMaple/Faster-FireRed-Super-Kaizo/releases/latest",
+   "what": "Quality-of-life patch with Smart AI included. FireRed 1.1 only."
+  },
+  {
+   "id": "pseudo_fluct_crystal",
+   "label": "Pseudo-Fluctuating growth",
+   "used_by": [
+    "crystal-standard",
+    "crystal-ultimate",
+    "crystal-kaizo",
+    "crystal-survival"
+   ],
+   "format": "bps",
+   "targets": [
+    {
+     "game": "crystal",
+     "version": 0,
+     "file": "pokecrystal_pseudofluctuating.bps"
+    },
+    {
+     "game": "crystal",
+     "version": 1,
+     "file": "pokecrystal11_pseudofluctuating.bps"
+    }
+   ],
+   "match": {
+    "any": [
+     "pseudo",
+     "fluct"
+    ]
+   },
+   "page": "https://www.stealmylyrics.com/kaizo/patch/",
+   "what": "Stops Pokemon evolving into legendaries. Required for every Crystal ruleset; apply to the clean ROM before randomizing. The patch's own source CRC decides which Crystal version it fits."
+  },
+  {
+   "id": "pseudo_fluct_gen1",
+   "label": "Pseudo-Fluctuating growth",
+   "used_by": [
+    "red-*",
+    "blue-*",
+    "yellow-*"
+   ],
+   "optional": true,
+   "format": "bps",
+   "targets": [
+    {
+     "game": "red",
+     "version": 0
+    },
+    {
+     "game": "blue",
+     "version": 0
+    },
+    {
+     "game": "yellow",
+     "version": 0
+    }
+   ],
+   "match": {
+    "any": [
+     "pseudo",
+     "fluct"
+    ]
+   },
+   "page": "https://www.stealmylyrics.com/kaizo/patch/",
+   "what": "Optional for Gen 1: the gist allows this patch + the PART 1 string instead of the two-pass method."
+  }
+ ]
 }

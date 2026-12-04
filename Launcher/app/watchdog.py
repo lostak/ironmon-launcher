@@ -50,11 +50,24 @@ def restore(d):
     for key in ("console",):
         h = d.get(key)
         if h and w.is_window(h):
+            w.unveil(h)   # made transparent before its first show (host.hook_lua_console)
             w.normal_frame(h)
             l, t, r, b = w.window_rect(h)
             x, y, ww, hh = w.fit_on_screen(h, l, t, r - l, b - t)
             w.place(h, x, y, ww, hh)
             w.show(h, True)
+    # BizHawk starts hidden when the launcher window runs (core.launch) and is shown once docked: one that never got
+    # docked before the launcher died is shown here, on screen, so a run is never left invisible
+    try:
+        for hwnd, title in w.emuhawk_windows("emuhawk.exe"):
+            if "BizHawk" in title and not w.user32.IsWindowVisible(hwnd):
+                l, t, r, b = w.window_rect(hwnd)
+                x, y, ww, hh = w.fit_on_screen(hwnd, l, t, max(r - l, 480), max(b - t, 360))
+                w.place(hwnd, x, y, ww, hh)
+                w.show(hwnd, True)
+                n += 1
+    except Exception:
+        pass
     page = d.get("page")
     if page and w.is_window(page):
         w.close(page)

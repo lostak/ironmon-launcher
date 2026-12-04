@@ -12,7 +12,7 @@
 local LeadFollowerGB = {}
 local self = LeadFollowerGB
 self.name = "Lead Follower (Game Boy)"
-self.version = "1.0"
+self.version = "1.1"
 
 --------------------------------------------------------------------------------------------------
 -- Game data (pret symbol files). bank = WRAM bank for D000-DFFF addresses.
@@ -198,6 +198,31 @@ function Core.layout(d, sheet, kind, counter, settings)
 	return l
 end
 
+-- The follower split into the parts outside the player's 16x16 block (up to 4 rectangles), so the
+-- player stays in front of it; a follower south of the player is in front: drawn whole. Pieces keep
+-- the frame's scale (dest = source * w / sw).
+local PLAYER_BLOCK = { x0 = 65, y0 = 64, x1 = 79, y1 = 80 }
+function Core.pieces(l, d)
+	local full = { sx = l.sx, sy = l.sy, sw = l.sw, sh = l.sh, x = l.x, y = l.y, w = l.w, h = l.h }
+	if d.ty > 0 then return { full } end
+	local kx, ky = l.sw / l.w, l.sh / l.h
+	local ix0, ix1 = math.max(l.x, PLAYER_BLOCK.x0), math.min(l.x + l.w, PLAYER_BLOCK.x1)
+	local iy0, iy1 = math.max(l.y, PLAYER_BLOCK.y0), math.min(l.y + l.h, PLAYER_BLOCK.y1)
+	if ix0 >= ix1 or iy0 >= iy1 then return { full } end
+	local out = {}
+	local function add(x0, y0, x1, y1)
+		if x1 > x0 and y1 > y0 then
+			out[#out + 1] = { sx = l.sx + (x0 - l.x) * kx, sy = l.sy + (y0 - l.y) * ky, sw = (x1 - x0) * kx,
+				sh = (y1 - y0) * ky, x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+		end
+	end
+	add(l.x, l.y, l.x + l.w, iy0)
+	add(l.x, iy1, l.x + l.w, l.y + l.h)
+	add(l.x, iy0, ix0, iy1)
+	add(ix1, iy0, l.x + l.w, iy1)
+	return out
+end
+
 -- True when a menu or text box covers the follower's tile (font and box tiles are $60-$FF on the
 -- tile map buffer; map tiles are $00-$5F in all five games).
 function Core.covered(g, read, l)
@@ -290,7 +315,12 @@ function self.onFrame()
 		drawn = false
 	end
 	if l then
-		drawn = pcall(gui.drawImageRegion, path, l.sx, l.sy, l.sw, l.sh, l.x, l.y, l.w, l.h)
+		for _, p in ipairs(Core.pieces(l, d)) do
+			drawn = pcall(gui.drawImageRegion, path, p.sx, p.sy, p.sw, p.sh, p.x, p.y, p.w, p.h) or drawn
+		end
+		self.lastLayout = l
+	else
+		self.lastLayout = nil
 	end
 end
 

@@ -59,7 +59,7 @@ for the user ("This patch is for firered v1.1, but the ROM is firered v1.0.").
 Suggested output: `ROM\<Game>\<Game> Smart AI.gba` or `... Pseudo-Fluctuating.gbc`; the scan
 treats them as `patched`, and the readiness check still asks for the clean ROM.
 
-Known patches (`romtools/data/patches.json`): Emerald Smart AI, FireRed/LeafGreen Smart AI
+Known patches (`romtools/data/patches.json`): Emerald Smart AI (v1 and v2; v2 only adds PRESS SMART to the title screen), FireRed/LeafGreen Smart AI
 (4 files), Faster FireRed Super Kaizo (FireRed 1.1, includes Smart AI), Crystal pseudo-fluctuating
 (1.0 and 1.1), optional Gen 1 pseudo-fluctuating. Release sizes were checked against GitHub's
 release listings; the releases publish no hashes, so IPS patches are checked by name, size and

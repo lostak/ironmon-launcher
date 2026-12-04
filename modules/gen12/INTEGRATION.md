@@ -91,6 +91,11 @@ bridge reads every 10 frames. Colours come from the Ironmon Tracker's `[theme]` 
 launcher keeps in step with its look, so Gen 1/2 matches Gen 3. `Session(..., show_panel=False)` stops writing it.
 Ironmon-fair: only your own Pokemon and the opponent's types the battle shows; never an enemy party or a trainer's team.
 
+`python tools/preview_panel.py [panel.txt] --out preview.png` draws the panel the way BizHawk does (9 px Franklin
+Gothic Medium, whose widths match a live BizHawk screenshot) and lists any text that runs into its neighbour or past
+the panel. With no file it draws sample states, including the widest values (Lv 100, 999 stats, 12-letter moves,
+7 stat stages). `tests/test_panel.py` runs the same check, so a layout change that overlaps fails the tests.
+
 ### Saves
 
 BizHawk keeps a Game Boy game's in-game save in `BizHawk\Gameboy\SaveRAM\<ROM name>.SaveRAM` and normally

@@ -1,6 +1,7 @@
 """Small Win32 helpers (ctypes only): find windows, bring them to the front, dock them inside another window."""
 import ctypes
 import ctypes.wintypes as wt
+import threading
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
@@ -453,9 +454,96 @@ _hooks = []   # (hook handle, callback): the callbacks must outlive the hooks
 
 def hide_when_shown(title_part, exe_name, skip=lambda: False):
     """Hides any other process's top-level window whose title has title_part and whose program is exe_name, the
-    moment it's shown (an EVENT_OBJECT_SHOW WinEvent hook, delivered through this thread's message loop, so the
-    thread must pump messages: Tk's mainloop does). The callback is Win32 only and must stay that way: a Tk call
-    from inside it would crash the launcher (see titlebar.py). Returns the hook handle (None if it failed)."""
+    moment it's shown. See when_shown."""
+    return when_shown(title_part, exe_name, lambda hwnd: user32.ShowWindowAsync(ctypes.c_void_p(hwnd), 0), skip)
+
+
+WS_EX_LAYERED = 0x00080000
+
+
+def veil(hwnd):
+    """Makes a window fully transparent (layered, alpha 0) so that even if it's shown, nothing is seen. Win32 only."""
+    ex = user32.GetWindowLongPtrW(hwnd, -20)
+    if not ex & WS_EX_LAYERED:
+        user32.SetWindowLongPtrW(hwnd, -20, ex | WS_EX_LAYERED)
+    user32.SetLayeredWindowAttributes(ctypes.c_void_p(hwnd), 0, 0, 2)   # LWA_ALPHA, alpha 0
+
+
+def unveil(hwnd):
+    """Undoes veil: an ordinary, opaque window again."""
+    ex = user32.GetWindowLongPtrW(hwnd, -20)
+    if ex & WS_EX_LAYERED:
+        user32.SetLayeredWindowAttributes(ctypes.c_void_p(hwnd), 0, 255, 2)
+        user32.SetWindowLongPtrW(hwnd, -20, ex & ~WS_EX_LAYERED)
+
+
+EVENT_CREATE, EVENT_SHOW, EVENT_NAMECHANGE = 0x8000, 0x8002, 0x800C
+
+
+def on_events(exe_name, action, events=(EVENT_CREATE, EVENT_SHOW, EVENT_NAMECHANGE)):
+    """Runs action(event, hwnd, title) for those WinEvents on any other process's top-level window from exe_name,
+    shown or not, on a hook thread of its own (like when_shown). action must be Win32 only."""
+    exe_name = exe_name.lower()
+    buf = ctypes.create_unicode_buffer(256)
+
+    def on_event(hook, event, hwnd, obj, child, thread, when):
+        try:
+            if obj != 0 or not hwnd or user32.GetAncestor(ctypes.c_void_p(hwnd), 2) != hwnd:
+                return
+            if not _exe(_pid(hwnd)).lower().endswith(exe_name):
+                return
+            user32.GetWindowTextW(ctypes.c_void_p(hwnd), buf, 256)
+            action(event, hwnd, buf.value)
+        except Exception:
+            pass
+    return _hook_thread(list(events), on_event, "events")
+
+
+def _hook_thread(events, callback, name):
+    set_hook = ctypes.windll.user32.SetWinEventHook
+    set_hook.restype = ctypes.c_void_p
+    set_hook.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, _WINEVENTPROC, ctypes.c_uint32,
+                         ctypes.c_uint32, ctypes.c_uint32]
+    ready, ok = threading.Event(), []
+
+    def run():
+        proc = _WINEVENTPROC(callback)
+        hs = [set_hook(e, e, None, proc, 0, 0, 0x0002) for e in events]   # WINEVENT_OUTOFCONTEXT|SKIPOWNPROCESS
+        for x in hs:
+            if x:
+                _hooks.append((x, proc))
+        ok.append(all(hs))
+        ready.set()
+        if not any(hs):
+            return
+        msg = wt.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+    threading.Thread(target=run, daemon=True, name=f"hook-{name}").start()
+    ready.wait(3)
+    return bool(ok and ok[0])
+
+
+def park_offscreen(hwnd):
+    """Moves a window far off screen without waiting on its program (SWP_ASYNCWINDOWPOS). Win32 only: safe inside
+    a WinEvent callback."""
+    user32.SetWindowPos(ctypes.c_void_p(hwnd), None, -32000, -32000, 0, 0,
+                        0x0001 | 0x0004 | 0x0010 | 0x4000)   # NOSIZE | NOZORDER | NOACTIVATE | ASYNCWINDOWPOS
+
+
+def when_shown(title_part, exe_name, action, skip=lambda: False):
+    """Runs action(hwnd) on any other process's top-level window whose title has title_part and whose program is
+    exe_name, the moment it's shown (an EVENT_OBJECT_SHOW WinEvent hook). The hook lives on its own thread with its own message
+    loop, so a busy Tk loop (docking the game, drawing a page) can't delay it: on the Tk thread the console stayed
+    up for ~2 s in the live check. The callback is Win32 only and must stay that way: a Tk call from inside it
+    would crash the launcher (see titlebar.py), and so must action. Actions use the async Win32 calls
+    (ShowWindowAsync, SWP_ASYNCWINDOWPOS), so a BizHawk that's busy loading can't block the hook either. Returns
+    True when the hooks are in place.
+
+    BizHawk shows its tool windows before it titles them (live check 2026-12-04: the Lua Console appears as
+    "(will take value from WindowTitle/...)" and becomes "Lua Console" ~90 ms later), so the title is also
+    watched (EVENT_OBJECT_NAMECHANGE): a visible window that takes the name is hidden then."""
     exe_name = exe_name.lower()
     buf = ctypes.create_unicode_buffer(256)
 
@@ -463,21 +551,39 @@ def hide_when_shown(title_part, exe_name, skip=lambda: False):
         try:
             if obj != 0 or not hwnd or skip():   # OBJID_WINDOW only
                 return
+            if event == 0x800C and not user32.IsWindowVisible(ctypes.c_void_p(hwnd)):   # renamed while hidden
+                return
             if user32.GetAncestor(ctypes.c_void_p(hwnd), 2) != hwnd:   # GA_ROOT: top-level windows only
                 return
             user32.GetWindowTextW(ctypes.c_void_p(hwnd), buf, 256)
             if title_part not in buf.value or not _exe(_pid(hwnd)).lower().endswith(exe_name):
                 return
-            user32.ShowWindow(ctypes.c_void_p(hwnd), 0)   # SW_HIDE
+            action(hwnd)
         except Exception:
             pass
-    proc = _WINEVENTPROC(on_show)
     set_hook = ctypes.windll.user32.SetWinEventHook
     set_hook.restype = ctypes.c_void_p
     set_hook.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, _WINEVENTPROC, ctypes.c_uint32,
                          ctypes.c_uint32, ctypes.c_uint32]
-    # EVENT_OBJECT_SHOW, every process and thread, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
-    h = set_hook(0x8002, 0x8002, None, proc, 0, 0, 0x0002)
-    if h:
-        _hooks.append((h, proc))
-    return h
+    ready, ok = threading.Event(), []
+
+    def run():
+        proc = _WINEVENTPROC(on_show)
+        # EVENT_OBJECT_SHOW and EVENT_OBJECT_NAMECHANGE, every process and thread,
+        # WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS: delivered to this thread's message loop
+        h = set_hook(0x8002, 0x8002, None, proc, 0, 0, 0x0002)
+        h2 = set_hook(0x800C, 0x800C, None, proc, 0, 0, 0x0002)
+        for x in (h, h2):
+            if x:
+                _hooks.append((x, proc))
+        ok.append(bool(h and h2))
+        ready.set()
+        if not (h or h2):
+            return
+        msg = wt.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+    threading.Thread(target=run, daemon=True, name=f"hide-{title_part}").start()
+    ready.wait(3)
+    return bool(ok and ok[0])

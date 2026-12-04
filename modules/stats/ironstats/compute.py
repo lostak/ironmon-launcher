@@ -560,7 +560,7 @@ def recap(rows, rec_id=None, now=None):
     lines.append(f"Badges: {card['badges']}" + (f" · Furthest: {r['furthest']}" if r.get("furthest") else ""))
     if r.get("playtime"):
         lines.append(f"Time: {clock(r['playtime'])}")
-    lines.append(f"Run {rank} of {len(same)} for this game and ruleset")
+    lines.append(f"Run {rank} of {len(same)} for this " + ("custom setup" if r.get("setup") else "game and ruleset"))
     if pbs:
         lines.append("New PB: " + ", ".join(p["label"].lower() for p in pbs))
     lines += [f"Note: {n['text']}" for n in card["notes"]]

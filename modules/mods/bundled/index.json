@@ -7,8 +7,8 @@
   },
   {
    "path": "files/LeadFollowerGB.lua",
-   "size": 16610,
-   "sha256": "0b2fd4e21c72203e89f90cb7541294c8a87fcc40c368f98f612ed996ab221916"
+   "size": 17859,
+   "sha256": "2e9ac42c4fd8fe2aa460aef1d65ccd90f88f7526a0207a9c9d11446e7feb9980"
   }
  ],
  "tracker/auto_pokemon_themes": [
@@ -132,8 +132,8 @@
   },
   {
    "path": "files/LeadFollower.lua",
-   "size": 19802,
-   "sha256": "f39fb33b1186c0d3101aee711896be185fd3b2794e7bcc8bdcfe7614f7ca6a5e"
+   "size": 20259,
+   "sha256": "1a18da2fabb5393288ab5620a60b712a1035bb63e524b1c7c9846c582f7263bc"
   }
  ],
  "tracker/pixel_font": [

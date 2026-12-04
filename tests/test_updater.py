@@ -58,7 +58,8 @@ class Updater(unittest.TestCase):
 
     def test_only_app_files_change_and_rollback(self):
         z = self.release_zip()
-        sha = hashlib.sha256(open(z, "rb").read()).hexdigest()
+        with open(z, "rb") as f:
+            sha = hashlib.sha256(f.read()).hexdigest()
         with self.assertRaises(updater.UpdateError):
             updater.install_zip(z, "0" * 64, root=self.root)
         self.assertEqual(self.read("Launcher/app/core.py"), "old core")   # a bad checksum changes nothing
@@ -85,9 +86,11 @@ class Updater(unittest.TestCase):
 
     def test_check_and_apply_through_gh(self):
         z = self.release_zip()
+        with open(z, "rb") as f:
+            zsha = hashlib.sha256(f.read()).hexdigest()
         manifest = {"version": "2026.12.4.1", "tag": "v2026.12.4.1", "components": {"bizhawk": "2.10"},
                     "assets": {"slim": {"name": "slim.zip", "size": os.path.getsize(z),
-                                        "sha256": hashlib.sha256(open(z, "rb").read()).hexdigest()}}}
+                                        "sha256": zsha}}}
 
         def fake_gh(*args, timeout=120):
             if args[:2] == ("release", "view"):
