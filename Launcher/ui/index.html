@@ -131,14 +131,48 @@ table.mdt th,table.mdt td{border-bottom:1px solid var(--line);padding:6px 10px;t
 table.mdt th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 a.q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);font:700 11px "Segoe UI",sans-serif;text-decoration:none;margin-left:6px;vertical-align:1px}
 a.q:hover{border-color:var(--em);color:var(--em2)}
+.modhead{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.modhead label{min-width:150px}
+.modhead .grow{flex:1}
+.chipbox{display:flex;align-items:center;padding-bottom:6px}
+.pill.big{font-size:13px;padding:3px 12px;font-weight:600;margin:0}
+.pill.blue{background:var(--bluebg);border-color:var(--blue)}
+.btnlike{display:inline-block;font:600 14px "Segoe UI",sans-serif;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--em);background:var(--em);color:#fff;min-width:0}
+.btnlike:hover{background:var(--em2)}
+.cols2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel h3 .note{display:block;text-transform:none;letter-spacing:0;font-weight:400;margin-top:2px}
+.panel h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:16px 0 6px}
+.setlist{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.setlist li{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--em);border-radius:8px;padding:8px 10px}
+.setlist .num{font:800 18px "Segoe UI",sans-serif;color:var(--em2);width:22px;text-align:center}
+.setlist .grow,.mcard .grow{flex:1}
+.mcard{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.mprob{color:var(--gold);font-size:13px}
+.extgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}
+.ext{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px;align-content:start}
+.ext.on{border-color:var(--em);box-shadow:0 0 0 1px var(--em) inset}
+.exth{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.sw{position:relative;width:36px;height:20px;flex:none;display:block}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--soft);border:1px solid var(--line);border-radius:99px;cursor:pointer;transition:.15s}
+.sw span:before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--mute);border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--em);border-color:var(--em)}
+.sw input:checked+span:before{transform:translateX(16px);background:#fff}
+.drop{margin-top:16px;border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--mute)}
+.drop.over{border-color:var(--em);color:var(--ink);background:var(--goodbg)}
+label.inl{display:inline-flex;gap:6px;align-items:center;margin-top:6px}
+label.inl select{width:auto}
+@media(max-width:1000px){.cols2{grid-template-columns:1fr}}
 @media(max-width:1100px){.helpwrap{grid-template-columns:220px minmax(0,1fr)}.helptoc{display:none}}
+body.embedded header{display:none}
+body.embedded main{padding-top:18px}
 @media(max-width:900px){.g5,.g6,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <h1 class="brand"><img src="/assets/logo.png" alt="">Ironmon Launcher</h1>
-  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabHelp">Help</button></nav>
+  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button></nav>
   <div class="right" id="hdrRight"></div>
 </header>
 <main>
@@ -186,6 +220,7 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
     </div>
     <div id="tbl"></div>
   </section>
+  <section id="mods" hidden><div id="modsBody"><div class="note">Loading mods…</div></div></section>
   <section id="help" hidden>
     <div class="helpwrap">
       <div class="helpside"><input id="helpSearch" placeholder="Search help" autocomplete="off"><div id="helpNav"></div></div>
@@ -341,7 +376,7 @@ function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";ret
 function renderLog(){
   const d=logData,s=d.stats;
   if(G&&G.backup)$("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}: <a href="#" onclick="openFolder(G.backup.folder);return false">open backup folder</a>`;
-  const chips=[`<button class="chip ${!logF.profile&&!logF.gen?"on":""}" data-f="all">All games</button>`]
+  const chips=[`<button class="chip ${!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n&&!logF.game?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
     .concat(d.combos.map(c=>`<button class="chip ${logF.game===c.game&&logF.ruleset===c.ruleset?"on":""}" data-f="combo" data-g="${c.game}" data-r="${c.ruleset}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
   if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
@@ -410,9 +445,10 @@ $("f").onsubmit=async e=>{e.preventDefault();
 };
 
 // ---------------------------------------------------------------- tabs + refresh
-function tab(name){for(const t of ["play","log","stats","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
-  if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
-$("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabHelp").onclick=()=>tab("help");
+function tab(name,fromHost){if(!fromHost&&EMBEDDED)fetch("/api/nav",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current:name})});
+  curTab=name;for(const t of ["play","log","stats","mods","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
+  if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="mods")loadMods();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
+$("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabHelp").onclick=()=>tab("help");$("tabMods").onclick=()=>tab("mods");
 
 // ---------------------------------------------------------------- stats (modules/stats)
 let statsF={};
@@ -570,6 +606,113 @@ async function showHelp(id,anchor){
 function helpJump(a){const el=document.getElementById("h-"+a);if(el){el.scrollIntoView({block:"start",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}}
 $("helpSearch").oninput=e=>renderHelpNav(e.target.value);
 $("helpSearch").onkeydown=e=>{if(e.key==="Enter"){const a=$("helpNav").querySelector("a.hn");if(a)a.click()}};
+
+// ---------------------------------------------------------------- mods (modules/mods)
+let MODS=null, modSel={game:null,mode:null};
+const LEGAL_CLS={yes:"good",personal:"blue",separate:"warn",no:"bad"};
+async function loadMods(){
+  if(!modSel.game){modSel.game=(sel.game&&gameById(sel.game)&&sel.game)||"emerald";modSel.mode=sel.ruleset||"kaizo"}
+  const r=await fetch(`/api/mods?game=${encodeURIComponent(modSel.game)}&mode=${encodeURIComponent(modSel.mode||"")}`);
+  if(!r.ok){$("modsBody").innerHTML=`<div class="empty">The mods module isn't installed (modules\\mods).</div>`;return}
+  MODS=await r.json();renderMods();
+}
+function modBadge(m){return `<span class="pill ${LEGAL_CLS[m.legal]||""}" title="${esc(m.category_text||"")}">${esc(m.category_label||m.category||"")}</span>`}
+function modProblems(m){return (m.problems||[]).map(p=>`<div class="mprob">${esc(p)}</div>`).join("")}
+function renderMods(){
+  const d=MODS, c=d.check||{};
+  const games=G?G.games:[];
+  const g=gameById(modSel.game);
+  const errs=(c.issues||[]).filter(i=>i.level==="error"), warns=(c.issues||[]).filter(i=>i.level==="warn"), infos=(c.issues||[]).filter(i=>i.level==="info");
+  const chip=errs.length?`<span class="pill bad big">Conflict</span>`:warns.length?`<span class="pill warn big">${warns.length} warning${warns.length>1?"s":""}</span>`:`<span class="pill good big">Ready</span>`;
+  let h=`<div class="modhead">
+    <label>Game<select id="mGame">${games.map(x=>`<option value="${x.id}" ${x.id===modSel.game?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+    <label>Ruleset<select id="mMode">${(g?g.rulesets:[]).map(r=>`<option value="${r.id}" ${r.id===modSel.mode?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
+    <div class="chipbox">${chip}${helpQ("mods.status","the status chip")||`<a href="#" class="q" title="Help" onclick="openHelp('mods#the-status-chip');return false">?</a>`}</div>
+    <div class="grow"></div>
+    <button onclick="openFolder(MODS.folder)">Open Mods folder</button>
+    <label class="btnlike">Add mod…<input type="file" id="mFile" multiple accept=".ips,.bps,.ups,.lua,.zip" hidden></label>
+  </div>`;
+  for(const i of [...errs,...warns,...infos])h+=`<div class="banner ${i.level==="error"?"err":i.level==="warn"?"":"ok"}"><div class="grow">${esc(i.text)}</div></div>`;
+  if(d.bizhawkRunning)h+=`<div class="note" style="margin:-4px 0 10px">BizHawk is open: tracker extension changes apply when BizHawk closes. ROM patches apply to the next new seed.</div>`;
+  for(const e of (d.scan&&d.scan.errors)||[])h+=`<div class="banner err"><div class="grow"><b>${esc(e.file)}</b>: ${esc(e.error)}</div></div>`;
+
+  const patches=d.mods.filter(m=>m.kind==="rom_patch"), exts=d.mods.filter(m=>m.kind==="tracker_extension");
+  const on=patches.filter(m=>m.enabled).sort((a,b)=>(a.order||0)-(b.order||0));
+  const off=patches.filter(m=>!m.enabled&&m.available);
+  const get=patches.filter(m=>!m.available);
+  h+=`<div class="cols2"><div class="panel"><h3>ROM patches <span class="note">applied to a copy of your ROM when a seed is built</span></h3>`;
+  h+=on.length?`<ol class="setlist">${on.map((m,i)=>`<li><span class="num">${i+1}</span><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}${modProblems(m)}${(c.patches||[]).filter(p=>p.id===m.id&&p.status!=="apply").map(p=>`<div class="mprob">${esc(p.status==="skip"?"Not for "+(g?g.name:"this game")+": skipped":p.reason||p.status)}</div>`).join("")}</div>
+      <button class="rowbtn" ${i?"":"disabled"} title="Apply earlier" onclick="modMove('${m.id}',-1)">▲</button><button class="rowbtn" ${i<on.length-1?"":"disabled"} title="Apply later" onclick="modMove('${m.id}',1)">▼</button>
+      <button class="rowbtn" onclick="modToggle('${m.id}',false)">Turn off</button></li>`).join("")}</ol>`:`<div class="note" style="margin:6px 0 10px">No ROM patches on. Seeds are built from your clean ROM.</div>`;
+  if(off.length)h+=`<h4>Ready to turn on</h4>`+off.map(m=>modCard(m)).join("");
+  if(get.length)h+=`<h4>Get it from the author</h4>`+get.map(m=>modCard(m)).join("");
+  h+=`</div><div class="panel"><h3>Tracker extensions <span class="note">${g&&g.gen===3?"added to the Ironmon Tracker":"Gen 3 only"}</span></h3><div class="extgrid">`;
+  h+=exts.map(m=>{const t=m.tracker||{};return `<div class="ext ${m.enabled?"on":""}">
+      <div class="exth"><b>${esc(m.name)}</b>${m.available?`<label class="sw"><input type="checkbox" ${m.enabled?"checked":""} onchange="modToggle('${m.id}',this.checked)"><span></span></label>`:""}</div>
+      <div class="note">${esc(m.description||"")}</div>
+      <div>${modBadge(m)}${m.source==="bundled"?`<span class="pill">Included</span>`:""}${t.pending?`<span class="pill warn">applies when BizHawk closes</span>`:""}${t.installed_by_hand?`<span class="pill">Installed by hand</span>`:""}</div>${modProblems(m)}
+      ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>`:""}
+    </div>`}).join("")||`<div class="note">No extensions.</div>`;
+  h+=`</div></div></div>`;
+  h+=`<div class="drop" id="mDrop">Drop a mod here (.ips, .bps, .ups, .lua or an extension's .zip). The app never downloads anything: get files from each mod's page.</div>`;
+  $("modsBody").innerHTML=h;
+  $("mGame").onchange=e=>{modSel.game=e.target.value;const gg=gameById(modSel.game);if(gg&&!gg.rulesets.some(r=>r.id===modSel.mode))modSel.mode=(gg.rulesets.find(r=>r.id==="kaizo")||gg.rulesets[0]||{}).id;loadMods()};
+  $("mMode").onchange=e=>{modSel.mode=e.target.value;loadMods()};
+  $("mFile").onchange=e=>modUpload([...e.target.files]);
+  const dz=$("mDrop");
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()=>dz.classList.remove("over");
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");modUpload([...e.dataTransfer.files])};
+}
+function modCard(m){
+  const targetPick=m.source==="user"&&m.kind==="rom_patch"&&!(m.target&&m.target.game)?`<label class="inl">For<select onchange="modTarget('${m.id}',this.value)"><option value="">pick the game…</option>${G.games.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>`:"";
+  return `<div class="mcard"><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}
+    <div class="note">${esc(m.description||"")}${m.author?` · by ${esc(m.author)}`:""}</div>${m.ironmon_note?`<div class="note">${esc(m.ironmon_note)}</div>`:""}${modInfo(m)}${modProblems(m)}${targetPick}</div>
+    ${m.available?`<button class="rowbtn pri" onclick="modToggle('${m.id}',true)">Turn on</button>${m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""}`
+      :(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>`:""}</div>`;
+}
+// "More info" link: the mods catalog's info_url (or homepage), opened in the default browser by the launcher
+function modInfo(m){const u=m.info_url||m.homepage;if(!u)return"";
+  let host="";try{host=new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}
+  return `<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`}
+// Every web link (help pages, patch pages, notes, mods) opens in the default browser, not in this Edge window
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+  const h=a.getAttribute("href")||"";if(!/^https?:\/\//i.test(h))return;
+  try{if(new URL(h).origin===location.origin)return}catch(_){return}
+  e.preventDefault();openUrl(h)},true);
+async function openUrl(u){const r=await api("/api/open-url",{url:u});if(r&&r.error)alert(r.error)}
+async function modDo(action,body){const r=await api("/api/mods/"+action,body);if(r&&r.error)alert(r.error);await loadMods();return r}
+function modToggle(id,on){return modDo("enable",{changes:{[id]:on}})}
+function modRemove(id){if(confirm("Remove this mod? Its file is moved to Mods\\removed, not deleted."))modDo("remove",{id})}
+function modTarget(id,game){if(game)modDo("target",{id,game})}
+function modMove(id,d){const ids=MODS.mods.filter(m=>m.kind==="rom_patch"&&m.enabled).sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>m.id);
+  const i=ids.indexOf(id),j=i+d;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];modDo("order",{ids})}
+async function modUpload(files){
+  for(const f of files){
+    const buf=new Uint8Array(await f.arrayBuffer());let bin="";for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+    const r=await api("/api/mods/add",{name:f.name,data:btoa(bin)});
+    if(r&&r.error){alert(f.name+": "+r.error);continue}
+    const added=(r&&r.added)||[];if(!added.length)alert(f.name+": nothing was added");
+  }
+  loadMods();
+}
+
+// ---------------------------------------------------------------- inside the Ironmon window: one tab bar
+// The window's own bar has Play / Attempt log / Stats / Mods / Help; this page follows it.
+var EMBEDDED=new URLSearchParams(location.search).has("embedded");
+var curTab="play";
+if(EMBEDDED){
+  document.body.classList.add("embedded");
+  (async function navLoop(){
+    let seq=-1;
+    for(;;){
+      try{
+        const r=await fetch("/api/nav?seq="+seq);const j=await r.json();
+        if(seq>=0&&j.want&&j.want!==curTab)tab(j.want,true);
+        seq=j.seq;
+      }catch(e){await new Promise(r=>setTimeout(r,1500))}
+    }
+  })();
+}
 </script>
 </body>
 </html>

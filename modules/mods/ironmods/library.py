@@ -16,7 +16,7 @@ import zipfile
 from . import catalog as cat
 from . import formats
 from . import tracker as trk
-from ._paths import BUNDLED, ROOT, romtools, user_paths
+from ._paths import BUNDLED, MODULE, ROOT, romtools, user_paths
 
 GEN3 = ["ruby", "sapphire", "emerald", "firered", "leafgreen"]
 ALL_GAMES = ["red", "blue", "yellow", "gold", "silver", "crystal"] + GEN3
@@ -84,6 +84,14 @@ def ruleset_uses_prereq(game, mode, root=ROOT):
     if game in ("firered", "leafgreen"):
         return False
     return None
+
+
+def _info_url(url):
+    """A web link as is; a catalog path such as docs/X.md becomes the absolute path of that file."""
+    if not url or url.startswith(("https://", "http://")):
+        return url
+    p = os.path.normpath(os.path.join(MODULE, *url.split("/")))  # may point into a sibling module's docs
+    return p if os.path.isfile(p) else ""
 
 
 class Library:
@@ -185,12 +193,14 @@ class Library:
             "version": meta.get("version") or entry.get("version") or "",
             "description": entry.get("description") or meta.get("description") or "",
             "homepage": entry.get("homepage") or meta.get("url") or "",
+            "info_url": _info_url(entry.get("info_url") or entry.get("homepage") or meta.get("url") or ""),
             "download": entry.get("download") or "",
             "license": entry.get("license"),
             "source": "user" if user else ("bundled" if entry.get("bundled") else "catalog"),
             "bundled": bool(entry.get("bundled")),
             "not_bundled_why": entry.get("not_bundled_why", ""),
-            "games": list(entry.get("games") or []),
+            # the Ironmon Tracker (and so every tracker extension) runs only on the Gen 3 games
+            "games": list(entry.get("games") or (GEN3 if kind == "tracker_extension" else [])),
             "category": iron.get("category"), "category_label": c.get("label", "Unknown"),
             "legal": c.get("legal", "unknown"), "category_text": c.get("text", "Not in the catalog: check it yourself."),
             "rulesets": iron.get("rulesets", "all"), "ironmon_note": iron.get("note", ""),
@@ -266,8 +276,9 @@ class Library:
             out.append({
                 "id": "tracker:" + stem, "kind": "tracker_extension", "name": meta.get("name", stem),
                 "author": meta.get("author", ""), "version": meta.get("version", ""),
-                "description": meta.get("description", ""), "homepage": meta.get("url", ""), "download": "",
-                "license": None, "source": "tracker", "bundled": False, "not_bundled_why": "", "games": [],
+                "description": meta.get("description", ""), "homepage": meta.get("url", ""),
+                "info_url": _info_url(meta.get("url", "")), "download": "",
+                "license": None, "source": "tracker", "bundled": False, "not_bundled_why": "", "games": list(GEN3),
                 "category": None, "category_label": "Unknown", "legal": "unknown",
                 "category_text": "Installed in the tracker by hand.", "rulesets": "all", "ironmon_note": "",
                 "conflicts_with": [], "includes": [], "apply_before": [], "replaces_ruleset_patch": None,

@@ -72,3 +72,58 @@ every 5 s, no window changes, failures logged with screenshots in `qa\shots\watc
 | F11 fullscreen, Esc | ok (r1b ran while the host was gone, so retest) |
 | Ctrl+1 / Ctrl+3 / Ctrl+2 tabs | ok (same caveat) |
 | Click the game, then check that keys go to BizHawk | not confirmed: in both runs focus ended in another app (Lua Console in r1b with no host; Claude in r2 because the owner was typing). Retest when the PC is idle. |
+
+---
+
+## Round 2 (2026-12-04, 01:20 to 01:35), new build with the watchdog and a single tab bar
+
+**Q1: fixed (retested).** On the new host (r3), cover, minimize/restore, move, resize to 900x600 and maximize all
+pass: the game stays inside the Ironmon window, is never topmost, and goes under any app that covers Ironmon. The
+passive watcher (`qa\shots\watch.log`, checks every 5 s since 01:17) has logged no floating since the new build.
+F11/Esc, the Ctrl+1/2/3 tabs and "click the game, then keys reach BizHawk" are not retested yet: each run stopped
+because the owner was using the PC.
+
+**Q2: fixed for a host restart (retested).** The host restarted at 01:25:33 and the new one appeared at 01:25:44.
+In between, the watcher's screenshot (`qa\shots\w-012533.png`) shows no borderless BizHawk over other apps, and the
+new host re-docked it cleanly (`qa\shots\r2-restart.png`). I read `app/watchdog.py` and the re-adoption in
+`host.adopt`; both look right. Not yet tested: a hard kill. The auto-mode safety check blocked my unattended kill
+test (`qa\killtest.py`), so it needs the owner's OK or a launcher-thread run. Risk to check then: Task Manager's
+**End task** on the "Python" app group ends the watchdog too, because it's a child of the host, and then nothing
+restores BizHawk. The re-adoption on the next launch would still recover it.
+
+### Q4. The Ironmon window extends 20 px under the taskbar on a 768 px screen: open (minor)
+- **Seen:** the host rect is 68,26 to 1313,740 while the work area ends at 720 (taskbar). The bottom of the speed
+  bar row is behind the taskbar (`qa\shots\r2-restart.png`).
+- **Expected:** the first-run size and any restored size fit the work area (`winutil.fit_on_screen` already exists
+  for BizHawk; use it for the host geometry too, or clamp it to `work_area`).
+
+### Q5. state.json still holds attempt 2's seed while attempt 3 is running: open (check)
+- `Launcher\data\state.json` has `emerald-kaizo: attempt 2, seed 11457609122865`, while `attempts.json`, the window
+  title, the tracker and the Play tab all say attempt 3 (seed 188133633345540). Attempt 3 was rolled in-game
+  (J+K+Enter), which seems not to update state.json. This matches PROGRESS.md "Next 4".
+- **Risk:** "Continue" or the next "New attempt" may use the old seed or number. Not tested by clicking, so as not to
+  touch the owner's run.
+- Also: the Kaizo card says "3 attempts" but the Attempt log only lists #2 and #3 (#1 probably predates the log).
+  Fine if intended; a "1 attempt before logging" note would explain it.
+
+### Checked in the page (separate browser, no window driving)
+- **Single tab bar** (Play · Game · Console · Attempt log · Stats · Mods · Help): present, Game underlined when active.
+- **Log filter chips:** fixed. Clicking Emerald Kaizo, Gen 3 and All games each highlights only that chip.
+- **Help tab and "?" links:** every `contexts[...]` and `openHelp(...)` key used in the page exists in
+  docs/index.json; the Kaizo "?" opens the Kaizo rules page.
+- **Window title:** `Emerald · Kaizo · Attempt 3 — Ironmon` (middle dots and an em dash with double spaces), and the
+  game header shows the same.
+- **Mods tab:** loads; "Ready" chip, Open Mods folder, Add mod…, Get it, Included, the BizHawk-open note. I updated
+  docs/pages/mods.md to its real names (Apply earlier/later, Ready to turn on, Turn on, For, the drop box) and the
+  three new labels (Stream, Automation, ROM hack).
+
+## Round 3 (01:32 to 01:35), read-only while the owner plays
+- **Q4: fixed (retested).** The new host is 10,5 to 1356,714, inside the 0,0 to 1366,720 work area (`qa\passive_checks.py`).
+- **Q5: fixed (retested).** state.json now has emerald-kaizo attempt 3, seed 188133633345540, matching attempts.json (#3 Running).
+- **Re-dock after the 01:32:36 restart:** the new host appeared at 01:32:46. No floating BizHawk in the gap
+  (`qa\shots\w-013236.png`), and it re-docked with all checks ok.
+- QA screenshots stay local: `/qa/shots/` is in .gitignore and was never committed. They show the owner's screen, so
+  keep it that way.
+- Paused at 01:33 on the coordinator's request (the owner is playing): no window driving, kill tests or restarts until
+  he's done. Still to do: F11/Esc, the Ctrl+1/2/3 tabs, click the game and type, the speed buttons on the title
+  screen and menus, and a hard kill of the host.

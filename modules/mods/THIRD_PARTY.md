@@ -17,6 +17,12 @@ permission notice to travel with the files: keep each LICENSE next to its files 
 | Favorites As Sources | 1.0 | 2026 UTDZac (Zeke) | https://github.com/UTDZac/FavoritesAsSources-IronmonExtension | MIT |
 | Pixel Font | 1.4 | 2026 Leopardly | https://github.com/Leopardly/PixelFontExtension | MIT |
 
+`bundled/tracker/lead_follower` (Lead Follower) and `tp_boss_check`, `tp_level_planner`, `tp_timeline` (Boss Level
+Check, Level Planner, Run Timeline, exported from `modules/trackerplus`) are our own code, MIT, not third-party.
+Lead Follower ships no images: at runtime it
+draws the Tracker's own Walking Pals icon set (PMD Sprite Collab, credited in the Tracker) from the
+user's Tracker install.
+
 ## Not bundled
 
 Everything else in `data/catalog.json` is a link only. ROM patches by DrMaple, FDMajora and DrSeil,

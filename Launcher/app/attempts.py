@@ -220,6 +220,7 @@ def ingest():
     with _lock:
         db = load()
         changed = False
+        rolls = {}  # profile -> (attempt, seed) from the tracker's session events
         for path in (core.TRACKER_EVENTS, core.GB_EVENTS):
             if not os.path.exists(path):
                 continue
@@ -235,13 +236,20 @@ def ingest():
             end = chunk.rfind(b"\n") + 1  # only whole lines
             for line in chunk[:end].splitlines():
                 try:
-                    apply_event(db, json.loads(line.decode("utf-8", "replace")))
+                    ev = json.loads(line.decode("utf-8", "replace"))
+                    apply_event(db, ev)
+                    if isinstance(ev, dict) and ev.get("type") == "session" and isinstance(ev.get("attempt"), int):
+                        pid = resolve_profile(ev.get("profile"))
+                        if pid and ev["attempt"] >= rolls.get(pid, (0, None))[0]:
+                            rolls[pid] = (ev["attempt"], ev.get("seed"))
                 except (ValueError, KeyError, TypeError, AttributeError, IndexError):
                     continue
             db["offsets"][path] = off + end
             changed = True
         if changed:
             save(db)
+        if rolls:
+            core.note_rolls(rolls)
         return db
 
 

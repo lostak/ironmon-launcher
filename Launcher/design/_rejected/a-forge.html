@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction A · Forge</title>
+<script src="pixfont.js"></script>
+<style>
+/* DIRECTION A — FORGE. Blackened iron plates, rivets, molten ember accents.
+   Display: Bahnschrift condensed (ships with Windows). Data: Cascadia Mono / Consolas. Pixel font for counters. */
+:root{
+  --iron:#141211; --plate:#211e1c; --plate2:#2a2623; --seam:#0a0908; --edge:rgba(255,236,214,.07);
+  --ash:#e6dccf; --steel:#8d847b; --dim:#5d5650;
+  --ember:#ff6a1a; --molten:#ffb347; --hot:#ff3d00; --cool:#6fb0a8;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --display:"Bahnschrift","Bahnschrift SemiBold Condensed","Arial Narrow",sans-serif;
+  --mono:"Cascadia Mono","Consolas",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#050404;color:var(--ash);font:14px/1.45 var(--display);display:grid;place-items:center;min-height:100vh}
+.win{width:1346px;height:670px;background:var(--iron) var(--noise);position:relative;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;
+  box-shadow:0 30px 80px #000, inset 0 0 0 1px #000, inset 0 0 0 2px var(--edge)}
+/* heat haze along the bottom of the whole window */
+.win::after{content:"";position:absolute;inset:auto 0 0 0;height:180px;pointer-events:none;
+  background:radial-gradient(60% 100% at 30% 100%,rgba(255,90,20,.16),transparent 70%)}
+
+/* ---- top bar: stamped tags ---- */
+.bar{display:flex;align-items:stretch;gap:0;background:linear-gradient(#1b1817,#100e0d);border-bottom:2px solid var(--seam);box-shadow:0 1px 0 var(--edge)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 22px 0 18px;border-right:2px solid var(--seam);box-shadow:1px 0 0 var(--edge)}
+.brand .mark{width:26px;height:30px;background:linear-gradient(160deg,#7a7069,#2b2623);clip-path:polygon(50% 0,100% 18%,92% 70%,50% 100%,8% 70%,0 18%);position:relative}
+.brand .mark::after{content:"";position:absolute;inset:9px 8px 7px;background:radial-gradient(circle at 50% 80%,var(--molten),var(--hot) 60%,transparent 70%);clip-path:polygon(50% 0,80% 60%,50% 100%,20% 60%)}
+.brand b{font:700 19px var(--display);font-stretch:condensed;letter-spacing:.18em}
+.tabs{display:flex}
+.tab{position:relative;padding:14px 20px 12px;font:600 15px var(--display);font-stretch:condensed;letter-spacing:.12em;text-transform:uppercase;color:var(--steel);cursor:pointer;border-right:1px solid var(--seam)}
+.tab:hover{color:var(--ash)}
+.tab.on{color:#fff;text-shadow:0 0 12px rgba(255,106,26,.7);background:linear-gradient(transparent 55%,rgba(255,106,26,.12))}
+.tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:3px;background:linear-gradient(90deg,var(--hot),var(--molten),var(--hot));box-shadow:0 0 10px var(--ember)}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-left:6px;box-shadow:0 0 6px var(--hot);vertical-align:2px}
+.bar .now{margin-left:auto;display:flex;align-items:center;gap:12px;padding:0 18px;color:var(--steel);font:13px var(--mono)}
+.bar .now i{font-style:normal;color:var(--molten)}
+
+/* ---- plates ---- */
+.plate{position:relative;background:linear-gradient(180deg,var(--plate2),var(--plate));border:1px solid var(--seam);
+  box-shadow:inset 0 1px 0 var(--edge),inset 0 -2px 0 rgba(0,0,0,.4),0 3px 0 #000;}
+.plate::before{content:"";position:absolute;inset:7px;pointer-events:none;
+  background:radial-gradient(circle,#4a433e 0 2px,#0a0908 2.5px,transparent 3px) 0 0/100% 100% no-repeat,
+             radial-gradient(circle,#4a433e 0 2px,#0a0908 2.5px,transparent 3px) 100% 0/6px 6px no-repeat,
+             radial-gradient(circle,#4a433e 0 2px,#0a0908 2.5px,transparent 3px) 0 100%/6px 6px no-repeat,
+             radial-gradient(circle,#4a433e 0 2px,#0a0908 2.5px,transparent 3px) 100% 100%/6px 6px no-repeat;
+  background-size:6px 6px}
+.label{font:600 12px var(--display);font-stretch:condensed;letter-spacing:.28em;text-transform:uppercase;color:var(--steel);display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.label::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--seam),transparent);box-shadow:0 1px 0 var(--edge)}
+.label em{font-style:normal;color:var(--ember)}
+
+main{display:grid;grid-template-columns:1fr 372px;gap:18px;padding:18px 20px 0;min-height:0}
+.left{display:grid;grid-template-rows:auto auto 1fr;gap:16px;min-height:0}
+
+/* generation: a lever switch */
+.gens{display:inline-flex;background:var(--seam);padding:4px;gap:4px;border-radius:3px;box-shadow:inset 0 2px 6px #000}
+.gens span{padding:6px 18px;font:600 14px var(--display);letter-spacing:.14em;color:var(--steel);cursor:pointer}
+.gens span.on{background:linear-gradient(#5a514b,#3a3430);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 0 #000}
+
+/* games: ingots */
+.ingots{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.ingot{position:relative;height:92px;padding:14px 14px 10px;cursor:pointer;color:var(--ash);
+  clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);background:linear-gradient(180deg,#3a3430,#221f1c 70%,#1a1715);
+  transition:transform .15s, filter .15s}
+.ingot:hover{transform:translateY(-2px)}
+.ingot b{display:block;font:700 22px var(--display);font-stretch:condensed;letter-spacing:.04em;text-transform:uppercase}
+.ingot small{font:12px var(--mono);color:var(--steel)}
+.ingot .gen{position:absolute;right:14px;top:12px;font:11px var(--mono);color:var(--dim)}
+.ingot.on{background:linear-gradient(180deg,#ffcf7a,#ff7a22 38%,#c8380a 80%,#7a1d04);color:#2a0d00;
+  box-shadow:0 0 30px rgba(255,106,26,.5);animation:glow 2.6s ease-in-out infinite}
+.ingot.on small,.ingot.on .gen{color:#5a1c00}
+.ingot.off{filter:grayscale(1) brightness(.6)}
+.ingot.off small{color:var(--ember)}
+@keyframes glow{50%{filter:brightness(1.12) saturate(1.1)}}
+
+/* rulesets: stamped plates in a row, asymmetric widths */
+.rules{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px}
+.rule{padding:16px 16px 14px;cursor:pointer}
+.rule b{font:700 18px var(--display);font-stretch:condensed;letter-spacing:.08em;text-transform:uppercase;display:block}
+.rule p{margin:4px 0 0;color:var(--steel);font-size:13px;line-height:1.35}
+.rule .heat{display:flex;gap:3px;margin-top:10px}
+.rule .heat i{width:16px;height:6px;background:#3a3430;box-shadow:inset 0 1px 0 rgba(0,0,0,.5)}
+.rule .heat i.h{background:linear-gradient(var(--molten),var(--hot));box-shadow:0 0 6px rgba(255,106,26,.6)}
+.rule.on{outline:2px solid var(--ember);outline-offset:-2px;background:linear-gradient(180deg,#3b2a20,#241c17)}
+.rule.on b{color:#fff}
+
+/* right column: the furnace gauge / scoreboard */
+.right{display:grid;grid-template-rows:auto 1fr;gap:16px;min-height:0}
+.gauge{padding:18px 20px 16px;text-align:left;overflow:hidden}
+.gauge .run{font:600 12px var(--display);letter-spacing:.3em;color:var(--steel)}
+.gauge .big{display:flex;align-items:flex-end;gap:14px;margin:8px 0 4px;color:var(--molten);filter:drop-shadow(0 0 10px rgba(255,120,30,.55))}
+.gauge .big small{font:600 14px var(--display);letter-spacing:.2em;color:var(--steel);filter:none;padding-bottom:6px}
+.gauge .row{display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--seam);margin-top:12px;box-shadow:inset 0 1px 0 var(--edge)}
+.gauge .row div{padding:10px 0 0}
+.gauge .row div+div{border-left:2px solid var(--seam);padding-left:14px}
+.gauge .row span{display:block;font:600 11px var(--display);letter-spacing:.24em;color:var(--steel)}
+.gauge .row b{font:28px var(--mono);color:var(--ash)}
+.gauge .row b.red{color:var(--hot)}
+.ledger{padding:16px 18px;overflow:hidden}
+.ledger table{width:100%;border-collapse:collapse;font:13px var(--mono)}
+.ledger td{padding:7px 4px;border-bottom:1px dashed #3a3430}
+.ledger td:first-child{color:var(--steel);width:44px}
+.ledger .st{font:700 11px var(--display);letter-spacing:.2em;padding:2px 7px;border:1px solid}
+.st.run{color:var(--molten);border-color:var(--ember)} .st.dead{color:#ff7b6b;border-color:#7a2a20} .st.reset{color:var(--steel);border-color:#4a433e}
+
+/* bottom: the anvil */
+.forge{display:flex;align-items:center;gap:22px;margin:16px 20px 18px;padding:14px 16px 14px 22px}
+.forge .what{flex:1}
+.forge .what b{font:700 26px var(--display);font-stretch:condensed;letter-spacing:.06em;text-transform:uppercase}
+.forge .what span{display:block;font:13px var(--mono);color:var(--steel)}
+.forge .what span i{font-style:normal;color:var(--cool)}
+.btn{font:700 15px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:12px 18px;color:var(--ash);cursor:pointer;
+  background:linear-gradient(#3e3833,#2a2522);border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 #000;transition:transform .06s, box-shadow .06s}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 0 #000}
+.strike{position:relative;font:700 24px var(--display);font-stretch:condensed;letter-spacing:.22em;padding:16px 44px 14px;color:#2a0d00;cursor:pointer;border:0;
+  clip-path:polygon(0 0,100% 0,100% 62%,88% 100%,12% 100%,0 62%);
+  background:linear-gradient(180deg,#ffd98a,#ff8a2a 45%,#e0480a);box-shadow:inset 0 -6px 0 rgba(90,20,0,.45),inset 0 2px 0 rgba(255,255,255,.5);
+  transition:transform .06s, filter .2s}
+.strike:hover{filter:brightness(1.08) drop-shadow(0 0 14px rgba(255,120,30,.8))}
+.strike:active{transform:translateY(4px);box-shadow:inset 0 -2px 0 rgba(90,20,0,.45),inset 0 3px 8px rgba(90,20,0,.5)}
+.strike kbd{display:block;font:11px var(--mono);letter-spacing:.1em;opacity:.7}
+.sparks{position:relative}
+.sparks i{position:absolute;width:3px;height:3px;background:var(--molten);border-radius:50%;bottom:30px;left:50%;opacity:0;box-shadow:0 0 6px var(--ember)}
+.sparks:hover i{animation:spark .7s ease-out infinite}
+.sparks i:nth-child(2){animation-delay:.12s!important;--dx:-60px} .sparks i:nth-child(3){animation-delay:.3s!important;--dx:50px}
+.sparks i:nth-child(4){animation-delay:.45s!important;--dx:-20px} .sparks i:nth-child(1){--dx:30px}
+@keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-46px)}}
+.tag{position:absolute;right:14px;bottom:-2px;font:11px var(--mono);color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar">
+    <div class="brand"><div class="mark"></div><b>IRONMON</b></div>
+    <div class="tabs">
+      <div class="tab on">Play</div><div class="tab">Game</div><div class="tab">Console<span class="dot"></span></div>
+      <div class="tab">Attempt log</div><div class="tab">Stats</div><div class="tab">Mods</div><div class="tab">Help</div>
+    </div>
+    <div class="now">BizHawk <i>● docked</i></div>
+  </div>
+
+  <main>
+    <div class="left">
+      <div>
+        <div class="label">01 · <em>Generation</em></div>
+        <div class="gens"><span>GEN I</span><span>GEN II</span><span class="on">GEN III</span></div>
+      </div>
+      <div>
+        <div class="label">02 · <em>Game</em></div>
+        <div class="ingots">
+          <div class="ingot"><span class="gen">G3</span><b>Ruby</b><small>verified</small></div>
+          <div class="ingot"><span class="gen">G3</span><b>Sapphire</b><small>verified</small></div>
+          <div class="ingot on"><span class="gen">G3</span><b>Emerald</b><small>verified · 3 attempts</small></div>
+          <div class="ingot off"><span class="gen">G3</span><b>FireRed</b><small>no ROM yet</small></div>
+          <div class="ingot off"><span class="gen">G3</span><b>LeafGreen</b><small>no ROM yet</small></div>
+        </div>
+      </div>
+      <div>
+        <div class="label">03 · <em>Ruleset</em></div>
+        <div class="rules">
+          <div class="rule plate on"><b>Kaizo</b><p>One life. Random everything. The classic Ironmon gauntlet.</p><div class="heat"><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i><i></i></div></div>
+          <div class="rule plate"><b>Standard</b><p>The original rules.</p><div class="heat"><i class="h"></i><i class="h"></i><i class="h"></i><i></i><i></i></div></div>
+          <div class="rule plate"><b>Super Kaizo</b><p>Harder trainers.</p><div class="heat"><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i></div></div>
+          <div class="rule plate"><b>Doubles</b><p>Two at once.</p><div class="heat"><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i><i></i></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="gauge plate">
+        <div class="run">CURRENT RUN · EMERALD KAIZO</div>
+        <div class="big"><span data-pix="9">003</span><small>ATTEMPT</small></div>
+        <div class="row">
+          <div><span>DEATHS</span><b class="red">0</b></div>
+          <div><span>BADGES</span><b>0</b></div>
+          <div><span>RESETS</span><b>2</b></div>
+        </div>
+      </div>
+      <div class="ledger plate">
+        <div class="label">Recent</div>
+        <table>
+          <tr><td>#003</td><td>Emerald · Kaizo</td><td><span class="st run">RUNNING</span></td></tr>
+          <tr><td>#002</td><td>Emerald · Kaizo</td><td><span class="st reset">RESET</span></td></tr>
+          <tr><td>#001</td><td>Emerald · Kaizo</td><td><span class="st reset">RESET</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div class="forge plate">
+    <div class="what"><b>Emerald · Kaizo</b><span>Seed ready · ROM <i>verified</i> · tracker on · 1× speed</span></div>
+    <div class="btn">New seed</div>
+    <div class="sparks"><i></i><i></i><i></i><i></i><button class="strike">START<kbd>ENTER</kbd></button></div>
+    <span class="tag">A · FORGE</span>
+  </div>
+</div>
+</body>
+</html>

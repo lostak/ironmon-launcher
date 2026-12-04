@@ -23,7 +23,11 @@ BG, BAR, LINE, FG, MUTED, ACCENT = "#14161b", "#0f1115", "#2e333d", "#e9e9ec", "
 TITLE = os.environ.get("IRONMON_TITLE") or "Ironmon"
 PAGE_BORDER, PAGE_CAPTION = 7, 30  # Edge app-window frame, in 96-dpi pixels
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-TABS = (("launcher", "Launcher"), ("game", "Game"), ("console", "Console"))
+# One tab bar for everything: the launcher page's own tabs (its header is hidden inside this window) plus
+# the game and its console. Page tabs all show the page and tell it which of its tabs to show.
+TABS = (("play", "Play"), ("game", "Game"), ("console", "Console"), ("log", "Attempt log"), ("stats", "Stats"),
+        ("mods", "Mods"), ("help", "Help"))
+PAGE_TABS = {"play", "log", "stats", "mods", "help"}
 
 
 def dpi_aware():
@@ -70,6 +74,7 @@ class Host:
         self.hide_tracker = False
         self.popped = False     # the user chose to keep the game in its own window
         self.tab = "launcher"
+        self.page_tab = "play"  # which of the launcher page's tabs it shows
         self.started = time.time()
         self.speed = 100
         self.skin_saved = self._state().get("skin") or {}
@@ -92,9 +97,14 @@ class Host:
         except Exception:
             pass
         self.root.configure(bg=self.C["bg"])
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        ww, wh = min(1400, int(sw * 0.9)), min(940, int(sh * 0.88))
-        self.root.geometry(f"{ww}x{wh}+{(sw - ww) // 2}+{max(0, (sh - wh) // 2 - 20)}")
+        # fit the usable screen (not under the taskbar): Tk's size is the inside, so leave room for the
+        # title bar and borders (about 40 px at 100% scaling, more on high-DPI screens)
+        l, t, r, b = w.work_area()
+        k = self.root.winfo_fpixels("1i") / 96
+        frame_w, frame_h = round(16 * k), round(40 * k)
+        ww = min(1400, r - l - frame_w - 20)
+        wh = min(940, b - t - frame_h - 10)
+        self.root.geometry(f"{ww}x{wh}+{l + (r - l - ww - frame_w) // 2}+{t + max(0, (b - t - wh - frame_h) // 2)}")
         self.root.minsize(820, 560)
         self.root.update_idletasks()
         self.top = w.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
@@ -124,7 +134,7 @@ class Host:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.bind("<Escape>", lambda e: self.toggle_fullscreen(False) if self.fullscreen else None)
         for i, (key, _) in enumerate(TABS, 1):
-            self.root.bind(f"<Control-Key-{i}>", lambda e, k=key: self.show(k))
+            self.root.bind(f"<Control-Key-{i}>", lambda e, k=key: self.pick(k))
         self.paint_tabs()
 
     # ------------------------------------------------------------ chrome
@@ -148,8 +158,8 @@ class Host:
             line = tk.Frame(f, bg=self.C["bar"], height=2)
             line.pack(side="bottom", fill="x")
             for wdg in (f, lab):
-                wdg.bind("<Button-1>", lambda e, k=key: self.show(k))
-                wdg.bind("<Enter>", lambda e, l=lab, k=key: l.configure(fg=self.C["fg"]) if k != self.tab else None)
+                wdg.bind("<Button-1>", lambda e, k=key: self.pick(k))
+                wdg.bind("<Enter>", lambda e, l=lab, k=key: l.configure(fg=self.C["fg"]) if not self.tab_on(k) else None)
                 wdg.bind("<Leave>", lambda e: self.paint_tabs())
             self.tabs[key] = (lab, line)
         self.actions = tk.Frame(bar, bg=self.C["bar"])
@@ -357,9 +367,27 @@ class Host:
         b.pack(side="right")
         return b
 
+    def tab_on(self, k):
+        if k in PAGE_TABS:
+            return self.tab == "launcher" and k == self.page_tab
+        return k == self.tab
+
+    def pick(self, k):
+        """A click on the tab bar."""
+        if k in PAGE_TABS:
+            self.page_tab = k
+            try:
+                from . import server
+                server.request_tab(k)
+            except Exception:
+                pass
+            self.show("launcher")
+        else:
+            self.show(k)
+
     def paint_tabs(self):
         for k, (lab, line) in self.tabs.items():
-            on = k == self.tab
+            on = self.tab_on(k)
             lab.configure(fg=self.C["fg"] if on else self.C["muted"])
             line.configure(bg=self.C["accent"] if on else self.C["bar"])
             if k == "console":
@@ -584,8 +612,14 @@ class Host:
             exe = sys.executable
             if exe.lower().endswith("python.exe") and os.path.exists(exe[:-10] + "pythonw.exe"):
                 exe = exe[:-10] + "pythonw.exe"
-            subprocess.Popen([exe, os.path.join(os.path.dirname(os.path.abspath(__file__)), "watchdog.py"), str(os.getpid())],
-                             creationflags=0x00000008 | 0x08000000, close_fds=True)  # DETACHED_PROCESS | CREATE_NO_WINDOW
+            args = [exe, os.path.join(os.path.dirname(os.path.abspath(__file__)), "watchdog.py"), str(os.getpid())]
+            # its own process group, detached, and out of any job object ours is in, so "End task" on the
+            # launcher (or closing its job) doesn't take the watchdog with it
+            base = 0x00000008 | 0x08000000 | 0x00000200  # DETACHED_PROCESS | CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+            try:
+                subprocess.Popen(args, creationflags=base | 0x01000000, close_fds=True)  # | CREATE_BREAKAWAY_FROM_JOB
+            except OSError:  # the job doesn't allow breaking away
+                subprocess.Popen(args, creationflags=base, close_fds=True)
         except Exception:
             self.log_error("watchdog")
 
@@ -646,6 +680,11 @@ class Host:
                     if w.user32.GetForegroundWindow() in (self.top, self.game):  # never over another app
                         w.bring_to_front(hwnd)
             self.owned = {h for h in self.owned if w.is_window(h)}
+            try:
+                from . import server
+                self.page_tab = server.current_tab()
+            except Exception:
+                pass
             self.layout()
             self.paint_tabs()
             if self.on_tick:

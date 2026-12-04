@@ -88,6 +88,18 @@
    "sha256": "8e7d3f5aca83da68dba8542000a5f3533acfafc5e027754524858c7ce556b178"
   }
  ],
+ "tracker/lead_follower": [
+  {
+   "path": "LICENSE",
+   "size": 1281,
+   "sha256": "9199e57edb63ccaa78bf59b51e83502050a3af95c4bd3e2ecc81168573aefae4"
+  },
+  {
+   "path": "files/LeadFollower.lua",
+   "size": 17254,
+   "sha256": "4e65504d0bc02b6830bef87c62194dbd3396376552cb7c5f3ec255140199f64b"
+  }
+ ],
  "tracker/pixel_font": [
   {
    "path": "LICENSE",
@@ -125,6 +137,42 @@
    "path": "files/SmackerTracker/dist/js/script.min.js",
    "size": 286056,
    "sha256": "c8552997963f451349d919dfd252a4a3f3704cda584c28cc06d46d88d5de8478"
+  }
+ ],
+ "tracker/tp_boss_check": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "c56a1d93bb959b4c983160c615f4f41dcfdb46104924d2c22498962d40e072ab"
+  },
+  {
+   "path": "files/TPBossCheck.lua",
+   "size": 15363,
+   "sha256": "4044f413d8924a39a027b4f1f6d14de1475effc0681a2df6e570b814b34a201d"
+  }
+ ],
+ "tracker/tp_level_planner": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "c56a1d93bb959b4c983160c615f4f41dcfdb46104924d2c22498962d40e072ab"
+  },
+  {
+   "path": "files/TPLevelPlanner.lua",
+   "size": 5372,
+   "sha256": "722bb89826fb599ca24ab67a76d2330edf3938c09ace7309f533c3f9c07a11de"
+  }
+ ],
+ "tracker/tp_timeline": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "c56a1d93bb959b4c983160c615f4f41dcfdb46104924d2c22498962d40e072ab"
+  },
+  {
+   "path": "files/TPTimeline.lua",
+   "size": 13607,
+   "sha256": "878840457929e75d5398a46f0e5b80ec1fd003388caa3ff42a1b12ba9f1a9116"
   }
  ]
 }

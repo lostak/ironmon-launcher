@@ -156,8 +156,13 @@ def copy_tree(src, dst, rel_base, skip_dirs, skip_files, log):
             log["copied"] += 1
 
 
-def notices(deps):
-    lines = ["# Third-party software and data", "",
+def notices(deps, app_copyright="Copyright (c) 2026 lostak"):
+    lines = ["# Licenses and third-party software", "",
+             "## This app", "",
+             f"The launcher and its modules are under the MIT License, {app_copyright}. The full text is in LICENSE",
+             "next to this file. That license covers this app's own code only; the tools and data below keep their own",
+             "licenses.", "",
+             "# Third-party software and data", "",
              "This app is a launcher and tracker around other people's work. Nothing listed here is bundled in the",
              "download: setup/first_run.py fetches each tool from its official release page and checks its SHA-256",
              "against setup/deps.json before unpacking it. Their licenses are in LICENSES/ and travel with them.", ""]
@@ -223,11 +228,19 @@ def build(out, extra_scrub=(), make_zip=False, quiet=False):
             else:
                 shutil.copy2(s, d)
             log["copied"] += 1
+    # the app's own license (repo root LICENSE) goes in as-is, and its copyright line is quoted in the notices
+    lic_src = os.path.join(LIVE, "LICENSE")
+    if not os.path.exists(lic_src):
+        raise BuildError("LICENSE is missing at the install root; the app's own license must ship with the build.")
+    lic_text = read_bytes(lic_src).decode("utf-8")
+    write_text(os.path.join(out, "LICENSE"), lic_text.replace("\r\n", "\n"), newline="\r\n")
+    app_copyright = next((ln.strip() for ln in lic_text.splitlines() if ln.strip().lower().startswith("copyright")),
+                         "see LICENSE")
     deps = json.loads(read_bytes(os.path.join(HERE, "deps.json")))
     for c in deps["components"]:                       # the cross-check results are about this PC; not shipped
         c.pop("crosscheck", None)
     write_json(os.path.join(out, "setup", "deps.json"), deps)
-    write_text(os.path.join(out, "THIRD_PARTY_NOTICES.md"), notices(deps["components"]))
+    write_text(os.path.join(out, "THIRD_PARTY_NOTICES.md"), notices(deps["components"], app_copyright))
     os.makedirs(os.path.join(out, "ROM"))
     write_text(os.path.join(out, "ROM", "README.txt"),
         "Put your own ROMs here. The launcher creates a folder per game and shows which file goes where.\n"

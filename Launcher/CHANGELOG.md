@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-04 (late night)
+- **One tab bar**: Play · Game · Console · Attempt log · Stats · Mods · Help. The page's own header is hidden inside the window, so the branding and navigation aren't shown twice.
+- **Title**: while a game runs, the window title and the arcade marquee show the game and mode ("Emerald · Kaizo · Attempt 3").
+- **Console tab**: the launcher's own themed console replaces BizHawk's Lua Console window. It shows the tracker's messages, highlights errors, shows a red count on the tab when errors arrive, and has a line to run Lua. *Decision:* BizHawk's console still runs (closing it stops the tracker), it's just hidden. "BizHawk's console" brings the original back.
+- **Game no longer floats over other apps.** Cause: the divider strip raised itself above every window on each redraw. The game is now kept directly above the launcher window and is never "always on top". *Decision:* BizHawk stays a separate (not owned) window, so a launcher crash can't take the emulator down with it.
+- **Crash safety**: if the launcher is killed, a small watchdog gives BizHawk its title bar back on screen, and leftover copies of the launcher page are closed at the next start.
+- **Help tab**: the user guide with search and section navigation. "?" links next to readiness messages, ROM problems, ruleset names, the "BizHawk is open" banner and launch errors open the right section.
+- **Mods tab**: turn ROM patch mods and tracker extensions on or off, set patch order, add files (drop, picker, or the `Ironmon\Mods` folder), and use "Get it" links to the official pages. Mods are applied to a copy of the ROM when a seed is built. With no mods on, nothing changes for your current seeds.
+- Attempt log: the "All games" chip no longer stays highlighted when a game is picked. Manual entries are checked (unknown game, bad numbers), and CSV export can't run spreadsheet formulas.
+- One malformed line in the tracker's event file can no longer break the Attempt log.
+- Stats and the stream overlay leave out attempts archived by "Reset attempts".
+- Ruleset settings now come only from the verified module manifests (no second copy in the launcher). All recipes were checked to be identical to before.
+- Portability: uses a portable `Ironmon\Java` if present; the backup falls back to `Launcher\data\backup` on PCs without OneDrive; `Play Ironmon.bat` finds Python itself.
+- Decisions to revisit if you want: neon arcade is the default look; BizHawk's speed is reset to 100% at each launch (it had been stuck at 25%); BizHawk's menu bar is hidden (right-click the game for it); the tracker's colours follow the chosen palette.
+
 ## 2026-12-04
 - All-in-one window: the launcher and the game (BizHawk + tracker) now live in one "Ironmon" window with Launcher and Game tabs. `--separate` keeps the old two-window mode.
 - BizHawk is brought to the front when it opens on its own (it used to open behind the launcher).

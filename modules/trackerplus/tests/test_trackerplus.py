@@ -1,0 +1,350 @@
+"""Run from modules/trackerplus:  python -m unittest discover -s tests -v
+
+The extensions run in BizHawk's own Lua 5.4 against a mock of the Tracker (tests/mock_tracker.lua). A static
+check also confirms every Tracker function and field they use exists in the installed Ironmon Tracker.
+"""
+import json, os, re, sys, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+EXT = os.path.join(ROOT, "extensions")
+TRACKER = os.path.abspath(os.path.join(ROOT, "..", "..", "Ironmon-Tracker", "ironmon_tracker"))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import lua_run  # noqa: E402
+
+LIB = lua_run.find_lua()
+
+
+def lua_path(p):
+    return p.replace("\\", "/")
+
+
+class LuaCase(unittest.TestCase):
+    def setUp(self):
+        if LIB is None:
+            self.skipTest("BizHawk's lua54.dll not found")
+        self.tmp = tempfile.TemporaryDirectory()
+        os.makedirs(os.path.join(self.tmp.name, "extensions"))
+
+    def tearDown(self):
+        if LIB is not None:
+            self.tmp.cleanup()
+
+    def lua(self, body):
+        """Runs body after the mock; body must return a string (or nothing). Raises on Lua errors."""
+        code = (f'local mock = assert(loadfile("{lua_path(os.path.join(HERE, "mock_tracker.lua"))}"))\n'
+                f'mock("{lua_path(self.tmp.name)}")\n'
+                f'local EXT = "{lua_path(EXT)}"\n' + body)
+        status, out = lua_run.run(LIB, code)
+        if status != "ok":
+            self.fail(out)
+        return out
+
+
+class TestBossCheck(LuaCase):
+    def test_level_math_matches_measured_roms(self):
+        # measured on real ROMs (modules/mods INTEGRATION.md): Roxanne's ace 15 -> 16 (prereq) -> 24 (Kaizo),
+        # a 58 becomes 61 with the prereq pass and 65 when the prereq is applied twice
+        out = self.lua('''
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            return table.concat({ b.applyModifiers(15, {6}), b.applyModifiers(15, {6, 50}), b.applyModifiers(58, {6}),
+                b.applyModifiers(58, {6, 6}), b.applyModifiers(90, {50}), b.applyModifiers(15, {}) }, ",")''')
+        self.assertEqual(out, "16,24,61,65,100,15")
+
+    def test_detect_mode(self):
+        cases = {r"C:\\Ironmon\\Launcher\\data\\settings\\Emerald Kaizo.rnqs": "kaizo", "RSE Kaizo.rnqs": "kaizo",
+                 "FRLG Super Kaizo.rnqs": "superkaizo", "Emerald Kaizo Doubles.rnqs": "doubles",
+                 "Emerald 60 Prereq.rnqs": "nil", "RSE Survival.rnqs": "survival", "FireRed Ultimate.rnqs": "ultimate",
+                 "Emerald Standard.rnqs": "standard", "random.rnqs": "nil", "": "nil"}
+        body = 'local b = loadExtension(EXT .. "/TPBossCheck.lua")\nlocal out = {}\n'
+        for path in cases:
+            body += f'table.insert(out, tostring(b.detectMode("{path}")))\n'
+        body += 'return table.concat(out, ",")'
+        self.assertEqual(self.lua(body).split(","), list(cases.values()))
+
+    def test_next_boss_order_and_lines(self):
+        out = self.lua('''
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            local beaten = { [265] = true, [266] = true }
+            local boss = b.nextBoss("emerald", function(id) return beaten[id] end)
+            local mods = b.modifiersFor("emerald", "kaizo")
+            local l = b.describe(boss, mods, "kaizo", 30)
+            local all = b.nextBoss("frlg", function(id) return id < 1000 end)
+            local champ = b.nextBoss("frlg", function(id) return id ~= 438 and id ~= 439 and id ~= 440 end)
+            local beatOne = b.nextBoss("frlg", function(id) return id ~= 439 and id ~= 440 end)
+            return table.concat({ boss.label, l[1], l[2], tostring(all), champ.label, tostring(beatOne) }, "|")''')
+        label, l1, l2, all_, champ, beat_one = out.split("|")
+        self.assertEqual(label, "Leader Wattson")
+        self.assertEqual(l1, "Next: Leader Wattson")
+        self.assertEqual(l2, "Ace ~Lv 38, you 30 (-8)")        # 24 -> 25 (+6%) -> 38 (+50%)
+        self.assertEqual(all_, "nil")
+        self.assertEqual(champ, "Champion (your rival)")
+        self.assertEqual(beat_one, "nil")                     # any of the three rival champions counts
+
+    def test_every_line_fits_the_info_box(self):
+        out = self.lua('''
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            local D = b._data()
+            local longest, worst = 0, ""
+            for fam, list in pairs(D.families) do
+                for _, mode in ipairs({ "standard", "kaizo", "survival", "vanilla", "unknown" }) do
+                    local mods = b.modifiersFor(fam, mode)
+                    for _, boss in ipairs(list) do
+                        for _, line in ipairs(b.describe(boss, mods, mode, 100)) do
+                            if #line > longest then longest, worst = #line, line end
+                        end
+                    end
+                end
+            end
+            return longest .. "|" .. worst''')
+        n, worst = out.split("|", 1)
+        self.assertLessEqual(int(n), 34, worst)
+
+    def test_unknown_ruleset_shows_vanilla_and_option_hides_ace(self):
+        out = self.lua('''
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            local boss = b.nextBoss("rs", function() return false end)
+            local mods = b.modifiersFor("rs", nil)
+            local a = b.describe(boss, mods, nil, 0)
+            local v = b.describe(boss, b.modifiersFor("rs", "vanilla"), "vanilla", 0)
+            b._settings.showAce = false
+            local h = b.describe(boss, mods, nil, 12)
+            return table.concat({ a[2], v[2], h[2] }, "|")''')
+        self.assertEqual(out, "Vanilla ace Lv 15|Ace Lv 15|Rustboro City")
+
+    def test_carousel_lifecycle_and_drawing(self):
+        out = self.lua('''
+            Options.FILES["Settings File"] = "D:/x/Emerald Kaizo.rnqs"
+            PARTY[1] = { level = 20, pokemonID = 1, personality = 5 }
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            local p = loadExtension(EXT .. "/TPLevelPlanner.lua")
+            b.startup(); p.startup()
+            local idxB, idxP = #TrackerScreen.CarouselItems - 1, #TrackerScreen.CarouselItems
+            local item = TrackerScreen.CarouselItems[idxB]
+            local shows = tostring(item:canShow())
+            IN_BATTLE = true
+            local showsInBattle = tostring(item:canShow())
+            IN_BATTLE = false
+            TrackerScreen.carouselIndex = idxB
+            b.afterRedraw()
+            local drawn = (DRAWN[1] or {}).text .. " / " .. (DRAWN[2] or {}).text
+            b.unload()  -- not the last item: leaves a stub so the list stays contiguous
+            local stub = TrackerScreen.CarouselItems[idxB]
+            local after = #TrackerScreen.CarouselItems .. "," .. tostring(stub:canShow()) .. "," .. TrackerScreen.carouselIndex
+            p.unload()
+            return table.concat({ idxB, idxP, shows, showsInBattle, drawn, after, #TrackerScreen.CarouselItems }, "|")''')
+        idx_b, idx_p, shows, shows_battle, drawn, after, final_len = out.split("|")
+        self.assertEqual((idx_b, idx_p), ("9", "10"))
+        self.assertEqual((shows, shows_battle), ("true", "false"))
+        self.assertEqual(drawn, "Next: Leader Roxanne / Ace ~Lv 24, you 20 (-4)")
+        self.assertEqual(after, "10,false,1")
+        self.assertEqual(final_len, "9")
+
+    def test_options_saved(self):
+        out = self.lua('''
+            EXT_SETTINGS.mode = "survival"; EXT_SETTINGS.showAce = "false"
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            b.startup()
+            return b._settings.mode .. "," .. tostring(b._settings.showAce)''')
+        self.assertEqual(out, "survival,false")
+
+    def test_generated_data_matches_json_and_pret(self):
+        with open(os.path.join(ROOT, "data", "bosses.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        out = self.lua('''
+            local b = loadExtension(EXT .. "/TPBossCheck.lua")
+            local D = b._data()
+            local parts = {}
+            for _, fam in ipairs({ "emerald", "rs", "frlg" }) do
+                for _, boss in ipairs(D.families[fam]) do table.insert(parts, fam .. ":" .. boss.ids[1] .. ":" .. boss.ace) end
+            end
+            return table.concat(parts, ",")''')
+        expected = ",".join(f"{fam}:{b['ids'][0]}:{b['ace']}" for fam in ("emerald", "rs", "frlg") for b in data["families"][fam])
+        self.assertEqual(out, expected)
+        em = {b["label"]: b["ace"] for b in data["families"]["emerald"]}
+        self.assertEqual((em["Leader Roxanne"], em["Champion Wallace"]), (15, 58))
+        self.assertEqual(data["modifiers"]["emerald"]["kaizo"], [6, 50])
+
+
+class TestLevelPlanner(LuaCase):
+    def test_describe(self):
+        out = self.lua('''
+            local p = loadExtension(EXT .. "/TPLevelPlanner.lua")
+            local thunder = { abbreviation = "THUNDER", short = { "Thunder" } }
+            local branch = { abbreviation = "30/WTR", short = { "Lv.30", "Water" } }
+            local none = { abbreviation = "---", short = { "---" } }
+            local stone = { abbreviation = "STONE", short = { "Thunder", "Water", "Fire", "Sun", "Moon" } }
+            local rows = {
+                p.describe({ level = 18, currentExp = 158, totalExp = 500 }, "20", { 5, 12, 21, 30 }),
+                p.describe({ level = 20, currentExp = 0, totalExp = 600 }, "20", { 5, 12 }),
+                p.describe({ level = 20, currentExp = 0, totalExp = 600 }, thunder, { 25 }),
+                p.describe({ level = 20, currentExp = 0, totalExp = 600 }, branch, {}),
+                p.describe({ level = 20, currentExp = 0, totalExp = 600 }, none, { 22 }),
+                p.describe({ level = 20, currentExp = 0, totalExp = 600 }, stone, { 22 }),
+                p.describe({ level = 100, currentExp = 0, totalExp = 0 }, none, {}),
+                p.describe(nil),
+            }
+            local out = {}
+            for _, r in ipairs(rows) do table.insert(out, r[1] .. " / " .. r[2]) end
+            return table.concat(out, "|")''')
+        self.assertEqual(out.split("|"), [
+            "Lv 18: 342 exp to Lv 19 / Evolves Lv 20, move Lv 21",
+            "Lv 20: 600 exp to Lv 21 / Can evolve now, no more moves",
+            "Lv 20: 600 exp to Lv 21 / Evo: Thunder, move Lv 25",
+            "Lv 20: 600 exp to Lv 21 / Evo: Lv.30/Water, no more moves",
+            "Lv 20: 600 exp to Lv 21 / move Lv 22",
+            "Lv 20: 600 exp to Lv 21 / Evo: Stone, move Lv 22",
+            "Lv 100: max level / no more moves",
+            "Level Planner: / no Pokemon in your party yet",
+        ])
+
+    def test_reads_tracker_data(self):
+        out = self.lua('''
+            PokemonData.Pokemon[258] = { name = "Mudkip", evolution = "16", movelvls = { { 6, 10, 15, 19 }, { 7 } } }
+            PARTY[1] = { level = 12, pokemonID = 258, currentExp = 50, totalExp = 210, personality = 1 }
+            local p = loadExtension(EXT .. "/TPLevelPlanner.lua")
+            local l = p.getLines()
+            return l[1] .. " / " .. l[2]''')
+        self.assertEqual(out, "Lv 12: 160 exp to Lv 13 / Evolves Lv 16, move Lv 15")
+
+
+class TestTimeline(LuaCase):
+    def test_diff_events(self):
+        out = self.lua('''
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            local function st(badges, lead, enemy) return { badges = badges, lead = lead, enemyName = enemy } end
+            local b0 = { false, false, false, false, false, false, false, false }
+            local b1 = { true, false, false, false, false, false, false, false }
+            local mudkip = { personality = 7, pokemonID = 258, name = "Mudkip", level = 15, curHP = 40 }
+            local mudkip16 = { personality = 7, pokemonID = 259, name = "Marshtomp", level = 16, curHP = 40 }
+            local fainted = { personality = 7, pokemonID = 259, name = "Marshtomp", level = 16, curHP = 0 }
+            local pivot = { personality = 9, pokemonID = 300, name = "Skitty", level = 12, curHP = 30 }
+            local out = {}
+            for _, e in ipairs(t.diff(st(b0, mudkip), st(b1, mudkip16))) do table.insert(out, e.kind .. ":" .. e.text) end
+            for _, e in ipairs(t.diff(st(b1, mudkip16), st(b1, fainted, "Nosepass Lv 24"))) do table.insert(out, e.kind .. ":" .. e.text) end
+            for _, e in ipairs(t.diff(st(b1, fainted), st(b1, pivot))) do table.insert(out, e.kind .. ":" .. e.text) end
+            table.insert(out, #t.diff(nil, st(b1, pivot)))
+            table.insert(out, #t.diff(st(b1, nil), st(b1, pivot)))  -- first Pokemon: the run start covers it
+            return table.concat(out, "|")''')
+        self.assertEqual(out.split("|"), [
+            "badge:Badge 1 earned", "evolve:Mudkip evolved into Marshtomp", "level:Marshtomp reached Lv 16",
+            "faint:Marshtomp fainted to Nosepass Lv 24", "lead:New lead: Skitty Lv 12", "0", "0"])
+
+    def test_boss_event_filter(self):
+        out = self.lua('''
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            local a = t.bossEvent(1, "Gym", "LEADER", "ROXANNE")
+            local b = t.bossEvent(2, "Gym", "LEADER", "ROXANNE")
+            local c = t.bossEvent(1, nil, "YOUNGSTER", "CALVIN")
+            local d = t.bossEvent(1, "Elite 4", "", "")
+            return table.concat({ a.text, tostring(b), tostring(c), d.text }, "|")''')
+        self.assertEqual(out, "Beat LEADER ROXANNE|nil|nil|Beat Elite 4")
+
+    def test_serialize_parse_page_and_time(self):
+        out = self.lua('''
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            local run = { id = "h-1", events = {} }
+            for i = 1, 25 do table.insert(run.events, { t = i * 60, lv = i, kind = "level", text = "L\\t" .. i }) end
+            local back = t.parse(t.serialize(run))
+            local page1, pages = t.page(back.events, 1, 11)
+            local page3 = t.page(back.events, 3, 11)
+            return table.concat({ back.id, #back.events, back.events[3].text, page1[1].lv, pages, #page3, page3[#page3].lv,
+                t.formatTime(3725), t.formatTime(0), t.fit("abcdefghij", 6) }, "|")''')
+        self.assertEqual(out, "h-1|25|L 3|25|3|3|1|1:02:05|0:00:00|abcde.")
+
+    def test_run_lifecycle_and_files(self):
+        out = self.lua('''
+            PokemonData.Pokemon[258] = { name = "Mudkip" }
+            PokemonData.Pokemon[259] = { name = "Marshtomp" }
+            PARTY[1] = { personality = 7, pokemonID = 258, level = 15, curHP = 40 }
+            Tracker.Data.trainerID = 111
+            Tracker.Data.playtime = 100
+            local t = loadExtension(EXT .. "/TPTimeline.lua")
+            t.startup()
+            t.afterProgramDataUpdate()                       -- run starts
+            BADGES[1] = true
+            Tracker.Data.playtime = 200
+            PARTY[1] = { personality = 7, pokemonID = 259, level = 16, curHP = 40 }
+            t.afterProgramDataUpdate()                       -- badge, evolve, level
+            OPPONENT = 265; OUTCOME = 1
+            TRAINER_INFO[265] = { class = { group = "Gym" } }
+            TRAINER_GAME[265] = { trainerClass = "LEADER", trainerName = "ROXANNE" }
+            t.afterBattleEnds()
+            local first = #t._run().events
+            -- a new seed: another trainer id. The old run is kept as TPTimeline_previous.txt
+            Tracker.Data.trainerID = 222
+            t.afterProgramDataUpdate()
+            local f = io.open(FileManager.prependDir("extensions/TPTimeline_previous.txt"))
+            local prev = f:read("*a"); f:close()
+            -- a restart reloads the current run from disk
+            local t2 = loadExtension(EXT .. "/TPTimeline.lua")
+            t2.startup()
+            local kinds = {}
+            for _, e in ipairs(t._run().events) do table.insert(kinds, e.kind) end
+            return table.concat({ first, select(2, prev:gsub("\\n", "")), t2._run().id, #t2._run().events, table.concat(kinds, ",") }, "|")''')
+        first, prev_lines, run_id, reloaded, kinds = out.split("|")
+        self.assertEqual(first, "5")                    # start, badge, evolve, level, boss
+        self.assertEqual(prev_lines, "6")               # header + 5 events
+        self.assertEqual(run_id, "abc-222")
+        self.assertEqual(reloaded, "1")
+        self.assertEqual(kinds, "start")
+        with open(os.path.join(self.tmp.name, "extensions", "TPTimeline_previous.txt"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        self.assertEqual(lines[0], "run\tabc-111")
+        self.assertEqual(lines[-1], "200\t16\tboss\tBeat LEADER ROXANNE")
+
+
+class TestCatalog(unittest.TestCase):
+    def test_entries_match_files_and_export(self):
+        import export_for_mods
+        with open(os.path.join(ROOT, "catalog_entries.json"), encoding="utf-8") as f:
+            entries = json.load(f)["mods"]
+        keys = sorted(e["extension"]["key"] for e in entries)
+        self.assertEqual(keys, sorted(n[:-4] for n in os.listdir(EXT) if n.endswith(".lua")))
+        self.assertEqual(len({e["id"] for e in entries}), len(entries))
+        for e in entries:
+            self.assertEqual(e["kind"], "tracker_extension")
+            self.assertIn(e["ironmon"]["category"], ("info", "display"))
+            self.assertEqual(e["license"], "MIT")
+        with tempfile.TemporaryDirectory() as d:
+            written = export_for_mods.export(d)
+            self.assertEqual(len(written), len(entries))
+            for e in entries:
+                base = os.path.join(d, os.path.basename(e["bundle_dir"]))
+                self.assertTrue(os.path.exists(os.path.join(base, "LICENSE")))
+                self.assertTrue(os.path.exists(os.path.join(base, "files", e["extension"]["key"] + ".lua")))
+            open(os.path.join(written[0], "other.txt"), "w").close()
+            with self.assertRaises(SystemExit):
+                export_for_mods.export(d)
+
+
+class TestTrackerCompatibility(unittest.TestCase):
+    """Every Tracker global the extensions call must exist in the installed Ironmon Tracker."""
+    GLOBALS = ["TrackerAPI", "Tracker", "Program", "Battle", "TrackerScreen", "Drawing", "Utils", "Theme", "Constants",
+               "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData"]
+
+    def test_api_exists(self):
+        if not os.path.isdir(TRACKER):
+            self.skipTest("Ironmon Tracker not installed")
+        src = ""
+        for dp, _, fs in os.walk(TRACKER):
+            for f in fs:
+                if f.endswith(".lua"):
+                    with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                        src += fh.read() + "\n"
+        missing = []
+        for name in os.listdir(EXT):
+            with open(os.path.join(EXT, name), encoding="utf-8") as fh:
+                code = fh.read()
+            for g, attr in sorted(set(re.findall(r"\b(" + "|".join(self.GLOBALS) + r")\.(\w+)", code))):
+                defined = re.search(rf"\b{g}\.{attr}\s*=|function\s+{g}[.:]{attr}\b", src)
+                in_table = re.search(rf"(?ms)^{g}\s*=\s*\{{.*?^\s*{attr}\s*=", src)
+                if not (defined or in_table):
+                    missing.append(f"{name}: {g}.{attr}")
+        self.assertEqual(missing, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

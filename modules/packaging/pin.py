@@ -7,7 +7,7 @@ Usage: python pin.py            (re-downloads only what isn't cached; writes dep
 Run it when moving to a new tool version. build.py copies deps.json into the distributable, and the
 first-run setup refuses any download whose hash doesn't match it.
 """
-import hashlib, io, json, os, sys, urllib.request, zipfile
+import hashlib, io, json, os, sys, urllib.parse, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
@@ -53,6 +53,27 @@ COMPONENTS = [
         "optional": True,
         "why": "Runs the randomizer. Skipped when Java 17 or newer is already installed.",
     },
+    # The next two are for the full (zero-dependency) build only; first-run setup never downloads them.
+    {
+        "id": "python", "name": "Python", "version": "3.14.6",
+        "homepage": "https://www.python.org/", "license": "PSF License (Python-2.0)",
+        "pymanager_index": "https://www.python.org/ftp/python/index-windows.json",
+        "asset": "python-3.14.6-amd64.zip", "url": "https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip",
+        "dest": "Python", "strip_top": False, "marker": "pythonw.exe",
+        "crosscheck_dir": r"C:\Python314", "crosscheck": ["python314.dll", "DLLs/_tkinter.pyd", "DLLs/tk86t.dll"],
+        "bundle_only": True,
+        "why": "Runs the launcher. The full Windows package from python.org (the one the Python install manager uses), "
+               "which unlike the embeddable zip includes tkinter and Tcl/Tk. 3.14.6 = the version the launcher is tested on (Tk 8.6; later 3.14.x ship Tk 9).",
+    },
+    {
+        "id": "jdk", "name": "Eclipse Temurin JDK", "version": "21.0.13.1+2",
+        "homepage": "https://adoptium.net/", "license": "GPL-2.0 with Classpath Exception",
+        "adoptium_api": "https://api.adoptium.net/v3/assets/release_name/eclipse/jdk-21.0.13.1%2B2?architecture=x64&image_type=jdk&os=windows&jvm_impl=hotspot",
+        "asset": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+        "dest": "", "strip_top": "auto", "marker": "bin/jlink.exe",
+        "crosscheck": [], "build_tool": True,
+        "why": "Build tool only, never shipped: its jlink makes the small Java runtime (Java\) that the full build ships.",
+    },
 ]
 
 
@@ -76,6 +97,18 @@ def resolve(c):
         a = next(a for a in rel["assets"] if a["name"] == c["asset"])
         digest = a.get("digest") or ""
         return a["browser_download_url"], a["size"], digest.split(":", 1)[1] if digest.startswith("sha256:") else None
+    if "pymanager_index" in c:
+        url = c["pymanager_index"]
+        while url:                                     # the index is paged through "next"
+            idx = get_json(url)
+            for v in idx.get("versions", []):
+                if v.get("url") == c["url"]:
+                    with urllib.request.urlopen(urllib.request.Request(c["url"], headers=UA, method="HEAD"), timeout=60) as r:
+                        size = int(r.headers["Content-Length"])
+                    return c["url"], size, v["hash"]["sha256"]
+            nxt = idx.get("next")
+            url = urllib.parse.urljoin(url, nxt) if nxt else None
+        raise RuntimeError(f"{c['asset']} not in the python.org package index")
     data = get_json(c["adoptium_api"])
     for b in data["binaries"]:
         p = b.get("package") or {}
@@ -101,6 +134,8 @@ def top_folder(names):
 
 
 def crosscheck(c, zpath):
+    if not c["crosscheck"]:
+        return []
     base = c.get("crosscheck_dir") or os.path.join(LIVE, c["dest"])
     results = []
     with zipfile.ZipFile(zpath) as z:
@@ -148,6 +183,9 @@ def main():
                       "hash_source": "publisher" if published else "pinned at build (publisher states none)",
                       "strip_top": top if c["strip_top"] else None, "optional": c.get("optional", False),
                       "crosscheck": cc})
+        for flag in ("bundle_only", "build_tool"):
+            if c.get(flag):
+                entry[flag] = True
         out.append(entry)
         print(f"{c['name']} {c['version']}: {got}  [{entry['hash_source']}]  " +
               ", ".join(f"{r['file']}: {r['result']}" for r in cc))

@@ -27,7 +27,9 @@ python build.py --scrub "Real Name"      also fail if this text appears anywhere
 ```
 
 What goes in: `Launcher\` code (app, ui, lua, assets, tools, CHANGELOG), every folder under `modules\` except
-`packaging` (it ships only its payload), the payload, `setup\deps.json`, a generated `THIRD_PARTY_NOTICES.md`,
+`packaging` (it ships only its payload), the app's own `LICENSE` (MIT, copied from the install root; the build
+fails without it), the payload, `setup\deps.json`, a generated `THIRD_PARTY_NOTICES.md` (opens with the app's
+license and copyright line, then each third-party tool),
 `ROM\README.txt`, `BUILD_INFO.json` and `MANIFEST.sha256` (hash of every file).
 
 What never goes in:
@@ -73,9 +75,9 @@ files with the installed copies), run the tests, rebuild.
 
 ## Verified
 
-16 tests: ROM-header, exclusion and path-scrub rules; a planted ROM (odd file name), save, attempt log and home
+17 tests: ROM-header, exclusion and path-scrub rules; a planted ROM (odd file name), save, attempt log and home
 path are all caught; refuses to overwrite a folder it didn't make or to build inside the live install; zip-slip
-refused; PATH editing; build contents, manifest hashes and zip; notices and deps. Then, in a temp folder: setup
+refused; PATH editing; build contents, manifest hashes and zip; notices and deps; the app's LICENSE is in the build, the zip and the manifest, and the notices quote its copyright line. Then, in a temp folder: setup
 from the cached official archives (all four hashes OK, portable Java runs, second run skips), a one-byte-corrupted
 archive is refused with nothing unpacked; the built launcher imports with ROOT = the temp build, starts its
 server, and answers `/`, `/api/ping`, `/api/theme`, `/api/games`, `/api/log` with paths inside the build; the
@@ -92,8 +94,6 @@ and `Start Ironmon.bat` opening the window.
 
 - `core.java_path()` doesn't look in `ROOT\Java`. The build works around it with PATH, but checking
   `os.path.join(ROOT, "Java", "bin", "java.exe")` first would make the portable Java work without PATH.
-- `backup.py` writes to `%OneDrive%\Desktop\Ironmon\Attempt log backup`. For someone else that folder may not
-  exist or may be the wrong place; consider defaulting to `Launcher\data\backup` when OneDrive isn't set.
 - `Play Ironmon.bat` hardcodes `C:\Python314\pythonw.exe` (it isn't shipped; `Start Ironmon.bat` replaces it).
 - `core.py` line 19 has this PC's path in a comment (the build scrubs it).
 - `/api/games` said `bizhawkRunning: true` in the scratch build because this PC's own BizHawk was open: it seems to

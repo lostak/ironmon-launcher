@@ -4,9 +4,11 @@ Mods change the game or add features to the tracker. They're optional, and you c
 
 ## ROM patch mods
 
-These are `.ips`, `.bps` or `.ups` files that change the game itself, such as Faster Emerald, Faster FireRed or the QoL patches. When a seed is built, the app makes a copy of your ROM, adds the ruleset's own patches, then adds your enabled mods in order, then randomizes. Your original ROM is never changed.
+These are `.ips`, `.bps` or `.ups` files that change the game itself, such as Faster Emerald, Faster FireRed or the QoL patches.
 
-- **Order:** enabled patches are numbered. Patch 1 is applied first. Use the up and down buttons to change the order. Some patch authors say which order to use, and the app warns you if yours is different.
+There's no following-Pokemon patch for an unmodified Emerald or FireRed that the randomizer can still read. The following-Pokemon games in the list are full ROM hacks: see the labels below. When a seed is built, the app makes a copy of your ROM, adds the ruleset's own patches, then adds your enabled mods in order, then randomizes. Your original ROM is never changed.
+
+- **Order:** enabled patches are numbered. Patch 1 is applied first. Use the **Apply earlier** and **Apply later** arrows to change the order. Some patch authors say which order to use, and the app warns you if yours is different.
 - **One game at a time:** a patch for another game is skipped, not counted as an error, so one mod list can cover several games.
 - **Built copies** are kept in `Ironmon\Mods\built\` so the next seed starts faster. They're rebuilt whenever your mods change.
 
@@ -26,9 +28,9 @@ Each mod has a coloured label:
 
 | Label | Meaning |
 | --- | --- |
-| **QoL**, **Display**, **Info aid**, **Ruleset patch** (green) | Fine for an Ironmon run. A ruleset patch only counts for the rulesets it belongs to. |
-| **House rule** (blue) | Changes difficulty or a rule. Fine for your own runs, but say so if you share the run. |
-| **Separate challenge** (gold) | A different game or ROM hack with its own rules, such as Roguemon or NatDex. |
+| **QoL**, **Display**, **Info aid**, **Stream**, **Ruleset patch** (green) | Fine for an Ironmon run. A ruleset patch only counts for the rulesets it belongs to. |
+| **House rule**, **Automation** (blue) | Changes difficulty or a rule, or plays part of the game for you. Fine for your own runs, but check your ruleset and say so if you share the run. |
+| **Separate challenge**, **ROM hack** (gold) | A different game with its own rules and setup, such as NatDex, Archipelago or a following-Pokemon ROM hack. The Ironmon randomizer and tracker can't use a full ROM hack: play it on its own. |
 | **Casual** (red) | Makes the challenge much easier. It isn't an Ironmon attempt by the official rules. |
 
 A mod meant for other rulesets shows a warning, but you can still use it.
@@ -41,19 +43,19 @@ The top of the Mods tab checks your enabled mods against the selected game and r
 - **N warnings** (gold): for example a mod meant for another ruleset, a casual mod, or a different apply order from the author's. You can still play.
 - **Conflict** (red): the seed can't be built until you turn one of the clashing mods off. For example, two versions of Faster Emerald, two patches that change the same part of the ROM in different ways, a patch made for a different ROM version, or two extensions that use the same file.
 
-Some mods already include a patch that a ruleset needs. Faster FireRed Super Kaizo already contains the Smart AI patch, so the app doesn't add it twice.
+Some mods already include a step the ruleset needs, so the app doesn't do it twice. Faster FireRed Super Kaizo contains the Smart AI patch. Faster Emerald 1.3.2 and Faster Emerald 1.2.1 with the 6% level increase already contain the Kaizo, Survival and Super Kaizo 60% level boost, so the app skips its own. For Standard and Ultimate, use Faster Emerald 1.2.1.
 
 ## Where mods come from
 
 - **Included:** 9 tracker extensions come with the app because their MIT licences allow it, with credit to their authors: Smacker Tracker, Auto Pokemon Themes, I'm Attached!, Tourney Point Tracker, Attacking Damage Calc., Death Quotes, HP Ruler, Favorites As Sources and Pixel Font.
-- **Get it:** the rest are listed with a **Get it** button that opens the mod's official page. Download the file there, then add it to the app. The app never downloads anything itself, and never downloads ROMs.
+- **Get it from the author:** the rest are listed with a **Get it** button that opens the mod's official page. Download the file there, then add it to the app. The app never downloads anything itself, and never downloads ROMs.
 
 ## Adding a mod
 
-1. Drop the file on the Mods tab, use the file picker, or put the file in `Ironmon\Mods\` (**Open Mods folder** opens it). An extension's release `.zip` works as it is.
+1. Drop the file on the box at the bottom of the Mods tab, click **Add mod…**, or put the file in `Ironmon\Mods\` (**Open Mods folder** opens it). An extension's release `.zip` works as it is.
 2. The app checks the file. It recognises official releases by their checksum, and other files by their name. It refuses ROMs, damaged files and unsafe zips.
-3. If the app can't tell which game a patch is for, pick the game on its card.
-4. Turn it on.
+3. If the app can't tell which game a patch is for, pick the game in the **For** box on its card.
+4. It appears under **Ready to turn on**. Click **Turn on**.
 
 **Remove** moves a mod you added to `Ironmon\Mods\removed\`. Nothing is deleted. Included and listed mods can only be turned off.
 

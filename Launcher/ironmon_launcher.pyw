@@ -82,7 +82,7 @@ def gui():
                 if time.time() - last[0] > 5:
                     last[0] = time.time()
                     threading.Thread(target=_ingest, daemon=True).start()
-            host.Host("Ironmon Launcher", lambda: open_window(url, offscreen=True), tick).run()
+            host.Host("Ironmon Launcher", lambda: open_window(url + "?embedded=1", offscreen=True), tick).run()
             backup.run()
             return
     open_window(url)

@@ -1,0 +1,71 @@
+{
+ "about": "Catalog entries for modules/mods (same schema as mods/data/catalog.json 'mods' items). Files: run tools/export_for_mods.py.",
+ "mods": [
+  {
+   "id": "tp_boss_check",
+   "kind": "tracker_extension",
+   "name": "Boss Level Check",
+   "author": "Ironmon Launcher",
+   "version": "1.0",
+   "description": "Shows the next gym leader, Elite Four member or champion you haven't beaten, where they are, their estimated ace level for your ruleset, and your lead's level against it.",
+   "homepage": "",
+   "download": "",
+   "license": "MIT",
+   "bundled": true,
+   "bundle_dir": "bundled/tracker/tp_boss_check",
+   "games": [],
+   "extension": {
+    "key": "TPBossCheck"
+   },
+   "ironmon": {
+    "category": "info",
+    "rulesets": "all",
+    "note": "Uses public vanilla boss levels and the ruleset's published level modifiers only; never reads the boss's party from the ROM. Not reviewed by the Tracker team."
+   }
+  },
+  {
+   "id": "tp_level_planner",
+   "kind": "tracker_extension",
+   "name": "Level Planner",
+   "author": "Ironmon Launcher",
+   "version": "1.0",
+   "description": "Shows your lead's exp to the next level, its evolution level and its next move level in the tracker's info box outside battle.",
+   "homepage": "",
+   "download": "",
+   "license": "MIT",
+   "bundled": true,
+   "bundle_dir": "bundled/tracker/tp_level_planner",
+   "games": [],
+   "extension": {
+    "key": "TPLevelPlanner"
+   },
+   "ironmon": {
+    "category": "info",
+    "rulesets": "all",
+    "note": "Combines values the game and the Tracker already show; never names upcoming moves. Not reviewed by the Tracker team."
+   }
+  },
+  {
+   "id": "tp_timeline",
+   "kind": "tracker_extension",
+   "name": "Run Timeline",
+   "author": "Ironmon Launcher",
+   "version": "1.0",
+   "description": "Keeps a timeline of the run with play time and lead level: badges, bosses beaten, level-ups, evolutions, new leads and faints. Saved as TPTimeline.txt in the extensions folder.",
+   "homepage": "",
+   "download": "",
+   "license": "MIT",
+   "bundled": true,
+   "bundle_dir": "bundled/tracker/tp_timeline",
+   "games": [],
+   "extension": {
+    "key": "TPTimeline"
+   },
+   "ironmon": {
+    "category": "display",
+    "rulesets": "all",
+    "note": "Records only what already happened on screen."
+   }
+  }
+ ]
+}

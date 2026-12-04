@@ -1,0 +1,17 @@
+# Lead Follower
+
+Your lead Pokemon walks one tile behind you in the overworld, the way it does in HeartGold/SoulSilver.
+
+- **Games:** English Pokemon Emerald, FireRed and LeafGreen (v1.0 and v1.1), in BizHawk with the Ironmon Tracker.
+- **Ironmon:** purely cosmetic. It only reads game memory and draws on top of the screen, so it's fine in
+  every ruleset and works with randomized seeds (the follower ROM hacks don't).
+- **Looks:** uses the Tracker's own animated "Walking Pals" sprites: a walk cycle while moving, an idle pose
+  when you stop, turning to face where it walks. If that icon set is missing it uses the normal icon.
+- **When it hides:** surfing or diving, battles, the start menu and other screens (bag, summary), and right
+  after a warp until you take a step. It reappears behind you on your next step.
+- **Turn it on:** enable "Lead Follower" in the Mods tab while BizHawk is closed.
+- **Tuning:** it repaints the Tracker every 2 frames while moving. If BizHawk feels slow, add
+  `Lead_Follower_RedrawEvery=4` under `[extconfig]` in the Tracker's Settings.ini (1 = smoothest, up to 10).
+
+Made for this app (MIT). Code: `modules/mods/bundled/tracker/lead_follower/files/LeadFollower.lua`.
+Developer notes: the "Following Pokemon" section of `modules/mods/INTEGRATION.md`.

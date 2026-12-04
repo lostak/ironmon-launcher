@@ -77,6 +77,24 @@ def save_state(s):
     save_json(STATE_FILE, s)
 
 
+def note_rolls(rolls):
+    """Keeps state.json in step with seeds the tracker made itself (J+K+Enter in game): {profile: (attempt, seed)}.
+    Only moves forward, so it never undoes a launcher roll or a reset."""
+    s = state()
+    changed = False
+    for pid, (n, seed) in rolls.items():
+        p = s["profiles"].get(pid)
+        if p is None or n < (p.get("attempt") or 0):
+            continue
+        if p.get("attempt") != n or (seed and p.get("seed") != seed):
+            p["attempt"] = n
+            if seed:
+                p["seed"] = str(seed)
+            changed = True
+    if changed:
+        save_state(s)
+
+
 def java_path():
     portable = os.path.join(ROOT, "Java", "bin", "java.exe")  # the portable Java setup installs, if any
     if os.path.exists(portable):

@@ -92,3 +92,7 @@ venv/
 # ---- Local-only files build.py also leaves out ----
 /Play Ironmon.bat
 /REVIEW.md
+
+# ---- Mods drop zone: user-supplied patches and per-user mod settings ----
+/Mods/*
+!/Mods/README.txt

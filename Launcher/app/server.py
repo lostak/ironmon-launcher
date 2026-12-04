@@ -17,6 +17,32 @@ job_lock = threading.Lock()
 
 
 
+# ---------------------------------------------------------------- one navigation bar
+# In the all-in-one window the page's own header is hidden and the window's tab bar has the page's tabs
+# (Play, Attempt log, Stats, Mods, Help). The window asks for a tab here; the page waits on /api/nav and
+# switches at once, and reports back which tab it shows (it can also change tabs itself, e.g. a ? link).
+NAV = {"seq": 0, "want": None, "current": "play"}
+_nav_cond = threading.Condition()
+
+
+def request_tab(name):
+    with _nav_cond:
+        NAV["seq"] += 1
+        NAV["want"] = name
+        NAV["current"] = name
+        _nav_cond.notify_all()
+
+
+def current_tab():
+    return NAV["current"]
+
+
+def wait_nav(seq, timeout=20):
+    with _nav_cond:
+        _nav_cond.wait_for(lambda: NAV["seq"] != seq, timeout=timeout)
+        return {"seq": NAV["seq"], "want": NAV["want"]}
+
+
 def mods_post(action, b):
     """POST /api/mods/<action>: changes from the Mods tab. Returns (status, body)."""
     lib = core.mods_lib()
@@ -154,6 +180,12 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if u.path == "/api/log":
                 return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1"))
+            if u.path == "/api/nav":
+                try:
+                    seq = int(q.get("seq", "-1"))
+                except ValueError:
+                    seq = -1
+                return self.send(200, wait_nav(seq) if seq >= 0 else {"seq": NAV["seq"], "want": None})
             if u.path == "/api/mods":
                 lib = core.mods_lib()
                 if not lib:
@@ -240,6 +272,19 @@ class Handler(BaseHTTPRequestHandler):
                 else:  # never run a file: show it in Explorer instead
                     import subprocess
                     subprocess.Popen(["explorer", "/select,", path])
+                return self.send(200, {"ok": True})
+            if u.path == "/api/open-url":
+                # Web links open in the owner's default browser (ShellExecute), never in the docked Edge page.
+                # post_ok() already limits this to the launcher's own page.
+                url = str(b.get("url") or "")
+                p = urlparse(url)
+                if p.scheme not in ("http", "https") or not p.netloc or len(url) > 2048 or any(ord(c) < 33 for c in url) or '"' in url:
+                    return self.send(400, {"error": "Not a web link"})
+                os.startfile(url)
+                return self.send(200, {"ok": True})
+            if u.path == "/api/nav":
+                if b.get("current") in ("play", "log", "stats", "mods", "help"):
+                    NAV["current"] = b["current"]
                 return self.send(200, {"ok": True})
             if u.path.startswith("/api/mods/"):
                 return self.send(*mods_post(u.path[len("/api/mods/"):], b))

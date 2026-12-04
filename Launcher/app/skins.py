@@ -4,9 +4,15 @@ screen well, pixel-style labels, classic palettes). No console body or controls 
 A palette sets every colour of the app window; a frame style sets how the game screen is framed.
 """
 
+# "dex" and "capsule" carry extra keys for the window chrome: shell (the device body / top bar), shellink,
+# shellmute, hot (red action colour) and blue. Other palettes derive their chrome from bg.
 PALETTES = {
+    "dex":     {"name": "Dex (default)",   "bg": "#0d1116", "panel": "#16212b", "well": "#070a0d", "ink": "#eef5f8", "mute": "#8fa6b8", "accent": "#ffcc1a",
+                "shell": "#c8261d", "shellink": "#ffffff", "shellmute": "#ffd9d4", "hot": "#e8372c", "blue": "#4d86f0"},
+    "capsule": {"name": "Capsule",         "bg": "#0b0b0e", "panel": "#18181f", "well": "#050507", "ink": "#f4f4f6", "mute": "#9a9aac", "accent": "#ffcc1a",
+                "shell": "#121217", "shellink": "#f4f4f6", "shellmute": "#9a9aac", "hot": "#e8372c", "blue": "#3f74e8"},
     "neon":    {"name": "Neon arcade",     "bg": "#0a0a14", "panel": "#15142a", "well": "#040409", "ink": "#f3f1ff", "mute": "#8f8cb8", "accent": "#2de2e6"},
-    "ember":   {"name": "Ember (default)", "bg": "#14161b", "panel": "#1c1f26", "well": "#0d0f13", "ink": "#e9e9ec", "mute": "#959aa5", "accent": "#ff8a3d"},
+    "ember":   {"name": "Ember", "bg": "#14161b", "panel": "#1c1f26", "well": "#0d0f13", "ink": "#e9e9ec", "mute": "#959aa5", "accent": "#ff8a3d"},
     "dmg":     {"name": "Classic green",   "bg": "#0f380f", "panel": "#306230", "well": "#0b2a0b", "ink": "#9bbc0f", "mute": "#8bac0f", "accent": "#c4e05a"},
     "pocket":  {"name": "Pocket grey",     "bg": "#2b2b2e", "panel": "#c5c4bd", "well": "#3a3a3d", "ink": "#1d1d20", "mute": "#5d5c58", "accent": "#8b1d3f"},
     "berry":   {"name": "Berry",           "bg": "#1d1020", "panel": "#3b1d42", "well": "#12081a", "ink": "#f4e6f7", "mute": "#b79bbd", "accent": "#ff4f9a"},
@@ -15,6 +21,7 @@ PALETTES = {
 }
 
 STYLES = {
+    "dex": "Dex device",
     "arcade": "Arcade marquee",
     "bevel": "Bevelled panel",
     "flat": "Flat",
@@ -22,7 +29,7 @@ STYLES = {
 }
 
 COLOUR_KEYS = ("bg", "panel", "well", "ink", "mute", "accent")
-DEFAULTS = {"style": "arcade", "palette": "neon"}
+DEFAULTS = {"style": "dex", "palette": "dex"}
 
 # Pixel-ish label font: Windows' bitmap "Terminal"/"Fixedsys" look right but don't scale; Consolas is the fallback
 PIXEL_FONT = ("Consolas", 10, "bold")

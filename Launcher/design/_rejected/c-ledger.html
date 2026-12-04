@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction C · Ledger</title>
+<style>
+/* DIRECTION C — TRAINER'S LEDGER. A field journal on a workbench: ruled paper, typewriter data, rubber stamps
+   for results, index tabs down the right edge. Light, warm, nothing like a stock dark app.
+   Fonts that ship with Windows: Georgia / Sitka for display, Courier New + Consolas for data, Ink Free for notes. */
+:root{
+  --desk:#2b2118; --paper:#f1e9d8; --paper2:#e8dec9; --rule:#c9d3df; --margin:#d9786b;
+  --ink:#1f1a14; --soft:#5b5246; --pencil:#3d5a8a; --stamp:#c42f1d; --green:#2f6b3d; --tape:rgba(240,215,140,.75);
+  --serif:"Sitka Heading","Georgia",serif; --type:"Courier New","Consolas",monospace; --hand:"Ink Free","Segoe Print",cursive;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#120d09;display:grid;place-items:center;min-height:100vh;color:var(--ink)}
+.win{width:1346px;height:670px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 80% at 30% 20%,#3a2c20,var(--desk));display:grid;grid-template-columns:1fr auto;padding:16px 0 16px 18px;box-shadow:0 30px 80px #000}
+.book{position:relative;background:var(--paper);border-radius:3px 0 0 3px;display:grid;grid-template-columns:1.25fr 1fr;
+  box-shadow:0 2px 0 #cfc3aa,0 4px 0 #bfb296,0 6px 0 #ad9f82,0 18px 40px rgba(0,0,0,.5)}
+/* ruled lines + margin */
+.page{position:relative;padding:26px 30px 24px 64px;
+  background:linear-gradient(90deg,transparent 46px,var(--margin) 46px 47.5px,transparent 47.5px),
+             repeating-linear-gradient(transparent 0 27px,var(--rule) 27px 28px);background-position:0 0,0 12px}
+.page+.page{border-left:1px solid #d6cbb4;box-shadow:inset 14px 0 20px -14px rgba(0,0,0,.25)}
+h1{font:italic 700 34px/1 var(--serif);margin:0 0 4px;letter-spacing:-.01em}
+h1 small{font:13px var(--type);font-style:normal;color:var(--soft);letter-spacing:.1em;margin-left:10px;vertical-align:6px}
+.q{font:600 12px var(--type);letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:18px 0 8px}
+.note{font:17px var(--hand);color:var(--pencil);transform:rotate(-2deg);display:inline-block}
+
+/* choices are written entries you circle */
+.gens{display:flex;gap:26px;font:22px var(--serif)}
+.gens span{position:relative;cursor:pointer;color:var(--soft)}
+.gens span.on{color:var(--ink)}
+.gens span.on::after,.games span.on::after,.rules .on b::after{content:"";position:absolute;inset:-6px -12px;border:2.5px solid var(--pencil);border-radius:50% 46% 52% 44%/60% 50% 55% 45%;transform:rotate(-3deg)}
+.games{display:flex;flex-wrap:wrap;gap:8px 30px;font:italic 26px var(--serif)}
+.games span{position:relative;cursor:pointer}
+.games span.off{color:#a79c8a;text-decoration:line-through;text-decoration-thickness:2px}
+.games span.off i{font:15px var(--hand);color:var(--stamp);font-style:normal;margin-left:6px;text-decoration:none;display:inline-block}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.rules div{padding:3px 0;cursor:pointer}
+.rules b{font:700 18px var(--serif);position:relative}
+.rules span{display:block;font:13px var(--type);color:var(--soft)}
+
+/* the go strip: a ticket stapled to the page */
+.ticket{position:absolute;left:52px;right:26px;bottom:24px;display:flex;align-items:center;gap:18px;padding:14px 16px 14px 22px;background:#fbf6ea;
+  border:1.5px dashed #b8a98c;box-shadow:0 6px 14px rgba(0,0,0,.15);transform:rotate(-.6deg)}
+.ticket::before{content:"";position:absolute;left:-10px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--paper);border-right:1.5px dashed #b8a98c}
+.ticket .what{flex:1;font:13px var(--type);color:var(--soft)}
+.ticket .what b{display:block;font:italic 700 22px var(--serif);color:var(--ink)}
+.go{font:700 20px var(--type);letter-spacing:.14em;color:#fff;background:var(--stamp);border:0;padding:14px 22px;cursor:pointer;
+  box-shadow:0 4px 0 #7e1a0e;transform:rotate(1deg);transition:transform .06s,box-shadow .06s}
+.go:hover{background:#d63a26}
+.go:active{transform:rotate(1deg) translateY(3px);box-shadow:0 1px 0 #7e1a0e}
+.go small{display:block;font:11px var(--type);letter-spacing:.1em;opacity:.8}
+.plain{font:13px var(--type);background:none;border:1.5px solid var(--ink);padding:9px 12px;cursor:pointer}
+
+/* right page: the log */
+.count{display:flex;align-items:flex-end;gap:22px;margin:4px 0 6px}
+.count .n{font:italic 700 110px/0.8 var(--serif);letter-spacing:-.04em}
+.count .n sup{font:600 14px var(--type);letter-spacing:.2em;vertical-align:top;margin-left:4px;color:var(--soft)}
+.tally{font:15px var(--type);color:var(--soft);line-height:1.6}
+.tally b{color:var(--ink)}
+.marks{font:28px/1 var(--hand);color:var(--ink);letter-spacing:-2px}
+table{width:100%;border-collapse:collapse;font:14px/27px var(--type);margin-top:14px}
+td{padding:0 4px;height:28px}
+td:first-child{color:var(--soft);width:50px}
+.stamp{display:inline-block;font:700 12px/1 var(--type);letter-spacing:.2em;padding:5px 8px 4px;border:2px solid;border-radius:3px;transform:rotate(-4deg);opacity:.85;
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.6'/%3E%3C/filter%3E%3Crect width='60' height='30' filter='url(%23f)'/%3E%3C/svg%3E")}
+.stamp.live{color:var(--green)} .stamp.reset{color:var(--soft)} .stamp.dead{color:var(--stamp)}
+.tape{position:absolute;width:110px;height:26px;background:var(--tape);top:-10px;right:60px;transform:rotate(4deg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+/* index tabs on the right edge = the app's navigation */
+.index{display:flex;flex-direction:column;gap:4px;padding-top:24px}
+.idx{writing-mode:vertical-rl;font:600 13px var(--type);letter-spacing:.18em;text-transform:uppercase;padding:14px 9px;border-radius:0 8px 8px 0;cursor:pointer;
+  color:#3a3026;box-shadow:inset 6px 0 8px -6px rgba(0,0,0,.4);transition:padding .12s}
+.idx:hover{padding-right:14px}
+.idx.on{padding-right:16px;color:var(--ink);box-shadow:none;font-weight:700}
+.idx:nth-child(1){background:#e9c46a}.idx:nth-child(2){background:#9cc5a1}.idx:nth-child(3){background:#a8c4e0}.idx:nth-child(4){background:#e8a598}
+.idx:nth-child(5){background:#cdb4db}.idx:nth-child(6){background:#f1e9d8}.idx:nth-child(7){background:#d8cfbd}
+.idx .dot{color:var(--stamp)}
+.tag{position:absolute;left:24px;bottom:2px;color:#6a5a48;font:11px var(--type)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="book">
+    <div class="page">
+      <h1>Ironmon <small>ATTEMPT LEDGER</small></h1>
+      <span class="note">pick a game, pick the rules, go.</span>
+      <div class="q">I. Generation</div>
+      <div class="gens"><span>Gen I</span><span>Gen II</span><span class="on">Gen III</span></div>
+      <div class="q">II. Game</div>
+      <div class="games"><span>Ruby</span><span>Sapphire</span><span class="on">Emerald</span><span class="off">FireRed<i>no ROM yet</i></span><span class="off">LeafGreen</span></div>
+      <div class="q">III. Rules</div>
+      <div class="rules">
+        <div><b>Standard</b><span>the original rules</span></div>
+        <div class="on"><b>Kaizo</b><span>one life, random everything</span></div>
+        <div><b>Super Kaizo</b><span>harder trainers</span></div>
+        <div><b>Doubles</b><span>two at once</span></div>
+      </div>
+      <div class="ticket">
+        <div class="what"><b>Emerald · Kaizo</b>seed ready · ROM checked · tracker on</div>
+        <button class="plain">New seed</button>
+        <button class="go">BEGIN<small>ENTER</small></button>
+      </div>
+    </div>
+    <div class="page">
+      <div class="tape"></div>
+      <div class="q" style="margin-top:6px">Emerald · Kaizo</div>
+      <div class="count"><div class="n">3<sup>RD</sup></div><div class="tally">attempt<br><b>0</b> deaths · <b>2</b> resets<br>best: <b>0</b> badges</div></div>
+      <div class="marks">||</div>
+      <table>
+        <tr><td>No. 3</td><td>Emerald · Kaizo</td><td><span class="stamp live">IN PLAY</span></td></tr>
+        <tr><td>No. 2</td><td>Emerald · Kaizo</td><td><span class="stamp reset">RESET</span></td></tr>
+        <tr><td>No. 1</td><td>Emerald · Kaizo</td><td><span class="stamp reset">RESET</span></td></tr>
+        <tr><td></td><td style="font:16px var(--hand);color:var(--pencil)">a death gets a red stamp here</td><td><span class="stamp dead">WHITED OUT</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="index">
+    <div class="idx on">Play</div><div class="idx">Game</div><div class="idx">Console <span class="dot">●</span></div><div class="idx">Log</div>
+    <div class="idx">Stats</div><div class="idx">Mods</div><div class="idx">Help</div>
+  </div>
+  <span class="tag">C · LEDGER</span>
+</div>
+</body>
+</html>

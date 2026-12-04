@@ -200,6 +200,19 @@ local function LauncherBridge()
 		commandsPath = TrackerAPI.getExtensionSetting(KEY, "CommandsFile")
 		if type(commandsPath) ~= "string" or commandsPath == "" then commandsPath = nil end
 		lastCommandId = select(1, readCommand())  -- don't replay an old command
+		-- The tracker's data hooks don't run on the title screen or in menus, so the speed buttons also poll
+		-- from BizHawk's own frame event, about four times a second of real time (cheap at any speed).
+		if commandsPath and event and event.onframeend then
+			pcall(event.unregisterbyname, "LauncherBridgeCommands")
+			local lastCheck = 0
+			pcall(event.onframeend, function()
+				local now = os.clock()
+				if now - lastCheck >= 0.25 then
+					lastCheck = now
+					pcall(checkCommands)
+				end
+			end, "LauncherBridgeCommands")
+		end
 		eventsPath = TrackerAPI.getExtensionSetting(KEY, "EventsFile")
 		if type(eventsPath) ~= "string" or eventsPath == "" then
 			eventsPath = FileManager.dir .. "launcher_events.jsonl"

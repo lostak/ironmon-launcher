@@ -100,6 +100,57 @@
      "result": "identical"
     }
    ]
+  },
+  {
+   "id": "python",
+   "name": "Python",
+   "version": "3.14.6",
+   "homepage": "https://www.python.org/",
+   "license": "PSF License (Python-2.0)",
+   "dest": "Python",
+   "marker": "pythonw.exe",
+   "why": "Runs the launcher. The full Windows package from python.org (the one the Python install manager uses), which unlike the embeddable zip includes tkinter and Tcl/Tk. 3.14.6 = the version the launcher is tested on (Tk 8.6; later 3.14.x ship Tk 9).",
+   "url": "https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip",
+   "file": "python-3.14.6-amd64.zip",
+   "size": 36547413,
+   "sha256": "75afa83f93b284d19040e24bc440ab741c09582c0d5310504d607a4e08c3dbaf",
+   "hash_source": "publisher",
+   "strip_top": null,
+   "optional": false,
+   "crosscheck": [
+    {
+     "file": "python314.dll",
+     "result": "no installed copy to compare"
+    },
+    {
+     "file": "DLLs/_tkinter.pyd",
+     "result": "no installed copy to compare"
+    },
+    {
+     "file": "DLLs/tk86t.dll",
+     "result": "no installed copy to compare"
+    }
+   ],
+   "bundle_only": true
+  },
+  {
+   "id": "jdk",
+   "name": "Eclipse Temurin JDK",
+   "version": "21.0.13.1+2",
+   "homepage": "https://adoptium.net/",
+   "license": "GPL-2.0 with Classpath Exception",
+   "dest": "",
+   "marker": "bin/jlink.exe",
+   "why": "Build tool only, never shipped: its jlink makes the small Java runtime (Java\\) that the full build ships.",
+   "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+   "file": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+   "size": 205447663,
+   "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+   "hash_source": "publisher",
+   "strip_top": "jdk-21.0.13.1+2",
+   "optional": false,
+   "crosscheck": [],
+   "build_tool": true
   }
  ]
 }

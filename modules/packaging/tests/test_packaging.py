@@ -177,7 +177,7 @@ class TestBuild(unittest.TestCase):
         for must in ["Launcher/ironmon_launcher.pyw", "Launcher/app/core.py", "Launcher/ui/index.html",
                      "modules/gen12/gen12/session.py", "modules/stats/ironstats/server.py", "modules/rulesets/manifest.json",
                      "modules/romtools/romtools/patching.py", "setup/first_run.py", "setup/deps.json", "Setup.bat",
-                     "Start Ironmon.bat", "README.txt", "THIRD_PARTY_NOTICES.md", "LICENSES/BizHawk-LICENSE.txt",
+                     "Start Ironmon.bat", "README.txt", "THIRD_PARTY_NOTICES.md", "LICENSE", "LICENSES/BizHawk-LICENSE.txt",
                      "LICENSES/Ironmon-Tracker-LICENSE.txt", "LICENSES/Randomizer-ZX-LICENSE.txt", "ROM/README.txt",
                      "MANIFEST.sha256", "BUILD_INFO.json"]:
             self.assertIn(must, rel)
@@ -188,6 +188,23 @@ class TestBuild(unittest.TestCase):
             self.assertNotIn("/_src/", r); self.assertNotIn("/sources/", r); self.assertNotIn("/validation/", r)
             self.assertNotIn("__pycache__", r); self.assertFalse(r.endswith("PROGRESS.md"), r)
             self.assertNotIn(r.rsplit("/", 1)[-1], ("REQUESTS.md", "attempts.json", "state.json", "ui_theme.json"))
+
+    def test_app_license(self):
+        with open(os.path.join(LIVE, "LICENSE"), encoding="utf-8") as f:
+            live = f.read()
+        with open(os.path.join(DIST, "LICENSE"), encoding="utf-8") as f:
+            shipped = f.read()
+        self.assertEqual(shipped.split(), live.split())                 # same text (line endings may differ)
+        self.assertIn("MIT License", shipped)
+        copyright_line = next(ln.strip() for ln in live.splitlines() if ln.strip().startswith("Copyright"))
+        with open(os.path.join(DIST, "THIRD_PARTY_NOTICES.md"), encoding="utf-8") as f:
+            notes = f.read()
+        self.assertIn("MIT License, " + copyright_line, notes)
+        self.assertIn("keep their own", notes)
+        with zipfile.ZipFile(DIST + ".zip") as z:
+            self.assertEqual(z.read("Ironmon/LICENSE").decode("utf-8").split(), live.split())
+        self.assertIn("LICENSE", [ln.split(" *", 1)[1] for ln in open(os.path.join(DIST, "MANIFEST.sha256"), encoding="utf-8")
+                                  .read().splitlines()])
 
     def test_manifest_and_zip(self):
         lines = open(os.path.join(DIST, "MANIFEST.sha256"), encoding="utf-8").read().splitlines()
@@ -268,7 +285,7 @@ sys.path.insert(0, os.path.join(dist, "Launcher"))
 from app import core, server, backup
 assert os.path.samefile(core.ROOT, dist), core.ROOT
 assert os.path.exists(core.EMUHAWK) and os.path.exists(core.JAR)
-assert backup.DEST.startswith(os.environ["USERPROFILE"]), backup.DEST
+assert backup.DEST.startswith((os.environ["USERPROFILE"], dist)), backup.DEST  # sandbox OneDrive or the build's own data
 httpd = server.serve()
 base = f"http://127.0.0.1:{server.PORT}"
 out = {}

@@ -223,7 +223,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = os.path.abspath(args.root)
     with open(DEPS, encoding="utf-8") as f:
-        deps = json.load(f)["components"]
+        # bundle_only / build_tool entries are for the full build (already inside it); setup never fetches them
+        deps = [c for c in json.load(f)["components"] if not c.get("bundle_only") and not c.get("build_tool")]
     only = set(args.only.split(",")) if args.only else None
 
     say("Ironmon setup")
@@ -267,6 +268,8 @@ def main(argv=None):
     if not args.skip_vcredist and (not only or "bizhawk" in only):
         if vcredist_installed():
             say("  Visual C++ runtime: present")
+        elif os.path.exists(os.path.join(root, "BizHawk", "vcruntime140.dll")):
+            say("  Visual C++ runtime: this app carries its own copy next to BizHawk")
         elif ask("BizHawk needs the Microsoft Visual C++ runtime, which is missing. Download and install it from Microsoft?",
                  True, args.yes):
             exe = os.path.join(work, "vc_redist.x64.exe")

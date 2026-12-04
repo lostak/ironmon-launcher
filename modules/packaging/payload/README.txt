@@ -28,4 +28,5 @@ Your data
   Attempts, seeds and settings are kept in Launcher\data. Back that folder up to keep your history.
 
 Licenses
-  This app's third-party tools keep their own licenses: see THIRD_PARTY_NOTICES.md and the LICENSES folder.
+  This app is MIT licensed (see LICENSE). The third-party tools it downloads keep their own licenses:
+  see THIRD_PARTY_NOTICES.md and the LICENSES folder.

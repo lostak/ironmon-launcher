@@ -350,13 +350,29 @@ class TestSettingsAndRules(unittest.TestCase):
             self.assertEqual(n, len(s) - 3)
 
     def test_strings_match_launcher_catalog(self):
-        """The launcher's catalog was built from the same gist; they must agree."""
-        cat = os.path.join(ROOT, "..", "..", "Launcher", "app", "catalog.py")
-        if not os.path.exists(cat):
+        """The launcher's catalog reads Gen 1/2 recipes from this module; together they must use every string here."""
+        launcher = os.path.abspath(os.path.join(ROOT, "..", "..", "Launcher"))
+        if not os.path.exists(os.path.join(launcher, "app", "catalog.py")):
             self.skipTest("launcher not present")
-        text = open(cat, encoding="utf-8").read()
-        for s in settings.STRINGS.values():
-            self.assertIn(s, text)
+        sys.path.insert(0, launcher)
+        try:
+            from app import catalog
+        finally:
+            sys.path.remove(launcher)
+        used = set()
+        for g in catalog.GAMES:
+            if g["gen"] not in (1, 2):
+                continue
+            for rs in catalog.RULESET_INFO:
+                try:
+                    r = catalog.ruleset(g["id"], rs)
+                except catalog.ManifestMissing as e:
+                    self.fail(f"catalog can't read the gen12 manifest: {e}")
+                if r:
+                    used.update(r["steps"])
+                    if r.get("prereq"):
+                        used.add(r["prereq"])
+        self.assertEqual(used, set(settings.STRINGS.values()))
 
     def test_recipes(self):
         r = settings.recipe("yellow", "kaizo")

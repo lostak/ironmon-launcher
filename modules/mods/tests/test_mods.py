@@ -172,7 +172,8 @@ class CatalogTests(unittest.TestCase):
         for m in self.cat["mods"]:
             self.assertIn(m["kind"], ("rom_patch", "tracker_extension"))
             self.assertIn(m["ironmon"]["category"], self.cat["categories"], m["id"])
-            self.assertTrue(m["homepage"].startswith("https://"), m["id"])
+            if not m.get("original"):  # our own mods live in this repo and have no public page
+                self.assertTrue(m["homepage"].startswith("https://"), m["id"])
             for g in m.get("games", []):
                 self.assertIn(g, library.ALL_GAMES)
             for other in m.get("conflicts_with", []) + m.get("includes", []) + m.get("apply_before", []):
@@ -187,6 +188,24 @@ class CatalogTests(unittest.TestCase):
             if m["ironmon"]["rulesets"] != "all":
                 for r in m["ironmon"]["rulesets"]:
                     self.assertIn(r, ("standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"))
+
+    def test_every_mod_has_a_more_info_link(self):
+        for m in self.cat["mods"]:
+            url = m.get("info_url", "")
+            if url.startswith("https://"):
+                continue
+            self.assertTrue(m.get("original") and url, m["id"])  # only our own mods link to a local doc
+            self.assertTrue(os.path.isfile(os.path.normpath(os.path.join(MODULE, *url.split("/")))), url)
+        v = library.Library(root=tempfile.mkdtemp()).get("lead_follower")
+        self.assertTrue(os.path.isabs(v["info_url"]) and os.path.isfile(v["info_url"]))
+        self.assertTrue(library.Library(root=tempfile.mkdtemp()).get("hp_ruler")["info_url"].startswith("https://github.com/"))
+
+    def test_list_every_mod_has_info_url(self):
+        mods = library.Library(root=tempfile.mkdtemp()).list()
+        self.assertEqual(len(mods), len(self.cat["mods"]))
+        for m in mods:
+            self.assertTrue(m["info_url"], m["id"])
+            self.assertTrue(m["info_url"].startswith("https://") or os.path.isfile(m["info_url"]), m["id"])
 
     def test_only_permissive_licenses_are_bundled(self):
         for m in self.cat["mods"]:
@@ -605,6 +624,43 @@ class TrackerTests(LibCase):
         p = self.write("m.lua", b'local function E()\n local self = {}\n self.version = "1.2"\n self.name = "N"\n'
                                 b' self.author = "A"\n return self\nend\nreturn E\n')
         self.assertEqual(tracker.lua_meta(p), {"name": "N", "author": "A", "version": "1.2"})
+
+
+class LeadFollowerTests(unittest.TestCase):
+    """Our own follower extension, run in BizHawk's Lua 5.4 against a fake overworld (tests/lua/lead_follower_spec.lua)."""
+    EXT = os.path.join(BUNDLED, "tracker", "lead_follower", "files", "LeadFollower.lua")
+    SPEC = os.path.join(HERE, "lua", "lead_follower_spec.lua")
+
+    def test_lua_spec(self):
+        import lua_runner
+        if lua_runner.lua() is None:
+            self.skipTest("BizHawk lua54.dll not found")
+        ok, names = lua_runner.run(self.SPEC, self.EXT, "list")
+        self.assertTrue(ok, names)
+        self.assertGreaterEqual(len(names.split(",")), 15)
+        for name in names.split(","):
+            with self.subTest(name):
+                self.assertEqual(lua_runner.run(self.SPEC, self.EXT, name), (True, "ok"))
+
+    def test_never_writes_memory(self):
+        with open(self.EXT, encoding="utf-8") as fh:
+            src = fh.read()
+        for bad in ("memory.write", "Memory.write", "writebyte", "writeword", "writedword", "write_u", "write_s",
+                    "io.open", "os.execute", "os.remove"):
+            self.assertNotIn(bad, src)
+
+    def test_catalog_entry(self):
+        from ironmods import catalog
+        e = catalog.by_id()["lead_follower"]
+        self.assertTrue(e["original"])
+        self.assertEqual(e["kind"], "tracker_extension")
+        self.assertTrue(e["bundled"])
+        self.assertEqual(e["license"], "MIT")
+        self.assertEqual(e["ironmon"]["category"], "display")
+        self.assertEqual(e["ironmon"]["rulesets"], "all")
+        self.assertEqual(e["extension"]["key"], "LeadFollower")
+        self.assertEqual(tracker.lua_meta(self.EXT)["name"], "Lead Follower")
+        self.assertIn("LeadFollower.lua", os.listdir(os.path.dirname(self.EXT)))
 
 
 if __name__ == "__main__":

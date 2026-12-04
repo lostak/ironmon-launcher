@@ -55,6 +55,7 @@ This project stands on the work of the Ironmon community. Thank you to everyone 
 | [Ironmon Tracker](https://github.com/besteon/Ironmon-Tracker) | 9.4.0 | besteon and contributors | MIT |
 | [Universal Pokémon Randomizer ZX](https://github.com/Ajarmar/universal-pokemon-randomizer-zx) | 4.6.1 | Ajarmar and contributors (based on Dabomstew's Universal Pokémon Randomizer) | GPL-3.0 |
 | [Eclipse Temurin JRE](https://adoptium.net/) | 21.0.13.1+2 | Eclipse Adoptium | GPL-2.0 with Classpath Exception |
+| [Python](https://www.python.org/) | 3.14.6 | Python Software Foundation | PSF License (Python-2.0), bundled only in the full build |
 | [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | latest x64 | Microsoft | Microsoft software license (installed only if missing, with your OK) |
 
 License texts for BizHawk, the Tracker and the Randomizer are in `modules/packaging/payload/LICENSES/`.
@@ -76,6 +77,11 @@ Each folder keeps its original `LICENSE` file. Details and file hashes are in
 | [Favorites As Sources](https://github.com/UTDZac/FavoritesAsSources-IronmonExtension) | 1.0 | UTDZac (Zeke) | MIT |
 | [Pixel Font](https://github.com/Leopardly/PixelFontExtension) | 1.4 | Leopardly | MIT |
 
+The same folder also holds this project's own extensions (Lead Follower, Boss Level Check, Level Planner and
+Run Timeline), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
+Ironmon Tracker's Walking Pals icons from your Tracker install. Those icons come from the
+[PMD Sprite Collab](https://sprites.pmdcollab.org/) and are credited in the Tracker.
+
 ### ROM patches and extensions linked, not bundled
 
 The launcher links to these and recognizes them by hash once you download them yourself from the official page.
@@ -87,6 +93,9 @@ Where no license is published, the files can't be redistributed, so they never a
 | [Ironmon QoL](https://github.com/FDMajora/ironmonqol) (Emerald, FireRed, no Lt. Surge puzzle) | FDMajora | none published |
 | [FireRed Intro Patch](https://github.com/DrSeil/FireRed-Intro-Patch) | DrSeil | none published |
 | [Kaizo Ironmon (For Busy People)](https://github.com/WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch) | WaffleSmacker | MIT |
+| [Gunk's Emerald](https://github.com/OnionGunk/pokemon-gunks-emerald) (following Pokémon) | OnionGunk | none published |
+| [Emerald Legacy Enhanced](https://github.com/Exclsior/Pokemon_Emerald_Legacy_Enhanced) (following Pokémon) | Exclsior | none published |
+| [Pokémon Emerald NB](https://github.com/voloved/pokeemerald_fork) (following Pokémon) | voloved | none published |
 | [Emerald Smart AI](https://github.com/CyanSMP64/Emerald_Smart_AI/releases/tag/smart-ai) | CyanSMP64 | none published |
 | [FireRed Smart AI](https://github.com/tom-overton/pokefirered/releases/tag/smart-ai-v2) | tom-overton | none published |
 | [Crystal Kaizo patches](https://www.stealmylyrics.com/kaizo/patch/) | stealmylyrics.com | none published |
@@ -122,7 +131,8 @@ The ruleset text and randomizer settings strings follow the community's official
   [pokecrystal](https://github.com/pret/pokecrystal), [pokeemerald](https://github.com/pret/pokeemerald),
   [pokeruby](https://github.com/pret/pokeruby) and [pokefirered](https://github.com/pret/pokefirered).
   The Gen 1/2 memory addresses and struct layouts come from their generated symbol files, and the known-good ROM
-  hashes come from their `.sha1` files. Only addresses, names and hashes are used; no disassembly code is copied.
+  hashes come from their `.sha1` files. The Boss Level Check extension's vanilla boss levels are generated from
+  their trainer party headers. Only addresses, names and hashes are used; no disassembly code is copied.
   The pret projects publish no license.
 - The randomizer's settings decoder was generated from the Randomizer ZX 4.6.1 sources (GPL-3.0); the sources
   themselves are not stored in this repo.

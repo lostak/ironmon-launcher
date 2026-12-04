@@ -19,7 +19,7 @@ anything at run time and never touches ROMs except to write the modded copy. Bui
 | `bundled/tracker/<id>/` | 9 MIT-licensed extensions shipped ready to install (`files/` + `LICENSE`). `bundled/index.json` = sha256 of every file, checked before install. |
 | `THIRD_PARTY.md` | Attribution for the bundled extensions and why the rest aren't bundled. |
 | `tools/index_bundled.py` | Rebuilds `bundled/index.json` after updating a bundled mod. |
-| `tests/test_mods.py` | 43 tests. |
+| `tests/test_mods.py` | 47 tests (one runs the Lua follower spec). |
 
 User data (created on first use) lives in `C:\Users\<you>\Ironmon\Mods\`:
 
@@ -63,7 +63,9 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 ### Mod dict (what a row in the tab shows)
 
 `id`, `kind` (`rom_patch` / `tracker_extension`), `name`, `author`, `version`, `description`,
-`homepage`, `download` (official page to get it), `license`, `source` (`bundled`, `catalog` = link
+`homepage`, `info_url` ("More info" link: the mod's official page, usually its GitHub README;
+for our own mods the absolute path of a local doc such as `docs/LeadFollower.md`, so open it
+as a file; `""` if unknown), `download` (official page to get it), `license`, `source` (`bundled`, `catalog` = link
 only, `user`, `tracker` = installed in the tracker by hand), `available` (file present: only
 available mods can be enabled), `enabled`, `order` (1-based among enabled patches), `games`
 (empty = all Gen 3), `category`, `category_label`, `legal` (`yes`, `personal`, `no`,
@@ -128,8 +130,26 @@ The catalog lists the three maintained Emerald hacks with followers, tagged `fol
 Checked: Gunk's Emerald v1.1 changes 13.5 MB of the ROM and Randomizer ZX 4.6.1 fails on it. So
 `check()` reports any mod with `randomizer.works == false` as an error ("can't be used for a seed"),
 and an `exclusive` hack with any other patch as an error. The UI can still show them, with the
-note, for playing outside Ironmon. The one route that would keep Ironmon working is a tracker
-extension drawing the lead Pokemon behind the player on screen (not built; no such extension exists yet).
+note, for playing outside Ironmon.
+
+So we wrote our own: **Lead Follower** (`lead_follower`, tracker key `LeadFollower`, bundled, MIT,
+`"original": true` in the catalog, category `display`, all rulesets). It's the one follower option
+that works with randomized seeds, and the one to recommend in the Mods tab.
+
+- Reads the player's object event, avatar flags, sprite and camera offset from RAM every frame (pret
+  symbols for US Emerald and FireRed/LeafGreen v1.0/v1.1) and never writes memory. A test greps the
+  source for write calls.
+- Draws the lead (`Tracker.getPokemon(1, true)`) one tile behind the player with the Tracker's own
+  Walking Pals sheets (walk while moving, idle when standing, facing the way it walks), or the classic
+  icon if that set is missing. No images ship with it; `FEET_DATA` is a table of foot heights measured
+  from those sheets so each species stands on the ground.
+- Hidden while surfing or diving, in battle, in the start menu, off the overworld (bag, summary, etc.),
+  and after a warp until the player takes a step. Ruby/Sapphire and non-English ROMs: does nothing.
+- BizHawk keeps Lua drawings up until the Tracker repaints, so it asks for a repaint
+  (`Program.Frames.waitToDraw = 0`) when the follower changes, at most every 2 frames. Tune with
+  `[extconfig] Lead_Follower_RedrawEvery=1..10` in Settings.ini.
+- Tests: `tests/lua/lead_follower_spec.lua` runs the extension in BizHawk's own lua54.dll against a fake
+  overworld (walking, corners, reversing, ledges, warps, surfing, battle, menus, FRLG v1.0/v1.1, no writes).
 
 ## Wiring it into the launcher
 
@@ -189,6 +209,8 @@ already in `ui/index.html` (`--panel`, `--line`, `--ink`, `--mute`, `--gold`, `-
   good, personal = blue, separate = warn, no = bad), the version, and `problems`. Below: available
   but off, then "Get it" cards for catalog entries (`download` link opens the official page with
   the existing `/api/open`), filtered to the selected game.
+- Every row and card has a small "More info" link that opens `info_url` with `/api/open` (a web
+  page in the browser, or the local doc file for our own mods). Hide it when `info_url` is empty.
 - **Tracker extensions** panel: a toggle grid of cards (bundled ones marked "Included"), each
   showing `tracker.pending` as "applies when BizHawk closes".
 - **Add mod**: a drop area plus a file picker that POSTs the file (`add_bytes`), and an "Open Mods
@@ -221,7 +243,7 @@ cd C:\Users\<you>\Ironmon\modules\mods
 python -m unittest discover -s tests
 ```
 
-43 tests, about 6 seconds, all in a temp folder with a fake tracker (BizHawk detection stubbed):
+47 tests, about 6 seconds, all in a temp folder with a fake tracker (BizHawk detection stubbed):
 UPS/BPS/IPS application and damage checks, effects and overlaps, catalog integrity (only MIT
 bundled, LICENSE present, index current, attribution present), adding files (checksum and
 file-name game detection, catalog matching, ROM/zip-slip/damaged-file rejection, nested extension
@@ -232,7 +254,9 @@ hand-installed files, user edits kept on uninstall, tampered bundle refused).
 
 ## Maintaining the catalog
 
-- Add an entry to `data/catalog.json`; for a patch, record the release file's name, size and sha1
+- Add an entry to `data/catalog.json` with an `info_url` (official page; check it opens). The tests
+  require one on every entry: `https://...`, or a module-relative doc path for `"original": true` mods.
+  For a patch, record the release file's name, size and sha1
   (download it to a scratch folder and hash it; don't keep it unless its license allows).
 - Only bundle a mod whose license clearly allows redistribution: put its install files in
   `bundled/tracker/<id>/files/`, its license in `LICENSE`, add a row to `THIRD_PARTY.md`, set

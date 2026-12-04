@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction B · Cabinet</title>
+<script src="pixfont.js"></script>
+<script>document.documentElement.className = (location.hash.slice(1) || "capsule");</script>
+<style>
+/* DIRECTION B — CABINET. An arcade cabinet: CRT glass, scanlines, an original pixel face for labels, a scoreboard.
+   Colours are Pokémon-inspired (no logos or artwork): capsule red and white on deep black, electric yellow,
+   a ball-blue secondary, and HP-bar green / yellow / red for status.
+   Two palettes: #capsule (black cabinet, red trim) and #dex (red device body around a dark screen). */
+:root{
+  --mono:"Cascadia Mono","Consolas",monospace;
+  --hpg:#3ee07a; --hpy:#ffd23a; --hpr:#ff4b3a;
+}
+html.capsule{
+  --void:#0b0b0e; --deep:#121217; --panel:#18181f; --line:#2e2e3a; --body:#0b0b0e;
+  --ink:#f4f4f6; --mute:#9a9aac; --hot:#e8372c; --hotdark:#8e1c15; --volt:#ffcc1a; --blue:#3f74e8; --grid:rgba(232,55,44,.40);
+  --bar:linear-gradient(#17171d,#0b0b0e);
+}
+html.dex{
+  --void:#0d1116; --deep:#121a22; --panel:#16212b; --line:#2b3a48; --body:#c8261d;
+  --ink:#eef5f8; --mute:#8fa6b8; --hot:#e8372c; --hotdark:#7a150f; --volt:#ffcc1a; --blue:#4d86f0; --grid:rgba(77,134,240,.38);
+  --bar:linear-gradient(#e0362b,#b51f17);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#030304;color:var(--ink);font:14px/1.45 var(--mono);display:grid;place-items:center;min-height:100vh}
+.win{width:1346px;height:670px;position:relative;overflow:hidden;background:var(--body);display:grid;grid-template-rows:auto 1fr;box-shadow:0 30px 80px #000}
+html.dex .win{padding:0 12px 12px}
+.screen{position:relative;overflow:hidden;background:var(--void);min-height:0}
+html.dex .screen{border-radius:4px 4px 4px 28px;border:4px solid #1a0a08;box-shadow:inset 0 0 0 2px #5a100b}
+/* perspective floor grid */
+.floor{position:absolute;left:-20%;right:-20%;bottom:-40px;height:300px;transform:perspective(380px) rotateX(62deg);transform-origin:bottom;
+  background:linear-gradient(transparent 0 95%,var(--grid) 95%) 0 0/100% 34px,linear-gradient(90deg,transparent 0 96%,var(--grid) 96%) 0 0/48px 100%;
+  mask-image:linear-gradient(transparent,#000 70%);animation:roll 3s linear infinite;pointer-events:none;opacity:.5}
+@keyframes roll{to{background-position:0 34px,0 0}}
+/* glass: scanlines + vignette */
+.screen::after,.win::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;
+  background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.5))}
+html.dex .win::after{display:none}
+
+/* top bar + tabs */
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:20px;padding:12px 18px;background:var(--bar);border-bottom:3px solid var(--hot)}
+html.dex .top{border:0;padding:12px 6px}
+.logo{color:var(--volt);filter:drop-shadow(3px 3px 0 var(--hotdark))}
+html.dex .logo{color:#fff;filter:drop-shadow(3px 3px 0 #5a100b)}
+.lens{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe3ff,var(--blue) 45%,#173a8a);border:4px solid #fff;box-shadow:0 0 0 3px #1a0a08,0 0 14px rgba(77,134,240,.7)}
+.leds{display:flex;gap:6px}.leds i{width:10px;height:10px;border-radius:50%;border:2px solid #1a0a08}
+.leds i:nth-child(1){background:var(--hpr)}.leds i:nth-child(2){background:var(--hpy)}.leds i:nth-child(3){background:var(--hpg)}
+html.capsule .lens,html.capsule .leds{display:none}
+.tabs{display:flex;gap:6px}
+.tab{padding:7px 10px 6px;color:var(--mute);cursor:pointer;border:3px solid transparent}
+html.dex .tab{color:#ffd9d4} html.dex .tab.on{color:#111}
+.tab:hover{color:var(--ink)}
+.tab.on{color:#111;background:var(--volt);border-color:#111;box-shadow:3px 3px 0 var(--hotdark)}
+.tab .new{color:var(--hpr);animation:blink 1s steps(1) infinite}
+html.dex .tab .new{color:#fff}
+.coin{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--hpg)}
+html.dex .coin{color:#fff}
+.coin .led{width:10px;height:10px;background:var(--hpg);box-shadow:0 0 8px var(--hpg)}
+
+main{position:relative;z-index:2;display:grid;grid-template-columns:1fr 400px;gap:22px;padding:20px 22px 22px;min-height:0}
+.h{color:var(--ink);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.h .n{color:#fff;background:var(--hot);padding:3px 5px;box-shadow:3px 3px 0 #000}
+.box{background:var(--panel);border:3px solid var(--line);box-shadow:5px 5px 0 #000}
+
+.gens{display:flex;gap:10px;margin-bottom:18px}
+.gens span{padding:8px 12px;border:3px solid var(--line);color:var(--mute);cursor:pointer;background:var(--deep)}
+.gens span.on{border-color:var(--blue);color:#fff;background:linear-gradient(var(--blue),#2a4fae);box-shadow:3px 3px 0 #000}
+.select{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.char{position:relative;height:118px;border:3px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--deep));cursor:pointer;
+  display:flex;flex-direction:column;justify-content:flex-end;padding:10px;box-shadow:5px 5px 0 #000;transition:transform .08s}
+.char:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #000}
+.char .sw{position:absolute;top:10px;left:10px;width:30px;height:30px;box-shadow:4px 4px 0 #000}
+.char small{color:var(--mute);margin-top:4px}
+.char.on{border-color:var(--volt);background:linear-gradient(160deg,#3a2f0a,var(--panel))}
+.char.on::before{content:"";position:absolute;left:50%;top:-22px;margin-left:-8px;border:8px solid transparent;border-top:12px solid var(--volt);animation:bob .6s ease-in-out infinite alternate}
+.char.on .p1{position:absolute;right:8px;top:8px;color:#111;background:var(--volt);padding:2px 4px}
+.char.off{opacity:.45} .char.off small{color:var(--hpr)}
+@keyframes bob{to{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:0}}
+
+.diff{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.d{padding:12px;border:3px solid var(--line);background:var(--deep);cursor:pointer;box-shadow:5px 5px 0 #000}
+.d .stars{color:var(--volt);margin-top:8px}
+.d p{margin:6px 0 0;color:var(--mute);font-size:12px;line-height:1.35}
+.d.on{border-color:var(--hot);background:linear-gradient(var(--hotdark),var(--deep) 75%)}
+
+/* scoreboard */
+.score{padding:16px 18px 14px;margin-bottom:18px}
+.score .row{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 0;border-bottom:3px dotted var(--line)}
+.score .k{color:var(--mute)}
+.score .v{color:var(--volt);filter:drop-shadow(0 0 6px rgba(255,204,26,.55))}
+.score .v.red{color:var(--hpr);filter:drop-shadow(0 0 6px rgba(255,75,58,.55))}
+.score .v.blue{color:#8db4ff;filter:drop-shadow(0 0 6px rgba(77,134,240,.6))}
+/* HP-style bar for the run in progress */
+.hp{display:flex;align-items:center;gap:8px;margin-top:12px}
+.hp .lbl{color:var(--volt)}
+.hp .bar{flex:1;height:12px;background:#111;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a3a44;padding:2px}
+.hp .bar i{display:block;height:100%;width:72%;background:linear-gradient(var(--hpg),#21a352);box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+.hp .num{color:var(--ink)}
+
+.hi{padding:14px 18px;margin-bottom:18px}
+.hi table{width:100%;border-collapse:collapse}
+.hi td{padding:5px 0}
+.hi td:last-child{text-align:right}
+.hi .rank{color:var(--mute);width:40px}
+.g{color:var(--hpg)}.y{color:var(--hpy)}.r{color:var(--hpr)}
+
+.start{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer}
+.start .face{display:flex;align-items:center;justify-content:center;gap:16px;padding:18px;background:var(--hot);color:#fff;border:3px solid #000;
+  box-shadow:inset -6px -6px 0 rgba(0,0,0,.3),inset 6px 6px 0 rgba(255,255,255,.3),6px 6px 0 #000;transition:transform .05s,box-shadow .05s}
+.start:hover .face{background:#ff4a3d}
+.start:active .face{transform:translate(5px,5px);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.3),1px 1px 0 #000}
+.start .face .pix{animation:blink 1.1s steps(1) infinite}
+.under{display:flex;justify-content:space-between;color:var(--mute);margin-top:12px;font-size:12px}
+.under b{color:var(--hpg);font-weight:400}
+.tag{position:absolute;right:16px;bottom:10px;z-index:3;color:var(--line);font-size:11px}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="top">
+    <span class="lens"></span><span class="leds"><i></i><i></i><i></i></span>
+    <span class="logo" data-pix="4">IRONMON</span>
+    <div class="tabs">
+      <span class="tab on" data-pix="2">PLAY</span><span class="tab" data-pix="2">GAME</span>
+      <span class="tab"><span data-pix="2">CONSOLE</span> <span class="new" data-pix="2">!</span></span>
+      <span class="tab" data-pix="2">LOG</span><span class="tab" data-pix="2">STATS</span><span class="tab" data-pix="2">MODS</span><span class="tab" data-pix="2">HELP</span>
+    </div>
+    <div class="coin"><span class="led"></span><span data-pix="2">BIZHAWK READY</span></div>
+  </div>
+
+  <div class="screen">
+  <div class="floor"></div>
+  <main>
+    <div>
+      <div class="h"><span class="n" data-pix="2">1</span><span data-pix="3">SELECT GAME</span></div>
+      <div class="gens"><span data-pix="2">GEN 1</span><span data-pix="2">GEN 2</span><span class="on" data-pix="2">GEN 3</span></div>
+      <div class="select">
+        <div class="char"><span class="sw" style="background:#e0383e"></span><span data-pix="3">RUBY</span><small>verified</small></div>
+        <div class="char"><span class="sw" style="background:#3a6be8"></span><span data-pix="3">SAPPHIRE</span><small>verified</small></div>
+        <div class="char on"><span class="p1" data-pix="2">P1</span><span class="sw" style="background:#22c27a"></span><span data-pix="3">EMERALD</span><small>3 attempts</small></div>
+        <div class="char off"><span class="sw" style="background:#ff7a2a"></span><span data-pix="3">FIRERED</span><small>insert ROM</small></div>
+        <div class="char off"><span class="sw" style="background:#7ad04a"></span><span data-pix="3">LEAFGREEN</span><small>insert ROM</small></div>
+      </div>
+      <div class="h"><span class="n" data-pix="2">2</span><span data-pix="3">DIFFICULTY</span></div>
+      <div class="diff">
+        <div class="d"><span data-pix="2">STANDARD</span><div class="stars" data-pix="2">***</div><p>The original rules.</p></div>
+        <div class="d on"><span data-pix="2">KAIZO</span><div class="stars" data-pix="2">****</div><p>One life. Random everything.</p></div>
+        <div class="d"><span data-pix="2">SUPER KAIZO</span><div class="stars" data-pix="2">*****</div><p>Harder trainers.</p></div>
+        <div class="d"><span data-pix="2">DOUBLES</span><div class="stars" data-pix="2">****</div><p>Two at once.</p></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="score box">
+        <div class="row"><span class="k" data-pix="2">ATTEMPT</span><span class="v" data-pix="6">003</span></div>
+        <div class="row"><span class="k" data-pix="2">DEATHS</span><span class="v red" data-pix="4">000</span></div>
+        <div class="row"><span class="k" data-pix="2">HI BADGES</span><span class="v blue" data-pix="4">0</span></div>
+        <div class="hp"><span class="lbl" data-pix="2">HP</span><span class="bar"><i></i></span><span class="num" data-pix="2">LV 14</span></div>
+      </div>
+      <div class="hi box">
+        <table>
+          <tr><td class="rank" data-pix="2">003</td><td data-pix="2">EMERALD KAIZO</td><td class="g" data-pix="2">LIVE</td></tr>
+          <tr><td class="rank" data-pix="2">002</td><td data-pix="2">EMERALD KAIZO</td><td class="y" data-pix="2">RESET</td></tr>
+          <tr><td class="rank" data-pix="2">001</td><td data-pix="2">EMERALD KAIZO</td><td class="r" data-pix="2">FAINTED</td></tr>
+        </table>
+      </div>
+      <button class="start"><span class="face"><span class="pix" data-pix="5">PRESS START</span></span></button>
+      <div class="under"><span>Enter = Start · Space = new seed</span><b>● seed ready</b></div>
+    </div>
+  </main>
+  </div>
+  <span class="tag">B · CABINET</span>
+</div>
+</body>
+</html>

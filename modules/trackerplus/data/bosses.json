@@ -1,0 +1,523 @@
+{
+ "source": "pret pokeemerald / pokeruby / pokefirered (vanilla parties); modules/rulesets manifest",
+ "families": {
+  "emerald": [
+   {
+    "ids": [
+     265
+    ],
+    "group": "Gym",
+    "label": "Leader Roxanne",
+    "where": "Rustboro City",
+    "ace": 15,
+    "size": 3
+   },
+   {
+    "ids": [
+     266
+    ],
+    "group": "Gym",
+    "label": "Leader Brawly",
+    "where": "Dewford Town",
+    "ace": 19,
+    "size": 3
+   },
+   {
+    "ids": [
+     267
+    ],
+    "group": "Gym",
+    "label": "Leader Wattson",
+    "where": "Mauville City",
+    "ace": 24,
+    "size": 4
+   },
+   {
+    "ids": [
+     268
+    ],
+    "group": "Gym",
+    "label": "Leader Flannery",
+    "where": "Lavaridge Town",
+    "ace": 29,
+    "size": 4
+   },
+   {
+    "ids": [
+     269
+    ],
+    "group": "Gym",
+    "label": "Leader Norman",
+    "where": "Petalburg City",
+    "ace": 31,
+    "size": 4
+   },
+   {
+    "ids": [
+     270
+    ],
+    "group": "Gym",
+    "label": "Leader Winona",
+    "where": "Fortree City",
+    "ace": 33,
+    "size": 5
+   },
+   {
+    "ids": [
+     271
+    ],
+    "group": "Gym",
+    "label": "Tate & Liza",
+    "where": "Mossdeep City",
+    "ace": 42,
+    "size": 4
+   },
+   {
+    "ids": [
+     272
+    ],
+    "group": "Gym",
+    "label": "Leader Juan",
+    "where": "Sootopolis City",
+    "ace": 46,
+    "size": 5
+   },
+   {
+    "ids": [
+     261
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Sidney",
+    "where": "Ever Grande City",
+    "ace": 49,
+    "size": 5
+   },
+   {
+    "ids": [
+     262
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Phoebe",
+    "where": "Ever Grande City",
+    "ace": 51,
+    "size": 5
+   },
+   {
+    "ids": [
+     263
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Glacia",
+    "where": "Ever Grande City",
+    "ace": 53,
+    "size": 5
+   },
+   {
+    "ids": [
+     264
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Drake",
+    "where": "Ever Grande City",
+    "ace": 55,
+    "size": 5
+   },
+   {
+    "ids": [
+     335
+    ],
+    "group": "Champion",
+    "label": "Champion Wallace",
+    "where": "Ever Grande City",
+    "ace": 58,
+    "size": 6
+   },
+   {
+    "ids": [
+     804
+    ],
+    "group": "Final",
+    "label": "Steven",
+    "where": "Meteor Falls",
+    "ace": 78,
+    "size": 6
+   }
+  ],
+  "rs": [
+   {
+    "ids": [
+     265
+    ],
+    "group": "Gym",
+    "label": "Leader Roxanne",
+    "where": "Rustboro City",
+    "ace": 15,
+    "size": 2
+   },
+   {
+    "ids": [
+     266
+    ],
+    "group": "Gym",
+    "label": "Leader Brawly",
+    "where": "Dewford Town",
+    "ace": 18,
+    "size": 2
+   },
+   {
+    "ids": [
+     267
+    ],
+    "group": "Gym",
+    "label": "Leader Wattson",
+    "where": "Mauville City",
+    "ace": 23,
+    "size": 3
+   },
+   {
+    "ids": [
+     268
+    ],
+    "group": "Gym",
+    "label": "Leader Flannery",
+    "where": "Lavaridge Town",
+    "ace": 28,
+    "size": 3
+   },
+   {
+    "ids": [
+     269
+    ],
+    "group": "Gym",
+    "label": "Leader Norman",
+    "where": "Petalburg City",
+    "ace": 31,
+    "size": 3
+   },
+   {
+    "ids": [
+     270
+    ],
+    "group": "Gym",
+    "label": "Leader Winona",
+    "where": "Fortree City",
+    "ace": 33,
+    "size": 4
+   },
+   {
+    "ids": [
+     271
+    ],
+    "group": "Gym",
+    "label": "Tate & Liza",
+    "where": "Mossdeep City",
+    "ace": 42,
+    "size": 2
+   },
+   {
+    "ids": [
+     272
+    ],
+    "group": "Gym",
+    "label": "Leader Wallace",
+    "where": "Sootopolis City",
+    "ace": 43,
+    "size": 5
+   },
+   {
+    "ids": [
+     261
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Sidney",
+    "where": "Ever Grande City",
+    "ace": 49,
+    "size": 5
+   },
+   {
+    "ids": [
+     262
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Phoebe",
+    "where": "Ever Grande City",
+    "ace": 51,
+    "size": 5
+   },
+   {
+    "ids": [
+     263
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Glacia",
+    "where": "Ever Grande City",
+    "ace": 53,
+    "size": 5
+   },
+   {
+    "ids": [
+     264
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Drake",
+    "where": "Ever Grande City",
+    "ace": 55,
+    "size": 5
+   },
+   {
+    "ids": [
+     335
+    ],
+    "group": "Champion",
+    "label": "Champion Steven",
+    "where": "Ever Grande City",
+    "ace": 58,
+    "size": 6
+   }
+  ],
+  "frlg": [
+   {
+    "ids": [
+     414
+    ],
+    "group": "Gym",
+    "label": "Leader Brock",
+    "where": "Pewter City",
+    "ace": 14,
+    "size": 2
+   },
+   {
+    "ids": [
+     415
+    ],
+    "group": "Gym",
+    "label": "Leader Misty",
+    "where": "Cerulean City",
+    "ace": 21,
+    "size": 2
+   },
+   {
+    "ids": [
+     416
+    ],
+    "group": "Gym",
+    "label": "Leader Lt. Surge",
+    "where": "Vermilion City",
+    "ace": 24,
+    "size": 3
+   },
+   {
+    "ids": [
+     417
+    ],
+    "group": "Gym",
+    "label": "Leader Erika",
+    "where": "Celadon City",
+    "ace": 29,
+    "size": 3
+   },
+   {
+    "ids": [
+     418
+    ],
+    "group": "Gym",
+    "label": "Leader Koga",
+    "where": "Fuchsia City",
+    "ace": 43,
+    "size": 4
+   },
+   {
+    "ids": [
+     420
+    ],
+    "group": "Gym",
+    "label": "Leader Sabrina",
+    "where": "Saffron City",
+    "ace": 43,
+    "size": 4
+   },
+   {
+    "ids": [
+     419
+    ],
+    "group": "Gym",
+    "label": "Leader Blaine",
+    "where": "Cinnabar Island",
+    "ace": 47,
+    "size": 4
+   },
+   {
+    "ids": [
+     350
+    ],
+    "group": "Gym",
+    "label": "Leader Giovanni",
+    "where": "Viridian City",
+    "ace": 50,
+    "size": 5
+   },
+   {
+    "ids": [
+     410
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Lorelei",
+    "where": "Indigo Plateau",
+    "ace": 54,
+    "size": 5
+   },
+   {
+    "ids": [
+     411
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Bruno",
+    "where": "Indigo Plateau",
+    "ace": 56,
+    "size": 5
+   },
+   {
+    "ids": [
+     412
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Agatha",
+    "where": "Indigo Plateau",
+    "ace": 58,
+    "size": 5
+   },
+   {
+    "ids": [
+     413
+    ],
+    "group": "Elite 4",
+    "label": "Elite Four Lance",
+    "where": "Indigo Plateau",
+    "ace": 60,
+    "size": 5
+   },
+   {
+    "ids": [
+     438,
+     439,
+     440
+    ],
+    "group": "Champion",
+    "label": "Champion (your rival)",
+    "where": "Indigo Plateau",
+    "ace": 63,
+    "size": 6
+   }
+  ]
+ },
+ "modifiers": {
+  "ruby": {
+   "standard": [
+    50
+   ],
+   "ultimate": [
+    50
+   ],
+   "kaizo": [
+    6,
+    50
+   ],
+   "survival": [
+    6,
+    50
+   ],
+   "doubles": [
+    50
+   ]
+  },
+  "sapphire": {
+   "standard": [
+    50
+   ],
+   "ultimate": [
+    50
+   ],
+   "kaizo": [
+    6,
+    50
+   ],
+   "survival": [
+    6,
+    50
+   ],
+   "doubles": [
+    50
+   ]
+  },
+  "emerald": {
+   "standard": [
+    50
+   ],
+   "ultimate": [
+    50
+   ],
+   "kaizo": [
+    6,
+    50
+   ],
+   "survival": [
+    6,
+    50
+   ],
+   "superkaizo": [
+    6,
+    50
+   ],
+   "doubles": [
+    50
+   ]
+  },
+  "firered": {
+   "standard": [
+    50
+   ],
+   "ultimate": [
+    50
+   ],
+   "kaizo": [
+    50
+   ],
+   "survival": [
+    50
+   ],
+   "superkaizo": [
+    50
+   ],
+   "doubles": [
+    50
+   ]
+  },
+  "leafgreen": {
+   "standard": [
+    50
+   ],
+   "ultimate": [
+    50
+   ],
+   "kaizo": [
+    50
+   ],
+   "survival": [
+    50
+   ],
+   "superkaizo": [
+    50
+   ],
+   "doubles": [
+    50
+   ]
+  }
+ },
+ "gameFamily": {
+  "emerald": "emerald",
+  "ruby": "rs",
+  "sapphire": "rs",
+  "firered": "frlg",
+  "leafgreen": "frlg"
+ }
+}
