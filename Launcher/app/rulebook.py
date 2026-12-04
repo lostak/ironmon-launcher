@@ -29,10 +29,15 @@ def _load(path):
 # keywords are curated per rule, and a broad expansion matched too much (QA Q10).
 
 
-def _rule(r, source):
+def _rule(r, source, game_id=None):
     kw = r.get("keywords") or []
+    kw = list(kw) if isinstance(kw, list) else [kw]
+    by_game = r.get("keywords_by_game") or {}
+    if isinstance(by_game, dict):  # names that belong to one game only (gym leaders): searched there, never shown
+        extra = by_game.get(game_id) or []
+        kw += extra if isinstance(extra, list) else [extra]
     return {"id": r["id"], "title": r.get("title", ""), "text": r.get("text", ""), "from": source,
-            "keywords": [str(k) for k in (kw if isinstance(kw, list) else [kw])]}
+            "keywords": [str(k) for k in kw]}
 
 
 def haystack(rule):
@@ -80,7 +85,7 @@ def rules(game_id, mode):
     def put(r, source):
         # same id: the later version replaces the text, keeping the rule's place in the list. "replaces": X puts the
         # rule in X's place and drops X, so a mode never shows a rule next to the one it overrides (QA Q16).
-        new = _rule(r, source)
+        new = _rule(r, source, game_id)
         old = r.get("replaces")
         olds = old if isinstance(old, list) else [old] if old else []
         slot = next((o for o in olds if o in merged), None)

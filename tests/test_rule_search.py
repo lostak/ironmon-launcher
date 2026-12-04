@@ -73,5 +73,22 @@ class MergedRules(unittest.TestCase):
         self.assertIn("kz.accidental_kill", got)
 
 
+
+class BossNames(unittest.TestCase):
+    """Searching a gym leader, Elite Four member or champion by name finds the Gen 1/2 rules about them."""
+
+    def found(self, game, mode, word):
+        return [x["id"] for x in rulebook.rules(game, mode)["rules"] if rulebook.matches(x, word)]
+
+    def test_crystal_kaizo(self):
+        for word in ("whitney", "lance", "falkner", "karen", "red", "clair"):
+            self.assertTrue(self.found("crystal", "kaizo", word), word)
+
+    def test_yellow_and_red(self):
+        for game in ("yellow", "red"):
+            for word in ("brock", "giovanni", "lorelei", "lance"):
+                self.assertTrue(self.found(game, "standard", word), f"{game} {word}")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -329,7 +329,7 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
   `orig.result`, `frlg.win`, and Original to the RSE win rules. verify.py passes; manifest rebuilt.
 - QA scripts: the rules panel is no longer topmost (Q9 fix), so probe.py now finds it as an owned Tk window.
 
-### Q16. The rules panel ignores `replaces`: contradictory rules shown together: open (launcher, rulebook.py)
+### Q16. The rules panel ignores `replaces`: contradictory rules shown together: FIXED (06:13, 0 replaced pairs or duplicate titles in all 60 rulesets)
 - **Repro:** open the rules panel (or `/api/rules?game=emerald&mode=survival`).
 - **Seen:** Survival shows Kaizo's "No healing items outside battle" and Survival's "heal outside gyms" rule that
   replaces it, plus two "Banned abilities". Doubles shows "One Pokemon at a time" next to the two-pivots rule that
@@ -337,7 +337,7 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
 - **Expected:** a rule with `replaces: X` takes X's place (INTEGRATION.md says so). In `rulebook.rules()`, when a
   rule has `replaces`, drop `merged[r["replaces"]]` (or put the new rule in its slot).
 
-### Q17. Gen 1/2 rules: duplicate titles and held items on Gen 1: open (gen12 rules)
+### Q17. Gen 1/2 rules: duplicate titles and held items on Gen 1: FIXED (06:13; Gen 1 'Banned items' now says Gen 1 has no held items; search matches word starts)
 - Gen 1 (Red/Blue/Yellow) shows "Banned items: Some held items are banned (see the game rules)" and "More banned
   items", but Gen 1 has no held items and no game rule lists any. Gen 2 shows "Banned items" and "More banned items"
   twice each (the generic one and the game's list). Gen 1/2 Kaizo and Survival show two "Accidental kills" rules
@@ -345,16 +345,44 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
 - Search noise: "red" (the Gen 2 final boss) matches 21 of 58 Red Survival rules, because search is substring
   (required, covered, transferred...). Gen 1/2 rules have no gym leader or Elite Four keywords ("lance", "whitney": 0 hits).
 
-### Q18. Stats and Attempt log count archived QA runs and don't name parallel runs: open (stats / launcher)
+### Q18. Stats and Attempt log count archived QA runs and don't name parallel runs: FIXED (06:13, archived runs leave the totals; Runs panel)
 - **Seen:** Stats "All games" counts 4 attempts, including the archived QA runs "QA follower test" (Tauros) and
   "QA follower 2" (Lombre), whose attempts are still "Running". The filter chips and "Every game and mode" show three
   identical "Emerald Kaizo" entries (Main, and the two archived runs). The Attempt log has the same three groups.
 - **Expected:** archived runs leave the totals (or sit under a "show archived" switch), their open attempts end
   when the run is archived, and each run is labelled by its name ("Main run", ...).
 
-### Q19. Archiving a run leaves the Play selection and the rules panel on the archived run's mode: open (launcher)
+### Q19. Archiving a run leaves the Play selection and the rules panel on the archived run's mode: FIXED (06:14, `s4-play.png`)
 - **Repro:** launch a QA run of Emerald Standard, close BizHawk, archive it, open the Play tab.
 - **Seen:** "Last played: Emerald Kaizo, attempt 3" is right, but the page selects Emerald Standard, Main shows
   `current: false` in /api/runs, and state.json `last` is `{emerald, standard, run: null}`, so the rules panel
   (which reads `last`) would show Standard rules.
 - **Expected:** after archiving the last-played run, `last` falls back to the Main run (game, ruleset and run).
+
+## Round 11 (06:12 to 06:16), polish build recheck
+- **Stats Runs panel: ok.** Totals now count only active runs (2 attempts, Main). The Runs panel groups by game and
+  mode, shows Main with Continue, "Show 8 archived runs" lists the QA runs with Restore. Restore brought "QA red
+  original" back with Start; Start gave the red "Couldn't start. No Red ROM found ..." banner. Re-archived afterwards.
+- **Play tab ROM folder link: ok.** Clicking `C:\Users\<you>\Ironmon\ROM\Red` opened that folder in Explorer.
+- **Attempt log "open backup folder": ok.** Opened `OneDrive\Desktop\Ironmon\Attempt log backup`. Both Explorer windows closed again.
+- **Emerald Kaizo Continue: ok.** From the real window's Play tab: same seed (RSE Kaizo AutoRandomized.gba), attempt
+  stays 3, game docked, tracker shows Attempts 3 (`s4-continue.png`). Rules panel shows Emerald Kaizo; "heal" finds
+  5 of 46 with word-start highlights; Esc gives the keyboard back to BizHawk (`s4-rules.png`). BizHawk closed afterwards.
+- Gen 1/2 search still has no gym leader keywords ("whitney" 0 hits on Crystal Kaizo; "lance" 0 on Crystal). Minor.
+- Nits: after a failed Start from the Stats Runs panel, the Play tab shows the Main selection, not the run that
+  failed; the "Couldn't start" banner stays on the Attempt log tab until OK is pressed.
+- Small: after Continue on Main at 06:15, /api/runs still gives Main `lastPlayed` 1796368838 (from before midnight); the Runs panel's date for Main would be stale.
+
+## Round 12 (06:17 to 06:20), recheck of (a), (b) and boss-name search
+- **(a) fixed.** Continue on Main at 06:18: /api/runs `lastPlayed` updates, and Stats > Runs shows "attempt 3 · Dec 4, 6:18 AM".
+- **(b) fixed.** Start on a ROM-less run from Stats > Runs: the Play tab now selects that run (Red Original, "QA red
+  original · #0") with the "Couldn't start" banner, and the banner clears when you switch tabs.
+- Small: the first /api/close-bizhawk about 20 s after Continue returned `{"closed": false}` with BizHawk still
+  running; a second call 3 s later closed it. Probably BizHawk still loading; noted only.
+- **Gen 1/2 boss names: ok.** Crystal Kaizo: "whitney" and "lance" find "Gyms and bosses"; Red Kaizo: "brock" and
+  "giovanni" find it; "roxanne" finds nothing on Red.
+- **Gen 3 boss names (my file):** gym leaders, Elite Four and champions added. Family rules (win conditions) carry
+  them as plain keywords; shared mode rules (no way out, gym TMs, 6-Pokemon leaders, boss setup, E4 rules, first-gym
+  shopping) carry `keywords_by_game` so "brock" never finds a rule on Emerald. `tools	est_keywords.py`: 707
+  searches, 0 failures. In the app, "sidney" finds the win condition, but leader names on shared rules (e.g.
+  "roxanne" on Emerald) find nothing until the launcher's rulebook reads `keywords_by_game` (open, launcher).

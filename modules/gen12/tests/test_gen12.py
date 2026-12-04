@@ -438,7 +438,7 @@ class TestSettingsAndRules(unittest.TestCase):
             self.assertEqual(g["rulesets"]["original"]["patches"], [])
         self.assertEqual(m["modes"]["original"]["run_ends"], "final_boss")
         ids = [r["id"] for r in rules.ruleset(1, "original", "yellow")["rules"]]
-        self.assertEqual(ids, ["orig.vanilla", "orig.no_rules", "orig.result", "g1.win"])
+        self.assertEqual(ids, ["orig.vanilla", "orig.no_rules", "orig.result", "g1.win", "g1.bosses"])
 
     def test_decoded_settings_make_sense(self):
         """Decode with the Gen 3 rulesets module's ZX decoder, if present (read-only use)."""
@@ -588,6 +588,17 @@ class TestSettingsAndRules(unittest.TestCase):
         for word in ("leader", "gym", "e4", "elite four"):
             hits = [r["id"] for r in every if word in " ".join(r["keywords"]).lower()]
             self.assertGreaterEqual(len(hits), 4, word)
+
+    def test_leader_and_boss_names_find_rules(self):
+        def hits(gen, mode, game, word):
+            return [r["id"] for r in rules.ruleset(gen, mode, game)["rules"]
+                    if word in (r["title"] + " " + r["text"] + " " + " ".join(r["keywords"])).lower()]
+        for word in ("falkner", "whitney", "clair", "will", "karen", "lance", "red", "janine"):
+            self.assertTrue(hits(2, "kaizo", "crystal", word), word)
+        for word in ("brock", "giovanni", "lorelei", "agatha", "lance"):
+            self.assertTrue(hits(1, "kaizo", "yellow", word), word)
+        self.assertFalse(hits(1, "kaizo", "red", "whitney"))          # names stay with their own generation
+        self.assertFalse(hits(2, "standard", "gold", "giovanni"))
 
     def test_every_rule_has_hidden_search_keywords(self):
         every = [r for m in rules.RULES["modes"].values() for r in m["rules"]]

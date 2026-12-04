@@ -18,6 +18,10 @@
   Reset), and Restore brings them back. "Last played" falls back to the run played most recently, not the archived
   run's mode. Runs archived earlier are tidied at startup. Extra runs are labelled by name in the log and stats
   ("Kaizo · Run 4K2Q"), and the log's game chips filter by run.
+- Runs list dates follow Continue too (`state.played`), a failed start leaves the Play tab on the run that failed, and
+  a finished launch message no longer follows you to other tabs (QA round 11).
+- Rules search reads `keywords_by_game` (gym leader names searched only on their own game). Close BizHawk asks
+  again every 2 s for up to 20 s, so a BizHawk that's still loading closes too.
 - Cleanup: unused colour constants, `winutil.undock/focus`, and docstrings that described the window strategy wrong.
 
 ## 2026-12-04 (morning, later): saves you can't lose, parallel runs

@@ -557,6 +557,7 @@ async function openFolder(p){await api("/api/open",{path:p})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-folder]");if(a){e.preventDefault();openFolder(a.dataset.folder)}});
 
 async function doLaunch(game,ruleset,newSeed,run=null){
+  const g=G&&gameById(game);if(g)sel={gen:g.gen,game,ruleset,run};  // Play shows the run being started, even if it fails
   const r=await fetch("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game,ruleset,newSeed,run})});
   if(r.status===409){showJob("Already working on a launch…");return}
   pollJob();
@@ -566,7 +567,7 @@ async function pollJob(){
   const j=await api("/api/job");
   if(j.running){showJob(`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
   if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
-  if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${esc(j.error).replace(/\n/g,"<br>")}${helpQ(errorCtx(j.error),"what to do")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${esc(j.error).replace(/\n/g,"<br>")}${helpQ(errorCtx(j.error),"what to do")}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
   if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
   loadGames();
 }
@@ -654,6 +655,7 @@ $("f").onsubmit=async e=>{e.preventDefault();
 // ---------------------------------------------------------------- tabs + refresh
 function tab(name,fromHost){if(!fromHost&&EMBEDDED)fetch("/api/nav",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current:name})});
   curTab=name;for(const t of ["play","log","stats","mods","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
+  if(!$("jobBanner").querySelector(".spin"))showJob("");  // a finished launch's message belongs to the tab it was shown on
   if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="mods")loadMods();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
 $("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabHelp").onclick=()=>tab("help");$("tabMods").onclick=()=>tab("mods");
 

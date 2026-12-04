@@ -129,8 +129,11 @@ def bizhawk_running():
 
 def close_bizhawk():
     """Asks BizHawk to close normally (like clicking X), so the game's save RAM is flushed."""
-    subprocess.run(["taskkill", "/IM", "EmuHawk.exe"], capture_output=True, creationflags=NO_WINDOW)
-    for _ in range(40):
+    # A BizHawk that's still loading a ROM or the tracker can ignore the first close request, so ask again every 2 s
+    # for up to 20 s (QA round 12). Never forced: a hard kill would lose the in-game save.
+    for i in range(80):
+        if i % 8 == 0:
+            subprocess.run(["taskkill", "/IM", "EmuHawk.exe"], capture_output=True, creationflags=NO_WINDOW)
         if not bizhawk_running():
             return True
         time.sleep(0.25)
@@ -923,6 +926,7 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     s = state()
     s["last"] = {"game": game_id, "ruleset": catalog.base_ruleset(rs_id), "run": catalog.run_of(rs_id),
                  "t": int(time.time())}
+    s.setdefault("played", {})[catalog.profile_id(game_id, rs_id)] = int(time.time())  # Continue doesn't touch the ROM
     save_state(s)
     progress("Opening BizHawk")
     # The tracker calls bare "java" for J+K+Enter, so make sure BizHawk can find it even before a reboot
@@ -1059,13 +1063,16 @@ def new_run(game_id, rs_id, name=None):
 def run_info(run_id):
     g, r, rec = _split_run_id(run_id)
     rom = current_rom(g, r)
-    last = state().get("last") or {}
+    st = state()
+    last = st.get("last") or {}
+    played = max(int(os.path.getmtime(rom)) if os.path.exists(rom) else 0,
+                 int((st.get("played") or {}).get(catalog.profile_id(g, r)) or 0)) or None
     return {
         "id": run_id, "game": g, "ruleset": catalog.base_ruleset(r), "qualified": r, "default": rec is None,
         "name": run_label(g, r), "gameName": catalog.GAME[g]["name"], "rulesetName": catalog.ruleset_name(r),
         "attempt": attempts_count(g, r), "hasSeed": os.path.exists(rom),
         "created": (rec or {}).get("created"), "status": (rec or {}).get("status", "active"),
-        "lastPlayed": int(os.path.getmtime(rom)) if os.path.exists(rom) else None,
+        "lastPlayed": played,
         "current": last.get("game") == g and last.get("ruleset") == catalog.base_ruleset(r)
                    and (last.get("run") or None) == catalog.run_of(r),
     }

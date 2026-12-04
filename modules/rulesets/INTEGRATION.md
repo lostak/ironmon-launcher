@@ -46,6 +46,11 @@ Each entry in `rulesets` has:
   synonyms and the everyday words a player would type (dead, potion, box, shop, e4, a leader's or rival's name), even
   when the rule text doesn't use them. Each keyword is only on rules it really relates to. Search them along with
   `title` and `text`, but never show them; the manifest and the docs pages leave them out.
+- Shared mode rules about bosses (gyms, Elite Four, champion) also have `keywords_by_game`: `{game id: [names]}`,
+  the gym leaders, Elite Four and champion of that game (Roxanne... on Emerald, Brock... on FireRed). Add
+  `keywords_by_game[<game>]` to a rule's keywords for the game being shown, so "brock" never finds a rule on
+  Emerald. Family game rules (like the win conditions) carry their names in plain `keywords`.
+  `python tools\test_keywords.py` checks every name finds its rules in its own games and nowhere else.
 
 Settings file paths are relative to this folder. `randomizer.jar` is relative too
 (`../../Randomizer/PokeRandoZX.jar`).
