@@ -9,9 +9,11 @@ import time
 import urllib.request
 
 import flash_watch as F
+import probe
 import scenarios as S
 
 B = "http://127.0.0.1:47913"
+SHOT = [None]
 
 
 def api(path, body=None, timeout=20):
@@ -34,6 +36,10 @@ def watch_until(done, before, limit):
                 continue
             if h not in seen:
                 seen[h] = [now - start, now - start, F.text(h), F.cls(h), F.exe(h), rect]
+                if rect[0] > -30000 and rect[0] < 1360 and rect[1] < 715:  # on screen: what does it look like?
+                    seen[h][5] = (rect, "cloaked" if probe.cloaked(h) else "shown")
+                    if SHOT[0] and seen[h][4].lower() == "emuhawk.exe":
+                        probe.screenshot(f"{probe.SHOTS}/{SHOT[0]}-{int(now * 1000) % 100000}.png")
             else:
                 seen[h][1] = now - start
         if end is None and done():
@@ -45,6 +51,7 @@ def watch_until(done, before, limit):
 
 
 def one(game, ruleset, out):
+    SHOT[0] = f"popup-{game}-{ruleset}"
     run = api("/api/runs/new", {"game": game, "ruleset": ruleset, "name": "QA popups"})
     if "id" not in run:
         out(f"{game}-{ruleset}: can't make a QA run: {run}")

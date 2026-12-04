@@ -32,8 +32,9 @@ ENTRIES = [
          "text": "A Custom run keeps the picks it started with, and its attempts and stats are grouped by that setup. "
                  "A different setup is a new run.", "tab": "play"},
         {"title": "Quieter and safer",
-         "text": "Nothing pops up when a game starts: BizHawk appears already in its frame, and its Lua Console never "
-                 "shows. A nightly snapshot of your log, settings and saves goes to "
+         "text": "Nothing pops up when a game starts: the Game tab shows LOADING until the game is drawing, then it "
+                 "appears in its frame. BizHawk's Lua Console and on-screen messages never show. A nightly "
+                 "snapshot of your log, settings and saves goes to "
                  "the OneDrive backup folder. The F11 and Rules keys work again from the first second. The top bar "
                  "is just the lens, the lights and IRONMON now."},
     ]},

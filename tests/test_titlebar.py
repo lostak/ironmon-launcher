@@ -49,6 +49,8 @@ CHILD = textwrap.dedent(r'''
         bx0, by0, bx1, by1 = h.wbtn_rects["close"]
         results["close"] = u.SendMessageW(bar, 0x84, 0, lp(r.left + (bx0 + bx1) // 2, r.top + 10))
         results["edge"] = u.SendMessageW(h.top, 0x84, 0, lp(r.left + 300, r.top + 1))
+        results["close_edge"] = u.SendMessageW(h.top, 0x84, 0, lp(r.left + (bx0 + bx1) // 2, r.top + 1))
+        results["close_edge_child"] = u.SendMessageW(bar, 0x84, 0, lp(r.left + (bx0 + bx1) // 2, r.top + 1))
         h.root.after(300, after_probe)
 
     def after_probe():
@@ -81,6 +83,8 @@ class TitleBarTest(unittest.TestCase):
         self.assertEqual(res["top_lid"], 2)     # ...which calls it caption: drag, double-click, snap
         self.assertEqual(res["close"], 1)       # the drawn buttons stay clickable
         self.assertEqual(res["edge"], 12)       # the top edge resizes
+        self.assertEqual(res["close_edge"], 12)  # above the window buttons too (QA T1)...
+        self.assertEqual(res["close_edge_child"], -1)  # ...even where the bar's own window is under the mouse
         self.assertIsNone(res["fs"])            # nothing to drag in game fullscreen
         self.assertEqual(res["no_tk"], 2)       # answered without calling Tk (the crash)
 

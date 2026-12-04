@@ -85,11 +85,12 @@ class TitleBar:
             z = self.zone(x, y)
         except Exception:
             z = None
-        if z == "button":  # min/max/close reach the top edge, like Windows' own
-            return HTCLIENT
         r = wt.RECT()
         user32.GetWindowRect(self.top, ctypes.byref(r))
-        if not user32.IsZoomed(self.top) and y < r.top + self.grip:
+        zoomed = bool(user32.IsZoomed(self.top))
+        if z == "button" and (zoomed or y >= r.top + self.grip):
+            return HTCLIENT   # maximised, min/max/close reach the screen's top edge, like Windows' own
+        if not zoomed and y < r.top + self.grip:   # otherwise the top edge resizes, above the buttons too (QA T1)
             if x < r.left + self.grip * 2:
                 return HTTOPLEFT
             if x >= r.right - self.grip * 2:

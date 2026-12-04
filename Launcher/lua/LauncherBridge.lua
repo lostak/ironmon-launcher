@@ -302,6 +302,9 @@ local function LauncherBridge()
 		lastCommandId = select(1, readCommand())  -- don't replay an old command
 		speedPath = commandsPath and (commandsPath:match("^(.*[/\\])") or "") .. "bizhawk_speed.txt" or nil
 		lastSpeed = nil
+		-- The tracker refocuses BizHawk with os.execute("AppActivate(...)"), which isn't a command: Windows shows a
+		-- console window with an error for a moment. The launcher gives the game the keyboard itself.
+		if Program and Program.focusBizhawkWindow then Program.focusBizhawkWindow = function() end end
 		-- The tracker's data hooks don't run on the title screen or in menus, so the speed buttons also poll
 		-- from BizHawk's own frame event, about four times a second of real time (cheap at any speed).
 		if commandsPath and event and event.onframeend then

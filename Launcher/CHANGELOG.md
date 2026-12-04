@@ -26,6 +26,15 @@
   Standard adds a second pass or a patch. A `.ironseed` member over 16 MB is refused before it's unpacked.
 - Mods: what a mod needs outside the app (OBS, Streamer.bot, a Twitch account) shows on its card and in Details.
 - A page that closes mid-reply no longer writes a traceback to launcher.log, and a wrong-typed field is a 400.
+- **No white window while a game loads** (QA W1). For ~6 s after a launch the dock showed BizHawk's blank window
+  with "Rewind started", and the launcher's own window froze on PLAY: it was calling into BizHawk while BizHawk's
+  thread was busy loading the tracker. Now the Game tab switches at once and shows a LOADING card in the frame;
+  BizHawk stays hidden and untouched until its Lua first reports its speed (it does that from its frame event, so
+  real frames are on screen), then it's docked and shown in one go (`Host.check_ready`; shown anyway after 15 s if
+  the Lua never reports). BizHawk's on-screen messages are off (`DisplayMessages`), since the launcher shows the
+  speed itself. Tests: `GameReady` in `test_lua_console_hidden`.
+- The top edge of the window resizes above the minimise, maximise and close buttons too (QA T1); maximised, the
+  buttons still reach the top of the screen.
 
 ## 2026-12-04 (night): ideas 1-9, no more console flash
 

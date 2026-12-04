@@ -585,6 +585,12 @@ def ini_set(path, updates):
     write_text_atomic(path, "\n".join(out) + "\n", newline="\r\n")
 
 
+# The tracker's "Refocus emulator after load" runs `AppActivate(<rom>)` through os.execute: that's not a command, so
+# Windows opens a console window with an error in it for ~0.5 s at every game start (live check 2026-12-04). The
+# launcher gives the game the keyboard itself (Host.check_ready).
+TRACKER_QUIET = {"Refocus_emulator_after_load": "false"}
+
+
 def configure_tracker(game_id, rs_id, src):
     """Points the Ironmon Tracker's New Run (J+K+Enter) at this game+ruleset and enables the log bridge."""
     name = catalog.file_stem(game_id, rs_id)
@@ -598,7 +604,8 @@ def configure_tracker(game_id, rs_id, src):
     if not files:  # Original: no seeds to generate. New attempt comes from the launcher (fresh copy, blank save);
         # the run only ends when the whole party faints, not the lead.
         ini_set(TRACKER_SETTINGS, {"tracker": {"Active_Profile": "", "Generate_ROM_each_time": "false", "Use_premade_ROMs": "false",
-                                               "Game_Over_condition": "EntirePartyFaints"}, **bridge})
+                                               "Game_Over_condition": "EntirePartyFaints", **TRACKER_QUIET},
+                                   **bridge})
         return
     settings = files[0]
     profiles = load_json(TRACKER_PROFILES, {})
@@ -627,7 +634,7 @@ def configure_tracker(game_id, rs_id, src):
         "controls": {"Load_next_seed": bindings.tracker_combo(bindings.load())},  # the player's new-seed buttons
         "config": {"Randomizer_JAR": JAR, "Source_ROM": src, "Settings_File": settings},
         "tracker": {"Active_Profile": guid, "Generate_ROM_each_time": "true", "Use_premade_ROMs": "false",
-                    "Game_Over_condition": over},
+                    "Game_Over_condition": over, **TRACKER_QUIET},
         "extensions": {"LauncherBridge": "true"},
         "extconfig": {"LauncherBridge_EventsFile": TRACKER_EVENTS, "LauncherBridge_RunsDir": RUNS,
                       "LauncherBridge_SaveRamDir": os.path.join(BIZHAWK, "GBA", "SaveRAM"),
@@ -678,7 +685,10 @@ def send_bizhawk_command(cmd, arg=""):
 
 
 BIZHAWK_LOOK = {"DispChromeMenuWindowed": False, "DispChromeStatusBarWindowed": False, "AcceptBackgroundInput": False,
-                "SpeedPercent": 100}  # it had been left at 25%, which makes the game crawl
+                "SpeedPercent": 100,  # it had been left at 25%, which makes the game crawl
+                # BizHawk's on-screen messages ("Rewind started" over the first frames of every game, "Speed 200%"):
+                # the launcher shows the speed itself and nothing else should pop up over the game (QA W1, 2026-12-04)
+                "DisplayMessages": False}
 
 # Tracker colours that match the launcher's default look (applied once; change it in the tracker's settings any time).
 # Every colour comes from skins.py (REVIEW #13).

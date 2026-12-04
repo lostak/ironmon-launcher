@@ -74,6 +74,68 @@ class GameWindow(unittest.TestCase):
         self.assertEqual((x, y), (1365, 719))
 
 
+class GameReady(unittest.TestCase):
+    """QA W1 (2026-12-04): a new BizHawk was shown and docked while it was still loading the ROM and the tracker, a
+    white window with "Rewind started" for ~6 s. Now it stays hidden (the Game tab shows a loading card) until its
+    Lua reports in, then it's docked and shown in one go."""
+    def setUp(self):
+        from app import host
+        self.Host = host.Host
+        self.calls = []
+        self.addCleanup(lambda: os.path.exists(core.SPEED_FILE) and os.remove(core.SPEED_FILE))
+        if os.path.exists(core.SPEED_FILE):
+            os.remove(core.SPEED_FILE)
+
+    def stub(self, adopted_ago=0.0):
+        H, calls = self.Host, self.calls
+
+        class Stub:
+            READY_GRACE, READY_TIMEOUT = H.READY_GRACE, H.READY_TIMEOUT
+            check_ready = H.check_ready
+            game, popped, tab, game_ready, ready_seen = 1234, False, "game", False, None
+            adopted_at = time.time() - adopted_ago
+
+            def foreground_is_ours(self, main):
+                return False
+
+            def adopt(self, hwnd):
+                calls.append(("adopt", hwnd))
+
+            def show(self, tab, activate=True):
+                calls.append(("show", tab))
+        return Stub()
+
+    def test_waits_for_the_lua_then_docks_and_shows(self):
+        s = self.stub()
+        s.check_ready()
+        self.assertFalse(s.game_ready)
+        self.assertEqual(self.calls, [])                 # nothing touches the loading BizHawk
+        with open(core.SPEED_FILE, "w") as f:
+            f.write("100")
+        s.check_ready()
+        self.assertFalse(s.game_ready)                   # a moment's grace for its first frames
+        s.ready_seen -= s.READY_GRACE + 0.1
+        s.check_ready()
+        self.assertTrue(s.game_ready)
+        self.assertEqual(self.calls, [("adopt", 1234), ("show", "game")])
+
+    def test_shown_anyway_if_the_lua_never_reports(self):
+        s = self.stub(adopted_ago=self.Host.READY_TIMEOUT + 1)
+        s.check_ready()
+        self.assertTrue(s.game_ready)
+        self.assertEqual(self.calls, [("adopt", 1234), ("show", "game")])
+
+    def test_popped_out_while_loading_is_left_alone(self):
+        s = self.stub(adopted_ago=self.Host.READY_TIMEOUT + 1)
+        s.popped = True
+        s.check_ready()
+        self.assertTrue(s.game_ready)
+        self.assertEqual(self.calls, [])
+
+    def test_no_onscreen_messages(self):
+        self.assertIs(core.BIZHAWK_LOOK["DisplayMessages"], False)   # "Rewind started" over the first frames
+
+
 @unittest.skipIf(os.environ.get("IRONMON_FAST"), "IRONMON_FAST")
 class Hook(unittest.TestCase):
     def test_hidden_as_it_appears(self):

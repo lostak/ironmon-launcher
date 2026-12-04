@@ -300,6 +300,13 @@ def show(hwnd, visible):
         user32.ShowWindow(hwnd, SW_SHOW if visible else SW_HIDE)
 
 
+def show_async(hwnd, visible):
+    """show() for another program's window that may be too busy to answer (BizHawk while its Lua starts): posted,
+    never waited on, so the launcher's own window keeps painting."""
+    if is_window(hwnd):
+        user32.ShowWindowAsync(ctypes.c_void_p(hwnd), SW_SHOW if visible else SW_HIDE)
+
+
 def close(hwnd):
     if is_window(hwnd):
         user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)

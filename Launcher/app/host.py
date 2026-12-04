@@ -834,6 +834,10 @@ class Host:
             (gx, gy, gw, gh), seam, _ = skins.draw(self.canvas, cw, ch, skin, self.game_aspect if hide else self.aspect,
                                                    self.game_aspect, self.caption())
             cx, cy = self.canvas.winfo_rootx(), self.canvas.winfo_rooty()
+            if not self.game_ready:
+                self.draw_loading(gx, gy, gw, gh)
+                self.place_seam(None)
+                return
             if hide:
                 # BizHawk still draws the tracker; size it so the game fills the frame and clip the rest away
                 full_w = round(gh * self.aspect)
@@ -856,15 +860,21 @@ class Host:
     def show(self, tab, activate=True):
         self.tab = tab
         minimized = bool(w.user32.IsIconic(self.top))
-        w.show(self.page, tab == "launcher")
+        if tab == "launcher" or not (self.page and w.user32.IsWindowVisible(self.page)):
+            w.show(self.page, tab == "launcher")
+        else:
+            # The page (Edge, its own window over ours) is hidden only once the tab replacing it has painted under
+            # it: hidden first, the body showed white for ~0.4 s while this tick finished (live check, 2026-12-04).
+            self.root.after(60, lambda: self.tab != "launcher" and w.show(self.page, False))
         if tab == "game" and self.game and not self.popped:
             self.stage.place(x=0, y=0, relwidth=1, relheight=1)
             self.stage.lift()
             self.root.update_idletasks()
         else:
             self.stage.place_forget()
-        if self.game and not self.popped:
-            w.show(self.game, tab == "game" and not minimized)
+        game_visible = tab == "game" and not minimized and self.game_ready
+        if self.game and not self.popped and not game_visible:
+            w.show_async(self.game, False)   # async: BizHawk's thread may be busy starting the tracker
         if tab == "console" and not self.native_console:
             self.console_view.frame.place(x=0, y=0, relwidth=1, relheight=1)
             self.console_view.frame.lift()
@@ -886,9 +896,14 @@ class Host:
         else:
             self.placeholder.place_forget()
         self.layout()
+        if self.game and not self.popped and game_visible:
+            w.show_async(self.game, True)    # shown only once it's drawing (game_ready) and placed (layout)
+            if not self.game_nudged:
+                self.game_nudged = True
+                self.root.after(300, self.nudge_game)
         self.paint_tabs()
         if activate:
-            if tab == "game" and self.game:
+            if tab == "game" and self.game and self.game_ready:
                 w.activate(self.game)
             elif tab == "console" and self.native_console and self.console:
                 w.bring_to_front(self.console)
@@ -997,12 +1012,16 @@ class Host:
         screen (tick, unpark_stale)."""
         self.parked = {}
         self.adopted_at, self.placed_rect, self.need_layout = 0.0, None, False
+        self.game_ready, self.ready_seen, self.game_nudged = True, None, True
 
         def park(hwnd):   # Win32 only (runs in the hook's thread): no Tk here
             if os.environ.get("IRONMON_NO_GAME") or self.popped:
                 return
             if self.game and hwnd != self.game:
                 return   # another BizHawk while ours is docked: not ours to move
+            if hwnd == self.game and not self.game_ready:
+                w.user32.ShowWindowAsync(ctypes.c_void_p(hwnd), 0)   # shown before it draws: hidden till ready
+                return
             if hwnd == self.game:
                 # docked already, but BizHawk shows its window where it likes once it's ready (live check: the
                 # launcher adopts it while it's still hidden). Only in the first seconds, and never once it's where
@@ -1019,6 +1038,55 @@ class Host:
         except Exception:
             self._game_hook = None
             core.note_error("host.hook_game_window")
+
+    READY_GRACE = 0.4     # s after BizHawk's Lua first reports in: its first frames are on screen by then
+    READY_TIMEOUT = 15.0  # s: shown anyway if it never reports (no tracker, or the script failed)
+
+    def foreground_is_ours(self, main):
+        fg = w.user32.GetForegroundWindow()
+        return bool(fg in (self.top, main) or (self.page and fg == self.page) or w.user32.GetAncestor(fg, 2) == self.top
+                    or (fg and not w.user32.IsWindowVisible(fg) and _exe_of(fg).endswith("msedge.exe")))
+
+    def check_ready(self):
+        """A just-started BizHawk is ready once its Lua (LauncherBridge.lua, gen12_launcher.lua) writes its speed:
+        that happens from its frame event, so the tracker is up and real frames are being drawn. Then it's docked,
+        shown and given the keyboard, in one go."""
+        now = time.time()
+        if self.ready_seen is None and core.bizhawk_speed() is not None:
+            self.ready_seen = now
+        if not ((self.ready_seen and now - self.ready_seen >= self.READY_GRACE) or now - self.adopted_at > self.READY_TIMEOUT):
+            return
+        self.game_ready = True
+        if self.popped:   # popped out while it loaded: it's the user's own window now
+            return
+        ours = self.foreground_is_ours(self.game)
+        self.adopt(self.game)
+        self.show(self.tab, activate=bool(ours) and self.tab == "game")
+        if ours and self.tab == "game":
+            w.force_foreground(self.game)
+
+    def nudge_game(self):
+        """BizHawk's picture can stay blank (black, then grey) when its window was created hidden and is shown
+        without being resized afterwards (live check 2026-12-04: it opens at the dock spot already the dock's size,
+        so docking it changed nothing). A 1-pixel resize and back makes it draw again."""
+        if not (self.game and self.game_ready and not self.popped and w.user32.IsWindowVisible(self.game)):
+            return
+        l, t, r, b = w.window_rect(self.game)
+        w.place(self.game, l, t, r - l + 1, b - t)
+        w.place(self.game, l, t, r - l, b - t)
+
+    def draw_loading(self, gx, gy, gw, gh):
+        """The Game tab's frame with a loading card where the game will be, while BizHawk starts (check_ready)."""
+        cv = self.canvas
+        cv.delete("loading")
+        mx, my = gx + gw // 2, gy + gh // 2
+        try:
+            self._loading_img = pixfont.image("LOADING", self.C["accent"], 3, shadow=self.C["shadow"])
+            cv.create_image(mx, my - 14, image=self._loading_img, tags="loading")
+        except Exception:
+            cv.create_text(mx, my - 14, text="LOADING", fill=self.C["accent"], font=(MONO, 18, "bold"), tags="loading")
+        cv.create_text(mx, my + 22, text="Starting the game and the tracker…", fill=self.C["muted"], font=(MONO, 10),
+                       tags="loading")
 
     def unpark_stale(self):
         """A parked BizHawk window that hasn't been docked after 6 s comes back on screen."""
@@ -1054,13 +1122,18 @@ class Host:
             if main and main != self.game:
                 self.aspect, self.game_aspect = self.picture_shape(main)
                 self.game, self.popped = main, False
-                self.adopted_at = time.time()
-                self.adopt(main)
-                fg = w.user32.GetForegroundWindow()
-                ours = fg in (self.top, main) or (self.page and fg == self.page) or                     w.user32.GetAncestor(fg, 2) == self.top or (fg and not w.user32.IsWindowVisible(fg)
-                                                                 and _exe_of(fg).endswith("msedge.exe"))
+                self.adopted_at, self.ready_seen = time.time(), None
+                # A BizHawk that's already running (the launcher restarted) is ready now. A new one isn't until its
+                # Lua reports in (check_ready): until then the Game tab shows a loading card and BizHawk stays hidden
+                # and untouched, because its thread is busy loading the ROM and the tracker (QA W1: a white window
+                # with "Rewind started" for ~6 s, and the launcher's own window frozen on PLAY while it waited).
+                self.game_ready = core.bizhawk_speed() is not None
+                self.game_nudged = False   # its first showing gets a nudge (nudge_game)
+                ours = self.foreground_is_ours(main)
+                if self.game_ready:
+                    self.adopt(main)
                 self.show("game", activate=bool(ours))  # don't pull the game over another app
-                if ours:
+                if ours and self.game_ready:
                     w.force_foreground(main)  # the keyboard goes to the game, not the hidden page (QA)
             elif not main and self.game:
                 self.saved.pop(self.game, None)
@@ -1078,7 +1151,9 @@ class Host:
                 self.show(self.tab, activate=False)
             if console and not self.native_console and w.user32.IsWindowVisible(console):
                 w.show(console, False)  # it stays open (closing it stops the tracker), just out of sight
-            if console and not self.native_console and self.game and w.user32.GetForegroundWindow() == console:
+            if self.game and not self.game_ready:
+                self.check_ready()
+            if console and not self.native_console and self.game and self.game_ready and w.user32.GetForegroundWindow() == console:
                 w.force_foreground(self.game)  # the hidden console kept the keyboard after launch: give it to the game
             self.unpark_stale()
             if not self.game and not core.GAME_SPOT:   # no game docked yet: the frame's corner is close enough
@@ -1087,7 +1162,8 @@ class Host:
             if self.need_layout and self.game:
                 self.need_layout = False
                 self.layout()
-            self.console_view.poll()
+            if self.game_ready or not self.game:   # a starting BizHawk doesn't answer: don't wait on it every tick
+                self.console_view.poll()
             self.update_title()
             if self.game:
                 self.sync_speed()
