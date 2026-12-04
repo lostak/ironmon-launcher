@@ -38,6 +38,7 @@ PATCHES = {
 
 # ---------------------------------------------------------------- rulesets
 RULESET_INFO = {
+    "original": ("Original", "The unmodified game: no randomizer, no Ironmon rules."),
     "standard": ("Standard", "The base Ironmon rules."),
     "ultimate": ("Ultimate", "Standard plus dungeon, healing and item limits."),
     "kaizo": ("Kaizo", "The classic: one Pokemon, tough trainers, very limited healing."),
@@ -123,6 +124,8 @@ GEN12 = _load_gen12()
 
 def _from_gen12(game_id, rs_id):
     r = ((GEN12.get("games") or {}).get(game_id) or {}).get("rulesets", {}).get(rs_id)
+    if r is not None and rs_id == "original":
+        return _original(r.get("notes"))
     if not r or not r.get("steps"):
         return None
     try:
@@ -138,11 +141,24 @@ def _from_gen12(game_id, rs_id):
     }
 
 
+def _original(notes=None):
+    """The Original ruleset: the ROM exactly as it is. No steps (nothing to randomize), no prereq, no patches."""
+    name, desc = RULESET_INFO["original"]
+    return {"id": "original", "name": name, "desc": desc, "steps": [], "prereq": None, "patches": [],
+            "status": "vanilla", "notes": notes or [], "vanilla": True}
+
+
+def is_original(rs_id):
+    return rs_id == "original"
+
+
 def _from_manifest(game_id, rs_id):
     entry = MANIFEST.get(f"{game_id}-{rs_id}")
     if not entry:
         return None
     r, files = entry
+    if rs_id == "original" or r.get("vanilla"):
+        return _original(r.get("notes"))
     if r.get("status") == "unsupported" or not r.get("steps"):
         return False
     steps = r["steps"]
@@ -167,10 +183,34 @@ class ManifestMissing(RuntimeError):
     """A module manifest the catalog needs is missing or unreadable."""
 
 
+# ---------------------------------------------------------------- runs (parallel runs, SAVES.md part 2)
+# A run is one game + ruleset save slot. The default run of each pair is the ruleset id itself ("kaizo"), with the
+# names it always had. Extra runs are "<ruleset>@<run id>" ("kaizo@r4k2q"): that qualified id flows through the
+# launcher unchanged, and every name derived from it (ROM, save, attempts file, tracker notes, profile) is its own.
+def base_ruleset(rs_id):
+    """'kaizo@r4k2q' -> 'kaizo' (a plain ruleset id comes back as is)."""
+    return str(rs_id).split("@", 1)[0]
+
+
+def run_of(rs_id):
+    """'kaizo@r4k2q' -> 'r4k2q'; None for the default run."""
+    parts = str(rs_id).split("@", 1)
+    return parts[1] if len(parts) == 2 and parts[1] else None
+
+
+def with_run(rs_id, run_id):
+    return f"{base_ruleset(rs_id)}@{run_id}" if run_id else base_ruleset(rs_id)
+
+
+def ruleset_name(rs_id):
+    return (RULESET_INFO.get(base_ruleset(rs_id)) or (base_ruleset(rs_id),))[0]
+
+
 def ruleset(game_id, rs_id):
     """Resolved recipe for one game + ruleset, or None if that combination doesn't exist.
     Raises ManifestMissing when the manifest for the game's generation can't be read: playing with
-    out-of-date settings silently would be worse than saying so."""
+    out-of-date settings silently would be worse than saying so. A run-qualified id gets its ruleset's recipe."""
+    rs_id = base_ruleset(rs_id)
     g = GAME[game_id]
     if rs_id not in RULESET_INFO:
         return None
@@ -200,8 +240,9 @@ def profile_id(game_id, rs_id):
 
 
 def profile_name(game_id, rs_id):
-    """Human name; also the stem of the settings file and the generated ROM."""
-    return f"{GAME[game_id]['name']} {RULESET_INFO[rs_id][0]}"
+    """Human name; also the stem of the settings file and the generated ROM. Extra runs add ' run-<id>'."""
+    run = run_of(rs_id)
+    return f"{GAME[game_id]['name']} {ruleset_name(rs_id)}" + (f" run-{run}" if run else "")
 
 
 # Emerald Kaizo keeps the file names of the setup that existed before the launcher, so the
@@ -215,6 +256,7 @@ def file_stem(game_id, rs_id):
 
 
 def split_profile(pid):
+    """'emerald-kaizo' -> ('emerald', 'kaizo'); a run's 'emerald-kaizo@r4k2q' -> ('emerald', 'kaizo@r4k2q')."""
     game_id, rs_id = pid.split("-", 1)
     return game_id, rs_id
 

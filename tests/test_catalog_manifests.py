@@ -128,7 +128,6 @@ class OriginalRuleset(unittest.TestCase):
                 self.assertEqual((r["status"], r["steps"], r["needs_from_user"]), ("vanilla", [], []))
                 self.assertTrue(r["vanilla"])
 
-    @known_issue("Original", "the launcher doesn't offer the Original ruleset yet")
     def test_launcher_offers_original_with_no_steps(self):
         for r in [r for r in GEN3["rulesets"] if r.get("vanilla")]:
             with self.subTest(r["id"]):
@@ -160,7 +159,7 @@ class AllRulesets(unittest.TestCase):
         return {f"{g['id']}-{r['id']}" for g in catalog.GAMES for r in catalog.rulesets_for(g["id"])}
 
     def test_every_offered_ruleset_is_in_a_manifest(self):
-        known = {r["id"] for r in GEN3["rulesets"]} | {f"{g}-{rs}" for g, rs, _ in gen12_rulesets()}
+        known = {r["id"] for r in GEN3["rulesets"]} | {f"{g}-{rs}" for g, rs, _ in gen12_rulesets(True)}
         self.assertEqual(self.catalog_ids() - known, set())
 
     def test_every_settings_string_passes_the_randomizer_crc(self):

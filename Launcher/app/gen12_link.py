@@ -126,12 +126,13 @@ def start(game_id, rs_id):
     stop()
     gen12 = _import()
     attempt = core.attempts_count(game_id, rs_id)
-    gen12_rs = rs_id if rs_id in ("standard", "ultimate", "kaizo", "survival") else "kaizo"
+    base = catalog.base_ruleset(rs_id)
+    gen12_rs = base if base in ("standard", "ultimate", "kaizo", "survival", "original") else "kaizo"
     session = gen12.Session(RUNTIME, ruleset=gen12_rs, attempt=attempt, game=game_id)
     session.bridge_config()
     write_wrapper_config()
     pid = catalog.profile_id(game_id, rs_id)
-    name = f"{catalog.GAME[game_id]['name']} {catalog.RULESET_INFO[rs_id][0]}"
+    name = catalog.profile_name(game_id, rs_id)
     session.set_overlay(f"{name}  -  attempt {attempt}")
     _stop.clear()
 

@@ -11,7 +11,7 @@ def ruleset(gen, mode, game=None):
 
     rules are in reading order: inherited modes first, then the mode's own rules, then game-specific
     rules for that gen (only those for `game`, a game id, when a rule lists its games). Each rule has id, title,
-    text and 'from' (the mode it comes from, or 'gen1'/'gen2').
+    text, 'keywords' (hidden search words, never shown) and 'from' (the mode it comes from, or 'gen1'/'gen2').
     """
     if mode not in RULES["modes"]:
         raise ValueError(f"unknown ruleset {mode!r}; expected one of {', '.join(MODES)}")
@@ -23,7 +23,8 @@ def ruleset(gen, mode, game=None):
     key = f"gen{gen}"
     for r in RULES["game_rules"].get(key, []):
         if mode in r["modes"] and (game is None or game in r.get("games", [game])):
-            out.append({"id": r["id"], "title": r["title"], "text": r["text"], "from": key})
+            out.append({"id": r["id"], "title": r["title"], "text": r["text"], "keywords": r.get("keywords", []),
+                        "from": key})
     return {
         "id": mode, "name": m["name"], "official": m["official"], "run_ends": m["run_ends"],
         "summary": m["summary"], "status_note": m.get("status_note"),

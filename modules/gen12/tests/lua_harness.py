@@ -26,7 +26,7 @@ def find_lua():
 
 
 MOCK = r'''
-local WRAM_HEX, TITLE, FRAMES, HOLD, CFG = ...
+local WRAM_HEX, TITLE, FRAMES, HOLD, CFG, EXTRA = ...
 local wram = {}
 for i = 1, #WRAM_HEX, 2 do wram[#wram + 1] = tonumber(WRAM_HEX:sub(i, i + 1), 16) end
 local frame = 0
@@ -55,21 +55,25 @@ emu = { frameadvance = function() frame = frame + 1; if frame >= FRAMES then err
 local realdofile = dofile
 dofile = function(p) if p:match("gen12_bridge_config%.lua$") then return CFG end return realdofile(p) end
 print = function() end
+FRAME = function() return frame end
+if EXTRA and EXTRA ~= "" then assert(load(EXTRA))() end
 '''
 
 
-def run_bridge(lib, script, out_dir, wram, title, frames=60, hold_combo=False):
+def run_bridge(lib, script, out_dir, wram, title, frames=60, hold_combo=False, extra_cfg="", extra_lua=""):
+    """extra_cfg: more fields for the bridge config table; extra_lua: runs after the mock, to change parts of it.
+    The save folder is out_dir unless extra_cfg sets saveram_dir, so no test touches a real BizHawk folder."""
     L = lib.luaL_newstate()
     lib.luaL_openlibs(L)
     try:
         def q(s):
             return '"' + s.replace("\\", "/") + '"'
-        cfg = "{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15 }" % (
+        cfg = "{ dump = %s, requests = %s, overlay = %s, load = %s, every = 15, saveram_dir = %s%s }" % (
             q(os.path.join(out_dir, "wram.bin")), q(os.path.join(out_dir, "requests.jsonl")), q(os.path.join(out_dir, "overlay.txt")),
-            q(os.path.join(out_dir, "load_rom.txt")))
+            q(os.path.join(out_dir, "load_rom.txt")), q(out_dir), (", " + extra_cfg) if extra_cfg else "")
         driver = (
             "local mock = load([==[" + MOCK + "]==])\n"
-            f"mock('{bytes(wram).hex()}', '{title.decode()}', {frames}, {'true' if hold_combo else 'false'}, {cfg})\n"
+            f"mock('{bytes(wram).hex()}', '{title.decode()}', {frames}, {'true' if hold_combo else 'false'}, {cfg}, [==[{extra_lua}]==])\n"
             f"local ok, err = pcall(dofile, {q(script)})\n"
             "if not ok and err ~= '__done__' then error(err, 0) end\n"
         )

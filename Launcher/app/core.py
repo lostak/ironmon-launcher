@@ -369,6 +369,16 @@ def write_atomic(path, data):
     mark_cache(path)
 
 
+def write_text_atomic(path, text):
+    """A small text file written through a temp file, so a crash never leaves it half written (SAVES.md #7)."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def mark_cache(path):
     """Records a finished cache file's size; cache_ok() trusts only files that match."""
     with open(path + ".ok", "w", encoding="utf-8") as f:
@@ -385,7 +395,8 @@ def cache_ok(path):
 
 def source_rom(game_id, rs_id, progress=lambda m: None):
     """Builds (once, cached) the ROM every seed for this game+ruleset is randomized from:
-    vanilla ROM, plus any patches, plus the 60% level boost prerequisite step."""
+    vanilla ROM, plus any patches, plus the 60% level boost prerequisite step. Shared by every run of the pair."""
+    rs_id = catalog.base_ruleset(rs_id)
     g = catalog.GAME[game_id]
     r = catalog.ruleset(game_id, rs_id)
     rom = find_rom(game_id)
@@ -395,6 +406,8 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
         raise LaunchError(f"{rom['name']} doesn't look like Pokemon {g['name']}. Check the ROM in {game_folder(game_id)}")
     path = rom["path"]
     ext = os.path.splitext(path)[1].lower()
+    if r.get("vanilla"):  # Original: the ROM exactly as it is (no ruleset patches, no ROM mods)
+        return path
     mods = enabled_rom_mods(game_id)
     if not r["patches"] and not r["prereq"] and not mods:
         return path
@@ -483,6 +496,8 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
 def settings_files(game_id, rs_id):
     r = catalog.ruleset(game_id, rs_id)
     name = catalog.file_stem(game_id, rs_id)
+    if not r["steps"]:  # Original: nothing to randomize
+        return []
     if len(r["steps"]) == 1:
         return [write_rnqs(os.path.join(SETTINGS_DIR, f"{name}.rnqs"), r["steps"][0])]
     return [write_rnqs(os.path.join(SETTINGS_DIR, f"{name} part {i + 1}.rnqs"), s) for i, s in enumerate(r["steps"])]
@@ -520,8 +535,7 @@ def reset_attempts(game_id, rs_id):
         path = attempts_file(game_id, rs_id)
         if os.path.exists(path):
             shutil.copyfile(path, path + f".before-reset-{time.strftime('%Y%m%d-%H%M%S')}")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("0")
+        write_text_atomic(path, "0")
     else:
         s = state()
         s["profiles"].setdefault(catalog.profile_id(game_id, rs_id), {})["attempt"] = 0
@@ -552,7 +566,14 @@ def roll(game_id, rs_id, progress=lambda m: None):
             shutil.copyfile(out, prev)
             if os.path.exists(out + ".log"):
                 shutil.copyfile(out + ".log", prev + ".log")
-        progress("Randomizing a new seed")
+        if not steps:  # Original: a fresh copy of the clean ROM (its own file, so its save is its own too)
+            progress("Copying the original game")
+            for stale in (out + ".log", out + ".part1.log"):
+                if os.path.exists(stale):
+                    os.replace(stale, stale + ".previous")
+            write_atomic(out, open(src, "rb").read())
+        else:
+            progress("Randomizing a new seed")
         cur = src
         for i, rnqs in enumerate(steps):
             last = i == len(steps) - 1
@@ -568,8 +589,7 @@ def roll(game_id, rs_id, progress=lambda m: None):
             if os.path.exists(src_log):
                 shutil.copyfile(src_log, run_file(stem, n, suffix))
         if g["gen"] == 3:
-            with open(attempts_file(game_id, rs_id), "w") as f:
-                f.write(str(n))
+            write_text_atomic(attempts_file(game_id, rs_id), str(n))
         s = state()
         p = s["profiles"].setdefault(pid, {})
         p.update({"attempt": n, "rom": out, "seed": read_seed(out + ".log") or read_seed(out + ".part1.log")})
@@ -627,7 +647,19 @@ def ini_set(path, updates):
 def configure_tracker(game_id, rs_id, src):
     """Points the Ironmon Tracker's New Run (J+K+Enter) at this game+ruleset and enables the log bridge."""
     name = catalog.file_stem(game_id, rs_id)
-    settings = settings_files(game_id, rs_id)[0]
+    files = settings_files(game_id, rs_id)
+    os.makedirs(TRACKER_EXT_DIR, exist_ok=True)
+    shutil.copyfile(EXT_SRC, os.path.join(TRACKER_EXT_DIR, "LauncherBridge.lua"))
+    bridge = {"extensions": {"LauncherBridge": "true"},
+              "extconfig": {"LauncherBridge_EventsFile": TRACKER_EVENTS, "LauncherBridge_RunsDir": RUNS,
+                            "LauncherBridge_SaveRamDir": os.path.join(BIZHAWK, "GBA", "SaveRAM"),
+                            "LauncherBridge_CommandsFile": COMMANDS_FILE}}
+    if not files:  # Original: no seeds to generate. New attempt comes from the launcher (fresh copy, blank save);
+        # the run only ends when the whole party faints, not the lead.
+        ini_set(TRACKER_SETTINGS, {"tracker": {"Active_Profile": "", "Generate_ROM_each_time": "false", "Use_premade_ROMs": "false",
+                                               "Game_Over_condition": "EntirePartyFaints"}, **bridge})
+        return
+    settings = files[0]
     profiles = load_json(TRACKER_PROFILES, {})
     guid = f"launcher-{catalog.profile_id(game_id, rs_id)}"
     for g, p in profiles.items():  # reuse a profile the tracker already has for these settings
@@ -806,14 +838,35 @@ def ensure_controls():
             f.write((b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
 
 
+def set_aside(path):
+    """Moves a file to <path>.previous. An older .previous is kept under a date stamp first: nothing is ever
+    deleted (SAVES.md #2). Returns the new path, or None if there was nothing to move."""
+    if not os.path.exists(path):
+        return None
+    prev = path + ".previous"
+    if os.path.exists(prev):
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        old, n = f"{prev}-{stamp}", 1
+        while os.path.exists(old):
+            n += 1
+            old = f"{prev}-{stamp}-{n}"
+        os.replace(prev, old)
+    os.replace(path, prev)
+    return prev
+
+
 def clear_save(rom):
     """A new attempt starts from a blank save, so there's no need for Up+B+Select on the title screen.
-    The old save is kept next to it as .previous, never deleted outright."""
-    name = os.path.splitext(os.path.basename(rom))[0] + ".SaveRAM"
+    The old save is kept next to it as .previous (older ones date-stamped), never deleted. Savestates of the old
+    seed are set aside the same way, so they can't be loaded on the new one (SAVES.md #5)."""
+    stem = os.path.splitext(os.path.basename(rom))[0]
     for folder in ("GBA", "Gameboy", "GB", "GBC"):
-        path = os.path.join(BIZHAWK, folder, "SaveRAM", name)
-        if os.path.exists(path):
-            os.replace(path, path + ".previous")
+        set_aside(os.path.join(BIZHAWK, folder, "SaveRAM", stem + ".SaveRAM"))
+        states = os.path.join(BIZHAWK, folder, "State")
+        if os.path.isdir(states):
+            for f in os.listdir(states):
+                if f.startswith(stem + ".") and f.endswith(".State"):
+                    set_aside(os.path.join(states, f))
 
 
 # ---------------------------------------------------------------- launch
@@ -851,7 +904,8 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
                 _log(f"Gen 1/2 add-ons skipped: {e}")
     ensure_controls()
     s = state()
-    s["last"] = {"game": game_id, "ruleset": rs_id, "t": int(time.time())}
+    s["last"] = {"game": game_id, "ruleset": catalog.base_ruleset(rs_id), "run": catalog.run_of(rs_id),
+                 "t": int(time.time())}
     save_state(s)
     progress("Opening BizHawk")
     # The tracker calls bare "java" for J+K+Enter, so make sure BizHawk can find it even before a reboot
@@ -924,3 +978,156 @@ def game_status():
             "rulesets": rulesets,
         })
     return out
+
+
+# ---------------------------------------------------------------- parallel runs (SAVES.md part 2)
+# Any number of runs can be in progress at once: different games, different rulesets, or the same game + ruleset
+# several times. Each run has its own seed ROM, so its own save, attempt counter and tracker notes. The default run of
+# a game + ruleset is the ruleset id itself (everything it always had, untouched); extra runs are registered here and
+# use the run-qualified ruleset id "<ruleset>@<run id>" everywhere (see catalog.base_ruleset). One BizHawk at a time:
+# switching runs = Continue on another run.
+RUNS_FILE = os.path.join(DATA, "runs.json")
+_runs_lock = threading.RLock()
+
+
+def _runs_db():
+    db = load_json(RUNS_FILE, {"version": 1, "runs": {}})
+    db.setdefault("runs", {})
+    return db
+
+
+def _new_run_id(taken):
+    import secrets
+    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+    while True:
+        rid = "r" + "".join(secrets.choice(alphabet) for _ in range(4))
+        if rid not in taken:
+            return rid
+
+
+def _split_run_id(run_id):
+    """A run id is either a registered extra run ('r4k2q') or a default run ('emerald-kaizo')."""
+    rec = _runs_db()["runs"].get(run_id)
+    if rec:
+        return rec["game"], catalog.with_run(rec["ruleset"], run_id), rec
+    if "-" in str(run_id):
+        g, r = catalog.split_profile(run_id)
+        if g in catalog.GAME and catalog.ruleset(g, r):
+            return g, catalog.base_ruleset(r), None
+    raise LaunchError(f"No run called {run_id}.")
+
+
+def run_label(game_id, rs_id):
+    run = catalog.run_of(rs_id)
+    if not run:
+        return "Main run"
+    rec = _runs_db()["runs"].get(run) or {}
+    return rec.get("name") or f"Run {run[1:].upper()}"
+
+
+def new_run(game_id, rs_id, name=None):
+    """Registers a new, empty run of this game + ruleset. Nothing is built until it's played."""
+    if game_id not in catalog.GAME or not catalog.ruleset(game_id, rs_id):
+        raise LaunchError("That ruleset isn't available for this game.")
+    with _runs_lock:
+        db = _runs_db()
+        rid = _new_run_id(set(db["runs"]))
+        rec = {"id": rid, "game": game_id, "ruleset": catalog.base_ruleset(rs_id), "created": int(time.time()),
+               "status": "active", "name": (str(name).strip()[:40] if name else "")}
+        db["runs"][rid] = rec
+        save_json(RUNS_FILE, db)
+    return run_info(rid)
+
+
+def run_info(run_id):
+    g, r, rec = _split_run_id(run_id)
+    rom = current_rom(g, r)
+    last = state().get("last") or {}
+    return {
+        "id": run_id, "game": g, "ruleset": catalog.base_ruleset(r), "qualified": r, "default": rec is None,
+        "name": run_label(g, r), "gameName": catalog.GAME[g]["name"], "rulesetName": catalog.ruleset_name(r),
+        "attempt": attempts_count(g, r), "hasSeed": os.path.exists(rom),
+        "created": (rec or {}).get("created"), "status": (rec or {}).get("status", "active"),
+        "lastPlayed": int(os.path.getmtime(rom)) if os.path.exists(rom) else None,
+        "current": last.get("game") == g and last.get("ruleset") == catalog.base_ruleset(r)
+                   and (last.get("run") or None) == catalog.run_of(r),
+    }
+
+
+def list_runs(game_id=None, rs_id=None, include_archived=False):
+    """Every run in progress: default runs that have been played (a seed exists or attempts were counted) and every
+    registered run. Filter by game and/or ruleset. Newest played first."""
+    out = []
+    for g in catalog.GAMES:
+        if game_id and g["id"] != game_id:
+            continue
+        for r in catalog.rulesets_for(g["id"]):
+            if rs_id and r["id"] != catalog.base_ruleset(rs_id):
+                continue
+            if os.path.exists(current_rom(g["id"], r["id"])) or attempts_count(g["id"], r["id"]):
+                out.append(run_info(catalog.profile_id(g["id"], r["id"])))
+    for rid, rec in _runs_db()["runs"].items():
+        if (game_id and rec["game"] != game_id) or (rs_id and rec["ruleset"] != catalog.base_ruleset(rs_id)):
+            continue
+        if rec.get("status") == "archived" and not include_archived:
+            continue
+        try:
+            out.append(run_info(rid))
+        except LaunchError:
+            continue
+    out.sort(key=lambda x: (x["lastPlayed"] or x["created"] or 0), reverse=True)
+    return out
+
+
+def run_rom(run_id):
+    g, r, _ = _split_run_id(run_id)
+    return current_rom(g, r)
+
+
+def run_attempts_file(run_id):
+    g, r, _ = _split_run_id(run_id)
+    if catalog.GAME[g]["gen"] == 3:
+        return attempts_file(g, r)
+    return f"{STATE_FILE}#profiles/{catalog.profile_id(g, r)}"  # Gen 1/2 count lives in state.json, per profile
+
+
+def run_attempts(run_id):
+    g, r, _ = _split_run_id(run_id)
+    return attempts_count(g, r)
+
+
+def roll_run(run_id, progress=lambda m: None):
+    g, r, _ = _split_run_id(run_id)
+    return roll(g, r, progress)
+
+
+def launch_run(run_id, new_seed=False, progress=lambda m: None):
+    g, r, _ = _split_run_id(run_id)
+    return launch(g, r, new_seed=new_seed, progress=progress)
+
+
+def archive_run(run_id):
+    """Takes an extra run off the list. Its ROM, saves and attempts all stay on disk (nothing is deleted); the
+    default run of a pair can't be archived (use Reset attempts)."""
+    with _runs_lock:
+        db = _runs_db()
+        rec = db["runs"].get(run_id)
+        if not rec:
+            raise LaunchError("Only extra runs can be archived. The main run stays; use Reset attempts instead.")
+        last = state().get("last") or {}
+        if last.get("run") == run_id and bizhawk_running():
+            raise LaunchError("That run is open in BizHawk. Close the game first.")
+        rec["status"], rec["archived"] = "archived", int(time.time())
+        save_json(RUNS_FILE, db)
+    return {"ok": True}
+
+
+def rename_run(run_id, name):
+    with _runs_lock:
+        db = _runs_db()
+        rec = db["runs"].get(run_id)
+        if not rec:
+            raise LaunchError("Only extra runs can be renamed.")
+        rec["name"] = str(name or "").strip()[:40]
+        save_json(RUNS_FILE, db)
+    return run_info(run_id)

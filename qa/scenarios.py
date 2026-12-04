@@ -18,7 +18,8 @@ from probe import user32
 
 SW_MINIMIZE, SW_RESTORE, SW_MAXIMIZE = 6, 9, 3
 KEYUP = 0x2
-VK = {"alt": 0x12, "ctrl": 0x11, "f11": 0x7A, "esc": 0x1B, "1": 0x31, "2": 0x32, "3": 0x33}
+VK = {"alt": 0x12, "ctrl": 0x11, "f11": 0x7A, "esc": 0x1B, "1": 0x31, "2": 0x32, "3": 0x33, "grave": 0xC0}
+VK.update({c: ord(c.upper()) for c in "abcdefghijklmnopqrstuvwxyz"})
 
 
 class LASTINPUTINFO(ctypes.Structure):
@@ -55,10 +56,10 @@ def wait(s=1.5):
 
 def keys(*names):
     guard()
-    for n in names:
-        user32.keybd_event(VK[n], 0, 0, 0)
+    for n in names:  # with scan codes: BizHawk reads the keyboard through DirectInput, which ignores scan code 0
+        user32.keybd_event(VK[n], user32.MapVirtualKeyW(VK[n], 0), 0, 0)
     for n in reversed(names):
-        user32.keybd_event(VK[n], 0, KEYUP, 0)
+        user32.keybd_event(VK[n], user32.MapVirtualKeyW(VK[n], 0), KEYUP, 0)
     time.sleep(0.2)
     _my_last[0] = last_input_tick()
 
@@ -125,7 +126,7 @@ def cover_window(rect):
 
 def main(argv):
     name = argv[0] if argv else time.strftime("r%H%M")
-    wanted = argv[1:] or ["baseline", "cover", "minimize", "move", "resize", "maximize", "fullscreen", "tabs", "click_game"]
+    wanted = argv[1:] or ["baseline", "cover", "minimize", "move", "resize", "maximize", "fullscreen", "tabs", "click_game", "quickpanel"]
     need = float(os.environ.get("QA_IDLE", "180"))
     if idle_seconds() < need:
         print(f"PC in use (idle {idle_seconds():.0f}s < {need:.0f}s): not driving windows. Set QA_IDLE=0 to force.")
@@ -216,6 +217,51 @@ def main(argv):
                 if fg != found["game"]:
                     print(f"    - focus: foreground is '{probe.text(fg)}', not the game (keys won't reach BizHawk)")
                     run.results[-1]["fails"].append(f"focus after clicking the game: foreground '{probe.text(fg)}'")
+        if "quickpanel" in wanted:
+            back_to_game()
+            found, _ = probe.ironmon_windows()
+            if found["game"]:
+                r = probe.rect(found["game"])
+                click((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+                wait(1)
+            keys("grave")
+            wait(1.5)
+            panel = [h for h in probe.all_top(True) if probe.exe_of(h)[1].lower() == "pythonw.exe"
+                     and user32.GetWindowLongW(h, -20) & 0x8 and user32.IsWindowVisible(h)]
+            fg = user32.GetForegroundWindow()
+            print(f"    panel windows (topmost pythonw): {[probe.rect(h) for h in panel]}; foreground '{probe.text(fg)}' "
+                  f"panel-has-focus={fg in panel}")
+            run.check("quickpanel-open", "` pressed with the game focused")
+            for c in "potion":
+                keys(c)
+            wait(1)
+            run.check("quickpanel-search", "typed 'potion'")
+            p, cov = cover_window(probe.rect(host))
+            if cov:
+                force_foreground(cov)
+                wait(1.5)
+                still = [h for h in panel if user32.IsWindowVisible(h)]
+                print(f"    after another app took focus: panel still visible={bool(still)} (topmost over other apps?)")
+                run.check("quickpanel-cover", "another app in front while the panel is open")
+            p.terminate()
+            wait(0.5)
+            force_foreground(panel[0] if panel else host)
+            keys("esc")
+            wait(1.5)
+            fg = user32.GetForegroundWindow()
+            gone = not any(user32.IsWindow(h) and user32.IsWindowVisible(h) for h in panel)
+            found, _ = probe.ironmon_windows()
+            print(f"    after Esc: panel closed={gone}; foreground '{probe.text(fg)}' (game={fg == found['game']})")
+            run.check("quickpanel-esc", "Esc in the panel")
+            if not gone or fg != found["game"]:
+                run.results[-1]["fails"].append(f"after Esc: panel closed={gone}, foreground '{probe.text(fg)}'")
+            keys("grave")
+            wait(1.5)
+            keys("grave")
+            wait(1.5)
+            fg = user32.GetForegroundWindow()
+            print(f"    ` twice: foreground '{probe.text(fg)}'")
+            run.check("quickpanel-toggle", "` then ` again")
     except UserActive:
         print("stopped: someone started using the PC")
         run.save()

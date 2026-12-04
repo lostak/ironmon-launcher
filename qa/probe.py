@@ -108,7 +108,7 @@ def all_top(visible_only=False):
 def ironmon_windows():
     """{'host', 'page', 'game', 'console', 'seam', 'others': [...]} best guesses by exe and title."""
     z = z_order()
-    found = {"host": None, "page": None, "game": None, "console": None, "seam": None, "emuhawk_other": [], "python_other": []}
+    found = {"host": None, "panel": None, "page": None, "game": None, "console": None, "seam": None, "emuhawk_other": [], "python_other": []}
     for h in all_top():
         pid, exe = exe_of(h)
         e = exe.lower()
@@ -116,6 +116,8 @@ def ironmon_windows():
         if e in ("python.exe", "pythonw.exe"):
             if t == "Ironmon divider":
                 found["seam"] = h
+            elif cls(h) == "TkTopLevel" and user32.GetWindowLongW(h, -20) & 0x88 and user32.IsWindowVisible(h):
+                found["panel"] = h  # the rules quick-panel (a topmost or tool Tk window), not the host
             elif cls(h) == "TkTopLevel" and (t == "Ironmon" or t.endswith("Ironmon")):
                 if found["host"] is None or (not user32.IsWindowVisible(found["host"]) and user32.IsWindowVisible(h)):
                     found["host"] = h

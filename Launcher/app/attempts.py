@@ -58,6 +58,11 @@ def resolve_profile(name):
         return name
     if name in LEGACY_PROFILES:
         return LEGACY_PROFILES[name]
+    import re
+    m = re.match(r"^(.*) run-([a-z0-9]+)$", name)  # an extra run's stem: "Emerald Kaizo run-r4k2q"
+    if m:
+        base = resolve_profile(m.group(1))
+        return f"{base}@{m.group(2)}" if base else None
     for g in catalog.GAMES:
         for rs in catalog.RULESET_INFO:
             if catalog.profile_name(g["id"], rs) == name:
@@ -68,7 +73,8 @@ def resolve_profile(name):
 def _new(pid, n, t):
     game_id, rs_id = catalog.split_profile(pid)
     return {
-        "id": f"{pid}#{n}", "profile": pid, "game": game_id, "ruleset": rs_id, "gen": (catalog.GAME.get(game_id) or {}).get("gen"),
+        "id": f"{pid}#{n}", "profile": pid, "game": game_id, "ruleset": catalog.base_ruleset(rs_id),
+        "run": catalog.run_of(rs_id), "gen": (catalog.GAME.get(game_id) or {}).get("gen"),
         "n": n, "started": t, "ended": None, "lastSeen": t, "status": "Running",
         "starter": None, "lead": None, "level": None, "badges": 0, "location": None, "playtime": None,
         "furthest": None, "milestones": [], "trainers": 0, "killerTrainer": None, "killerMon": None,
@@ -274,7 +280,7 @@ def view(rec):
     out["notes"] = rec.get("notes", "")
     out["gameName"] = (catalog.GAME.get(rec.get("game")) or {}).get("name") or str(rec.get("game") or "Unknown")
     out["rulesetName"] = (catalog.RULESET_INFO.get(rec.get("ruleset")) or (str(rec.get("ruleset") or "Unknown"),))[0]
-    stem = catalog.file_stem(rec["game"], rec["ruleset"])
+    stem = catalog.file_stem(*catalog.split_profile(rec["profile"])) if rec.get("profile") else         catalog.file_stem(rec["game"], rec["ruleset"])
     files = {}
     for key, suffix in (("screenshot", "death.png"), ("seedLog", "seed.log"), ("seedLog1", "seed part1.log")):
         path = core.run_file(stem, rec["n"], suffix)
@@ -413,9 +419,12 @@ def safe_views(db, archived=False):
     return out
 
 
-def summary(game=None, ruleset=None, gen=None, archived=False):
+def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
+    """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run)."""
     db = ingest()
     rows = safe_views(db, archived)
+    if profile:
+        rows = [r for r in rows if r.get("profile") == profile]
     if gen:
         rows = [r for r in rows if r["gen"] == int(gen)]
     if game:

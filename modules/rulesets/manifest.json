@@ -11,6 +11,7 @@
   "cli": "java -jar PokeRandoZX.jar cli -s <settings.rnqs> -i <input.gba> -o <output.gba> -l"
  },
  "sources": {
+  "primary": "https://ironmon.gg",
   "rules": "https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1",
   "settings": "https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621",
   "superkaizo": "https://github.com/PyroMikeGit/SuperKaizoIronMON",

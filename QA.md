@@ -176,3 +176,96 @@ the owner's report: "clicking the launcher opens another icon on the taskbar".
   too?", with Yes/No/Cancel (`qa\shots\w-015719.png`). It's bright white in the middle of the dark or red look.
 - **Suggestion:** a themed in-app prompt (a Tk Toplevel in the current palette, owned by the host, centred, with
   the same three choices). Low priority: it works.
+
+## Round 5 (02:26), new build: Original ruleset, rules quick-panel, keyword search
+
+Scenarios `r5b` (all checks ok): baseline, cover, minimize/restore, move, resize to 900x600, maximize, F11 and Esc,
+Ctrl+1/3/2 tabs, and the new rules quick-panel. No game was running, so click-and-type into BizHawk, the speed
+buttons and "focus goes back to the game after Esc" were not testable this round.
+
+- **Q6 fixed:** the tab labels are spaced (PLAY, GAME, CONSOLE, ... no longer run together), see `qa/shots/r5-host-now.png`.
+- **Q7 fixed at runtime:** one taskbar button (pythonw 'Ironmon') in every probe this round. The startup flash test
+  (`qa/startup_watch.py 25 --launch`) still needs a closed app to run.
+- **Original:** the first ruleset card on the Play tab; `/api/rules?game=X&mode=original` answers 200 for emerald, ruby,
+  firered, red and crystal. Cosmetic: the Gen 3 and Gen 1/2 Original wording differ (one rule vs three).
+- **Quick-panel:** ` opens it (700x550, centred, has the keyboard), typing filters live ("potion" shows 6 of 46),
+  Esc closes it, ` toggles it.
+
+### Q9. The rules panel stays on top of other apps: open
+- **Repro:** press ` to open the rules panel, then click another app (or Alt+Tab to it).
+- **Seen:** the panel stays above the other app's window (`qa/shots/r5b-quickpanel-cover.png`: the QA cover window
+  is in front of Ironmon, the panel is still drawn over it). Same class of bug as Q1.
+- **Cause:** `host.py` open_rules sets `d.attributes("-topmost", True)` on the panel.
+- **Fix:** don't make it topmost; own it by the Ironmon window and keep it above the game the way the game overlay is
+  pinned (or close the panel when Ironmon loses the foreground).
+
+### Q10. Search finds rules that aren't about the word: open (launcher matching)
+- **Repro:** open the panel on Emerald Kaizo and type "potion".
+- **Seen:** "Banned moves" and "Accidental kills in Kaizo" match (`r5b-quickpanel-cover.png`).
+- **Cause:** not the keywords (tightened, see below): `rulebook.SYNONYMS` expands potion to "heal", matched as a
+  substring, so "healing moves" and "no healing until you do" hit. Same for center, box, store.
+- **Fix:** drop the broad synonyms now that every rule has its own keywords, or match whole words.
+
+### Keyword search data (rules.json)
+All 94 Gen 3 rules have a hidden `keywords` list (documented in modules/rulesets/INTEGRATION.md), kept to words each
+rule really covers. With the launcher's current matching: "dead" gives Permadeath and Game over, "shop" gives No shops,
+"gary" gives the two FireRed rival rules, "vanilla" gives the Original rule.
+
+## Round 6 (02:28), with a game running (Emerald Kaizo attempt 3, continued by QA from the title screen)
+
+`qa/game_checks.py g1`. Lead Follower turned on in Mods for the follower live check (Coverage was already on).
+
+- **Speed buttons: ok.** 4X shows "Speed: 400%" in BizHawk (`qa/shots/g1-speed-button-4x.png`), 1X sets it back.
+- **Q7: ok** with the game docked: one taskbar button.
+- **Q8:** the close prompt is now a themed Tk dialog in host.py (`ask_close`); not clicked yet.
+- **Launch focus (note):** right after launch the foreground window is BizHawk's hidden "Lua Console", until you
+  click the game.
+- **- / = speed keys:** no effect in g1. That may be my tooling: QA sent keys without scan codes, which BizHawk's
+  DirectInput ignores. Fixed in `qa/scenarios.py`, to be re-run.
+
+### Q11. With a game focused, the rules panel opens but never gets the keyboard: open (recheck on the new build)
+- **Repro:** click the game, press `.
+- **Seen:** the panel opens, but the foreground stays on BizHawk. Typing doesn't reach the search box, and Esc doesn't
+  close the panel; it was still open after Esc (`qa/shots/g1-panel-esc-focus.png`). Without a game it works.
+
+### Q12. Footer hint text runs under the Fullscreen button: open (minor, same family as Q6)
+- **Seen:** "... right-click the game for BizHawk's menu · ke" is cut off and overlaps "Fullscreen" in the speed bar
+  (`qa/shots/r6-game.png`), at 1346 px wide.
+
+## Round 7 (02:33 to 02:37), new build (re-adopted the running BizHawk)
+
+QA clicked "Keep game" on the themed close prompt (**Q8 fixed**: the prompt is themed, `qa/shots/prompt.png`), then
+started the launcher again with `qa/startup_watch.py 25 --launch`. It re-adopted BizHawk and docked it, and all probe
+checks passed. Then I ran `game_checks.py g3` and the full scenario set `r7b`, including click_game and the panel. All
+checks were ok.
+
+- **Q9 fixed:** the panel is gone when another app takes the foreground (`r7-quickpanel-cover.png`).
+- **Q10 fixed:** "potion" gives 2 of 46 (No shops, No healing items outside battle) (`r7-quickpanel-search.png`).
+- **Q11 fixed:** with the game focused, ` gives the panel the keyboard, and Esc closes it and hands the keyboard back
+  to BizHawk. The = key then speeds up the game.
+- **Keys into BizHawk: ok** once QA sends scan codes: = gives "Speed: 150%" and - goes back. Note: the speed bar keeps
+  1X lit while BizHawk is at 150% (the hotkeys step 50/75/100/150/200, which aren't speed-bar buttons).
+- **Speed buttons: ok.**
+- **Mods "Download in a terminal": ok.** It opens Windows Terminal with the curl and hash-check command. QA closed it
+  without pressing Enter, and nothing was downloaded. Minor: the window shows no "Press Enter to download, or close
+  this window to cancel" line, just a cursor.
+- **Lead Follower and Coverage:** both are installed and turned on (Settings.ini), and the Lua console shows
+  "Extensions Loaded: Coverage, Launcher Bridge, Lead Follower" with no errors. **The on-screen check is blocked:**
+  attempt 3 has no in-game save (the SaveRAM is blank; the title menu offers only NEW GAME), so there's no lead Pokemon
+  in the overworld. QA didn't start a new game, because that would write starter and run events into attempt 3's log.
+  See BLOCKED.md.
+- **Focus after launch (re-adopt path):** the foreground was the hidden Edge page ("Ironmon Launcher", invisible), not
+  the game, until the first click.
+
+### Q7b. Startup flash: open (minor)
+`startup_watch`: the Edge page shows its own taskbar button for about 1 s (4.4 s to 5.5 s after launch) before it
+docks. BizHawk's and its Lua Console's buttons also show until they're re-adopted (expected on the re-adopt path).
+Steady state is one button.
+
+### Q12. Footer hint text: partly fixed
+The text is shorter now, but at 1346 px wide "right-click: BizHawk" is still cut to "BizHawl", touching "Screenshot"
+(`r7-quickpanel-search.png`). At 900 px the hints are dropped cleanly.
+
+### Q13. Top bar overflows at 900x600: open (minor)
+At 900x600 the right side of the top bar clips: "...llscre" (Game fullscreen) runs under the gear and the window edge
+(`r7b-resize-small.png`).

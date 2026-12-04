@@ -160,7 +160,7 @@ Python:
 ```python
 gen12.settings.recipe("crystal", "kaizo")      # {'patches', 'source', 'steps', 'official', 'notes'}
 gen12.settings.make_seed("yellow", "kaizo", rom, out_gbc, java, jar, work_dir)   # runs the ZX CLI passes
-gen12.rules.ruleset(2, "kaizo")                # {'name', 'summary', 'run_ends', 'rules': [{id, title, text, from}]}
+gen12.rules.ruleset(2, "kaizo")                # {'name', 'summary', 'run_ends', 'rules': [{id, title, text, keywords, from}]}
 gen12.detect_file(rom_path)                    # 'red' ... 'crystal' or None
 ```
 

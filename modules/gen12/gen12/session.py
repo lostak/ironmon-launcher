@@ -107,15 +107,22 @@ class Session:
         with open(self.overlay_path, "w", encoding="utf-8") as f:
             f.write((text or "").replace("\n", " "))
 
-    def load_rom(self, rom_path):
-        """Asks the running bridge to open a ROM in BizHawk (picked up within about a second)."""
+    def load_rom(self, rom_path, keep_save=False):
+        """Asks the running bridge to open a ROM in BizHawk (picked up within about a second).
+
+        By default the ROM opens with a blank save: the bridge closes the old ROM (so BizHawk writes its save),
+        moves <rom>.SaveRAM aside to .previous (an older .previous keeps a date stamp; nothing is deleted)
+        and then opens it. A new seed reuses the old file name, so without this it would load the last
+        attempt's save. keep_save=True opens it with its save, e.g. to continue a run."""
         tmp = self.load_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(os.path.abspath(rom_path).replace("\\", "/") + "\n")
+            f.write(os.path.abspath(rom_path).replace("\\", "/") + "\n" + ("keep\n" if keep_save else ""))
         os.replace(tmp, self.load_path)
 
-    def bridge_config(self, script_dir=None, every=15, roll_command=None):
-        """Writes gen12_bridge_config.lua so the bridge uses this session's runtime folder."""
+    def bridge_config(self, script_dir=None, every=15, roll_command=None, saveram_dir=None):
+        """Writes gen12_bridge_config.lua so the bridge uses this session's runtime folder.
+        saveram_dir: BizHawk's Game Boy save folder (BizHawk/Gameboy/SaveRAM). Left out, the bridge uses the
+        one in the usual Ironmon layout (modules/gen12/lua/../../../BizHawk/Gameboy/SaveRAM)."""
         script_dir = script_dir or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lua")
 
         def q(p):
@@ -130,6 +137,8 @@ class Session:
         ]
         if roll_command:
             lines.append(f"  roll_command = {q(roll_command)},")
+        if saveram_dir:
+            lines.append(f"  saveram_dir = {q(saveram_dir)},")
         lines.append("}")
         path = os.path.join(script_dir, "gen12_bridge_config.lua")
         with open(path, "w", encoding="utf-8") as f:

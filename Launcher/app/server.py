@@ -184,11 +184,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {
                     "games": core.game_status(), "generations": catalog.GENERATIONS,
                     "last": core.state().get("last"), "bizhawkRunning": core.bizhawk_running(),
+                    "runs": core.list_runs(),
                     "romsFolder": core.ROMS, "backup": backup.status(), "links": {"gist": catalog.GIST_URL, "rules": catalog.RULES_URL,
                                                         "superKaizo": catalog.SUPER_KAIZO_URL},
                 })
+            if u.path == "/api/runs":
+                return self.send(200, {"runs": core.list_runs(q.get("game") or None, q.get("ruleset") or None,
+                                                              q.get("archived") == "1")})
             if u.path == "/api/log":
-                return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1"))
+                return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1",
+                                                            q.get("profile") or None))
             if u.path == "/api/nav":
                 try:
                     seq = int(q.get("seq", "-1"))
@@ -216,15 +221,23 @@ class Handler(BaseHTTPRequestHandler):
                 game, mode = q.get("game") or (core.state().get("last") or {}).get("game"), q.get("mode") or None
                 if game not in catalog.GAME:  # no game picked yet: the first one with a ROM
                     game = next((g["id"] for g in catalog.GAMES if core.find_rom(g["id"])), catalog.GAMES[0]["id"])
-                scan = lib.scan()
                 from . import getmod
-                from ironmods import catalog as _cat
-                _entries = _cat.by_id(lib.catalog_path)
-                listed = lib.list(game=game)
-                for m in listed:
-                    m["get_cmd"] = bool(getmod.asset_urls(_entries.get(m.get("id")))) and not m.get("bundled")
-                return self.send(200, {"mods": listed, "check": lib.check(game, mode), "scan": scan,
+                try:
+                    dl_notes = getmod.check_downloads(lib, lib.list())
+                except Exception as e:
+                    dl_notes = [{"file": "downloads", "error": f"couldn't be checked: {e}"}]
+                scan = lib.scan()
+                if dl_notes:
+                    scan.setdefault("errors", []).extend(dl_notes)
+                return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
+            if u.path == "/api/rules":
+                from . import rulebook
+                last = core.state().get("last") or {}
+                game, mode = q.get("game") or last.get("game"), q.get("mode") or last.get("ruleset")
+                if game not in catalog.GAME or not mode:
+                    return self.send(200, {"rules": [], "error": "Pick a game and ruleset first."})
+                return self.send(200, rulebook.rules(game, mode))
             if u.path == "/api/help":
                 path = os.path.join(DOCS_DIR, "index.json")
                 if not os.path.isfile(path):
@@ -276,11 +289,21 @@ class Handler(BaseHTTPRequestHandler):
         try:
             b = self.body()
             if u.path == "/api/launch":
-                ok = start_job(core.launch, b["game"], b["ruleset"], bool(b.get("newSeed")))
+                rs = catalog.with_run(b["ruleset"], b.get("run") or None)  # an extra run: "<ruleset>@<run id>"
+                ok = start_job(core.launch, b["game"], rs, bool(b.get("newSeed")))
                 return self.send(200 if ok else 409, {"started": ok})
+            if u.path in ("/api/runs/new", "/api/runs/archive", "/api/runs/rename"):
+                try:
+                    if u.path.endswith("/new"):
+                        return self.send(200, core.new_run(b["game"], b["ruleset"], b.get("name")))
+                    if u.path.endswith("/archive"):
+                        return self.send(200, core.archive_run(str(b["id"])))
+                    return self.send(200, core.rename_run(str(b["id"]), b.get("name")))
+                except (core.LaunchError, KeyError) as e:
+                    return self.send(409, {"error": str(e)})
             if u.path == "/api/reset-attempts":
                 try:
-                    return self.send(200, core.reset_attempts(b["game"], b["ruleset"]))
+                    return self.send(200, core.reset_attempts(b["game"], catalog.with_run(b["ruleset"], b.get("run") or None)))
                 except core.LaunchError as e:
                     return self.send(409, {"error": str(e)})
             if u.path == "/api/overlay":

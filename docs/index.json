@@ -25,7 +25,8 @@
     "rules-kaizo",
     "rules-survival",
     "rules-superkaizo",
-    "rules-doubles"
+    "rules-doubles",
+    "rules-original"
    ]
   },
   {
@@ -982,6 +983,33 @@
      "level": 2
     }
    ]
+  },
+  "rules-original": {
+   "title": "Original (unmodified game)",
+   "section": "rules",
+   "status": "ready",
+   "keywords": [
+    "original",
+    "vanilla",
+    "unmodified",
+    "no randomizer",
+    "normal game"
+   ],
+   "generated": true,
+   "file": "pages/rules-original.md",
+   "summary": "The unmodified game: no randomizer, no patches, no Ironmon rules.",
+   "headings": [
+    {
+     "id": "what-it-does",
+     "title": "What it does",
+     "level": 2
+    },
+    {
+     "id": "win-condition",
+     "title": "Win condition",
+     "level": 2
+    }
+   ]
   }
  },
  "contexts": {
@@ -1032,6 +1060,7 @@
   "ruleset.survival": "rules-survival",
   "ruleset.superkaizo": "rules-superkaizo",
   "ruleset.doubles": "rules-doubles",
+  "ruleset.original": "rules-original",
   "ruleset.standard.ruby": "rules-standard#ruby-and-sapphire",
   "ruleset.standard.sapphire": "rules-standard#ruby-and-sapphire",
   "ruleset.standard.emerald": "rules-standard#emerald",

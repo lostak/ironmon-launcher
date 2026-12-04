@@ -101,6 +101,28 @@ def bring_to_front(hwnd):
     user32.SetForegroundWindow(hwnd)
 
 
+def force_foreground(hwnd):
+    """Makes `hwnd` the foreground window even while another process (BizHawk) has it: briefly joins the
+    foreground thread's input queue, which Windows allows. Never topmost. Returns True if it took."""
+    if not is_window(hwnd):
+        return False
+    fg = user32.GetForegroundWindow()
+    if fg == hwnd:
+        return True
+    k32 = ctypes.windll.kernel32
+    me = k32.GetCurrentThreadId()
+    other = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+    attached = bool(other and other != me and user32.AttachThreadInput(me, other, True))
+    try:
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        user32.SetFocus(hwnd)
+    finally:
+        if attached:
+            user32.AttachThreadInput(me, other, False)
+    return user32.GetForegroundWindow() == hwnd
+
+
 def dock(hwnd, parent):
     """Turns a top-level window into a borderless child of `parent`. Returns the old style so undock can restore it."""
     old = user32.GetWindowLongW(hwnd, GWL_STYLE)

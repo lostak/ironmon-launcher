@@ -10,6 +10,7 @@ Every ruleset shares the core Ironmon idea: a randomized game, one catch or kill
 | [Survival](rules-survival.md) | Kaizo with 10 Pokecenter heals, held items on boss trainers and a few loosened rules. | All five | All six |
 | [Super Kaizo](rules-superkaizo.md) | Kaizo with Smart AI trainers, 6-Pokemon gym leaders and a forced pivot to a new Pokemon mid-game. | Emerald, FireRed and LeafGreen | Not offered |
 | [Kaizo Doubles](rules-doubles.md) | Kaizo where every trainer battle is a 2v2 double battle. | All five | Not offered |
+| [Original](rules-original.md) | The unmodified game: no randomizer, no patches, no Ironmon rules. | All five | All six |
 
 ## Which one to play
 
@@ -17,6 +18,7 @@ Every ruleset shares the core Ironmon idea: a randomized game, one catch or kill
 - **The classic challenge:** **Kaizo**: one Pokemon at a time, catch only, and no healing items outside battle.
 - **Kaizo with some help:** **Survival** gives you 10 Pokemon Center heals, but boss trainers hold items.
 - **For experts:** **Super Kaizo** (smarter trainers, bigger gym teams) and **Kaizo Doubles** (every trainer battle is 2v2).
+- **Just the game:** **Original** plays your ROM unmodified, with no Ironmon rules.
 
 For Gen 1, the official list recommends **Yellow** over Red and Blue.
 
@@ -29,7 +31,8 @@ For Gen 1, the official list recommends **Yellow** over Red and Blue.
 
 ## Sources
 
-- [Ironmon rules](https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1)
+- [ironmon.gg: the official IronMon rules (the primary source)](https://ironmon.gg)
+- [IronMon rules gist (where ironmon.gg leads)](https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1)
 - [Ironmon randomizer settings](https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621)
 - [Super Kaizo IronMON](https://github.com/PyroMikeGit/SuperKaizoIronMON)
 - [Banned moves list](https://gist.github.com/psydetrack/884443c4c4054decce2804bb513d8d45)

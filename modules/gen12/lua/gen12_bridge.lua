@@ -4,21 +4,31 @@
 -- snapshot file that the Python tracker (modules/gen12/gen12) decodes. It also:
 --   * reports a held J+K+Enter (B + A + Start) as a "roll" request, for the app to load a new seed
 --   * shows a line of text on screen that the app can set (overlay file)
+--   * keeps the in-game save safe: BizHawk only writes SaveRAM to disk when the ROM closes, so a crash or
+--     a hard kill would lose every in-game save since. The bridge watches cartridge RAM and, once a change
+--     has settled for a second, asks BizHawk to write it (client.saveram).
+--   * gives each new seed a blank save: seeds reuse one ROM file name, so before opening the new one it
+--     closes the old ROM (BizHawk writes its save), and moves that save aside. Nothing is ever deleted:
+--     the last save becomes <name>.SaveRAM.previous and an older .previous gets a date stamp.
 --
 -- Works on Gambatte, SameBoy and GBHawk cores (BizHawk 2.8+, Lua 5.1 or 5.4).
 --
 -- Config: an optional file gen12_bridge_config.lua next to this script that returns a table:
 --   return { dump = "C:/.../wram.bin", requests = "C:/.../requests.jsonl", overlay = "C:/.../overlay.txt",
---            load = "C:/.../load_rom.txt", every = 15, roll_command = nil }
+--            load = "C:/.../load_rom.txt", every = 15, roll_command = nil,
+--            saveram_dir = "C:/.../BizHawk/Gameboy/SaveRAM", flush_every = 60 }
 -- The app can make BizHawk open a ROM (e.g. a fresh seed) by writing its full path into the load file;
--- the bridge picks it up within a second, deletes the file and calls client.openrom.
+-- the bridge picks it up within a second, deletes the file and opens it with a blank save. A second line
+-- "keep" opens it with its existing save instead (e.g. to continue a run).
 -- Anything left out uses the defaults below (files in modules/gen12/runtime/).
 
 local here = (debug.getinfo(1, "S").source or ""):gsub("^@", ""):match("^(.*[\\/])") or ""
 local runtime = here .. "..\\runtime\\"
 
 local cfg = { dump = runtime .. "wram.bin", requests = runtime .. "requests.jsonl", overlay = runtime .. "overlay.txt",
-	load = runtime .. "load_rom.txt", every = 15, roll_command = nil }
+	load = runtime .. "load_rom.txt", every = 15, roll_command = nil,
+	-- BizHawk's Game Boy save folder (GB_GBC_SGB: ./Gameboy/SaveRAM) in the usual Ironmon layout
+	saveram_dir = here .. "../../../BizHawk/Gameboy/SaveRAM/", flush_every = 60, flush_fallback = 1800 }
 do
 	local ok, user = pcall(dofile, here .. "gen12_bridge_config.lua")
 	if ok and type(user) == "table" then
@@ -139,16 +149,111 @@ local function checkCombo()
 	end
 end
 
+-- ------------------------------------------------------------- saves
+local function exists(p)
+	local f = io.open(p, "rb")
+	if f then f:close() return true end
+	return false
+end
+
+local function saveRamPath(romPath)
+	local name = tostring(romPath or ""):match("([^/\\]+)%.[^./\\]+$")
+	if not name or not cfg.saveram_dir then return nil end
+	local dir = cfg.saveram_dir
+	if not dir:match("[/\\]$") then dir = dir .. "/" end
+	return dir .. name .. ".SaveRAM"
+end
+
+-- Moves <rom>.SaveRAM to .previous; an older .previous keeps a date-stamped name. Never deletes a save.
+local function moveSaveAside(romPath)
+	local p = saveRamPath(romPath)
+	if not p or not exists(p) then return nil end
+	local prev = p .. ".previous"
+	if exists(prev) then
+		local stamp = os.date("%Y%m%d-%H%M%S")
+		local old, n = prev .. "-" .. stamp, 1
+		while exists(old) do n = n + 1; old = prev .. "-" .. stamp .. "-" .. n end
+		os.rename(prev, old)
+	end
+	os.rename(p, prev)
+	return prev
+end
+
+local sramDomain, sramSize = nil, 0
+local function pickSram()
+	sramDomain, sramSize = nil, 0
+	local ok, list = pcall(memory.getmemorydomainlist)
+	if not ok or type(list) ~= "table" then return end
+	local names = {}
+	for _, n in ipairs(list) do names[n] = true end
+	for _, n in ipairs({ "CartRAM", "Cart RAM", "SRAM", "SaveRAM" }) do
+		if names[n] then
+			local okSize, size = pcall(memory.getmemorydomainsize, n)
+			sramDomain, sramSize = n, (okSize and tonumber(size)) or 0x8000
+			return
+		end
+	end
+end
+
+local function sramHash()
+	local arr
+	if memory.read_bytes_as_array then
+		arr = memory.read_bytes_as_array(0, sramSize, sramDomain)
+	else
+		arr = {}
+		for i = 0, sramSize - 1 do arr[i + 1] = memory.read_u8(i, sramDomain) end
+	end
+	local a, b = 1, 0
+	for i = 0, sramSize do                    -- covers 0- and 1-based arrays alike
+		local v = arr[i]
+		if v then a = (a + v) % 65521; b = (b + a) % 65521 end
+	end
+	return b * 65536 + a
+end
+
+-- Writes cartridge RAM to the .SaveRAM file once a change has held still for one check (so a save the game
+-- is still writing isn't caught halfway). Without a cart RAM domain it flushes every flush_fallback frames.
+local lastSample, flushedHash = nil, nil
+local function resetFlush()
+	lastSample, flushedHash = nil, nil
+	pickSram()
+end
+
+local function flushSave()
+	if not client.saveram then return end
+	client.saveram()
+	appendRequest("saved")
+end
+
+local function checkFlush()
+	if sramDomain then
+		if frameNo % cfg.flush_every ~= 0 then return end
+		local h = sramHash()
+		if flushedHash == nil then flushedHash, lastSample = h, h return end
+		if h ~= lastSample then lastSample = h return end
+		if h ~= flushedHash then
+			flushSave()
+			flushedHash = h
+		end
+	elseif cfg.flush_fallback and cfg.flush_fallback > 0 and frameNo % cfg.flush_fallback == 0 then
+		flushSave()
+	end
+end
+
 local function checkLoad()
 	local f = io.open(cfg.load, "r")
 	if not f then return end
 	local path = f:read("*l")
+	local mode = f:read("*l")
 	f:close()
 	os.remove(cfg.load)
 	if path and path ~= "" then
 		appendRequest("loading")
+		if client.closerom then pcall(client.closerom) end   -- BizHawk writes the old ROM's save here
+		if mode ~= "keep" then pcall(moveSaveAside, path) end
 		client.openrom(path)
 		title = romTitle()
+		resetFlush()
 	end
 end
 
@@ -174,6 +279,7 @@ end
 -- ------------------------------------------------------------- main loop
 pickDomain()
 normalise()
+pickSram()
 title = romTitle()
 console.clear()
 print("[gen12] Ironmon Gen 1/2 bridge: " .. title .. " via " .. domain)
@@ -192,6 +298,8 @@ while true do
 		local ok, err = pcall(writeDump)
 		if not ok then print("[gen12] " .. tostring(err)) end
 	end
+	local okFlush, errFlush = pcall(checkFlush)
+	if not okFlush then print("[gen12] save flush: " .. tostring(errFlush)) end
 	checkCombo()
 	drawOverlay()
 	emu.frameadvance()

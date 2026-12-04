@@ -28,9 +28,9 @@ Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers
 
 - **Randomize the game.** Pokemon, movesets and items are randomized, and trainer and wild Pokemon levels are raised by 50%.
 - **Catch or kill one per route.** You may catch OR kill one Pokemon per route, not necessarily the first one you see. All other EXP comes from trainers.
-- **Permadeath.** A Pokemon that faints must be released or stored, no exceptions.
+- **Permadeath.** A Pokemon that faints must be released or stored, no exceptions. An item it was holding is lost with it.
 - **Game over.** When every party Pokemon has fainted the run is over; start again on a newly randomized game.
-- **No shops.** Use only items you find or that NPCs give you. Shops are off limits except for Poke Balls and Repels.
+- **No shops.** Use only items you find or that NPCs give you. Shops are off limits except for Poke Balls and Repels. Don't get an NPC (such as Mom) to buy items for you, and don't buy items to trade them for others (such as Poke Balls for a Full Restore).
 - **Random starter.** Pick the starter at random before looking at the options.
 - **No legendaries.** No legendary, sub-legendary or mythical Pokemon, except one legendary allowed on your favorites list. Pseudo-legendaries are fine. If the random starter is banned, pick another starter. Evolving into a legendary is fine.
 - **Favorites clause.** You may skip the random starter pick only if one of your 3 favorite Pokemon is offered.
@@ -48,7 +48,7 @@ Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers
 - **No way out of gyms.** Once you enter a gym or dojo you may not leave until every trainer in it is beaten.
 - **One-shot dungeons.** Each dungeon may be entered once unless the story forces a revisit. Dungeons are hideouts, caves and buildings with trainers; forests are not dungeons.
 - **6 Pokemon total.** You may obtain only 6 Pokemon in the whole run.
-- **HM friends.** Only once 5 of your 6 Pokemon are lost may you catch extra Pokemon as HM friends, used only for HMs outside battle. If one is dragged into battle (Roar, Whirlwind), switch it out at once. A fainted HM friend need not be released.
+- **HM friends.** Only once 5 of your 6 Pokemon are lost may you catch extra Pokemon as HM friends, used only for HMs outside battle. If one is dragged into battle (Roar, Whirlwind), switch it out at once. A fainted HM friend need not be released. An HM friend may give no other advantage.
 - **Fluctuating growth.** Every Pokemon uses the Fluctuating growth rate; legendaries use Slow. (The randomizer settings handle this.)
 - **More banned items.** Leftovers, Soul Dew and Everstone are also banned (the first rival battle exception still applies).
 - **Set battles only.** Use the 'Set' battle style in the in-game options.
@@ -56,7 +56,7 @@ Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers
 
 ### From Kaizo
 
-- **One Pokemon at a time.** Use only one Pokemon; HM friends are the only extras. To pivot, commit to the new Pokemon when you catch it, before checking its stats.
+- **One Pokemon at a time.** Use only one Pokemon; HM friends are the only extras. To pivot, commit to the new Pokemon when you catch it, before checking its stats. HM friends give no other advantage, not even an ability like Pickup.
 - **No uber-strong Pokemon.** No Pokemon with 599 BST or more. Evolving into 600+ BST is fine. A legendary favorite must be under 600 BST.
 - **Stay in your weight class.** Catch only Pokemon at most 4 levels above your team's highest level.
 - **No killing wild Pokemon.** Catch or kill becomes catch only: never fight wild Pokemon. Incidental explosions are fine.
@@ -65,7 +65,7 @@ Every Gen 3 game. Each ruleset builds on the ones before it. Places and trainers
 - **Held item restriction.** Only these may be held: consumables such as berries or White Herb (Focus Sash is banned), evolution items only to evolve, and a Smoke Ball to run from wild battles. Banned items may be held in the first rival battle fight.
 - **No healing stations in dungeons.** No Pokecenter-style heals inside dungeons. Story-forced heals are fine, but you may not go back for more.
 - **No flutes.** Flute items may not be used to cure status.
-- **Kaizo randomizer settings.** Static Pokemon get no level increase, 'Make Evolutions Easier' is off, trainers are forced fully evolved at level 30, and boss trainers get 3 extra Pokemon. (The settings files handle this.)
+- **Kaizo randomizer settings.** Static Pokemon get no level increase, 'Make Evolutions Easier' is off, trainers are forced fully evolved at level 30, and boss trainers get 3 extra Pokemon. (The settings files handle this; some settings don't exist in every generation.)
 - **No relearner abuse.** The Move Relearner may not re-teach Sketch to a Pokemon that has already sketched a move.
 
 ### Survival adds
@@ -221,4 +221,4 @@ Rules and details for one game only. Everything above applies to every game.
 
 ## Sources
 
-The rules are paraphrased from the official Ironmon rules (checked 2026-12-04). See [Rulesets at a glance](rules-overview.md#sources) for the links.
+The rules are paraphrased from the official IronMon rules at [ironmon.gg](https://ironmon.gg) (checked 2026-12-04). Where this page and ironmon.gg disagree, ironmon.gg wins. See [Rulesets at a glance](rules-overview.md#sources) for the links.

@@ -202,6 +202,11 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 @keyframes bob{to{transform:translateX(-3px)}}
 .card{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 .card.off{opacity:.5}
+.runs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.runs .k,.otherruns .k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-right:4px}
+.chip.ghost{border-style:dashed;box-shadow:none}
+.chip:disabled{opacity:.5;cursor:default}
+.otherruns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .card b{margin-bottom:4px;padding-right:22px;max-width:100%;box-sizing:border-box}
 .card b svg{max-width:100%;height:auto}
 .card small{font-size:12px}
@@ -438,7 +443,7 @@ let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logData=null, editing=n
 // ---------------------------------------------------------------- play
 async function loadGames(){
   G=await api("/api/games");
-  if(!sel.game && G.last){sel={gen:gameById(G.last.game).gen,game:G.last.game,ruleset:G.last.ruleset}}
+  if(!sel.game && G.last){sel={gen:gameById(G.last.game).gen,game:G.last.game,ruleset:G.last.ruleset,run:G.last.run||null}}
   $("bizBanner").hidden=!G.bizhawkRunning;
   renderPlay();
 }
@@ -447,21 +452,51 @@ const gameById=id=>G.games.find(g=>g.id===id);
 function renderPlay(){
   const last=G.last&&gameById(G.last.game);
   const lastRs=last&&last.rulesets.find(r=>r.id===G.last.ruleset);
-  $("lastBox").innerHTML=last&&lastRs&&lastRs.hasSeed?`<div class="banner ok"><div class="grow">Last played: <b>${esc(last.name)} ${esc(lastRs.name)}</b>, attempt ${lastRs.attempts}.</div><button class="pri" onclick="doLaunch('${last.id}','${lastRs.id}',false)">Continue</button><button onclick="doLaunch('${last.id}','${lastRs.id}',true)">New attempt</button></div>`:"";
+  $("lastBox").innerHTML=renderInProgress();
   $("gens").innerHTML=[1,2,3].map(n=>{const g=G.generations[n];const have=G.games.filter(x=>x.gen===n&&x.rom&&x.rom.ok).length;
     return `<button class="card ${sel.gen===n?"on":""}" data-gen="${n}"><b>${esc(g.name)}</b><small>${esc(g.games)}</small><span class="pill ${n===3?"good":""}">${esc(g.tracker)}</span>${have?`<span class="pill good">${have} ROM${have>1?"s":""} ready</span>`:`<span class="pill">No ROMs yet</span>`}</button>`}).join("");
   const games=G.games.filter(g=>g.gen===sel.gen);
-  if(!games.some(g=>g.id===sel.game)){sel.game=(games.find(g=>g.rom&&g.rom.ok)||games[0]).id;sel.ruleset=null}
+  if(!games.some(g=>g.id===sel.game)){sel.game=(games.find(g=>g.rom&&g.rom.ok)||games[0]).id;sel.ruleset=null;sel.run=null}
   $("games").innerHTML=games.map(g=>`<button class="card ${sel.game===g.id?"on":""} ${g.rom&&g.rom.ok?"":"off"}" data-game="${g.id}"><b>${esc(g.name)}</b>${g.rom?(g.rom.ok?`<span class="pill good">ROM ready</span>`:`<span class="pill bad">Wrong ROM?</span>`):`<span class="pill">Needs ROM</span>`}</button>`).join("");
   const game=gameById(sel.game);
   $("gameNote").innerHTML=game.note?esc(game.note):"";
-  if(!game.rulesets.some(r=>r.id===sel.ruleset))sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;
+  if(!game.rulesets.some(r=>r.id===sel.ruleset)){sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;sel.run=null}
   $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">Needs patch</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span>`:""}</button>`).join("");
   renderGo();
 }
 
+// Parallel runs: every in-progress run of any game and ruleset (G.runs). The main run of a pair is its plain
+// ruleset; extra runs have their own ROM, save and attempt counter. sel.run = the extra run picked (null = main).
+function pairRuns(gameId,rsId){return (G.runs||[]).filter(x=>x.game===gameId&&x.ruleset===rsId&&!x.default)}
+function activeRun(game,r){
+  const extra=sel.run&&pairRuns(game.id,r.id).find(x=>x.id===sel.run);
+  if(sel.run&&!extra)sel.run=null;
+  return extra?{id:extra.id,name:extra.name,attempts:extra.attempt,hasSeed:extra.hasSeed,extra:true}
+              :{id:null,name:"Main run",attempts:r.attempts,hasSeed:r.hasSeed,extra:false};
+}
+function renderInProgress(){
+  const runs=(G.runs||[]).filter(x=>x.hasSeed||x.attempt);
+  if(!runs.length)return "";
+  const cur=runs.find(x=>x.current)||runs[0],busy=G.bizhawkRunning;
+  const label=x=>`${esc(x.gameName)} ${esc(x.rulesetName)}${x.default?"":" · "+esc(x.name)}`;
+  const go=(x,n)=>`doLaunch('${x.game}','${x.ruleset}',${n},${x.default?"null":`'${x.id}'`})`;
+  const others=runs.filter(x=>x!==cur).slice(0,6);
+  return `<div class="banner ok inprog"><div class="grow">Last played: <b>${label(cur)}</b>, attempt ${cur.attempt}.${others.length?`<div class="otherruns"><span class="k">Also in progress:</span>${others.map(x=>`<button class="chip" ${busy?"disabled":""} title="Continue ${label(x)}, attempt ${x.attempt}" onclick="${go(x,false)}">${label(x)} · #${x.attempt} ▸</button>`).join("")}</div>`:""}</div><button class="pri" ${busy?"disabled":""} onclick="${go(cur,false)}">Continue</button><button ${busy?"disabled":""} onclick="${go(cur,true)}">New attempt</button></div>`;
+}
+async function newRun(game,ruleset){
+  const res=await api("/api/runs/new",{game,ruleset});
+  if(res.error){alert(res.error);return}
+  sel.run=res.id;await loadGames();
+}
+async function archiveRun(id,name){
+  if(!confirm(`Take ${name} off the list?\n\nIts seed, saves and attempts stay on disk (nothing is deleted).`))return;
+  const res=await api("/api/runs/archive",{id});
+  if(res.error){alert(res.error);return}
+  sel.run=null;await loadGames();
+}
 function renderGo(){
-  const game=gameById(sel.game), r=game.rulesets.find(x=>x.id===sel.ruleset);
+  const game=gameById(sel.game), r0=game.rulesets.find(x=>x.id===sel.ruleset), run=activeRun(game,r0);
+  const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
   if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" onclick="openFolder('${esc(game.folder.replace(/\\/g,"\\\\"))}');return false">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
@@ -475,17 +510,20 @@ function renderGo(){
   if(r.id==="superkaizo")html+=`<div class="note" style="margin-top:6px">Super Kaizo rules: <a href="${G.links.superKaizo}" target="_blank">iateyourpie's ruleset</a></div>`;
   html+=`</div>`;
   const busy=G.bizhawkRunning;
-  if(r.hasSeed)html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',false)">Continue attempt ${r.attempts}</button><button class="big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true)">New attempt</button>`;
-  else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true)">Start attempt 1</button>`;
-  if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}')">Reset attempts</button>`;
+  const extras=pairRuns(game.id,r.id);
+  html+=`<div class="runs"><span class="k">Runs</span><button class="chip ${run.id?"":"on"}" onclick="sel.run=null;renderGo()" title="Main run: attempt ${r0.attempts}">Main · #${r0.attempts}</button>${extras.map(x=>`<button class="chip ${run.id===x.id?"on":""}" onclick="sel.run='${x.id}';renderGo()" title="${esc(x.name)}: attempt ${x.attempt}">${esc(x.name)} · #${x.attempt}</button>`).join("")}<button class="chip ghost" ${busy?"disabled":""} title="Another ${esc(game.name)} ${esc(r.name)} run with its own seed, save and attempt count. Your other runs stay as they are." onclick="newRun('${game.id}','${r.id}')">+ New run</button></div>`;
+  if(r.hasSeed)html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',false,${runArg})">Continue attempt ${r.attempts}</button><button class="big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">New attempt</button>`;
+  else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">Start attempt 1</button>`;
+  if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}',${runArg})">Reset attempts</button>`;
+  if(run.extra)html+=`<button class="ghost" ${busy?"disabled":""} onclick="archiveRun('${run.id}','${esc(run.name)}')">Archive this run</button>`;
   $("go").innerHTML=html;
-  renderScore(game,r);
+  renderScore(game,r,run.id?`${game.id}-${r.id}@${run.id}`:`${game.id}-${r.id}`);
 }
 // Scoreboard on the Play tab for the picked game and ruleset: attempt, deaths, best badges, the run in progress
 let scoreKey="";
-async function renderScore(game,r){
-  const key=game.id+"/"+r.id;scoreKey=key;
-  let d=null;try{d=await api(`/api/log?game=${encodeURIComponent(game.id)}&ruleset=${encodeURIComponent(r.id)}`)}catch(e){}
+async function renderScore(game,r,profile){
+  const key=profile;scoreKey=key;
+  let d=null;try{d=await api(`/api/log?profile=${encodeURIComponent(profile)}`)}catch(e){}
   if(scoreKey!==key)return;
   const s=(d&&d.stats)||{},rows=((d&&d.rows)||[]).slice().sort((a,b)=>b.n-a.n);
   const run=rows.find(x=>x.status==="Running"),pad=n=>String(n||0).padStart(3,"0");
@@ -498,23 +536,24 @@ async function renderScore(game,r){
     ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
 }
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
-async function resetAttempts(game,ruleset){
-  const g=gameById(game), r=g.rulesets.find(x=>x.id===ruleset);
+async function resetAttempts(game,ruleset,run=null){
+  const g=gameById(game), r=Object.assign({},g.rulesets.find(x=>x.id===ruleset));
+  if(run){const x=pairRuns(game,ruleset).find(y=>y.id===run);if(x){r.attempts=x.attempt;r.name+=" ("+x.name+")"}}
   if(!confirm(`Reset ${g.name} ${r.name} back to attempt 0?
 
 Your ${r.attempts} past attempt${r.attempts>1?"s are":" is"} archived, not deleted: you can still see them in the Attempt log with "Show archived".`))return;
-  const res=await api("/api/reset-attempts",{game,ruleset});
+  const res=await api("/api/reset-attempts",{game,ruleset,run});
   if(res.error){alert(res.error);return}
   await loadGames();
 }
 
 $("gens").onclick=e=>{const b=e.target.closest("[data-gen]");if(b){sel.gen=+b.dataset.gen;sel.game=null;renderPlay()}};
 $("games").onclick=e=>{const b=e.target.closest("[data-game]");if(b){sel.game=b.dataset.game;sel.ruleset=null;renderPlay()}};
-$("rules").onclick=e=>{const b=e.target.closest("[data-rs]");if(b){sel.ruleset=b.dataset.rs;renderPlay()}};
+$("rules").onclick=e=>{const b=e.target.closest("[data-rs]");if(b){sel.ruleset=b.dataset.rs;sel.run=null;renderPlay()}};
 async function openFolder(p){await api("/api/open",{path:p})}
 
-async function doLaunch(game,ruleset,newSeed){
-  const r=await fetch("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game,ruleset,newSeed})});
+async function doLaunch(game,ruleset,newSeed,run=null){
+  const r=await fetch("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game,ruleset,newSeed,run})});
   if(r.status===409){showJob("Already working on a launch…");return}
   pollJob();
 }
@@ -878,7 +917,7 @@ function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^h
   return modDetails(m)+(u?`<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`:"")}
 // Details dropdown on every mod card: what it does, where it works, whether it's Ironmon-legal, conflicts, credits
 const modName=id=>{const x=MODS&&MODS.mods.find(y=>y.id===id);return x?x.name:id};
-function getCmdBtn(m){return m.get_cmd?`<button class="ghost rowbtn" title="Opens a PowerShell window with the download command typed out. Press Enter there to run it; the file lands in the Mods folder." onclick="getCmd('${esc(m.id)}')">Command ›_</button>`:""}
+function getCmdBtn(m){return m.get_it?`<button class="ghost rowbtn" title="Opens a PowerShell window with the download command typed out. Press Enter there to run it; the file lands in the Mods folder." onclick="getCmd('${esc(m.id)}')">Download in a terminal</button>`:""}
 async function getCmd(id){const r=await api("/api/mods/getcmd",{id});if(r&&r.error)alert(r.error)}
 function modDetails(m){
   const gname=id=>{const g=gameById(id);return g?g.name:id};

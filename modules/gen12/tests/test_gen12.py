@@ -525,6 +525,48 @@ class TestSettingsAndRules(unittest.TestCase):
         self.assertIn("g2.growth", [r["id"] for r in rules.ruleset(2, "survival")["rules"]])   # no game: everything
         self.assertNotIn("g2.banned_items", [r["id"] for r in rules.ruleset(1, "standard", "red")["rules"]])
 
+    def test_rules_match_ironmon_gg(self):
+        """Points checked against ironmon.gg (the IronMon-Rules gist) on 2026-12-04."""
+        def text(gen, mode, game=None):
+            return {r["id"]: r["text"] for r in rules.ruleset(gen, mode, game)["rules"]}
+        std = text(2, "standard")
+        self.assertNotIn("resetting", std["std.no_redos"])
+        self.assertRegex(std["std.no_redos"], r"re-fight.*respawning")
+        self.assertIn("raise the shiny rate", std["std.shiny"])
+        self.assertIn("item it was holding is lost", std["std.permadeath"])
+        self.assertRegex(std["std.no_shops"], r"Mom.*trade")
+        self.assertIn("Sacred Ash", text(2, "standard")["g2.banned_items"])
+        ult = text(2, "ultimate")
+        self.assertIn("gym or Dojo", ult["ult.no_way_out"])
+        self.assertIn("obtain 6 Pokemon", ult["ult.six_total"])
+        kz2, kz1 = text(2, "kaizo"), text(1, "kaizo")
+        self.assertRegex(kz2["kz.one_mon"], r"when you catch it, before you check its stats")
+        self.assertIn("Pickup", kz2["kz.one_mon"])
+        self.assertIn("any flute item", kz2["kz.no_flutes"])
+        self.assertIn("kz.nemesis", kz2)
+        self.assertIn("599", kz2["g2.bst"])
+        self.assertNotIn("g2.bst", kz1)                       # Gen 1 keeps its own 480 cap
+        self.assertIn("480", kz1["g1.bst"])
+        self.assertIn("g2.held_items", kz2)
+        sv2, sv1 = text(2, "survival", "crystal"), text(1, "survival", "yellow")
+        for rid in ("g2.trainer_items", "g2.cut_hold_any", "sv.healing_moves"):
+            self.assertIn(rid, sv2)
+        self.assertNotIn("g2.cut_hold_any", sv1)
+        self.assertIn("g1.hm01_buddy", sv1)
+        self.assertRegex(sv2["sv.pp_up"], r"Hyper Potion.*3 status healers")
+        self.assertIn("5 unique stones from Fire, Water, Thunder, Leaf, Sun and Moon", sv2["g2.stone_favors"])
+        self.assertEqual(rules.RULES["sources"]["primary"], "https://ironmon.gg")
+        self.assertTrue(rules.RULES.get("checked_against"))
+
+    def test_every_rule_has_hidden_search_keywords(self):
+        every = [r for m in rules.RULES["modes"].values() for r in m["rules"]]
+        every += [r for lst in rules.RULES["game_rules"].values() for r in lst]
+        for r in every:
+            with self.subTest(r["id"]):
+                kw = r.get("keywords")
+                self.assertTrue(isinstance(kw, list) and kw and all(isinstance(k, str) and k.strip() for k in kw))
+        self.assertTrue(all("keywords" in r for r in rules.ruleset(2, "survival")["rules"]))
+
 
 class TestLuaBridge(unittest.TestCase):
     """Runs lua/gen12_bridge.lua in BizHawk's own Lua 5.4 DLL with the BizHawk API mocked."""
@@ -552,6 +594,90 @@ class TestLuaBridge(unittest.TestCase):
             s = Session(d, ruleset="kaizo")
             s.poll()
             self.assertEqual(s.state()["snapshot"]["party"][0]["species"]["name"], "Charmander")
+
+    # ------------------------------------------------------------ saves
+    # A mock BizHawk that writes <rom>.SaveRAM when a ROM closes (as the real one does) and on client.saveram().
+    SAVE_MOCK = r'''
+local DIR = %s
+local current = nil
+local function note(line) local f = io.open(DIR .. "/calls.txt", "a"); f:write(line .. "\n"); f:close() end
+local function has(p) local f = io.open(p, "rb"); if f then f:close() return true end return false end
+local function savePath(p) return DIR .. "/" .. p:match("([^/\\]+)%%.[^./\\]+$") .. ".SaveRAM" end
+local function write(p, text) local f = io.open(p, "wb"); f:write(text); f:close() end
+current = DIR .. "/seed.gbc"
+client.closerom = function() note("close"); if current then write(savePath(current), "save of the last attempt") end; current = nil end
+client.openrom = function(p) note("open " .. (has(savePath(p)) and "with save" or "blank")); current = p end
+client.saveram = function() note("flush " .. FRAME()); write(savePath(current), "flushed") end
+-- cartridge RAM: changes once at frame 100 (an in-game save), then stays the same
+local realList, realRead = memory.getmemorydomainlist, memory.read_bytes_as_array
+memory.getmemorydomainlist = function() local t = realList(); if CART then t[#t + 1] = "CartRAM" end; return t end
+memory.getmemorydomainsize = function() return 0x2000 end
+memory.read_bytes_as_array = function(a, n, d)
+  if d ~= "CartRAM" then return realRead(a, n, d) end
+  local t = {}
+  for i = 1, n do t[i] = (FRAME() >= 100 and i == 5) and 7 or 0 end
+  return t
+end
+'''
+
+    def run_save_bridge(self, d, frames, cart=True, extra_cfg=""):
+        import lua_harness
+        lua = lua_harness.find_lua()
+        if not lua:
+            self.skipTest("lua54.dll not found")
+        fg = FakeGame("yellow")
+        fg.set_party([starter(fg)])
+        mock = ("CART = %s\n" % ("true" if cart else "false")) + self.SAVE_MOCK % ('"' + d.replace("\\", "/") + '"')
+        result = lua_harness.run_bridge(lua, os.path.join(ROOT, "lua", "gen12_bridge.lua"), d, fg.image(), b"POKEMON YELLOW",
+                                        frames=frames, extra_cfg=extra_cfg, extra_lua=mock)
+        self.assertEqual(result, "done", result)
+        p = os.path.join(d, "calls.txt")
+        return open(p).read().splitlines() if os.path.exists(p) else []
+
+    def read(self, p):
+        with open(p, encoding="utf-8") as f:
+            return f.read()
+
+    def test_new_seed_opens_with_a_blank_save_and_keeps_every_old_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            save = os.path.join(d, "seed.SaveRAM")
+            with open(save + ".previous", "w") as f:
+                f.write("save of an older attempt")
+            Session(d).load_rom(os.path.join(d, "seed.gbc"))
+            calls = self.run_save_bridge(d, 70, cart=False)
+            self.assertEqual(calls, ["close", "open blank"])      # closed first (BizHawk wrote the save), then moved
+            self.assertFalse(os.path.exists(save))
+            self.assertEqual(self.read(save + ".previous"), "save of the last attempt")
+            older = [f for f in os.listdir(d) if f.startswith("seed.SaveRAM.previous-")]
+            self.assertEqual(len(older), 1)
+            self.assertEqual(self.read(os.path.join(d, older[0])), "save of an older attempt")
+
+    def test_keep_save_reopens_with_its_save(self):
+        with tempfile.TemporaryDirectory() as d:
+            Session(d).load_rom(os.path.join(d, "seed.gbc"), keep_save=True)
+            calls = self.run_save_bridge(d, 70, cart=False)
+            self.assertEqual(calls, ["close", "open with save"])
+            self.assertFalse(os.path.exists(os.path.join(d, "seed.SaveRAM.previous")))
+
+    def test_in_game_save_is_flushed_to_disk_once_it_settles(self):
+        with tempfile.TemporaryDirectory() as d:
+            calls = self.run_save_bridge(d, 400, extra_cfg="flush_every = 30")
+            flushes = [int(c.split()[1]) for c in calls if c.startswith("flush")]
+            self.assertEqual(len(flushes), 1, calls)               # one flush for one save, none while nothing changes
+            self.assertTrue(100 < flushes[0] <= 100 + 2 * 30 + 1, flushes)
+            self.assertEqual(self.read(os.path.join(d, "seed.SaveRAM")), "flushed")
+            reqs = [json.loads(x)["type"] for x in open(os.path.join(d, "requests.jsonl")).read().splitlines()]
+            self.assertIn("saved", reqs)
+
+    def test_without_cart_ram_it_falls_back_to_a_timed_flush(self):
+        with tempfile.TemporaryDirectory() as d:
+            calls = self.run_save_bridge(d, 250, cart=False, extra_cfg="flush_fallback = 100")
+            self.assertEqual([c for c in calls if c.startswith("flush")], ["flush 99", "flush 199"])   # the mock counts frames from 0
+
+    def test_bridge_config_names_the_save_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Session(d).bridge_config(script_dir=d, saveram_dir="C:\\BizHawk\\Gameboy\\SaveRAM")
+            self.assertIn('saveram_dir = "C:/BizHawk/Gameboy/SaveRAM"', self.read(cfg))
 
 
 if __name__ == "__main__":

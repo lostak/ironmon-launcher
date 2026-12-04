@@ -33,6 +33,8 @@ NEVER_TOP = {"ROM", "BizHawk", "Ironmon-Tracker", "Randomizer", "Settings", "Jav
 
 DENY_EXT = {".gba", ".gb", ".gbc", ".nds", ".sav", ".srm", ".sa1", ".state", ".bps", ".ips", ".ups", ".log",
             ".pyc", ".pyo", ".zip", ".7z", ".exe", ".dll", ".jar", ".tmp", ".bak", ".part"}
+# BizHawk saves: X.SaveRAM, X.SaveRAM.bak, X.SaveRAM.previous[-date], X.AutoSaveRAM.SaveRAM, X.mGBA.QuickSave1.State
+SAVE_RE = re.compile(r"\.(auto)?saveram(\.|$)|\.state(\.|$)|quicksave\d", re.I)
 DENY_NAMES = {"attempts.json", "state.json", "ui_theme.json", "events.jsonl", "Settings.ini", "launcher.log",
               "gb_session.lua", "bizhawk_commands.txt", "desktop.ini", "Thumbs.db"}
 TEXT_EXT = {".py", ".pyw", ".lua", ".json", ".md", ".txt", ".html", ".css", ".js", ".bat", ".cmd", ".rnqs", ".ini", ".csv"}
@@ -97,6 +99,8 @@ def excluded(rel):
         return f"{parts[0]}\\ is never shipped"
     if os.path.splitext(name)[1].lower() in DENY_EXT:
         return "ROM/save/patch/log/binary extension"
+    if SAVE_RE.search(name):
+        return "emulator save (SaveRAM, a moved-aside .previous copy, or a savestate)"
     if name in DENY_NAMES:
         return "personal data file"
     if parts[0] == "Launcher" and len(parts) > 1 and parts[1] == "data":

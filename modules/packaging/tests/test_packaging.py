@@ -121,9 +121,13 @@ class TestChecks(unittest.TestCase):
     def test_excluded(self):
         for rel in ["ROM/Emerald/emerald.gba", "ROM/README.txt", "BizHawk/config.ini", "Launcher/data/attempts.json",
                     "Launcher/data/ui_theme.json", "modules/gen12/x.sav", "Launcher/foo.bps", "Ironmon-Tracker/Settings.ini",
-                    "modules/stats/state.json", "Launcher/launcher.log", "Settings/RSE Kaizo.rnqs", "Java/bin/java.exe"]:
+                    "modules/stats/state.json", "Launcher/launcher.log", "Settings/RSE Kaizo.rnqs", "Java/bin/java.exe",
+                    "saves/Red Kaizo AutoRandomized.SaveRAM", "x/Red Kaizo AutoRandomized.SaveRAM.previous",
+                    "x/Red Kaizo AutoRandomized.SaveRAM.previous-20261204-091500", "x/Emerald.SaveRAM.bak",
+                    "x/Emerald.AutoSaveRAM.SaveRAM", "x/Emerald.mGBA.QuickSave1.State", "x/run.state.bak"]:
             self.assertTrue(build.excluded(rel), rel)
-        for rel in ["Launcher/app/core.py", "modules/gen12/settings/Gen2 Kaizo.rnqs", "modules/stats/docs/overlay-card.png"]:
+        for rel in ["Launcher/app/core.py", "modules/gen12/settings/Gen2 Kaizo.rnqs", "modules/stats/docs/overlay-card.png",
+                    "modules/gen12/docs/saving.md", "Launcher/app/statslink.py"]:
             self.assertIsNone(build.excluded(rel), rel)
 
     def test_scrub(self):

@@ -17,11 +17,13 @@
   "cli": "java -jar PokeRandoZX.jar cli -s <settings.rnqs> -i <input> -o <output.gbc> -l"
  },
  "sources": {
+  "primary": "https://ironmon.gg",
   "rules": "https://gist.github.com/valiant-code/adb18d248fa0fae7da6b639e2ee8f9c1",
   "settings": "https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621",
   "gen1_kaizo": "https://pastebin.com/XgD2iwLc",
   "gen1_survival": "https://pastebin.com/gjTsm2J4",
-  "gen1_superkaizo": "https://pastebin.com/KAn4VdPC"
+  "gen1_superkaizo": "https://pastebin.com/KAn4VdPC",
+  "banned_moves": "https://gist.github.com/psydetrack/884443c4c4054decce2804bb513d8d45"
  },
  "rules_file": "rules/rules.json",
  "patches": {

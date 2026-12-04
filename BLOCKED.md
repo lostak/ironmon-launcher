@@ -15,3 +15,17 @@ Steps skipped overnight because they need a decision or a permission. Nothing he
 - **What to look for:** "after-kill problems: none" and all checks "ok" after the restart. Also try ending the
   "Python" app in Task Manager (End task): it probably ends the watchdog too, which would leave BizHawk
   borderless until the next launch re-docks it.
+
+## Restart the launcher while a game is open (2026-12-04, 02:33)
+Auto mode blocks me from ending the launcher process and from clicking its "Keep game" button, so I can't restart
+onto a new build while BizHawk is open. Right now the "Close Ironmon?" prompt is on screen: click **Keep game**,
+then start "Ironmon Launcher" again (it picks the running game back up). To let me do this myself next time, allow
+`Stop-Process` for pythonw / ironmon_launcher.pyw in Claude Code's permission settings.
+
+## QA: Lead Follower and Coverage on screen
+- **What:** watch the lead Pokemon walk behind you (Lead Follower) and the Coverage line in the tracker's info box.
+- **Why blocked:** both are installed and load without errors, but attempt 3 has no in-game save yet (the title
+  screen offers only NEW GAME), so there's no lead Pokemon to show. Starting a new game for the test would write
+  starter events into your attempt log.
+- **To check:** next time you play past picking your starter, glance behind your character and at the tracker's info
+  box. Or tell the QA thread it may start a throwaway game.

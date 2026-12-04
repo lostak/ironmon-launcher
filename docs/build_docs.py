@@ -84,6 +84,7 @@ CONTEXTS = {
 }
 for _m in MODES:
     CONTEXTS[f"ruleset.{_m}"] = f"rules-{_m}"
+CONTEXTS["ruleset.original"] = "rules-original"
 GAME_ANCHORS = {}   # mode -> {game id: anchor of its Game notes heading}, filled while pages are built
 
 
@@ -262,8 +263,27 @@ def build_mode_page(mode):
     GAME_ANCHORS[mode] = anchors
     lines += notes
     lines += ["## Sources", "",
-              f"The rules are paraphrased from the official Ironmon rules (checked {GEN3_RULES['checked']}). "
+              f"The rules are paraphrased from the official IronMon rules at [ironmon.gg](https://ironmon.gg) "
+              f"(checked {GEN3_RULES['checked']}). Where this page and ironmon.gg disagree, ironmon.gg wins. "
               "See [Rulesets at a glance](rules-overview.md#sources) for the links.", ""]
+    return "\n".join(lines)
+
+
+def build_original_page():
+    o = GEN3_RULES["modes"]["original"]
+    games = [game_name(g) for g in GEN12_GAMES + GEN3_GAMES]
+    lines = [f"# {o['name']}", "", o["summary"], "",
+             "## What it does", "",
+             f"Every game has it: {join_names(games)}.", "",
+             "- The app opens your clean ROM exactly as it is. Nothing is randomized or patched, and there's no 60% "
+             "Source ROM step, so it doesn't need Java or the randomizer.",
+             "- No Ironmon rules apply: play however you like. Your runs are still logged on the Attempt log tab.",
+             "", "## Win condition", "", "Beat the game's final boss:", ""]
+    for gid in GEN12_GAMES + GEN3_GAMES:
+        g = GEN3_MANIFEST["games"].get(gid) or GEN12_MANIFEST["games"][gid]
+        if g.get("win_condition"):
+            lines.append(f"- **{g['name']}:** {sentence(g['win_condition'])}")
+    lines += ["", "For the Ironmon challenge, pick any other ruleset: see [Rulesets at a glance](rules-overview.md).", ""]
     return "\n".join(lines)
 
 
@@ -280,11 +300,13 @@ def build_overview():
         avail12 = [game_name(g) for g in GEN12_GAMES if mode in GEN12_MANIFEST["games"][g]["rulesets"]]
         lines.append(f"| [{g3['name']}](rules-{mode}.md) | {g3['summary']} | "
                      f"{'All five' if len(avail3) == 5 else join_names(avail3)} | {'All six' if len(avail12) == 6 else (join_names(avail12) if avail12 else 'Not offered')} |")
+    lines.append(f"| [Original](rules-original.md) | {GEN3_RULES['modes']['original']['summary']} | All five | All six |")
     lines += ["", "## Which one to play", "",
               "- **New to Ironmon:** start with **Standard**, which gives you the most room for mistakes.",
               "- **The classic challenge:** **Kaizo**: one Pokemon at a time, catch only, and no healing items outside battle.",
               "- **Kaizo with some help:** **Survival** gives you 10 Pokemon Center heals, but boss trainers hold items.",
               "- **For experts:** **Super Kaizo** (smarter trainers, bigger gym teams) and **Kaizo Doubles** (every trainer battle is 2v2).",
+              "- **Just the game:** **Original** plays your ROM unmodified, with no Ironmon rules.",
               "",
               "For Gen 1, the official list recommends **Yellow** over Red and Blue.", "",
               "## How seeds are made", "",
@@ -298,7 +320,8 @@ def build_overview():
               "the app applies it to a copy. See [Getting started](getting-started.md#patches-some-rulesets-need).", "",
               "## Sources", ""]
     for key, url in {**GEN3_RULES["sources"], **GEN12_RULES["sources"]}.items():
-        label = {"rules": "Ironmon rules", "settings": "Ironmon randomizer settings", "superkaizo": "Super Kaizo IronMON",
+        label = {"primary": "ironmon.gg: the official IronMon rules (the primary source)",
+                 "rules": "IronMon rules gist (where ironmon.gg leads)", "settings": "Ironmon randomizer settings", "superkaizo": "Super Kaizo IronMON",
                  "banned_moves": "Banned moves list", "legendaries": "Legendary Pokemon list",
                  "gen1_kaizo": "Gen 1 Kaizo ruleset", "gen1_survival": "Gen 1 Survival ruleset",
                  "gen1_superkaizo": "Gen 1 Super Kaizo ruleset"}.get(key, key)
@@ -315,6 +338,8 @@ def main():
     for mode in MODES:
         nm = GEN3_RULES["modes"][mode]["name"]
         generated[f"rules-{mode}"] = (f"{nm} rules", build_mode_page(mode), ["rules", mode, nm.lower()])
+    generated["rules-original"] = ("Original (unmodified game)", build_original_page(),
+                                   ["original", "vanilla", "unmodified", "no randomizer", "normal game"])
     for pid, (_, md, _) in generated.items():
         with open(os.path.join(PAGES_DIR, pid + ".md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(md)
@@ -353,7 +378,7 @@ def main():
     for ctx, target in CONTEXTS.items():
         check(target, f"context {ctx}")
 
-    order = ["rules-overview"] + [f"rules-{m}" for m in MODES]
+    order = ["rules-overview"] + [f"rules-{m}" for m in MODES] + ["rules-original"]
     index = {
         "schema": 1,
         "title": "Ironmon help",

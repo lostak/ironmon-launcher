@@ -139,13 +139,24 @@ local function LauncherBridge()
 		local name = tostring(romPath or ""):match("([^/\\]+)%.[^./\\]+$")
 		if not name or not name:find("AutoRandomized", 1, true) then return end
 		local p = saveRamDir .. name .. ".SaveRAM"
-		local f = io.open(p, "rb")
-		if not f then return end
-		f:close()
-		os.remove(p .. ".previous")
-		os.rename(p, p .. ".previous")
+		local function exists(path)
+			local h = io.open(path, "rb")
+			if h then h:close() return true end
+			return false
+		end
+		if not exists(p) then return end
+		-- never delete a save: an older .previous gets a date stamp first (SAVES.md #2)
+		local prev = p .. ".previous"
+		if exists(prev) then
+			local stamp = os.date("%Y%m%d-%H%M%S")
+			local old, n = prev .. "-" .. stamp, 1
+			while exists(old) do n = n + 1; old = prev .. "-" .. stamp .. "-" .. n end
+			os.rename(prev, old)
+		end
+		os.rename(p, prev)
 	end
 
+	local pickSram  -- defined with the crash-safety flush below; re-run after a new seed opens
 	local function installFreshSaveHook()
 		if LauncherBridgeHookedLoadRom or type(Main.LoadRom) ~= "function" or not Main.IsOnBizhawk() then return end
 		LauncherBridgeHookedLoadRom = true
@@ -156,7 +167,9 @@ local function LauncherBridge()
 				client.openrom = function(path, ...)
 					pcall(client.closerom)
 					pcall(moveSaveAside, path)
-					return realOpen(path, ...)
+					local r = realOpen(path, ...)
+					pcall(pickSram)
+					return r
 				end
 			end)
 			local ok, result = pcall(originalLoadRom, filepath, ...)
@@ -191,12 +204,72 @@ local function LauncherBridge()
 		end
 	end
 
+	-- Crash safety (SAVES.md #1) ---------------------------------------------
+	-- BizHawk writes SaveRAM to disk only when the ROM closes, so a crash or a hard kill would lose every in-game save
+	-- since the game opened. Watch cart RAM about once a second of real time; when it has changed and then held still
+	-- for one check (the game finished writing), call client.saveram(). Without a cart RAM domain, flush every 30 s.
+	local sramDomain, sramSize, lastSample, flushedHash, lastFlushCheck, lastFallback = nil, 0, nil, nil, 0, 0
+	pickSram = function()
+		sramDomain, sramSize, lastSample, flushedHash = nil, 0, nil, nil
+		local ok, list = pcall(memory.getmemorydomainlist)
+		if not ok or type(list) ~= "table" then return end
+		local names = {}
+		for _, n in ipairs(list) do names[n] = true end
+		for _, n in ipairs({ "SRAM", "Flash", "FLASH", "EEPROM", "SaveRAM", "CartRAM", "Cart RAM" }) do
+			if names[n] then
+				local okSize, size = pcall(memory.getmemorydomainsize, n)
+				if okSize and tonumber(size) and tonumber(size) > 0 then
+					sramDomain, sramSize = n, tonumber(size)
+					return
+				end
+			end
+		end
+	end
+	local function sramHash()
+		if memory.hash_region then
+			local ok, h = pcall(memory.hash_region, 0, sramSize, sramDomain)
+			if ok and h then return h end
+		end
+		local arr = memory.read_bytes_as_array and memory.read_bytes_as_array(0, sramSize, sramDomain) or {}
+		local a, b = 1, 0
+		for i = 0, sramSize do
+			local v = arr[i]
+			if v then a = (a + v) % 65521; b = (b + a) % 65521 end
+		end
+		return b * 65536 + a
+	end
+	local function checkFlush()
+		if not client.saveram then return end
+		local now = os.clock()
+		if sramDomain then
+			if now - lastFlushCheck < 1.0 then return end
+			lastFlushCheck = now
+			local h = sramHash()
+			if flushedHash == nil then flushedHash, lastSample = h, h return end
+			if h ~= lastSample then lastSample = h return end
+			if h ~= flushedHash then
+				client.saveram()
+				flushedHash = h
+			end
+		elseif now - lastFallback >= 30 then
+			lastFallback = now
+			client.saveram()
+		end
+	end
+	local function installSaveFlush()
+		if not (event and event.onframeend) then return end
+		pcall(event.unregisterbyname, "LauncherBridgeSaves")
+		pcall(pickSram)
+		pcall(event.onframeend, function() pcall(checkFlush) end, "LauncherBridgeSaves")
+	end
+
 	-- Tracker hooks ---------------------------------------------------------
 	function self.startup()
 		saveRamDir = TrackerAPI.getExtensionSetting(KEY, "SaveRamDir")
 		if type(saveRamDir) ~= "string" or saveRamDir == "" then saveRamDir = nil
 		elseif not saveRamDir:match("[/\\]$") then saveRamDir = saveRamDir .. "\\" end
 		pcall(installFreshSaveHook)
+		pcall(installSaveFlush)
 		commandsPath = TrackerAPI.getExtensionSetting(KEY, "CommandsFile")
 		if type(commandsPath) ~= "string" or commandsPath == "" then commandsPath = nil end
 		lastCommandId = select(1, readCommand())  -- don't replay an old command

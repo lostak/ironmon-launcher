@@ -1,10 +1,11 @@
 """Copies the attempt log (and each attempt's seed log and death screenshot) into OneDrive.
 
-Only the log is backed up: ROMs, seeds and the emulator stay out of OneDrive.
+The log and the in-game saves are backed up: ROMs, seeds and the emulator stay out of OneDrive.
 Backup folder: OneDrive\\Desktop\\Ironmon\\Attempt log backup
   attempts.json          always the latest copy
   events\\*.jsonl        the raw tracker events the log is built from
   runs\\                 seed logs and death screenshots
+  saves\\<system>\\       the in-game saves (BizHawk .SaveRAM files), latest copy of each
   daily\\attempts-YYYY-MM-DD.json   one snapshot per day, last 30 kept
 """
 import glob
@@ -57,6 +58,11 @@ def run():
                 _copy_if_newer(f, os.path.join(DEST, "events", os.path.basename(f)))
             for f in glob.glob(os.path.join(core.RUNS, "*")):
                 _copy_if_newer(f, os.path.join(DEST, "runs", os.path.basename(f)))
+            # in-game saves (SAVES.md #6): the live .SaveRAM of every game, so a disk failure can't take an Original
+            # playthrough or a run in progress with it. The .previous copies stay on this PC only.
+            for f in glob.glob(os.path.join(core.BIZHAWK, "*", "SaveRAM", "*.SaveRAM")):
+                system = os.path.basename(os.path.dirname(os.path.dirname(f)))
+                _copy_if_newer(f, os.path.join(DEST, "saves", system, os.path.basename(f)))
             if os.path.exists(log):
                 daily = os.path.join(DEST, "daily", time.strftime("attempts-%Y-%m-%d.json"))
                 os.makedirs(os.path.dirname(daily), exist_ok=True)

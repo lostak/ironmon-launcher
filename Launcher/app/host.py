@@ -30,6 +30,14 @@ TABS = (("play", "Play"), ("game", "Game"), ("console", "Console"), ("log", "Att
 PAGE_TABS = {"play", "log", "stats", "mods", "help"}
 MONO = "Consolas"  # becomes Cascadia Mono when Windows has it (checked once Tk is up)
 FRAME = 7  # the red shell frame round every tab, in px
+RULES_VK = 0xC0  # the ` key (left of 1): opens the Rules panel. BizHawk binds nothing to it, nor do the game keys
+
+
+def _exe_of(hwnd):
+    try:
+        return w._exe(w._pid(hwnd)).lower()
+    except Exception:
+        return ""
 
 
 def dpi_aware():
@@ -183,6 +191,7 @@ class Host:
         self.actions.pack(side="right", padx=8)
         self.popout = self.action("Pop out", self.toggle_popout)
         self.full = self.action("Game fullscreen  F11", self.toggle_fullscreen)
+        self.rules_btn = self.action("Rules  `", self.toggle_rules)
         self.status = tk.Label(bar, text="", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9))
         self.status.pack(side="right")
 
@@ -237,8 +246,8 @@ class Host:
             b.pack(side="left", padx=3, pady=9, ipadx=8, ipady=5)
             b.bind("<Button-1>", lambda e, p=pct: self.set_speed(p))
             self.speed_buttons[pct] = b
-        tk.Label(tb, text="Hold Tab to fast-forward  ·  - / = to step speed  ·  right-click the game for BizHawk's menu",
-                 bg=self.C["bar"], fg=self.C["muted"], font=(MONO, 9), padx=18).pack(side="left")
+        self.hint = tk.Label(tb, text="Tab fast-fwd · -/= speed · right-click menu",
+                             bg=self.C["bar"], fg=self.C["muted"], font=(MONO, 9), padx=14, anchor="w")
         self.tracker_btn = tk.Label(tb, text="Tracker: on", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
         self.tracker_btn.bind("<Button-1>", lambda e: self.toggle_tracker())
         fs = tk.Label(tb, text="Fullscreen", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
@@ -248,9 +257,14 @@ class Host:
         skin_btn.bind("<Button-1>", lambda e: self.skin_menu(e))
         fs.pack(side="right")
         self.tracker_btn.pack(side="right")
+        rb = tk.Label(tb, text="Rules  `", bg=self.C["bar"], fg=self.C["fg"], padx=10, font=(MONO, 9, "bold"), cursor="hand2")
+        rb.pack(side="right")
+        rb.bind("<Button-1>", lambda e: self.toggle_rules())
         shot = tk.Label(tb, text="Screenshot", bg=self.C["bar"], fg=self.C["muted"], padx=10, font=(MONO, 9), cursor="hand2")
         shot.pack(side="right")
         shot.bind("<Button-1>", lambda e: self.command("screenshot"))
+        # packed last, so it only gets the room the buttons leave (and is cut, never drawn under them) (QA Q12)
+        self.hint.pack(side="left", fill="x", expand=True)
         self.canvas.bind("<Configure>", lambda e: self.layout())
         self.paint_speed()
 
@@ -272,8 +286,11 @@ class Host:
             g, r = last.get("game"), last.get("ruleset")
             if not g or not r:
                 return ""
-            n = core.attempts_count(g, r)
-            return f"{catalog.GAME[g]['name']}  ·  {catalog.RULESET_INFO[r][0]}" + (f"  ·  Attempt {n}" if n else "")
+            run = last.get("run")
+            n = core.attempts_count(g, catalog.with_run(r, run))
+            label = core.run_label(g, catalog.with_run(r, run)) if run else ""
+            return (f"{catalog.GAME[g]['name']}  ·  {catalog.ruleset_name(r)}" + (f"  ·  {label}" if label else "")
+                    + (f"  ·  Attempt {n}" if n else ""))
         except Exception:
             return ""
 
@@ -452,12 +469,23 @@ class Host:
                 text, fg = f"{lab.pix} !{self.console_view.errors_unseen}", (fg if on else self.C["alert"])
             lab.configure(bg=self.C["accent"] if on else self.C["bar"], image=pixfont.image(text, fg, 2))
             line.configure(bg=self.C["shadow"] if on else self.C["bar"])
-        self.popout.configure(text="Dock game" if self.popped else "Pop out game")
+        # narrow window (QA Q13): short labels and no wordmark, so nothing in the bar gets clipped
+        compact = self.root.winfo_width() < 1240
+        if compact != getattr(self, "compact", None):
+            self.compact = compact
+            self.full.configure(text="F11" if compact else "Game fullscreen  F11")
+            if compact:
+                self.wordmark.pack_forget()
+            else:
+                self.wordmark.pack(side="left", padx=(2, 14), after=self.badge)
+        self.popout.configure(text=("Dock" if compact else "Dock game") if self.popped else ("Pop out" if compact else "Pop out game"))
         if self.game:
-            self.popout.pack(side="right")
+            if not self.popout.winfo_ismapped():
+                self.popout.pack(side="right")
         else:
             self.popout.pack_forget()
-        self.status.configure(text="● Game running" if self.game else "", fg=self.C["accent"] if self.game else self.C["muted"])
+        self.status.configure(text=("●" if compact else "● Game running") if self.game else "",
+                              fg=self.C["accent"] if self.game else self.C["muted"])
 
     def toggle_fullscreen(self, on=None):
         """Game fullscreen: just the game (and tracker, if shown) filling the screen. F11 toggles, Esc leaves."""
@@ -523,16 +551,25 @@ class Host:
         try:
             fg = w.user32.GetForegroundWindow()
             self.sync_stacking(fg)
+            if getattr(self, "rules_win", None) is not None and self.rules_hwnd:
+                if fg == self.rules_hwnd:
+                    self.rules_had_fg = True
+                elif self.rules_had_fg and fg:  # the game or another app took over: the panel steps aside
+                    self.close_rules(refocus=False)
             if fg in (self.game, self.top):
                 f11 = w.user32.GetAsyncKeyState(0x7A) & 1
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
-                if f11:
+                grave = w.user32.GetAsyncKeyState(RULES_VK) & 1
+                if grave and time.time() - getattr(self, "rules_closed_at", 0) > 0.5:
+                    self.toggle_rules()
+                elif f11:
                     self.toggle_fullscreen()
                 elif esc and self.fullscreen:
                     self.toggle_fullscreen(False)
             else:
                 w.user32.GetAsyncKeyState(0x7A)
                 w.user32.GetAsyncKeyState(0x1B)
+                w.user32.GetAsyncKeyState(RULES_VK)
         except Exception:
             self.log_error("poll")
         self.root.after(80, self.poll_keys)
@@ -593,7 +630,7 @@ class Host:
         self.console_view.set_visible(tab == "console")
         msg = ""
         if tab == "game" and not self.game:
-            msg = "No game running.\nPick a game on the Launcher tab and press Play: it opens here."
+            msg = "No game running.\nPick a game on the Play tab and press Start: it opens here."
         elif tab == "game" and self.popped:
             msg = "The game is in its own window.\nUse \"Dock game\" at the top right to bring it back."
         elif tab == "console" and self.native_console:
@@ -617,8 +654,8 @@ class Host:
 
     # ------------------------------------------------------------ docking
     def dock_page(self):
-        hwnd = w.find_window(exe_name="msedge.exe", title=self.page_title)
-        if hwnd:
+        hwnd = w.find_window(exe_name="msedge.exe", title=self.page_title, visible_only=False)
+        if hwnd and not w.user32.GetParent(hwnd):
             w.dock(hwnd, self.body.winfo_id())
             self.page = hwnd
             self.close_stray_pages()
@@ -716,7 +753,11 @@ class Host:
                 self.game, self.popped = main, False
                 self.adopt(main)
                 fg = w.user32.GetForegroundWindow()
-                self.show("game", activate=fg in (self.top, main))  # don't pull the game over another app
+                ours = fg in (self.top, main) or (self.page and fg == self.page) or                     w.user32.GetAncestor(fg, 2) == self.top or (fg and not w.user32.IsWindowVisible(fg)
+                                                                 and _exe_of(fg).endswith("msedge.exe"))
+                self.show("game", activate=bool(ours))  # don't pull the game over another app
+                if ours:
+                    w.force_foreground(main)  # the keyboard goes to the game, not the hidden page (QA)
             elif not main and self.game:
                 self.saved.pop(self.game, None)
                 self.record_docked()
@@ -733,6 +774,8 @@ class Host:
                 self.show(self.tab, activate=False)
             if console and not self.native_console and w.user32.IsWindowVisible(console):
                 w.show(console, False)  # it stays open (closing it stops the tracker), just out of sight
+            if console and not self.native_console and self.game and w.user32.GetForegroundWindow() == console:
+                w.force_foreground(self.game)  # the hidden console kept the keyboard after launch: give it to the game
             self.console_view.poll()
             self.update_title()
             for hwnd in others:  # tracker dialogs and BizHawk tool windows: bring new ones to the front once
@@ -846,6 +889,126 @@ class Host:
             w.close(self.page)
         self.root.destroy()
 
+    # ------------------------------------------------------------ rules quick-panel
+    def toggle_rules(self):
+        """A searchable list of the current game + mode's rules, over everything (the docked game included).
+        ` or the Rules button opens it; ` / Esc / the X close it and hand the keyboard back to the game."""
+        win = getattr(self, "rules_win", None)
+        if win is not None and win.winfo_exists():
+            return self.close_rules()
+        from . import rulebook
+        try:
+            from . import core
+            last = core.state().get("last") or {}
+            data = rulebook.rules(last.get("game"), last.get("ruleset")) if last.get("game") and last.get("ruleset") \
+                else {"rules": [], "error": "Pick a game and ruleset on the Play tab first."}
+        except Exception as e:
+            data = {"rules": [], "error": f"Couldn't read the rules: {e}"}
+        C, sk = self.C, self.skin
+        bg, panel, ink, mute, acc = sk["bg"], sk["panel"], sk["ink"], sk["mute"], C["accent"]
+        d = self.rules_win = tk.Toplevel(self.root)
+        d.withdraw()
+        d.overrideredirect(True)
+        d.configure(bg=C["bar"])
+        # not system topmost (QA Q9): it opens as the foreground window, so it sits above the docked game, and
+        # poll_keys closes it as soon as another window (the game, another app) takes the foreground
+        self.rules_hwnd, self.rules_had_fg = None, False
+        box = tk.Frame(d, bg=bg, padx=18, pady=14)
+        box.pack(fill="both", expand=True, padx=FRAME, pady=FRAME)
+        head = tk.Frame(box, bg=bg)
+        head.pack(fill="x")
+        title = f"RULES  {data.get('game', '')} {data.get('name', '')}".strip().upper()
+        tk.Label(head, image=pixfont.image(title, acc, 2, shadow="#000000"), bg=bg).pack(side="left")
+        x = tk.Label(head, image=pixfont.image("X", ink, 2), bg=C["hot"] if "hot" in C else sk.get("hot", "#e8372c"),
+                     cursor="hand2")
+        x.pack(side="right", ipadx=7, ipady=4)
+        x.bind("<Button-1>", lambda e: self.close_rules())
+        if data.get("summary"):
+            tk.Label(box, text=data["summary"], bg=bg, fg=mute, font=(MONO, 9), wraplength=600, justify="left"
+                     ).pack(anchor="w", pady=(8, 0))
+        q = tk.StringVar()
+        ent = tk.Entry(box, textvariable=q, bg=panel, fg=ink, insertbackground=ink, relief="flat", font=(MONO, 11),
+                       highlightthickness=2, highlightbackground="#000000", highlightcolor=acc)
+        ent.pack(fill="x", pady=(10, 8), ipady=5)
+        count = tk.Label(box, bg=bg, fg=mute, font=(MONO, 8), anchor="w")
+        count.pack(fill="x")
+        body = tk.Frame(box, bg="#000000")
+        body.pack(fill="both", expand=True, pady=(4, 0))
+        txt = tk.Text(body, bg=sk.get("well", panel), fg=ink, relief="flat", wrap="word", font=(MONO, 10), padx=12,
+                      pady=10, highlightthickness=0, cursor="arrow", spacing1=2, spacing3=6)
+        sb = tk.Scrollbar(body, command=txt.yview)
+        txt.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        txt.pack(side="left", fill="both", expand=True, padx=2, pady=2)
+        txt.tag_configure("t", foreground=acc, font=(MONO, 10, "bold"))
+        txt.tag_configure("from", foreground=mute, font=(MONO, 8))
+        txt.tag_configure("hit", background=C.get("hot", "#e8372c"), foreground="#ffffff")
+        rules = data.get("rules") or []
+
+        def fill(*_):
+            words = [x for x in q.get().lower().split() if x]
+            shown = [r for r in rules if rulebook.matches(r, q.get())]
+            txt.configure(state="normal")
+            txt.delete("1.0", "end")
+            if data.get("error") and not rules:
+                txt.insert("end", data["error"])
+            for r in shown:
+                txt.insert("end", r["title"], "t")
+                txt.insert("end", f"   {r.get('from', '')}\n", "from")
+                txt.insert("end", r["text"] + "\n\n")
+            for x in words:  # mark every match
+                start = "1.0"
+                while True:
+                    pos = txt.search(x, start, "end", nocase=True)
+                    if not pos:
+                        break
+                    end = f"{pos}+{len(x)}c"
+                    txt.tag_add("hit", pos, end)
+                    start = end
+            txt.configure(state="disabled")
+            count.configure(text=f"{len(shown)} of {len(rules)} rules" + ("   (type to search, Esc closes)" if not words else ""))
+        q.trace_add("write", fill)
+        fill()
+        for wdg in (d, ent):
+            wdg.bind("<Escape>", lambda e: self.close_rules())
+            wdg.bind("<grave>", lambda e: (self.close_rules(), "break")[1])
+        ent.bind("<Down>", lambda e: txt.yview_scroll(3, "units"))
+        ent.bind("<Up>", lambda e: txt.yview_scroll(-3, "units"))
+        ent.bind("<Next>", lambda e: txt.yview_scroll(1, "pages"))
+        ent.bind("<Prior>", lambda e: txt.yview_scroll(-1, "pages"))
+        self.root.update_idletasks()
+        ww = min(700, max(480, self.root.winfo_width() - 160))
+        hh = min(560, max(360, self.root.winfo_height() - 120))
+        x0 = self.root.winfo_rootx() + (self.root.winfo_width() - ww) // 2
+        y0 = self.root.winfo_rooty() + max(40, (self.root.winfo_height() - hh) // 2)
+        d.geometry(f"{ww}x{hh}+{x0}+{y0}")
+        d.deiconify()
+        d.lift()
+        try:  # an overrideredirect window needs a nudge to take the keyboard from BizHawk
+            hwnd = w.user32.GetParent(d.winfo_id()) or d.winfo_id()
+            self.rules_hwnd = hwnd
+            w.force_foreground(hwnd)
+        except Exception:
+            pass
+        d.focus_force()
+        ent.focus_set()
+
+    def close_rules(self, refocus=True):
+        win = getattr(self, "rules_win", None)
+        self.rules_win = None
+        self.rules_closed_at = time.time()  # the ` that closed it must not reopen it from the key poll
+        w.user32.GetAsyncKeyState(RULES_VK)
+        if win is not None:
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+        if refocus and self.game and self.tab == "game":
+            try:
+                w.activate(self.game)
+            except Exception:
+                pass
+
     def ask_close(self):
         """Themed 'close the game too?' prompt. True = close BizHawk too, False = keep it open, None = cancel."""
         C, sk = self.C, self.skin
@@ -915,8 +1078,25 @@ class Host:
             pass
 
 
+    def hide_new_page(self, timeout=20):
+        """Edge's app window gets its own taskbar button until it's docked (QA Q7b). Watch for it from the moment
+        Edge starts and hide it at once; dock_page then shows it again inside this window, as a child (no button)."""
+        end = time.time() + timeout
+        mine = os.getpid()
+        while time.time() < end and not self.page:
+            try:
+                for h, t, c, pid, exe in w.top_windows(True):
+                    if pid == mine or not exe.lower().endswith("msedge.exe") or w.user32.GetParent(h):
+                        continue
+                    if t == self.page_title or t.startswith("127.0.0.1:") or "127.0.0.1:" in t[:40]:
+                        w.user32.ShowWindow(h, w.SW_HIDE)
+            except Exception:
+                pass
+            time.sleep(0.02)
+
     def run(self):
         threading.Thread(target=self.open_page, daemon=True).start()
+        threading.Thread(target=self.hide_new_page, daemon=True).start()
         self.start_watchdog()
         self.root.after(300, self.tick)
         self.root.after(500, self.poll_keys)

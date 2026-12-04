@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-04 (morning, later): saves you can't lose, parallel runs
+
+- **Parallel runs**: any number of runs in progress at once (other games, other rulesets, or the same game and
+  ruleset again). Play tab: a "Runs" row under the start buttons (Main, each extra run, "+ New run", "Archive this
+  run") and "Also in progress" chips in the Last played banner to jump straight back into any run. Each extra run has
+  its own seed ROM, save, attempt counter, tracker profile and notes (`<Game> <Ruleset> run-<id>`); the main run keeps
+  every name it had. One BizHawk at a time. API: `GET /api/runs`, `POST /api/runs/new|archive|rename`, `run` on
+  `/api/launch` and `/api/reset-attempts`; `core.new_run/list_runs/launch_run/roll_run/archive_run`.
+- **Saves are never deleted**: a new seed moves the old save to `.previous`, and an older `.previous` is kept under a
+  date stamp (launcher and the Gen 3 bridge's J+K+Enter). Old savestates are set aside too.
+- **Crash-safe Gen 3 saves**: the bridge writes the save to disk about a second after the game finishes saving, so a
+  crash or power cut no longer loses in-game saves.
+- Backup copies in-game saves (`Attempt log backup\saves`). Attempt counters are written atomically.
+- Rules panel: no longer above other apps, takes the keyboard from the game, closes when another window takes over;
+  search uses each rule's curated keywords only. Game toolbar hint is shorter and can't run under the buttons.
+- After launch, the keyboard goes to the game, not BizHawk's hidden Lua Console.
+
+## 2026-12-04 (morning): rules panel, Original, terminal downloads
+
+- **Rules quick-panel**: press ` (the key left of 1) or click "Rules `" in the top bar or the Game toolbar. A searchable
+  list of the current game and mode's rules (the mode, every mode it builds on, and the game's own rules), drawn over
+  the docked game. Esc or ` closes it and gives the keyboard back to the game. Also `GET /api/rules?game=&mode=`
+  (`app/rulebook.py`, read from the modules' rules.json files).
+- **Original ruleset** on every game, shown first: the ROM exactly as it is. No randomizer, no ruleset patches, no ROM
+  mods. Each new attempt is a fresh copy with a blank save; Gen 3's tracker has quickload off and only ends the run when
+  the whole party faints; Gen 1/2 passes "original" to the gen12 tracker (ends only at the final boss).
+- **Mods: "Download in a terminal"** next to "Get it" for GitHub-hosted mods. Opens PowerShell with the curl.exe
+  command shown; Enter runs it, closing the window cancels. The file lands in the Mods folder; before the tab imports
+  it, it's checked against the official release, and a mismatch is set aside in Mods
+emoved.
+- Selected-card arrow no longer overlaps long names (title keeps room for it and scales down if needed).
+- Wider borders: red frame round each tab 4 → 7 px, card borders 3 → 4 px, game frame 2 → 4 px.
+
 ## 2026-12-04 (early morning): the Dex look
 
 - New default look "Dex" (the owner picked the arcade cabinet mockup and asked for a Pokedex feel): red device shell for

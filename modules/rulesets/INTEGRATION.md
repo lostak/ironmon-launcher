@@ -42,6 +42,10 @@ Each entry in `rulesets` has:
   `rules.json` → `game_rules[family]`, already filtered to this game: a game rule may carry `games`, the game ids it
   applies to, such as the Emerald-only win condition). A rule with `replaces` overrides the inherited rule with that id.
   The mode rules are game-generic; everything tied to one game (places, trainers, win condition) is a game rule.
+- Every rule in `rules.json` (mode rules and game rules) has `keywords`: hidden search words and phrases, such as
+  synonyms and the everyday words a player would type (dead, potion, box, shop, e4, a leader's or rival's name), even
+  when the rule text doesn't use them. Each keyword is only on rules it really relates to. Search them along with
+  `title` and `text`, but never show them; the manifest and the docs pages leave them out.
 
 Settings file paths are relative to this folder. `randomizer.jar` is relative too
 (`../../Randomizer/PokeRandoZX.jar`).
