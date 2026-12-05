@@ -224,6 +224,11 @@ def ensure_rom_folders():
                             os.remove(old)
             except OSError:
                 note_error("core.ensure_rom_folders")
+    try:  # ROM\Hacks and a folder per known hack (hacks.py)
+        from . import hacks
+        hacks.ensure_folders()
+    except Exception:
+        note_error("core.ensure_rom_folders hacks")
 
 
 _romtools = None
@@ -992,6 +997,12 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     s.setdefault("played", {})[catalog.profile_id(game_id, rs_id)] = int(time.time())  # Continue doesn't touch the ROM
     save_state(s)
     progress("Opening BizHawk")
+    open_bizhawk(rom, lua)
+    return {"rom": rom, "attempt": attempt}
+
+
+def open_bizhawk(rom, lua=None):
+    """Starts BizHawk on this ROM (with a Lua script, or none: ROM hacks, hacks.py), hidden until it's docked."""
     try:  # the new BizHawk reports its own speed; an old report mustn't light a button meanwhile
         os.remove(SPEED_FILE)
     except OSError:
@@ -1010,13 +1021,14 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         si = subprocess.STARTUPINFO()
         si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         si.wShowWindow = 0   # SW_HIDE
+    args = [EMUHAWK] + ([f"--lua={lua}"] if lua else []) + [rom]
     try:
-        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env, startupinfo=si,
+        proc = subprocess.Popen(args, cwd=BIZHAWK, env=env, startupinfo=si,
                                 creationflags=0x01000000)  # CREATE_BREAKAWAY_FROM_JOB
     except OSError:  # the job doesn't allow breaking away
-        proc = subprocess.Popen([EMUHAWK, f"--lua={lua}", rom], cwd=BIZHAWK, env=env, startupinfo=si)
+        proc = subprocess.Popen(args, cwd=BIZHAWK, env=env, startupinfo=si)
     threading.Thread(target=_raise_when_open, args=(proc.pid,), daemon=True).start()
-    return {"rom": rom, "attempt": attempt}
+    return proc
 
 
 def _raise_when_open(pid, timeout=60):

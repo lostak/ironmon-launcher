@@ -446,6 +446,9 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/picks":  # the player's 3 favorites and 1 nemesis, and the Gen 1-3 species for the picker
                 from . import picks as favpicks
                 return self.send(200, favpicks.status())
+            if u.path == "/api/hacks":  # ROM hacks (Unbound, Radical Red...): folders, what each needs, attempts
+                from . import hacks
+                return self.send(200, hacks.status())
             if u.path == "/api/variants":  # a ruleset's variants (Kaizo Ironmon+ Touring / Minus) and this run's pick
                 from . import variants
                 game, rs = q.get("game"), q.get("ruleset") or ""
@@ -542,6 +545,12 @@ class Handler(BaseHTTPRequestHandler):
         last_ping[0] = time.time()
         try:
             b = self.body()
+            if u.path == "/api/hacks/launch":  # {id, new}: a ROM hack, played as it is (no randomizer, no Tracker)
+                from . import hacks
+                if not isinstance(b.get("id"), str) or not b["id"]:
+                    return self.send(400, {"error": "Which hack?"})
+                ok = start_job(hacks.launch, b["id"], bool(b.get("new")))
+                return self.send(200 if ok else 409, {"started": ok})
             if u.path == "/api/launch":
                 game, rs = game_and_ruleset(b)  # an extra run: "<ruleset>@<run id>"
                 ok = start_job(core.launch, game, rs, bool(b.get("newSeed")))

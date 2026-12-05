@@ -1,7 +1,7 @@
 # Releases and the update format
 
 `python release\make_release.py` builds the app with `modules/packaging/build.py` and publishes a GitHub release on
-`lostak/ironmon-launcher` (private). `--dry-run` builds and checks everything without publishing.
+`lostak/ironmon-launcher` (public). `--dry-run` builds and checks everything without publishing.
 
 ## What a release holds
 
@@ -47,20 +47,15 @@ Each zip has one top folder, `Ironmon/`, with the same layout as an install.
 If `components` differs from the installed `BUILD_INFO.json`, a runtime changed (for example a new BizHawk). The slim
 zip can't carry that, so tell the user to download the full zip, or run `setup\first_run.py --repair` if setup is present.
 
-## Reaching a private repo
+## Reaching the releases
 
-The repo is private, so anonymous requests get 404. On this PC, `gh` is signed in as the owner, which gives two
-working routes:
+The repo is public (since 2026-12-05), so no sign-in is needed:
 
-- **gh CLI (simplest):** `gh release view --repo lostak/ironmon-launcher --json tagName,assets`, then
-  `gh release download <tag> --repo lostak/ironmon-launcher --pattern release.json --dir <tmp>` and the slim zip the same way.
-- **REST with gh's token:** get the token from `gh auth token`, never store it, and send it only to `api.github.com`:
-  - `GET https://api.github.com/repos/lostak/ironmon-launcher/releases/latest` with `Authorization: Bearer <token>`.
-  - Then download each asset from its API `url`, with header `Accept: application/octet-stream`. The asset's
-    `browser_download_url` does not work for private repos without a browser session.
-
-If `gh` is missing or signed out, treat updates as unavailable and say so. Don't prompt for a token.
-A PC without access to the repo, like a friend's, can't update until the releases live somewhere public.
+- `GET https://api.github.com/repos/lostak/ironmon-launcher/releases/latest` (unauthenticated, 60 requests an hour
+  per IP, so check at most a few times a day), then download `release.json` and the slim zip from each asset's
+  `browser_download_url` (it redirects to GitHub's file host).
+- Fallback, when the anonymous call fails or is rate-limited: `gh release view` / `gh release download --repo
+  lostak/ironmon-launcher` if `gh` is installed. Never prompt for or store a token.
 
 ## Applying an update (suggested)
 

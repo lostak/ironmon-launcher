@@ -329,6 +329,11 @@ dialog.card{width:min(640px,94vw)}
 .heat i{display:block;aspect-ratio:1.6;border-radius:2px;background:var(--line)}
 .heat span{text-align:center}.heat b{font-weight:400;align-self:center}
 .lastnotes{font-size:12px;color:var(--mute);white-space:pre-line;max-height:4.5em;overflow:hidden}.lastnotes b{color:var(--ink)}
+/* ROM hacks (hacks.py) */
+.hacks{margin-top:18px}.hacks h3{margin:0 0 4px}.hacks .hlist{display:grid;gap:8px;margin-top:8px}
+.hack{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.hack .nm{font-weight:700}.hack .nm .pill{margin-left:8px}.hack .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hack .note{grid-column:1/-1}.hack .pill.ok{border-color:var(--hpg);color:var(--hpg);background:transparent}
 /* Getting started (first-time players): core.setup_checks */
 .setup{margin-bottom:14px;display:grid;gap:6px}.setup h3{margin:0 0 4px;display:flex;align-items:center;gap:10px}
 .setup h3 .grow{flex:1}.setup ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
@@ -488,6 +493,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div id="gameNote" class="note" style="margin-top:8px"></div>
     <h2>3. Ruleset</h2>
     <div class="grid g6" id="rules"></div>
+    <section class="hacks" id="hacksBox" aria-labelledby="hacksTitle" hidden></section>
     </div><div class="pright">
     <div class="panel today" id="today" aria-live="polite"></div>
     <div class="panel score" id="score"></div>
@@ -966,6 +972,32 @@ function renderKeysRow(d){
     <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
 }
 api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
+// ---------------------------------------------------------------- ROM hacks: Gen 3 .gba hacks (Unbound, Radical Red...)
+// Each has a folder under ROM\Hacks for its patch; the launcher patches the player's own clean ROM. Played as they
+// are: Randomizer ZX and the Ironmon Tracker only understand the original games, so the card says so.
+async function loadHacks(){
+  const el=$("hacksBox");if(!el)return;
+  let d;try{d=await api("/api/hacks")}catch(e){return}
+  if(!d||!d.hacks){el.hidden=true;return}
+  const busy=G&&G.bizhawkRunning;
+  const pill=h=>h.state==="ready"?`<span class="pill ok">${h.built||h.source==="gba"?"Ready":"Ready to patch"}</span>`
+    :h.state==="needs_base"?`<span class="pill warn">Needs ${esc(h.baseName||"its clean ROM")}</span>`
+    :h.state==="error"?`<span class="pill bad">Problem</span>`:`<span class="pill">Needs its patch</span>`;
+  el.innerHTML=`<h3 id="hacksTitle">ROM hacks</h3><div class="note"><b>Not randomized, not tracked:</b> ${esc(d.note)} Put the hack's own patch (.ups, .bps or .ips) in its folder and the launcher patches your clean ROM; it never downloads ROMs or patches. <a href="#" data-folder="${esc(d.folder)}">Open the Hacks folder</a> (make a folder there for any other .gba hack).</div>
+    <div class="hlist">${d.hacks.map(h=>`<div class="hack"><div><span class="nm">${esc(h.name)}${pill(h)}</span>${h.attempt?` <span class="note">· attempt ${h.attempt}</span>`:""}
+      <div class="note" title="${esc(h.engine)}">${h.baseName?`On ${esc(h.baseName)}. `:""}${esc(h.about||"")}</div></div>
+      <div class="btns">${h.state==="ready"||h.built?(h.attempt?`<button class="pri" ${busy?"disabled":""} data-hack="${esc(h.id)}">Continue</button><button ${busy?"disabled":""} data-hack="${esc(h.id)}" data-new="1" title="Sets the old save aside (kept, not deleted) and starts over">New attempt</button>`:`<button class="pri" ${busy?"disabled":""} data-hack="${esc(h.id)}">Play</button>`):""}<a href="#" class="rowbtn" data-folder="${esc(h.folder)}">Folder</a></div>
+      ${h.message&&h.state!=="needs_file"?`<div class="note">${esc(h.message)}</div>`:""}</div>`).join("")}</div>`;
+  el.hidden=false;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-hack]");if(!b||b.disabled)return;
+  if(b.dataset.new&&!confirm("Start a new attempt? Your current save is set aside (kept, not deleted)."))return;
+  const r=await fetch("/api/hacks/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.dataset.hack,new:!!b.dataset.new})});
+  if(r.status===409){showJob("Already working on a launch…");return}
+  pollJob();setTimeout(loadHacks,2500);
+});
+loadHacks();
 // ---------------------------------------------------------------- Getting started: shown until a first attempt is played
 // (or hidden by the player). Each step says what's missing and how to fix it; it re-checks every 10 s while shown.
 const SETUP_HIDE="ironmon.setupHidden";

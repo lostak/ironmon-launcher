@@ -9,6 +9,10 @@ from . import core
 
 ENTRIES = [
     {"id": "2026-12-04-evening", "title": "New since you last played", "items": [
+        {"title": "ROM hacks",
+         "text": "Unbound, Radical Red, Emerald Rogue and other .gba hacks on the Play tab: put the hack's patch in "
+                 "its folder under ROM\Hacks and the launcher patches your own clean ROM. Played as they are (no "
+                 "randomizer, no Tracker).", "tab": "play"},
         {"title": "Kaizo Ironmon+ variants",
          "text": "Kaizo Ironmon+ on Emerald, FireRed and LeafGreen, with a Variant picker in its card: Ironmon+ "
                  "Touring or Kaizo Ironmon-, per run.", "tab": "play"},

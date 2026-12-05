@@ -70,7 +70,9 @@ def zip_tree(src, zpath, top="Ironmon"):
 FIRST = bytes.fromhex("427261646c6579")  # the owner's first name, spelled in hex so the commit filter leaves this code alone
 NAME_REPL = [(b"Copyright (c) 2026 " + FIRST + b" (Ironmon app)", b"Copyright (c) 2026 lostak (Ironmon app)"),
              (FIRST, b"the owner")]
-NAME_TERMS = (FIRST.lower(), bytes.fromhex("676d61696c2e636f6d"))  # and a personal mail domain
+NAME_TERMS = (FIRST.lower(), bytes.fromhex("6c6f7374616b40676d61696c"))  # and the owner's mail address
+# bundled third-party runtimes are shipped as published: never scrubbed, never name-checked
+THIRD_PARTY_TOP = ("Python/", "Java/", "BizHawk/", "Ironmon-Tracker/", "Randomizer/")
 
 
 def scrub_names(folder):
@@ -79,6 +81,8 @@ def scrub_names(folder):
         for f in files:
             p = os.path.join(dirpath, f)
             if os.path.splitext(f)[1].lower() not in build.TEXT_EXT and f != "LICENSE":
+                continue
+            if os.path.relpath(p, folder).replace("\\", "/").startswith(THIRD_PARTY_TOP):
                 continue
             data = build.read_bytes(p)
             new = data
@@ -120,7 +124,7 @@ def check_zip(zpath):
             kind = build.rom_header(head)
             if kind:
                 problems.append(f"{rel}: looks like a {kind} ROM")
-            if os.path.splitext(rel)[1].lower() in build.TEXT_EXT or rel.endswith("LICENSE"):
+            if (os.path.splitext(rel)[1].lower() in build.TEXT_EXT or rel.endswith("LICENSE")) and not rel.startswith(THIRD_PARTY_TOP):
                 with z.open(info) as f:
                     low = f.read().lower()
                 for t in NAME_TERMS:

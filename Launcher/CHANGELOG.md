@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-05: ROM hacks, layout polish
+
+- **ROM hacks** (`app/hacks.py`, Play tab under "ROM hacks"): Gen 3 .gba hacks played from the launcher. `ROM\Hacks`
+  has a folder and README for Unbound, Radical Red (both FireRed 1.0), Emerald Rogue, Inclement Emerald and Glazed
+  (Emerald); any other folder made there counts too. the owner puts the hack's own patch in its folder (the launcher
+  never downloads ROMs or patches). A .ups/.bps patch names its base ROM by checksum, so the launcher finds it among
+  his clean ROMs and patches a copy into `data\hacks\<Name>.gba` (rebuilt only when the patch changes; the clean
+  ROM is never touched). UPS is applied in `hacks.py` (source, target and patch CRC32s all checked); BPS/IPS go
+  through romtools. An .ips patch goes on the hack's known base, or he can drop a patched .gba instead.
+  Hacks open in BizHawk with no Lua: **not randomized, not tracked**, said on the card. Randomizer ZX can't
+  handle CFRU/decomp hacks, and the Ironmon Tracker only reads vanilla R/S/E/FR/LG memory (confirmed with the
+  tracker thread). New attempt sets the save aside (kept) and counts (`data/hacks.json`, nightly backup).
+  `core.open_bizhawk(rom, lua=None)` is the shared BizHawk start. Test: `tests/test_hacks.py`.
+- **Updates without signing in**: the repo is public, so `updater.py` reads the latest release from GitHub's API
+  anonymously and downloads `release.json` and the slim zip from their `browser_download_url` (only this repo's
+  release links; HTTPS; size + SHA-256 still checked). The gh CLI is now only a fallback; no token is ever asked for
+  or kept. Checked live: it sees v2026.12.5.1. Tests: `tests/test_updater.py` (anonymous path, foreign links).
+- **Attempt log fits a 1024 px window**: the Game column wraps instead of widening the table, Recap/Edit stack,
+  and the run filter chips fold past the 8 busiest runs ("+ N more" / "Fewer").
+- Attempts of a Kaizo Ironmon+ variant are listed under the variant's name ("Ironmon+ Touring").
+
 ## 2026-12-04 (midday): hotkeys fixed, what's new card
 
 - **Kaizo Ironmon+ variants** (Emerald, FireRed, LeafGreen): a Variant picker in the Kaizo Ironmon+ card offers
@@ -114,7 +135,8 @@
   `bindings.apply_to_bizhawk` takes any bare letter or digit off BizHawk hotkeys the launcher doesn't own (Shift+F
   etc. stay), and `BIZHAWK_LOOK` turns off `PauseWhenMenuActivated`, because with the menu hidden an Alt press
   would pause behind an invisible menu. Rescue: a savestate from the moment it froze (slot 10) and a copy of every
-  SaveRAM in `dataescue-20261204-142231`. Test: `test_bare_letter_hotkeys_are_taken_off`.
+  SaveRAM in `data
+escue-20261204-142231`. Test: `test_bare_letter_hotkeys_are_taken_off`.
 - **A folder for every game** (the owner): `ROM\<Game>` for all 11 supported games, and the same 11 in the
   OneDrive drop folder (`OneDrive\Desktop\Ironmon\ROM`) the launcher copies clean ROMs from. Each has a
   README.txt naming the clean versions that work (from romtools' known_roms.json, with SHA-1) and what doesn't.

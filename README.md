@@ -140,6 +140,19 @@ Where no license is published, the files can't be redistributed, so they never a
 | [Encounter Automation](https://github.com/jciii91/ironmon-encounter-automation) | jciii91 | GPL-3.0 |
 | [Safari Info Command](https://github.com/rudypdev/Pivot-IronmonExtension) | rudyp | none published |
 
+### ROM hacks the launcher can play (not included)
+
+`Launcher/app/hacks.py` has a folder and a note for these Gen 3 hacks. You get each hack's patch from its own release
+page; the launcher never downloads or ships one, and plays them unrandomized and untracked.
+
+| Hack | Author |
+| --- | --- |
+| Pokémon Unbound | Skeli |
+| Pokémon Radical Red | soupercell |
+| [Emerald Rogue](https://github.com/Pokabbie/pokeemerald-rogue) | Pokabbie |
+| Inclement Emerald | BLAx501! |
+| Pokémon Glazed | its original team |
+
 ### Rules and settings sources
 
 The ruleset text and randomizer settings strings follow the community's official sources:

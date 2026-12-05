@@ -1,5 +1,5 @@
 """Auto-update (idea #9, 2026-12-04): only the app's own files change, checksums are checked, rollback works,
-a developer copy (no BUILD_INFO.json) never updates itself. GitHub is replaced by a fake gh."""
+a developer copy (no BUILD_INFO.json) never updates itself. GitHub is replaced by a fake HTTP and a fake gh."""
 import hashlib
 import json
 import os
@@ -38,9 +38,14 @@ class Updater(unittest.TestCase):
         for p in (mock.patch.object(updater, "INFO", os.path.join(self.root, "BUILD_INFO.json")),
                   mock.patch.object(updater, "STATE", self.state),
                   mock.patch.object(updater, "ROOT", self.root),
-                  mock.patch.object(updater.core, "bizhawk_running", lambda: False)):
+                  mock.patch.object(updater.core, "bizhawk_running", lambda: False),
+                  mock.patch.object(updater, "http_get", self.offline)):   # tests that want the web patch it back
             p.start()
             self.addCleanup(p.stop)
+
+    @staticmethod
+    def offline(url, timeout=30, dest=None):
+        raise updater.UpdateError("offline (test)")
 
     def read(self, rel):
         with open(os.path.join(self.root, *rel.split("/"))) as f:
@@ -138,8 +143,50 @@ class Updater(unittest.TestCase):
     def test_gh_missing_is_a_calm_message(self):
         with mock.patch.object(updater, "gh_path", lambda: None):
             st = updater.check(force=True)
+        self.assertIn("offline (test)", st["error"])
         self.assertIn("GitHub CLI", st["error"])
         self.assertFalse(st["available"])
+
+    def test_check_and_apply_anonymously(self):
+        """The public repo (2026-12-05): the API's latest release and its browser_download_url links, no gh at all."""
+        z = self.release_zip()
+        with open(z, "rb") as f:
+            zbytes = f.read()
+        manifest = {"version": "2026.12.4.1", "tag": "v2026.12.4.1", "components": {"bizhawk": "2.10"},
+                    "assets": {"slim": {"name": "slim.zip", "size": len(zbytes),
+                                        "sha256": hashlib.sha256(zbytes).hexdigest()}}}
+        dl = "https://github.com/x/y/releases/download/v2026.12.4.1/"
+        files = {"https://api.github.com/repos/x/y/releases/latest": json.dumps(
+                     {"tag_name": "v2026.12.4.1", "assets": [{"name": "release.json", "browser_download_url": dl + "release.json"},
+                                                             {"name": "slim.zip", "browser_download_url": dl + "slim.zip"}]}).encode(),
+                 dl + "release.json": json.dumps(manifest).encode(), dl + "slim.zip": zbytes}
+        seen = []
+
+        def web(url, timeout=30, dest=None):
+            seen.append(url)
+            if url not in files:
+                raise updater.UpdateError("404")
+            if dest:
+                with open(dest, "wb") as f:
+                    f.write(files[url])
+                return dest
+            return files[url]
+
+        def no_gh(*a, **k):
+            raise AssertionError("gh must not be needed")
+        orig = updater.install_zip
+        with mock.patch.object(updater, "http_get", web), mock.patch.object(updater, "gh", no_gh), \
+                mock.patch.object(updater, "install_zip", lambda *a, **k: orig(*a, **dict(k, root=self.root))):
+            self.assertTrue(updater.check(force=True)["available"])
+            res = updater.apply()
+        self.assertEqual(res["version"], "2026.12.4.1")
+        self.assertEqual(self.read("Launcher/app/core.py"), "new core")
+        self.assertIn(dl + "slim.zip", seen)
+
+    def test_foreign_download_links_refused(self):
+        rel = {"tag_name": "v1", "assets": [{"name": "release.json", "browser_download_url": "https://evil.example/r.json"}]}
+        with self.assertRaises(updater.UpdateError):
+            updater._asset_url({"repo": "x/y"}, rel, "release.json")
 
 
 if __name__ == "__main__":

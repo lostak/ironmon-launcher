@@ -35,7 +35,7 @@ KEEP_DAILY = 30
 KEEP_NIGHTLY = 14
 # the launcher's own files worth keeping (not caches, seeds or window pictures)
 NIGHTLY_DATA = ("attempts.json", "runs.json", "state.json", "custom_rules.json", "bindings.json", "ui_theme.json",
-                "goals.json", "session.json", "picks.json", "discord.json", "friends.json", "variants.json", "stream.json", "settings", "events")
+                "goals.json", "session.json", "picks.json", "discord.json", "friends.json", "variants.json", "hacks.json", "stream.json", "settings", "events")
 DELAY = 20  # seconds: batch bursts of changes into one copy
 
 _timer = None

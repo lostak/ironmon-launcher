@@ -3,8 +3,9 @@
 Only an installed copy updates: BUILD_INFO.json at the install root says which version it is. A copy run from the
 git folder has none and never updates itself (it updates with git).
 
-The repo is private, so it's reached through the gh CLI, signed in as its owner. No token is asked for, read or kept:
-without gh, or signed out, updates are simply unavailable.
+The repo is public (2026-12-05), so releases are read anonymously from GitHub's API (60 calls an hour per IP; the
+launcher checks every CHECK_EVERY) and assets come from their browser_download_url. The gh CLI is only a fallback for
+when the anonymous call fails or is rate-limited. No token is ever asked for, read or kept.
 
 Applying an update replaces only the app's own code (APP_PATHS) from the slim zip, after checking its size and
 SHA-256, and keeps every replaced file in Launcher/data/backup/update-<old version>/ so it can be rolled back. ROMs,
@@ -98,7 +99,75 @@ def repo(info=None):
     return (info or build_info() or {}).get("repo") or "lostak/ironmon-launcher"
 
 
+UA = "ironmon-launcher-updater"
+
+
+def http_get(url, timeout=30, dest=None):
+    """An anonymous HTTPS GET (no token, no cookies): the body, or with dest the file it was saved to."""
+    import urllib.error
+    import urllib.request
+    if not url.startswith("https://"):
+        raise UpdateError("Refusing a non-HTTPS download.")
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/vnd.github+json"
+                                               if "api.github.com" in url else "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if dest is None:
+                return r.read()
+            with open(dest, "wb") as f:
+                shutil.copyfileobj(r, f, 1 << 20)
+            return dest
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 429):
+            raise UpdateError("GitHub's limit for checks from this network is used up for now.")
+        if e.code == 404:
+            raise UpdateError("This PC can't see the launcher's releases.")
+        raise UpdateError(f"GitHub answered {e.code}.")
+    except (urllib.error.URLError, OSError) as e:
+        raise UpdateError(f"Couldn't reach GitHub ({getattr(e, 'reason', e)}).")
+
+
+def _asset_url(info, rel, name):
+    """The release asset's anonymous download link, checked to be this repo's own release download."""
+    url = next((a.get("browser_download_url") for a in rel.get("assets") or [] if a.get("name") == name), None)
+    if not url or not url.startswith(f"https://github.com/{repo(info)}/releases/download/"):
+        raise UpdateError(f"The release has no {name}.")
+    return url
+
+
+def _latest_release(info):
+    try:
+        rel = json.loads(http_get(f"https://api.github.com/repos/{repo(info)}/releases/latest"))
+    except ValueError:
+        raise UpdateError("GitHub's answer couldn't be read.")
+    if not isinstance(rel, dict) or not rel.get("tag_name"):
+        raise UpdateError("GitHub's answer has no release in it.")
+    return rel
+
+
 def fetch_manifest(info):
+    """release.json of the latest release: anonymously first, through gh only if that fails."""
+    try:
+        rel = _latest_release(info)
+        try:
+            m = json.loads(http_get(_asset_url(info, rel, "release.json")))
+        except ValueError:
+            raise UpdateError("The release's manifest couldn't be read.")
+        slim = (m.get("assets") or {}).get("slim") or {}
+        if slim.get("name"):
+            try:
+                slim["url"] = _asset_url(info, rel, slim["name"])
+            except UpdateError:
+                pass
+        return m
+    except UpdateError as anon:
+        try:
+            return _fetch_manifest_gh(info)
+        except UpdateError as viagh:
+            raise UpdateError(f"{anon} The GitHub CLI fallback didn't work either: {viagh}")
+
+
+def _fetch_manifest_gh(info):
     tmp = tempfile.mkdtemp(prefix="ironmon-update-")
     try:
         tag = json.loads(gh("release", "view", "--repo", repo(info), "--json", "tagName"))["tagName"]
@@ -237,8 +306,16 @@ def apply(progress=lambda m: None):
         tmp = tempfile.mkdtemp(prefix="ironmon-update-")
         try:
             progress(f"Downloading {latest['version']}")
-            gh("release", "download", latest["tag"], "--repo", repo(info), "--pattern", slim["name"], "--dir", tmp,
-               "--clobber", timeout=600)
+            try:   # anonymously; gh only if that fails
+                if not slim.get("url"):
+                    raise UpdateError("no download link")
+                http_get(slim["url"], timeout=600, dest=os.path.join(tmp, slim["name"]))
+            except UpdateError as anon:
+                try:
+                    gh("release", "download", latest["tag"], "--repo", repo(info), "--pattern", slim["name"], "--dir",
+                       tmp, "--clobber", timeout=600)
+                except UpdateError as viagh:
+                    raise UpdateError(f"Couldn't download the update: {anon} (GitHub CLI: {viagh})")
             progress("Checking and installing it")
             res = install_zip(os.path.join(tmp, slim["name"]), slim.get("sha256"), slim.get("size"),
                               old_version=info["version"])
