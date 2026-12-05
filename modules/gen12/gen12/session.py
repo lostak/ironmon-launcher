@@ -86,7 +86,7 @@ class Session:
         if self._theme is None or time.monotonic() - self._theme_at > 10:
             self._theme, self._theme_at = panel.theme(self.tracker_settings), time.monotonic()
         rom = self.rom.data(self.tracker.game.id)
-        text = panel.render(panel.build(self.tracker.last, rom, self._theme), self._theme)
+        text = panel.render(panel.build(self.tracker.last, rom, self._theme, self.tracker.run.get("encounters")), self._theme)
         if text != self._panel_text:
             tmp = self.panel_path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:

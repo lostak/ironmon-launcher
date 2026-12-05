@@ -8,6 +8,48 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-04-evening", "title": "New since you last played", "items": [
+        {"title": "Kaizo Ironmon+ variants",
+         "text": "Kaizo Ironmon+ on Emerald, FireRed and LeafGreen, with a Variant picker in its card: Ironmon+ "
+                 "Touring or Kaizo Ironmon-, per run.", "tab": "play"},
+        {"title": "Deaths kept",
+         "text": "Continue on the Tracker's game-over screen no longer turns a death into a reset in your log. Eight "
+                 "earlier deaths that had become resets are back.", "tab": "log"},
+        {"title": "Achievements",
+         "text": "26 of them on the Stats tab, from First Steps to all three generations, with progress bars. Past "
+                 "runs count, and a new one flashes gold the moment you earn it.", "tab": "stats"},
+        {"title": "Run replays",
+         "text": "Replay on any run's recap: the attempt as a timeline of places, badges, big fights, close calls "
+                 "and how it ended.", "tab": "log"},
+        {"title": "Favorites and nemesis",
+         "text": "Pick your 3 favorites and your nemesis once on the Play tab (it checks the legendary rule). The "
+                 "Rules panel shows them, for the starter pick in the lab.", "tab": "play"},
+        {"title": "Mods at a glance",
+         "text": "Under Start: which mods load with this game, in red if something clashes. The Mods tab suggests "
+                 "the Recommended set when nothing is on, and shows a picture of each mod.", "tab": "mods"},
+        {"title": "Share a replay",
+         "text": "Share card under a run's Replay: a picture of the run's timeline, copied so you can paste it in a "
+                 "chat, and saved with the run.", "tab": "log"},
+        {"title": "When you play",
+         "text": "A heatmap on the Stats tab of when you start attempts, by weekday and hour, with how they went.",
+         "tab": "stats"},
+        {"title": "Notes carry over",
+         "text": "The notes from your last attempt show under the Note box when the next one starts, so what you "
+                 "learned is still on screen.", "tab": "play"},
+        {"title": "Friends leaderboard",
+         "text": "Stats tab: copy your personal-best code, paste a friend's, and see who got furthest in each game "
+                 "and ruleset. No account, no server: a code holds just your name and your bests.", "tab": "stats"},
+        {"title": "OBS in one click",
+         "text": "Make an OBS scene on the Stats tab, then Import it in OBS: BizHawk with the tracker, the overlay "
+                 "card and your counters, already laid out.", "tab": "stats"},
+        {"title": "Discord",
+         "text": "Opt in on the Stats tab and your Discord profile shows the game, ruleset, attempt and badges you're "
+                 "on. It needs a free Discord Application ID of your own (the panel says how).", "tab": "stats"},
+        {"title": "No more surprise pauses",
+         "text": "BizHawk had Frame Advance on F (next to D), which paused the game in one tap and looked like a "
+                 "freeze. Single letter and number keys are off BizHawk's own shortcuts now. Original runs now log "
+                 "your lead, places and timeline like every other mode."},
+    ]},
     {"id": "2026-12-04-night", "title": "New since you last played", "items": [
         {"title": "A recap when a run ends",
          "text": "What ended it, your team, badges, time, your notes and any new personal best. It opens once by "

@@ -490,3 +490,24 @@ API and the rulebook. QA runs made and archived: Red Original, Crystal Kaizo, Em
 - Launcher suite on build 55a69aefca: 154 tests, 0 failing.
 - **Process miss (mine).** The sweep's throwaway runs still wrote ~25 played entries and 232 s of play time into the
   real data. The launcher thread removed all 35 QA runs and restored the time. From now on live QA runs in a sandbox only.
+
+## Round 18 (15:15), hotkey stripping, ROM folders and READMEs, F1 review (sandbox and read-only)
+- Launcher suite on the latest build: 159 tests, 0 failing.
+- PASS hotkey stripping. Running apply_to_bizhawk on a copy of the real BizHawk config.ini changes nothing more: the live
+  config already has Frame Advance (F), Quick Load (P), Quick Save (I), Toggle read-only (Q), RA Confirm (X) and
+  RA Cancel (Z) cleared. No bare letter or digit is left on any BizHawk hotkey, no BizHawk hotkey shares a launcher
+  key, and a second pass changes nothing. Keys with modifiers and F-keys are kept.
+- PASS ROM folders: all 11 folders under ROM\ and the OneDrive drop folder have a README. Every SHA-1 listed is in
+  romtools' known_roms.json (21 dumps), and the owner's Emerald (f3ae0881) and LeafGreen Rev 1 (7862c67b) are listed.
+  the owner's own notes are safe: a README without the launcher's mark is never rewritten.
+- **D1. README patch line (open, launcher).** Every folder says "Patches the launcher asks for (e.g. for Crystal) go in
+  this folder too", Emerald and Red included. Naming the patches each game needs would help: Emerald: Smart AI (Super
+  Kaizo); FireRed/LeafGreen: Smart AI v1.0 or v1.1 to match the ROM, plus Faster FireRed Super Kaizo (v1.1 only);
+  Crystal: pokecrystal(11)_pseudofluctuating.bps; none for Ruby, Sapphire or Gen 1.
+- **D2. Drop folder and patches (open, launcher).** The OneDrive drop READMEs don't mention patches, and patches dropped
+  there are never picked up: adopt_dropped_roms copies ROMs only, and romtools looks in Ironmon\ROM\<Game>. the owner would
+  naturally drop the Smart AI .ips next to the ROM. Either copy patches over too, or say "patches go in Ironmon\ROM\<Game>".
+- F1 code review (host.forward_focus): on FocusIn, on the Game tab, focus goes to BizHawk unless a mouse button is held
+  over anything except the empty caption. Risk to check live: a quick click (released within the 60 ms delay) on Look ▾
+  or another bar button finds no button held and hands focus to BizHawk anyway, which could close the menu.
+  Live F1 pass still pending: the launcher isn't running and the owner was only 2 min idle, so no live use.

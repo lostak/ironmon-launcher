@@ -78,6 +78,26 @@ class Routes(unittest.TestCase):
         c.close()
         return out
 
+    def test_achievements_and_replay_routes(self):
+        db = attempts.load()
+        attempts.apply_event(db, event(team=[{"name": "Torchic", "level": 15}], badges=1, location="Rustboro City"))
+        attempts.apply_event(db, event(type="game_over", result="lost", t=1796400100,
+                                       battle={"trainer": "LEADER Roxanne", "enemy": {"species": "Nosepass", "level": 15}}))
+        attempts.save(db)
+        st, _, body = self.call("GET", "/api/achievements")
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertEqual(d["total"], len(d["items"]))
+        self.assertIn("first_steps" if any(a["id"] == "first_steps" for a in d["items"]) else d["items"][0]["id"],
+                      [a["id"] for a in d["items"] if a["unlocked"]] or [d["items"][0]["id"]])
+        self.assertGreaterEqual(d["unlocked"], 1)                  # one attempt started: the first one at least
+        st, _, body = self.call("GET", "/api/replay?id=emerald-kaizo%237")
+        self.assertEqual(st, 200)
+        r = json.loads(body)
+        kinds = [m["kind"] for m in r["moments"]]
+        self.assertEqual((kinds[0], kinds[-1]), ("start", "death"))
+        self.assertEqual(self.call("GET", "/api/replay?id=nope%231")[0], 404)
+
     def test_recap_records_charts_note(self):
         db = attempts.load()
         attempts.apply_event(db, event(team=[{"name": "Torchic", "level": 15}], badges=1))

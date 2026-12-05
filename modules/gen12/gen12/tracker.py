@@ -18,7 +18,7 @@ Events (each a dict with "type", "t" (unix time), "game", "ruleset" and "attempt
 """
 import time
 
-from . import decode, games, rules
+from . import decode, encounters, games, rules
 
 # Trainer classes that count as bosses (pret constant names)
 BOSSES_G1 = {"BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE", "GIOVANNI",
@@ -115,7 +115,8 @@ class Tracker:
     # ------------------------------------------------------------------ internals
     def _new_run(self):
         return {"started": self.clock(), "starter": None, "max_level": 0, "deaths": [], "bosses": [],
-                "trainers_beaten": 0, "result": None}
+                "trainers_beaten": 0, "result": None,
+                "encounters": {}}       # {map name: {species: wild encounters}} (encounters.py)
 
     def _emit(self, etype, data):
         ev = {"type": etype, "t": self.clock(), "game": self.game.id, "gen": self.game.gen,
@@ -219,6 +220,10 @@ class Tracker:
             return
         if pb["kind"] in ("wild", "trainer") and self.battle:
             info = self.battle
+            # a wild Pokemon counts when its battle ends: at the start the enemy slot can still hold the last one
+            em = info.get("enemy_mon")
+            if info["kind"] == "wild" and em:
+                encounters.record(self.run["encounters"], prev["location"]["name"], em["species"]["name"])
             party_alive = any(m["hp"] > 0 for m in snap["party"])
             if b["kind"] == "lost" or not party_alive:
                 outcome = "lost"

@@ -114,6 +114,7 @@
         "One-time friendship boost from a Viridian City NPC"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/Faster-FireRed",
         "tag": "1.3.2",
@@ -193,6 +194,7 @@
         "Made for FireRed v1.1"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/Faster-FireRed-Super-Kaizo",
         "tag": "1.0.2",
@@ -282,6 +284,7 @@
         "Includes the +6% trainer and wild level step"
       ],
       "screenshot": null,
+      "screenshot_url": "https://user-images.githubusercontent.com/5175814/199876442-26365fa5-b41f-4efb-a19a-76b9632190d5.png",
       "download_assets": {
         "repo": "DrMaple/Faster-Emerald",
         "tag": "1.3.2",
@@ -353,6 +356,7 @@
         "No level changes"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/ironmon-patches",
         "tag": "FasterEmeraldv1.2.1",
@@ -428,6 +432,7 @@
         "Superseded by Faster Emerald 1.3.2"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/ironmon-patches",
         "tag": "FasterEmeraldv1.2.1",
@@ -489,6 +494,7 @@
         "Same approach as Faster Emerald"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/ironmon-patches",
         "tag": "FasterSapphirev1.0",
@@ -558,6 +564,7 @@
         "Granite Cave and Victory Road lit without Flash"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "FDMajora/ironmonqol",
         "tag": "1.0.3",
@@ -627,6 +634,7 @@
         "HMs can be forgotten"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "FDMajora/ironmonqol",
         "tag": "1.0.3",
@@ -692,6 +700,7 @@
         "Normal run-away odds"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "FDMajora/ironmonqol",
         "tag": "1.0.3",
@@ -751,6 +760,7 @@
         "Nothing else changed"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "FDMajora/ironmonqol",
         "tag": "1.0.3",
@@ -815,6 +825,7 @@
         "Made for FireRed v1.1"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrSeil/FireRed-Intro-Patch",
         "tag": "V7.6",
@@ -894,6 +905,7 @@
         "Fly from more places"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/ad199a04-116e-4496-bde0-22ac60610a20",
       "download_assets": {
         "repo": "WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch",
         "tag": "0d6a32a (main)",
@@ -968,6 +980,7 @@
         "FireRed v1.1"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "DrMaple/FactoryKaizoIronMON",
         "tag": "1.1.1",
@@ -1020,6 +1033,7 @@
         "Needs its own ROM and randomizer setup"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "CyanSMP64/NatDexExtension",
         "tag": "v1.2.2",
@@ -1067,6 +1081,7 @@
         "Automates the variant's bookkeeping"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "something-smart/Roguemon-IronmonExtension",
         "tag": "v1.4.3",
@@ -1112,6 +1127,7 @@
         "Reads the Archipelago version's memory layout"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "MicheleLeva/ArchipelagoEmeraldExtension",
         "tag": "v1.0",
@@ -1163,6 +1179,7 @@
         "Run history online"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/ac884bd2-a797-4091-ad04-2ef2f0a01bc4",
       "download_assets": {
         "repo": "WaffleSmacker/IronmonConnect-IronmonExtension",
         "tag": "v2.3",
@@ -1207,7 +1224,8 @@
         "HTML dashboard of your runs",
         "Updates automatically when a run ends"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://github.com/WaffleSmacker/SmackerTracker-IronmonExtension/assets/131427794/404d2de0-c382-4247-bdd3-28d0e2b60ed6"
     },
     {
       "id": "auto_pokemon_themes",
@@ -1237,7 +1255,8 @@
         "Changes automatically when the lead changes",
         "BizHawk only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://user-images.githubusercontent.com/106463662/217630370-ebc1c5c7-23de-4d4a-99f5-5304ac3c163f.gif"
     },
     {
       "id": "pokemon_stadium_brows",
@@ -1266,6 +1285,7 @@
         "Display only"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "jtigues/BrowsTrackerAddOn",
         "tag": "v1.2",
@@ -1309,6 +1329,7 @@
         "Works with the Animated Pokemon add-on"
       ],
       "screenshot": null,
+      "screenshot_url": "https://user-images.githubusercontent.com/4258818/218175532-04a74bab-860a-45bf-9342-9346f7536e59.png",
       "download_assets": {
         "repo": "UTDZac/IronmonTracker-WalkingPixelPokemon",
         "tag": "v2.1",
@@ -1352,7 +1373,8 @@
         "Heart button on the tracker",
         "Display only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://user-images.githubusercontent.com/4258818/219571043-92810ed9-c8b6-425b-83ad-2e62dacb751c.png"
     },
     {
       "id": "auto_pedometer",
@@ -1385,6 +1407,7 @@
         "FireRed/LeafGreen"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "jtigues/AutoPedometerTrackerExtension",
         "tag": "Pedometer1.1",
@@ -1431,7 +1454,8 @@
         "Points for FireRed/LeafGreen milestones",
         "Score shown on the tracker"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://user-images.githubusercontent.com/4258818/236121912-d91012dc-3c99-4bfc-8abb-e40ebae4e404.png"
     },
     {
       "id": "infinite_fusion",
@@ -1462,6 +1486,7 @@
         "Display only"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/UTDZac/InfiniteFusion-IronmonExtension/assets/4258818/76c68a85-a688-4286-83aa-5ea9ae4365a8",
       "download_assets": {
         "repo": "UTDZac/InfiniteFusion-IronmonExtension",
         "tag": "v2.2",
@@ -1505,7 +1530,8 @@
         "Reverse damage formula",
         "Shown on the tracker"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://github.com/UTDZac/CalcAtk-IronmonExtension/assets/4258818/0216b807-9c95-4558-8c83-6d8f1a05529a"
     },
     {
       "id": "sprite_is_me",
@@ -1538,6 +1564,7 @@
         "Optional invisible-trainer IPS for FRLG"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/UTDZac/SpriteIsMe-IronmonExtension/assets/4258818/d1cd6f36-e75a-4423-9232-618c4cd0b672",
       "download_assets": {
         "repo": "UTDZac/SpriteIsMe-IronmonExtension",
         "tag": "v1.4",
@@ -1580,7 +1607,8 @@
         "Custom Game Over quotes",
         "Display only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://github.com/UTDZac/DeathQuotes-IronmonExtension/assets/4258818/68b9db1e-fa17-43ea-8299-1d8115deaea4"
     },
     {
       "id": "name_that_pokemon",
@@ -1610,6 +1638,7 @@
         "Needs Stream Connect"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/8cee68fd-a424-4a5a-b1d3-9e33a3510194",
       "download_assets": {
         "repo": "ratcityretro/NameThatPokemon-IronmonExtension",
         "tag": "v1.2",
@@ -1655,7 +1684,8 @@
         "Damage tick marks",
         "BizHawk only"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/0488270f-8a75-4d12-9ac2-ea94eb5ea234"
     },
     {
       "id": "favorites_as_sources",
@@ -1685,6 +1715,7 @@
         "Auto-updating OBS sources"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/bda62c96-3b02-4c5e-961c-3028ba64dcf3",
       "requires": "OBS (or other streaming software) to show the image sources"
     },
     {
@@ -1714,6 +1745,7 @@
         "Emulator speed-up only"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/mdmurphy2/Ironmon-fastforward/assets/43936034/919d9be7-aaf1-4502-bb0c-049e7d5e98c3",
       "download_assets": {
         "repo": "mdmurphy2/Ironmon-fastforward",
         "tag": "v1.2",
@@ -1757,6 +1789,7 @@
         "Stops when it finds an encounter"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "jciii91/ironmon-encounter-automation",
         "tag": "v1.3",
@@ -1804,6 +1837,7 @@
         "Needs Stream Connect"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/8cf50d90-6723-42c5-9eaf-d4cfbc78e387",
       "download_assets": {
         "repo": "rudypdev/Pivot-IronmonExtension",
         "tag": "v1.0",
@@ -1848,7 +1882,8 @@
         "Crisp pixel font for the tracker",
         "Fixes blurry fonts on some systems"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/e503e4b8-fa92-4ad1-9f82-ef3176f16b9d"
     },
     {
       "id": "lab_puddles",
@@ -1880,6 +1915,7 @@
         "Local only: nothing is sent online"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/819e43de-8b93-416b-9c05-959c0da19766",
       "download_assets": {
         "repo": "WaffleSmacker/LabPuddles-IronmonExtension",
         "tag": "v1.1",
@@ -1927,6 +1963,7 @@
         "Option to track trainers only"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/jwunderl/EncounterDetails-IronmonExtension/assets/5615930/73af98de-7d4d-4bb3-bf1c-d2cfb80d00fc",
       "download_assets": {
         "repo": "jwunderl/EncounterDetails-IronmonExtension",
         "tag": "v2.0",
@@ -1977,6 +2014,7 @@
         "Map coordinates for each pickup"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "jwunderl/OverworldItems-IronmonExtension",
         "tag": "v1.1",
@@ -2022,6 +2060,7 @@
         "Letters and numbers only, 2 to 10 long"
       ],
       "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/Mixone-FinallyHere/AutoNicknamer-IronmonExtension/main/Functionality.gif",
       "download_assets": {
         "repo": "Mixone-FinallyHere/AutoNicknamer-IronmonExtension",
         "tag": "v1.0",
@@ -2071,6 +2110,7 @@
         "Route indicators for used or banned routes"
       ],
       "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/stableneo/Soullink-Tracker-IronmonExtension/main/docs/overview.png",
       "download_assets": {
         "repo": "stableneo/Soullink-Tracker-IronmonExtension",
         "tag": "v1.0",
@@ -2115,6 +2155,7 @@
         "Sends through Streamer.bot to Discord webhooks"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "WaffleSmacker/DiscordAlerts-IronmonExtension",
         "tag": "v0.9",
@@ -2159,6 +2200,7 @@
         "Reports run progress for the event"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/05baf7a5-53cf-4809-9205-a05291f3cdda",
       "download_assets": {
         "repo": "WaffleSmacker/IronmonRivals-IronmonExtension",
         "tag": "v1.2",
@@ -2202,6 +2244,7 @@
         "Reports run progress for the event"
       ],
       "screenshot": null,
+      "screenshot_url": "https://github.com/user-attachments/assets/eff05751-3d6c-4f42-9204-652532caf04f",
       "download_assets": {
         "repo": "WaffleSmacker/IronmonVS-IronmonExtension",
         "tag": "v1.50",
@@ -2255,7 +2298,8 @@
         "Hides while surfing, in battle and in menus",
         "Read-only: never changes the game"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "lead_follower_gb",
@@ -2299,7 +2343,8 @@
         "Hides in battle, while surfing and under text boxes",
         "Read-only: never changes the game"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "tp_boss_check",
@@ -2331,7 +2376,8 @@
         "Your lead's level for comparison",
         "Never reads the randomized teams"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "tp_level_planner",
@@ -2363,7 +2409,8 @@
         "Next move level",
         "Shown outside battle"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "tp_timeline",
@@ -2395,7 +2442,8 @@
         "New leads and faints",
         "Saved to TPTimeline.txt"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "tp_coverage",
@@ -2430,7 +2478,8 @@
         "Counts Hidden Power once its type is marked",
         "On by default for Gen 3 games"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "tp_lead_details",
@@ -2471,7 +2520,42 @@
         "Turns on the exp bar and nature-coloured stats once",
         "On by default for Gen 3 games"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": null
+    },
+    {
+      "id": "tp_encounter_odds",
+      "kind": "tracker_extension",
+      "name": "Encounter Odds",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Counts the wild Pokemon you meet on each route of this seed and shows how often each appears there, plus the chance your next encounter is a species you haven't met on that route yet.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_encounter_odds",
+      "games": [],
+      "extension": {
+        "key": "TPEncounterOdds"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Counts only encounters you've had; never reads the seed's encounter tables. The only game fact it uses is the number of encounter slots per area, which is the same in every seed. Not reviewed by the Tracker team."
+      },
+      "info_url": "../trackerplus/INTEGRATION.md",
+      "original": true,
+      "details": "Encounter Odds counts the wild Pokemon you meet on each route of this seed and shows how often each one has appeared there. It also gives the chance that your next encounter on that route is a species you haven't met there yet. It only uses encounters you've actually had, never the seed's encounter tables.",
+      "features": [
+        "Per-route counts of the wild Pokemon you've met",
+        "How often each species has shown up there",
+        "Chance the next encounter is new for that route",
+        "Separate odds for walking, surfing, fishing and Rock Smash",
+        "Summary in the tracker's info box, full screen per map"
+      ],
+      "screenshot": null,
+      "screenshot_url": null
     },
     {
       "id": "gunks_emerald",
@@ -2528,6 +2612,7 @@
         "Reusable TMs"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "OnionGunk/pokemon-gunks-emerald",
         "tag": "v1.1",
@@ -2589,6 +2674,7 @@
         "Mints and an IV/EV editor"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "Exclsior/Pokemon_Emerald_Legacy_Enhanced",
         "tag": "V1.1.4",
@@ -2647,6 +2733,7 @@
         "Many QoL changes"
       ],
       "screenshot": null,
+      "screenshot_url": "https://i.imgur.com/KSMvc0h.png",
       "download_assets": {
         "repo": "voloved/pokeemerald_fork",
         "tag": "v2.5.0",
@@ -2726,6 +2813,7 @@
         "Stays close to vanilla"
       ],
       "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/jojobear13/shinpokered/master/boxart/animfadeboxsmall.gif?raw=true",
       "download_assets": {
         "repo": "jojobear13/shinpokered",
         "tag": "1.25.0",
@@ -2814,6 +2902,7 @@
         "In-game randomizer toggles"
       ],
       "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/jojobear13/shinpokered/master/boxart/animfadeboxsmall.gif?raw=true",
       "download_assets": {
         "repo": "jojobear13/shinpokered",
         "tag": "1.25.0",
@@ -2897,6 +2986,7 @@
         "Optional extras"
       ],
       "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/Vortyne/pureRGB/master/screenshots/title_screens.png?raw=true",
       "download_assets": {
         "repo": "Vortyne/pureRGB",
         "tag": "v2.7.8",
@@ -2981,6 +3071,7 @@
         "Keeps Gen 1 quirks"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "cRz-Shadows/Pokemon_Yellow_Legacy",
         "tag": "V1.0.10",
@@ -3063,6 +3154,7 @@
         "Rebalanced difficulty"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "cRz-Shadows/Pokemon_Crystal_Legacy",
         "tag": "V1.3.1",
@@ -3127,7 +3219,8 @@
         "New areas and Pokemon",
         "QoL everywhere"
       ],
-      "screenshot": null
+      "screenshot": null,
+      "screenshot_url": "https://raw.githubusercontent.com/Rangi42/polishedcrystal/master/screenshots/title-screen.png"
     },
     {
       "id": "red_speedchoice",
@@ -3186,6 +3279,7 @@
         "Made for randomizer races"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "Dabomstew/pokered-speedchoice",
         "tag": "v1.1",
@@ -3261,6 +3355,7 @@
         "Made for randomizer races"
       ],
       "screenshot": null,
+      "screenshot_url": null,
       "download_assets": {
         "repo": "Dabomstew/pokecrystal-speedchoice",
         "tag": "v7.2",

@@ -217,6 +217,11 @@ class CatalogTests(unittest.TestCase):
             self.assertIn("screenshot", m, m["id"])
             if m["screenshot"]:
                 self.assertTrue(os.path.isfile(os.path.join(MODULE, m["screenshot"])), m["id"])
+            url = m.get("screenshot_url")
+            self.assertIn("screenshot_url", m, m["id"])
+            if url:
+                self.assertTrue(url.startswith("https://"), m["id"])
+                self.assertNotRegex(url, r"shields\.io|badge|youtube\.com", m["id"])
 
     def test_list_has_about_block(self):
         mods = {m["id"]: m for m in library.Library(root=tempfile.mkdtemp()).list()}
@@ -227,6 +232,8 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("isn't included", ff["about"]["license"])
         self.assertTrue(ff["features"] and ff["details"])
         self.assertIsNone(ff["screenshot"])
+        self.assertIsNone(ff["screenshot_url"])
+        self.assertTrue(mods["calc_atk"]["screenshot_url"].startswith("https://github.com/"))
         hp = mods["hp_ruler"]["about"]
         self.assertEqual(hp["license"], "MIT (included with the app)")
         self.assertTrue(hp["legality"].startswith("Allowed in all rulesets"))
@@ -304,6 +311,32 @@ class CatalogTests(unittest.TestCase):
         with open(lib.p["state"], "w", encoding="utf-8") as fh:
             json.dump([1, 2], fh)
         self.assertEqual(len(lib.list()), len(self.cat["mods"]))
+
+    def test_check_links_offline(self):
+        sys.path.insert(0, os.path.join(MODULE, "tools"))
+        import urllib.error
+        from unittest import mock
+        import check_links as cl
+        items = dict(cl.links(self.cat["mods"]))
+        calc = [u for u, used in items.items() if ("calc_atk", "screenshot_url") in used]
+        self.assertEqual(len(calc), 1)
+        self.assertTrue(all(u.startswith("http") for u in items))
+
+        def fake(codes):
+            calls = iter(codes)
+
+            def urlopen(req, timeout=None):
+                code = next(calls)
+                if code == 200:
+                    r = mock.MagicMock(status=200)
+                    r.__enter__.return_value = r
+                    return r
+                raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+            return urlopen
+        for codes, want in (([200], (True, 200)), ([404], (False, 404)), ([405, 200], (True, 200)),
+                            ([403, 403], (True, 403)), ([500, 500], (False, 500))):
+            with mock.patch.object(cl.urllib.request, "urlopen", fake(codes)):
+                self.assertEqual(cl.probe("https://example.invalid/x"), want, codes)
 
     def test_check_updates_compare(self):
         sys.path.insert(0, os.path.join(MODULE, "tools"))
@@ -449,6 +482,15 @@ class AddTests(LibCase):
         self.assertEqual(m["id"], "faster_emerald")
         self.assertEqual(m["match"], "name_only")
         self.assertTrue(any("isn't the release" in p for p in m["problems"]))
+
+    def test_patch_file_changed_after_adding(self):
+        m = self.add("cool emerald fix.ips", ips([(0x10, b"")]))
+        self.lib.set_enabled(m["id"], True)
+        self.assertFalse([i for i in self.lib.check("emerald")["issues"] if "changed after" in i["text"]])
+        with open(m["file"], "wb") as fh:
+            fh.write(ips([(0x10, b"")]))
+        hits = [i for i in self.lib.check("emerald")["issues"] if "changed after" in i["text"]]
+        self.assertEqual([(i["level"], i["mods"]) for i in hits], [("warn", [m["id"]])])
 
     def test_rejections(self):
         with self.assertRaises(ironmods.ModsError):
@@ -748,7 +790,7 @@ class TrackerTests(LibCase):
         self.assertEqual(by("firered", "kaizo")["fast_start"], ["faster_firered"], "one Faster patch, never both")
         self.assertIn("overworld_items", by("firered", "kaizo")["battle_math"])
         self.assertNotIn("overworld_items", by("emerald", "kaizo")["battle_math"], "FRLG only")
-        self.assertEqual(by("crystal", None), {"just_for_fun": ["lead_follower_gb"]})
+        self.assertEqual(by("crystal", None), {"recommended": ["lead_follower_gb"], "just_for_fun": ["lead_follower_gb"]})
         with open(os.path.join(MODULE, "data", "presets.json"), encoding="utf-8") as fh:
             presets = json.load(fh)["presets"]
         cat_by = ironmods.catalog.by_id()
@@ -804,6 +846,48 @@ class TrackerTests(LibCase):
         self.assertIn("Auto-Pedometer 1.0 is installed; 1.1 is out", texts)
         self.assertEqual(library._version_tuple("v1.2.10"), (1, 2, 10))
         self.assertLess(library._version_tuple("1.9"), library._version_tuple("1.10"))
+
+    def test_recommended_preset(self):
+        rec = {p["id"]: [m["id"] for m in p["mods"]] for p in self.lib.presets("emerald", "kaizo")}["recommended"]
+        self.assertEqual(rec, ["faster_emerald", "tp_lead_details", "tp_coverage", "tp_boss_check"])
+        rec = {p["id"]: [m["id"] for m in p["mods"]] for p in self.lib.presets("firered", "standard")}["recommended"]
+        self.assertEqual(rec[0], "faster_firered")
+        self.assertEqual({p["id"]: [m["id"] for m in p["mods"]] for p in self.lib.presets("red")}["recommended"],
+                         ["lead_follower_gb"])
+
+    def test_cli_summary_and_presets(self):
+        import contextlib
+        import io
+        from unittest import mock
+        from ironmods import __main__ as cli
+        out = io.StringIO()
+        with mock.patch.object(cli, "Library", lambda: self.lib), contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["preset", "fast_start", "emerald", "kaizo"]), 0)
+            self.assertEqual(cli.main(["preset", "know_your_lead", "emerald", "kaizo"]), 0)
+            self.assertEqual(cli.main(["presets", "emerald", "kaizo"]), 0)
+            self.assertEqual(cli.main(["summary", "emerald", "kaizo"]), 0)
+            self.assertEqual(cli.main(["preset", "fast_start", "emerald", "kaizo", "off"]), 0)
+        text = out.getvalue()
+        self.assertIn("download first: Faster Emerald", text)
+        self.assertRegex(text, r"(?m)^ON  know_your_lead .*Run Timeline")
+        self.assertRegex(text, r"(?m)^    fast_start .*\(download\)")
+        self.assertRegex(text, r"(?m)^\d+ mods on: |^Mods on: ")
+        self.assertTrue(self.lib.get("tp_timeline")["enabled"])
+
+    def test_summary_line(self):
+        s = self.lib.summary("emerald", "kaizo")
+        defaults = [m["name"] for m in self.lib.list() if m["enabled"]]
+        self.assertEqual(s["count"], len(defaults))
+        self.lib.set_enabled_many({"calc_atk": True, "hp_ruler": True, "death_quotes": True})
+        s = self.lib.summary("emerald", "kaizo")
+        self.assertEqual(s["count"], len(defaults) + 3)
+        self.assertRegex(s["text"], r"^\d+ mods on: .+ and \d+ more\.$")
+        self.assertEqual((s["errors"], s["warnings"], s["first_problem"]), (0, 0, ""))
+        self.assertEqual(self.lib.summary("crystal")["text"], "No mods on.")
+        # a casual mod on: counted, and its warning surfaces
+        self.lib.add_file(self.write("Kaizo Ironmon.ips", b"PATCH" + b"EOF"))
+        s = self.lib.summary("firered", "kaizo")
+        self.assertIsInstance(s["first_problem"], str)
 
     def test_folder_package_installs_subfolders(self):
         self.lib.set_enabled("smacker_tracker", True)

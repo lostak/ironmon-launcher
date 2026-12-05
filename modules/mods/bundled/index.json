@@ -199,6 +199,18 @@
    "sha256": "2ed482ca9716cb69bdb07aa0cc31349543c4e5b7ebcc0465d9f55838c18ad4e2"
   }
  ],
+ "tracker/tp_encounter_odds": [
+  {
+   "path": "LICENSE",
+   "size": 1063,
+   "sha256": "c56a1d93bb959b4c983160c615f4f41dcfdb46104924d2c22498962d40e072ab"
+  },
+  {
+   "path": "files/TPEncounterOdds.lua",
+   "size": 13553,
+   "sha256": "02299112614a68ae268263f0ad52d3792be85d0ed36f428e3289e4a396dd5a0a"
+  }
+ ],
  "tracker/tp_lead_details": [
   {
    "path": "LICENSE",

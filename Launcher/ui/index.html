@@ -239,6 +239,9 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .card.off{opacity:.5}
 .runs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
 :focus-visible{outline:2px dashed var(--em2);outline-offset:3px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Windows "Show animations" off: no blinking, bobbing or pulsing (accessibility) */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .rungroup{margin:6px 0 10px}.rungroup>.k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-bottom:2px}.runrow.gone{opacity:.55}
 .runs .k,.otherruns .k{font:11px var(--mono);color:var(--mute);text-transform:uppercase;margin-right:4px}
 .chip.ghost{border-style:dashed;box-shadow:none}
@@ -281,6 +284,8 @@ dialog.share{width:min(640px,94vw)}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-size:13px;color:var(--ink);font-weight:400}
 /* Mods presets */
 .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.modsline{margin-top:8px;font-size:13px}.modsline a{color:var(--mute);text-decoration:none}.modsline a:hover{text-decoration:underline}
+.modsline a.bad{color:var(--hot,#e8372c)}.modsline a.warn{color:var(--gold,#f0b400)}
 .presets .plabel{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
 .pchip{border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .pchip.on{background:var(--goodbg);border-color:var(--goodline)}.pchip:hover{border-color:var(--goodline)}
@@ -302,6 +307,34 @@ dialog.card{width:min(640px,94vw)}
 .cardin .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .cardin .facts div{background:var(--bg);border-radius:8px;padding:8px 10px}.cardin .facts .k{font-size:11px;color:var(--mute);text-transform:uppercase;display:block}
 .cardin .team{display:flex;flex-wrap:wrap;gap:6px}.cardin .team span{background:var(--bg);border-radius:999px;padding:3px 10px;font-size:13px}
+/* Achievements (Stats) and run replays (recap card): modules/stats */
+.achcat{margin:10px 0 4px;font:700 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ach{background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.ach b{display:block}.ach small{color:var(--mute);display:block;margin-top:2px}
+.ach.on{border-color:var(--gold,#f0b400)}.ach.on b::before{content:"★ ";color:var(--gold,#f0b400)}
+.ach:not(.on){opacity:.75}
+.ach .bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.ach .bar i{display:block;height:100%;background:var(--em)}
+.achflash{background:var(--gold,#f0b400);color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
+.replay{margin-top:12px;display:grid;gap:10px}
+.rtrack{position:relative;height:34px;margin:6px 8px 0;border-bottom:3px solid var(--line)}
+.rtrack span{position:absolute;bottom:-9px;transform:translateX(-50%);width:13px;height:13px;border-radius:50%;background:var(--mute);border:2px solid var(--panel);cursor:default}
+.rtrack span.badge,.rtrack span.won{background:var(--gold,#f0b400)}.rtrack span.boss{background:var(--em)}
+.rtrack span.close_call,.rtrack span.death{background:var(--hot,#e8372c)}.rtrack span.location{width:9px;height:9px;bottom:-7px}
+.rlist{max-height:260px;overflow:auto;margin:0;padding:0;list-style:none;font-size:13px}
+.rlist li{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:3px 0;border-bottom:1px dotted var(--line)}
+.rlist li .t{font:12px var(--mono);color:var(--mute)}.rlist li.badge b,.rlist li.won b{color:var(--gold,#f0b400)}
+.rlist li.death b,.rlist li.close_call b{color:var(--hot,#e8372c)}
+.heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font:10px var(--mono);color:var(--mute)}
+.heat i{display:block;aspect-ratio:1.6;border-radius:2px;background:var(--line)}
+.heat span{text-align:center}.heat b{font-weight:400;align-self:center}
+.lastnotes{font-size:12px;color:var(--mute);white-space:pre-line;max-height:4.5em;overflow:hidden}.lastnotes b{color:var(--ink)}
+/* Getting started (first-time players): core.setup_checks */
+.setup{margin-bottom:14px;display:grid;gap:6px}.setup h3{margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.setup h3 .grow{flex:1}.setup ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.setup li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:14px}
+.setup li .m{font:700 15px var(--mono);text-align:center;color:var(--mute)}.setup li.ok .m{color:var(--good,var(--em))}
+.setup li.ok b{color:var(--mute);text-decoration:line-through}.setup li .note{display:block;margin-top:2px}
 .pbflash{background:var(--hot,var(--gold));color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
 @keyframes pbpulse{50%{transform:scale(1.12)}}
 .today .note-in{display:flex;gap:6px;align-items:center}.today .note-in input{flex:1;padding:4px 8px;font-size:13px}
@@ -315,6 +348,14 @@ dialog.card{width:min(640px,94vw)}
 .today .goal select,.today .goal input{width:auto;padding:4px 7px;font-size:13px}
 .today .goal input{width:150px}
 .today button{padding:3px 10px;font-size:12px}
+/* Favorites and nemesis (app/picks.py) */
+.picks{padding:10px 16px;display:grid;gap:7px}
+.picks .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
+.picks .prow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+.picks .chip{background:var(--bg);border-radius:999px;padding:2px 10px}.picks .chip small{color:var(--mute);margin-left:5px}
+.picks .chip.nem{border:1px solid var(--hot,#e8372c)}
+.picks input{width:120px;padding:4px 7px;font-size:13px}.picks button{padding:3px 10px;font-size:12px}
+.picks .err{color:var(--hot,#e8372c);font-size:12px}
 .score .srow{display:flex;justify-content:space-between;align-items:flex-end;padding:7px 0;border-bottom:3px dotted var(--line)}
 .score .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .v.volt{color:var(--em);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--em) 55%,transparent))}
@@ -379,6 +420,7 @@ a.q{border-radius:0;border:2px solid var(--line);font:700 11px var(--mono);box-s
 
 /* mod details dropdown */
 details.mdet{margin-top:6px;border:2px solid var(--line);background:var(--well)}
+details.mdet .mshot{display:block;max-width:min(100%,480px);max-height:260px;height:auto;margin:8px 10px;border:2px solid var(--line);image-rendering:auto}
 details.mdet summary{cursor:pointer;list-style:none;padding:4px 10px;font:700 12px var(--mono);color:var(--em);text-transform:uppercase;letter-spacing:.06em}
 details.mdet summary::-webkit-details-marker{display:none}
 details.mdet summary::before{content:"▸ ";display:inline-block;transition:transform .1s}
@@ -406,8 +448,12 @@ details.mdet .mdoc{margin:0 10px 10px;padding:4px 16px 10px;box-shadow:none;bord
 td{overflow-wrap:anywhere}
 /* attempt table: scroll sideways when narrow instead of squeezing names letter by letter (QA V1) */
 #tbl{overflow-x:auto}
-#tbl table{min-width:980px}
-#tbl td:nth-child(2),#tbl .seed{white-space:nowrap}
+#tbl table{min-width:900px}
+#tbl .seed{white-space:nowrap}
+#tbl td:nth-child(2){min-width:110px;max-width:210px}
+#tbl td,#tbl th{padding-left:6px;padding-right:6px}
+#tbl td.num:nth-child(3){white-space:normal;min-width:88px}
+#tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
 .go .what{overflow-wrap:anywhere}
 /* breathing room at the top of every page */
@@ -432,6 +478,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
 
   <!-- PLAY -->
   <section id="play">
+    <div id="setupBox"></div>
     <div id="lastBox"></div>
     <div class="playgrid"><div class="pleft">
     <h2>1. Generation</h2>
@@ -444,6 +491,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     </div><div class="pright">
     <div class="panel today" id="today" aria-live="polite"></div>
     <div class="panel score" id="score"></div>
+    <div class="panel picks" id="picks" aria-live="polite"></div>
     <div class="go" id="go"></div>
     </div></div>
     <div id="customBox" hidden></div>
@@ -496,12 +544,16 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
     </div>
     <div class="panel" style="margin-top:16px"><h3>Personal bests</h3><div id="sRecords"></div></div>
+    <div class="panel" style="margin-top:16px"><h3>When you play <span class="note" id="sHeatNote"></span></h3><div id="sHeat"></div></div>
+    <div class="panel" style="margin-top:16px"><h3>Achievements <span class="note" id="sAchCount"></span></h3><div id="sAch"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Where runs end</h3><div class="charts" id="sCharts"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Runs</h3><div id="sRuns"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Every game and mode</h3><div id="sProfiles"></div></div>
       <div class="panel"><h3>Stream overlay</h3><div id="sOverlay"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Friends leaderboard</h3><div id="sBoard"></div></div>
+    <div class="panel" style="margin-top:16px"><h3>Discord</h3><div id="sDiscord"></div></div>
   </section>
 </main>
 
@@ -550,6 +602,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="cardhead"><h3 id="cardTitle">Run over</h3><span id="cardPb"></span></div>
     <div id="cardBody"></div>
     <div class="acts"><span class="note left" id="cardMsg"></span><button type="button" id="cardCopy">Copy</button>
+      <button type="button" id="cardReplay" title="This attempt as a timeline: places, badges, bosses, close calls">Replay</button>
       <button type="button" id="cardLog">Open in the log</button><button type="button" class="pri" id="cardClose">Close</button></div>
   </div>
 </dialog>
@@ -649,13 +702,13 @@ async function archiveRun(id,name){
   sel.run=null;await loadGames();
 }
 let sentPick="";
-function reportPick(){  // the Rules panel (` key) follows what's picked here (QA R1)
-  const k=sel.game+"|"+sel.ruleset;if(k===sentPick||!sel.game||!sel.ruleset)return;sentPick=k;
-  fetch("/api/selection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:sel.game,ruleset:sel.ruleset})}).catch(()=>{sentPick=""});
+function reportPick(run,force){  // the Rules panel (` key) follows what's picked here (QA R1), run and variant included
+  const k=sel.game+"|"+sel.ruleset+"|"+(run||"");if((k===sentPick&&!force)||!sel.game||!sel.ruleset)return;sentPick=k;
+  fetch("/api/selection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:sel.game,ruleset:sel.ruleset,run:run||null})}).catch(()=>{sentPick=""});
 }
 function renderGo(){
   const game=gameById(sel.game), r0=game.rulesets.find(x=>x.id===sel.ruleset), run=activeRun(game,r0);
-  reportPick();
+  reportPick(run.id);
   const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
@@ -673,13 +726,44 @@ function renderGo(){
   const extras=pairRuns(game.id,r.id).slice();
   if(r.id==="custom")extras.sort((a,b)=>a.name.localeCompare(b.name));  // Custom runs side by side by setup
   html+=`<div class="runs"><span class="k">Runs</span><button class="chip ${run.id?"":"on"}" onclick="sel.run=null;renderGo()" title="Main run: attempt ${r0.attempts}">Main · #${r0.attempts}</button>${extras.map(x=>`<button class="chip ${run.id===x.id?"on":""}" onclick="sel.run='${x.id}';renderGo()" title="${esc(x.name)}: attempt ${x.attempt}">${esc(x.name)} · #${x.attempt}</button>`).join("")}<button class="chip ghost" ${busy?"disabled":""} title="Another ${esc(game.name)} ${esc(r.name)} run with its own seed, save and attempt count. Your other runs stay as they are." onclick="newRun('${game.id}','${r.id}')">+ New run</button><button class="chip ghost" title="Send a friend these settings or this exact seed, or play one they sent you" onclick="openShare('${game.id}','${r.id}','${run.id||""}')">Share…</button></div>`;
+  if(r.variants&&r.variants.length)html+=`<div class="runs variants" id="variantBox" role="group" aria-label="Variant"></div>`;
   if(r.hasSeed)html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',false,${runArg})">Continue attempt ${r.attempts}</button><button class="big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">New attempt</button>`;
   else html+=`<button class="pri big" ${can&&!busy?"":"disabled"} onclick="doLaunch('${game.id}','${r.id}',true,${runArg})">Start attempt 1</button>`;
   if(r.attempts)html+=`<button class="ghost" title="Start counting from attempt 1 again. Past attempts are archived, not deleted." ${busy?"disabled":""} onclick="resetAttempts('${game.id}','${r.id}',${runArg})">Reset attempts</button>`;
   if(run.extra)html+=`<button class="ghost" ${busy?"disabled":""} onclick="archiveRun('${run.id}','${esc(run.name)}')">Archive this run</button>`;
-  $("go").innerHTML=html;
+  html+=`<div class="modsline" id="modsLine"></div>`;
+  $("go").innerHTML=html;loadModsLine(game.id,r.id);
   if(r.id==="custom")loadCustom(game,run.id);else{custKey="";$("customBox").hidden=true}
+  if(r.variants&&r.variants.length)loadVariants(game,r,run.id);
   renderScore(game,r,run.id?`${game.id}-${r.id}@${run.id}`:`${game.id}-${r.id}`);
+}
+// The mods that will load with this game and ruleset (modules/mods summary()), in red/amber when check() has a
+// problem; a click opens the Mods tab.
+let modsLineKey="";
+async function loadModsLine(game,mode){
+  const key=game+"|"+mode;modsLineKey=key;
+  let d;try{d=await api(`/api/mods/summary?game=${encodeURIComponent(game)}&mode=${encodeURIComponent(mode)}`)}catch(e){return}
+  const el=$("modsLine");if(!el||modsLineKey!==key||!d||!d.text)return;
+  const cls=d.errors?"bad":d.warnings?"warn":"";
+  el.innerHTML=`<a href="#" class="${cls}" onclick="tab('mods');return false" title="Open the Mods tab">${esc(d.text)}${cls&&d.first_problem?` ${esc(d.first_problem)}`:""}</a>`;
+}
+// ---------------------------------------------------------------- Ruleset variants (Kaizo Ironmon+: Touring, Minus)
+// A picker inside the ruleset's card, per run (app/variants.py). A run keeps the variant it was first played with.
+let varKey="";
+async function loadVariants(game,r,run){
+  const key=game.id+"|"+r.id+"|"+(run||"");varKey=key;
+  let d;try{d=await api(`/api/variants?game=${encodeURIComponent(game.id)}&ruleset=${encodeURIComponent(r.id)}${run?"&run="+encodeURIComponent(run):""}`)}catch(e){return}
+  const el=$("variantBox");if(!el||varKey!==key||!d||!d.options||!d.options.length)return;
+  const cur=d.options.find(o=>o.id===d.chosen)||d.options[0];
+  el.innerHTML=`<span class="k">Variant</span>${d.options.map(o=>`<button type="button" class="chip ${o.id===d.chosen?"on":""}" aria-pressed="${o.id===d.chosen}" ${d.locked&&o.id!==d.chosen?"disabled":""} title="${esc(o.summary||o.name)}" data-variant="${esc(o.id)}">${esc(o.name)}</button>`).join("")}
+    <div class="note" style="flex-basis:100%;margin-top:2px">${esc(cur.summary||"")}${d.locked?` This run plays ${esc(cur.name)} for good, so its records stay comparable: <a href="#" data-newrun="1">start a new run</a> for another.`:cur.id&&!cur.sameSeed?" Its own seed settings: they apply from the next new attempt.":cur.id?" Same seed as Kaizo Ironmon+, different rules.":""}</div>`;
+  el.onclick=async e=>{
+    if(e.target.dataset.newrun){e.preventDefault();newRun(game.id,r.id);return}
+    const b=e.target.closest("[data-variant]");if(!b||b.disabled)return;
+    const res=await api("/api/variants",{game:game.id,ruleset:r.id,run:run||null,id:b.dataset.variant});
+    if(res.error){alert(res.error);return}
+    reportPick(run,true);loadVariants(game,r,run);
+  };
 }
 // ---------------------------------------------------------------- Custom ruleset: pick what the randomizer changes
 // One card per part of the seed: a main dropdown (Unchanged = not randomized) and Details with the smaller options.
@@ -882,6 +966,22 @@ function renderKeysRow(d){
     <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
 }
 api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
+// ---------------------------------------------------------------- Getting started: shown until a first attempt is played
+// (or hidden by the player). Each step says what's missing and how to fix it; it re-checks every 10 s while shown.
+const SETUP_HIDE="ironmon.setupHidden";
+async function loadSetup(){
+  const el=$("setupBox");if(!el)return;
+  if(localStorage.getItem(SETUP_HIDE)){el.innerHTML="";return}
+  let d;try{d=await api("/api/setup")}catch(e){return}
+  if(!d||!d.steps||d.done){el.innerHTML="";return}
+  const next=d.steps.find(s=>!s.done);
+  el.innerHTML=`<section class="panel setup" aria-labelledby="setupTitle"><h3 id="setupTitle"><span class="grow">Getting started</span>
+    <button type="button" class="ghost rowbtn" id="setupHide" title="Hide this card for good">Hide</button></h3>
+    <ol>${d.steps.map(s=>`<li class="${s.done?"ok":""}" ${s===next?'aria-current="step"':""}><span class="m" aria-hidden="true">${s.done?"✓":s===next?"→":"○"}</span>
+      <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>`:""}</span>`}</span></li>`).join("")}</ol></section>`;
+}
+document.addEventListener("click",e=>{if(e.target.id==="setupHide"){localStorage.setItem(SETUP_HIDE,"1");loadSetup()}});
+loadSetup();setInterval(()=>{if(!$("play").hidden&&$("setupBox").innerHTML)loadSetup()},10000);
 // ---------------------------------------------------------------- Today: play time (while a game is open) and a goal
 let TODAY=null,todayEdit=false;
 function fmtDur(s){s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`}
@@ -915,6 +1015,38 @@ $("today").addEventListener("click",async e=>{
 });
 $("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
 loadToday();setInterval(loadToday,30000);
+// ---------------------------------------------------------------- favorites (3) and nemesis (1): app/picks.py
+let PICKS=null,picksEdit=false,picksErr="";
+async function loadPicks(){try{PICKS=await api("/api/picks")}catch(e){return}if(PICKS&&!PICKS.error)renderPicks()}
+function chip(s,nem){return `<span class="chip ${nem?"nem":""}">${s.legendary?"★ ":""}${esc(s.name)}${s.bst?`<small>${s.bst}</small>`:""}</span>`}
+function renderPicks(){
+  const p=PICKS,el=$("picks");if(!el||!p)return;
+  if(picksEdit){
+    const f=p.favorites.map(s=>s.name);while(f.length<p.max)f.push("");
+    el.innerHTML=`<datalist id="speciesList">${p.species.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+      <div class="prow"><span class="k">Favorites</span>${f.map((n,i)=>`<input list="speciesList" id="pf${i}" aria-label="Favorite ${i+1}" value="${esc(n)}" placeholder="Favorite ${i+1}">`).join("")}</div>
+      <div class="prow"><span class="k">Nemesis</span><input list="speciesList" id="pn" aria-label="Nemesis" value="${esc(p.nemesis?p.nemesis.name:"")}" placeholder="Nemesis">
+      <button id="pSave" class="pri">Save</button><button id="pCancel">Cancel</button></div>
+      ${picksErr?`<div class="err">${esc(picksErr)}</div>`:""}
+      <div class="note" style="font-size:12px">At most one legendary favorite, under ${p.legendaryCap} BST. Your nemesis can't be a favorite.</div>`;
+    return}
+  const none=!p.favorites.length&&!p.nemesis;
+  el.innerHTML=`<div class="prow"><span class="k">Favorites</span>${p.favorites.length?p.favorites.map(s=>chip(s)).join(""):`<span class="note">None picked.</span>`}</div>
+    <div class="prow"><span class="k">Nemesis</span>${p.nemesis?chip(p.nemesis,true):`<span class="note">None.</span>`}
+    <button id="pEdit" title="Pick your 3 favorites and your nemesis: the Rules panel shows them in the lab">${none?"Pick them":"Change"}</button></div>`;
+}
+$("picks").addEventListener("click",async e=>{
+  const id=e.target.id;if(!id)return;
+  if(id==="pEdit"){picksEdit=true;picksErr="";renderPicks();const i=$("pf0");if(i)i.focus();return}
+  if(id==="pCancel"){picksEdit=false;picksErr="";renderPicks();return}
+  if(id==="pSave"){const favs=[0,1,2].map(i=>$("pf"+i)?$("pf"+i).value:"");
+    let r;try{r=await api("/api/picks",{favorites:favs,nemesis:$("pn").value})}catch(err){r={error:String(err)}}
+    if(r.error){picksErr=r.error;const keep=favs,nem=$("pn").value;renderPicks();
+      keep.forEach((v,i)=>{if($("pf"+i))$("pf"+i).value=v});$("pn").value=nem;return}
+    PICKS=r;picksEdit=false;picksErr="";renderPicks()}
+});
+$("picks").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("pSave").click()}});
+loadPicks();
 // ---------------------------------------------------------------- death recap card, PBs, quick notes, charts (ideas #1 #2 #7 #8)
 // The numbers come from modules/stats (ironstats): /api/now, /api/recap, /api/records, /api/chart/<name>.svg.
 const SEEN_KEY="ironmon.recapSeen";
@@ -923,6 +1055,9 @@ function pbText(list){return (list||[]).map(p=>`${p.label}: ${p.text}`).join(" �
 async function pollNow(){
   let d;try{d=await api("/api/now")}catch(e){return}
   if(!d||d.error)return;NOW=d;
+  for(const a of d.newAchievements||[]){   // the run on screen just unlocked something: one gold flash each
+    const k="ironmon.ach."+a.id;if(localStorage.getItem(k))continue;localStorage.setItem(k,"1");
+    showJob(`<div class="grow"><span class="achflash">Unlocked</span> <b>${esc(a.name)}</b> ${esc(a.description||"")}</div><button onclick="showJob('')">Nice</button>`)}
   const le=d.lastEnded;
   if(le&&le.id&&localStorage.getItem(SEEN_KEY)!==le.id){
     localStorage.setItem(SEEN_KEY,le.id);
@@ -949,6 +1084,48 @@ async function openCard(id){
   $("cardDlg").showModal();
 }
 $("cardClose").onclick=()=>$("cardDlg").close();
+// Replay: the attempt as a timeline (modules/stats replay()): markers along the run, then the moments in order
+function fmtPlay(s){if(s==null)return "";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}:${String(m).padStart(2,"0")}h`:`${m}m`}
+$("cardReplay").onclick=async()=>{
+  if(!cardRec)return;const box=$("cardBody");const old=box.querySelector(".replay");if(old){old.remove();return}
+  let r;try{r=await api("/api/replay?id="+encodeURIComponent(cardRec.id))}catch(e){r=null}
+  const el=document.createElement("div");el.className="replay";
+  if(!r||r.error||!r.moments){el.innerHTML=`<div class="note">No timeline for this attempt.</div>`;box.appendChild(el);return}
+  const ms=r.moments,sm=r.summary||{};
+  el.innerHTML=`<div class="rtrack" aria-hidden="true">${ms.map(m=>`<span class="${esc(m.kind)}" style="left:${(Math.max(0,Math.min(1,m.progress||0))*100).toFixed(1)}%" title="${esc(fmtPlay(m.playtime)+" "+m.title)}"></span>`).join("")}</div>
+    <div class="note">${[sm.places?`${sm.places} places`:"",sm.bosses?`${sm.bosses} big fights`:"",sm.closeCalls?`${sm.closeCalls} close call${sm.closeCalls>1?"s":""}`:"",sm.playtime?fmtPlay(sm.playtime)+" played":""].filter(Boolean).join(" · ")}${r.source==="log"?" · from the log only (no tracker events for this attempt)":""}</div>
+    <ul class="rlist">${ms.map(m=>`<li class="${esc(m.kind)}"><span class="t">${esc(fmtPlay(m.playtime))}</span><span><b>${esc(m.title||m.kind)}</b>${m.detail?` <span class="note">${esc(m.detail)}</span>`:""}</span></li>`).join("")}</ul>`;
+  el.insertAdjacentHTML("beforeend",`<div><button type="button" id="replayCard">Share card</button> <span class="note" id="replayCardMsg"></span></div>`);
+  box.appendChild(el);
+  $("replayCard").onclick=()=>shareCard(r);
+};
+// A picture of the replay to paste in a chat: copied to the clipboard and saved next to the run's files
+async function shareCard(r){
+  const W=1200,H=630,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  const col={bg:css("--bg")||"#101418",panel:css("--panel")||"#1b2228",ink:css("--ink")||"#eef5f8",mute:css("--mute")||"#8aa",em:css("--em")||"#ffcc1a",line:css("--line")||"#333",hot:css("--hot")||"#e8372c",gold:css("--gold")||"#f0b400"};
+  const mono=(s,w)=>`${w||400} ${s}px Consolas, monospace`;
+  g.fillStyle=col.bg;g.fillRect(0,0,W,H);g.fillStyle=col.panel;g.fillRect(24,24,W-48,H-48);
+  g.strokeStyle=col.em;g.lineWidth=4;g.strokeRect(24,24,W-48,H-48);
+  const a=r.attempt||{},rec=cardRec||{};
+  g.fillStyle=col.em;g.font=mono(40,700);let ttl=`${rec.gameName||a.gameName||""} ${rec.rulesetName||a.rulesetName||""}`;if(ttl.length>36)ttl=ttl.slice(0,35)+"…";
+  g.fillText(`${ttl} · #${rec.attempt||a.n||""}`,60,96);
+  g.fillStyle=col.ink;g.font=mono(26);g.fillText(String(rec.headline||"").slice(0,70),60,142);
+  const sm=r.summary||{};
+  g.fillStyle=col.mute;g.font=mono(22);
+  g.fillText([sm.badges!=null?`${sm.badges} badge${sm.badges===1?"":"s"}`:"",sm.level?`Lv ${sm.level}`:"",sm.bosses?`${sm.bosses} big fights`:"",sm.playtime?fmtPlay(sm.playtime):""].filter(Boolean).join("  ·  "),60,182);
+  const x0=80,x1=W-80,y=270;g.strokeStyle=col.line;g.lineWidth=6;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+  const colorOf=k=>({badge:col.gold,won:col.gold,boss:col.em,close_call:col.hot,death:col.hot}[k]||col.mute);
+  for(const m of r.moments){const x=x0+(x1-x0)*Math.max(0,Math.min(1,m.progress||0));g.fillStyle=colorOf(m.kind);
+    g.beginPath();g.arc(x,y,m.kind==="location"?6:11,0,7);g.fill()}
+  const key=r.moments.filter(m=>["badge","boss","close_call","evolved","death","won"].includes(m.kind)).slice(-9);
+  g.font=mono(22);key.forEach((m,i)=>{g.fillStyle=colorOf(m.kind);g.fillText(`${fmtPlay(m.playtime).padStart(6)}  ${String(m.title).slice(0,60)}`,60,330+i*30)});
+  g.fillStyle=col.mute;g.font=mono(16);g.fillText("Ironmon Launcher",W-230,H-44);
+  const url=c.toDataURL("image/png");let msg="";
+  try{const blob=await new Promise(res=>c.toBlob(res,"image/png"));await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);msg="Copied as a picture"}catch(e){msg=""}
+  const s=await api("/api/replay/card",{id:cardRec.id,png:url});
+  $("replayCardMsg").innerHTML=s.error?esc(s.error):`${msg?msg+", and saved":"Saved"} in <a href="#" data-folder="${esc(s.folder)}">the run's folder</a>.`;
+}
 $("cardLog").onclick=()=>{$("cardDlg").close();tab("log")};
 $("cardCopy").onclick=async()=>{if(!cardRec)return;try{await navigator.clipboard.writeText((cardRec.lines||[cardRec.headline]).join("\n"));$("cardMsg").textContent="Copied."}catch(e){$("cardMsg").textContent="Couldn't copy."}};
 // "New since you last played": once after an update or restart brings something new (app/whatsnew.py)
@@ -976,6 +1153,12 @@ function renderNoteBox(){
   if(!box){box=document.createElement("div");box.id="noteBox";box.className="note-in";
     box.innerHTML=`<span class="k">Note</span><input id="noteText" maxlength="300" aria-label="Quick note for this attempt" placeholder="e.g. Brock has Mega Punch"><button id="noteAdd">Add</button>`;el.appendChild(box)}
   $("noteText").placeholder=`Note for ${run.gameName} #${run.n}, e.g. Brock has Mega Punch`;
+  // the last attempt's notes, carried over: what you learned last time is still on screen this time
+  if(box.dataset.run!==run.id){box.dataset.run=run.id;const old=$("lastNotes");if(old)old.remove();
+    api("/api/notes/previous?id="+encodeURIComponent(run.id)).then(p=>{
+      if(!p||!p.notes||!$("noteBox")||$("noteBox").dataset.run!==run.id)return;
+      const lines=p.notes.split("\n").filter(Boolean).slice(-3).join("\n");
+      $("noteBox").insertAdjacentHTML("afterend",`<div class="lastnotes" id="lastNotes"><b>Last time (#${p.n}):</b> ${esc(lines)}</div>`)}).catch(()=>{})}
 }
 $("today").addEventListener("click",async e=>{if(e.target.id!=="noteAdd")return;const i=$("noteText"),t=i.value.trim();if(!t)return;
   const r=await api("/api/note",{text:t});
@@ -994,7 +1177,37 @@ async function renderPbs(game,ruleset,key){
   $("score").appendChild(box);
 }
 // Stats tab
+function renderAchievements(){
+  api("/api/achievements").then(d=>{
+    if(!d||!d.items){$("sAch").closest(".panel").hidden=true;return}
+    for(const a of d.items)if(a.unlocked)localStorage.setItem("ironmon.ach."+a.id,"1");   // no flash for old ones
+    $("sAchCount").textContent=`${d.unlocked} of ${d.total}`;
+    const cats=[...new Set(d.items.map(a=>a.category))];
+    $("sAch").innerHTML=cats.map(c=>`<div class="achcat">${esc(c)}</div><div class="achgrid">${d.items.filter(a=>a.category===c).map(a=>{
+      const p=a.progress||{},pct=p.goal?Math.min(100,Math.round(100*(p.value||0)/p.goal)):0;
+      const when=a.unlockedAt?new Date(a.unlockedAt*1000).toLocaleDateString():"";
+      return `<div class="ach ${a.unlocked?"on":""}" title="${esc(a.description||"")}"><b>${esc(a.name)}</b><small>${esc(a.description||"")}</small>
+        ${a.unlocked?`<small>${when?"Unlocked "+esc(when):"Unlocked"}${a.attempt&&a.attempt.n?` · attempt #${a.attempt.n}`:""}</small>`:p.goal>1?`<div class="bar"><i style="width:${pct}%"></i></div><small>${p.value||0} / ${p.goal}</small>`:""}</div>`}).join("")}</div>`).join("");
+  }).catch(()=>{});
+}
+// When you play: attempts started by weekday and hour (attempts.heatmap); brighter = more attempts
+function renderHeat(){
+  api("/api/heatmap").then(d=>{
+    if(!d||!d.cells){return}
+    if(!d.total){$("sHeat").innerHTML=`<div class="empty">No attempts yet.</div>`;return}
+    const at={};for(const c of d.cells)at[c.d+"|"+c.h]=c;
+    const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    let h=`<div class="heat"><b></b>${[...Array(24).keys()].map(x=>`<span>${x%3===0?x:""}</span>`).join("")}`;
+    days.forEach((dn,di)=>{h+=`<b>${dn}</b>`;for(let hr=0;hr<24;hr++){const c=at[di+"|"+hr];
+      const a=c?0.25+0.75*c.n/d.max:0;
+      h+=`<i ${c?`style="background:color-mix(in srgb,var(--em) ${Math.round(a*100)}%,var(--line))" title="${dn} ${hr}:00 · ${c.n} attempt${c.n>1?"s":""}, ${c.deaths} died, ${(c.badges/c.n).toFixed(1)} badges on average"`:""}></i>`}});
+    $("sHeat").innerHTML=h+"</div>";
+    const best=d.cells.reduce((a,c)=>!a||c.n>a.n?c:a,null);
+    $("sHeatNote").textContent=best?`busiest: ${days[best.d]} around ${best.h}:00`:"";
+  }).catch(()=>{});
+}
 function renderStatsExtras(){
+  renderAchievements();renderHeat();
   const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
   const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight beaten"]];
   $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></figure>`).join("");
@@ -1176,12 +1389,21 @@ function renderBackup(){
   if(G&&G.backup){const n=G.backup.nightly;
     $("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}${n?` · nightly snapshot ${fmtDate(n.at)} (${n.count} kept)`:""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a> · <a href="#" id="backupNow">back up now</a>`}
 }
+// A run of its own for every one-off seed adds up (30+ chips): the busiest runs, the picked one and "+ N more".
+const LOG_CHIPS=8;let logChipsAll=false;
+function logCombos(list){
+  if(logChipsAll||list.length<=LOG_CHIPS+1)return list;
+  const top=[...list].sort((a,b)=>b.count-a.count).slice(0,LOG_CHIPS);
+  return list.filter(c=>top.includes(c)||c.profile===logF.profile);
+}
 function renderLog(){
   const d=logData,s=d.stats;
   renderBackup();
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
-    .concat(d.combos.map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
+    .concat(logCombos(d.combos).map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
+  const hidden=d.combos.length-logCombos(d.combos).length;
+  if(hidden>0||logChipsAll&&d.combos.length>LOG_CHIPS)chips.push(`<button class="chip ghost" data-f="morechips" aria-expanded="${logChipsAll}">${logChipsAll?"Fewer":`+ ${hidden} more`}</button>`);
   if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
   $("filters").innerHTML=chips.join("");
   const best=d.rows.find(r=>r.id===s.best);
@@ -1205,6 +1427,7 @@ function renderLog(){
 }
 const gameGen=id=>(G&&gameById(id)||{}).gen;
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;const f=b.dataset.f;
+  if(f==="morechips"){logChipsAll=!logChipsAll;renderLog();return}
   logF=f==="archived"?(logF.archived?{}:{archived:"1"}):f==="all"?{}:f==="gen"?{gen:b.dataset.v}:{profile:b.dataset.p};loadLog()};
 
 // ---------------------------------------------------------------- edit dialog
@@ -1303,11 +1526,60 @@ function renderOverlay(o){
     $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> In OBS add a <b>Browser Source</b> with one of these:</p>
       <div class="obsurl"><span class="k">Card</span><code>${esc(u.card)}</code></div><div class="obsurl"><span class="k">Bar</span><code>${esc(u.bar)}</code></div>
       <p>Or a <b>Text</b> source, "Read from file", for just the counters (kept up to date while you play): ${Object.keys(f).map(k=>`<code>${esc(k)}.txt</code>`).join(", ")} in <a href="#" data-folder="${esc(STREAM.folder)}">this folder</a>.</p>
-      <button onclick="setStream(false)">Turn stream mode off</button>`;return}
+      <button onclick="setStream(false)">Turn stream mode off</button>`+obsBlock();return}
   $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>
     <p><code style="user-select:all">${esc(o.url)}?bg=transparent</code></p><button onclick="setOverlay(false)">Turn off</button>`
     :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;
+  $("sOverlay").insertAdjacentHTML("beforeend",obsBlock());
 }
+// Friend leaderboard (app/board.py): swap personal-best codes, no server
+let BOARD=null,boardCode="",boardErr="";
+async function loadBoard(){try{BOARD=await api("/api/board")}catch(e){return}renderBoard()}
+function renderBoard(){
+  const d=BOARD,el=$("sBoard");if(!el||!d)return;
+  const tables=d.boards.map(g=>`<div class="rungroup"><div class="k">${esc(g.gameName)} ${esc(g.rulesetName)}</div>
+    <table class="rectbl"><tr><th>#</th><th>Player</th><th>Best run</th><th>Attempts</th></tr>${g.rows.map(r=>`<tr${r.me?' style="font-weight:700"':""}><td>${r.place}</td><td>${esc(r.name)}${r.me?" (you)":""}</td><td>${esc(r.text)}</td><td>${r.attempts||""}</td></tr>`).join("")}</table></div>`).join("");
+  el.innerHTML=`<p>Swap codes with friends to compare best runs, game by game. No account and no server: a code holds only your name and your bests.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name" style="width:160px"><button id="bMake">Copy my code</button>
+      <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code" style="flex:1;min-width:220px"><button id="bAdd" class="pri">Add</button></div>
+    ${boardCode?`<div class="note" style="word-break:break-all;margin-top:6px"><code style="user-select:all">${esc(boardCode)}</code></div>`:""}
+    ${boardErr?`<div class="note" style="color:var(--hot,#e8372c);margin-top:6px">${esc(boardErr)}</div>`:""}
+    ${d.friends.length?`<div class="note" style="margin-top:6px">Friends: ${d.friends.map(n=>`${esc(n)} <a href="#" data-unfriend="${esc(n)}" title="Remove from the board">✕</a>`).join(" · ")}</div>`:""}
+    ${tables||(d.friends.length?`<div class="empty">No game and ruleset you've both played yet.</div>`:"")}`;
+}
+$("sBoard").addEventListener("click",async e=>{
+  const id=e.target.id,un=e.target.dataset&&e.target.dataset.unfriend;
+  if(un){e.preventDefault();BOARD=await api("/api/board",{action:"remove",name:un});renderBoard();return}
+  if(id==="bMake"){const r=await api("/api/board",{action:"code",name:$("bName").value});
+    if(r.error){boardErr=r.error;renderBoard();return}boardErr="";boardCode=r.code;BOARD=r.board;
+    try{await navigator.clipboard.writeText(r.code);boardErr=""}catch(_){}renderBoard();return}
+  if(id==="bAdd"){const r=await api("/api/board",{action:"add",code:$("bCode").value});
+    if(r.error){boardErr=r.error;renderBoard();return}boardErr="";BOARD=r;renderBoard()}
+});
+loadBoard();
+// Discord Rich Presence (app/discord.py): off unless turned on; needs the player's own Application ID
+let DISCORD=null;
+async function loadDiscord(){try{DISCORD=await api("/api/discord")}catch(e){return}renderDiscord()}
+function renderDiscord(err){
+  const d=DISCORD,el=$("sDiscord");if(!el||!d)return;
+  const st=d.on?(d.connected?`<span class="pill good">Showing on Discord</span>`:`<span class="pill">${d.error?esc(d.error):"Waiting for a game"}</span>`):"";
+  el.innerHTML=`<p>Show the run you're playing on your Discord profile: game, ruleset, attempt and badges. It talks only to the Discord app on this PC.</p>
+    <div class="prow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input id="dcId" value="${esc(d.client_id)}" placeholder="Application ID" aria-label="Discord Application ID" style="width:200px">
+      <button id="dcOn" class="${d.on?"":"pri"}">${d.on?"Turn off":"Turn on"}</button>${st}</div>
+    ${err?`<div class="note" style="color:var(--hot,#e8372c)">${esc(err)}</div>`:""}
+    <div class="note" style="font-size:12px">The ID: <a href="https://discord.com/developers/applications">Discord Developer Portal</a> → New Application (name it Ironmon) → copy the Application ID. Upload an image named <code>ironmon</code> under Rich Presence → Art Assets for a picture.</div>`;
+}
+$("sDiscord").addEventListener("click",async e=>{if(e.target.id!=="dcOn")return;
+  const r=await api("/api/discord",{on:!DISCORD.on,client_id:$("dcId").value});
+  if(r.error){renderDiscord(r.error);return}DISCORD=r;renderDiscord()});
+loadDiscord();setInterval(()=>{if(!$("stats").hidden)loadDiscord()},10000);
+// One-click OBS scene (app/obs.py): a scene collection file to import once
+let OBS_DONE=null;
+function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted var(--line);padding-top:10px"><button onclick="makeObs()">Make an OBS scene</button>
+  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card (turn stream mode on for it) and the counters as text (hidden: tick them on).</div>`
+  :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card and the counters.</span>`}</div>`}
+async function makeObs(){const r=await api("/api/obs/scene",{});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};
 setInterval(()=>{if(!$("log").hidden&&!$("dlg").open)loadLog();else if(!$("play").hidden)api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})},5000);
@@ -1536,6 +1808,8 @@ function renderMods(){
 let PRESET_MISSING=null;  // {name, mods:[...]} after a preset found mods that aren't downloaded yet
 function presetRow(ps){
   if(!ps.length)return "";
+  ps=ps.slice().sort((a,b)=>(b.id==="recommended")-(a.id==="recommended"));   // Recommended first
+  const rec=ps.find(p=>p.id==="recommended"),noneOn=!(MODS.mods||[]).some(m=>m.enabled);
   let h=`<div class="presets"><span class="plabel">Presets</span>${ps.map(p=>{
     const need=p.mods.filter(m=>!m.available).length;
     const tip=p.description+"\n\n"+p.mods.map(m=>`${m.enabled?"✓":m.available?"○":"↓"} ${m.name}`).join("\n")+(need?`\n\n↓ = not downloaded yet`:"");
@@ -1544,6 +1818,7 @@ function presetRow(ps){
     h+=`<div class="banner"><div class="grow"><b>${esc(PRESET_MISSING.name)}</b>: turned on what you have. ${PRESET_MISSING.mods.length===1?"This one needs":"These need"} downloading first, then pick the preset again:
       ${PRESET_MISSING.mods.map(m=>`<div class="pmiss"><span>${esc(m.name||modName(m.id))}</span>${getCmdBtn(m)}${(m.get_it&&m.get_it.release_page)||m.download?`<button class="ghost rowbtn" data-url="${esc((m.get_it&&m.get_it.release_page)||m.download)}" onclick="openUrl(this.dataset.url)">Page ↗</button>`:""}</div>`).join("")}</div>
       <button class="ghost rowbtn" onclick="PRESET_MISSING=null;renderMods()">Dismiss</button></div>`}
+  else if(rec&&noneOn&&!rec.on)h+=`<div class="banner"><div class="grow"><b>No mods on yet.</b> ${esc(rec.description||"")} Start with <b>${esc(rec.name)}</b>?</div><button class="pri rowbtn" data-preset="${esc(rec.id)}">Turn on ${esc(rec.name)}</button></div>`;
   return h;
 }
 async function applyPreset(id){
@@ -1585,7 +1860,9 @@ function modDetails(m){
     ["Version",esc(m.version?"v"+m.version:"")]].filter(r=>r[1]);
   const text=m.details||"",feats=Array.isArray(m.features)?m.features:[];
   const local=m.info_url&&!/^https?:/i.test(m.info_url);
+  const shot=[m.screenshot,m.screenshot_url].find(u=>/^https:\/\//i.test(u||""))||"";  // a hotlink to the mod's own page picture
   return `<details class="mdet" ${local?`data-doc="${esc(m.id)}"`:""} ontoggle="modDoc(this)"><summary>Details</summary>
+    ${shot?`<img class="mshot" src="${esc(shot)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
     ${text&&text!==m.description?`<p class="mtext">${esc(text)}</p>`:""}
     ${feats.length?`<ul class="mfeat">${feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
     <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${local?`<div class="mdoc note">Loading notes…</div>`:""}</details>`}

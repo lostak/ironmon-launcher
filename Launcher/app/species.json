@@ -1,0 +1,1956 @@
+{
+"source": "Ironmon-Tracker PokemonData.lua (names, BST); legendary list: Gen 1-3 legendaries and mythicals",
+"species": [
+{
+"name": "Bulbasaur",
+"bst": 318,
+"gen": 1
+},
+{
+"name": "Ivysaur",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Venusaur",
+"bst": 525,
+"gen": 1
+},
+{
+"name": "Charmander",
+"bst": 309,
+"gen": 1
+},
+{
+"name": "Charmeleon",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Charizard",
+"bst": 534,
+"gen": 1
+},
+{
+"name": "Squirtle",
+"bst": 314,
+"gen": 1
+},
+{
+"name": "Wartortle",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Blastoise",
+"bst": 530,
+"gen": 1
+},
+{
+"name": "Caterpie",
+"bst": 195,
+"gen": 1
+},
+{
+"name": "Metapod",
+"bst": 205,
+"gen": 1
+},
+{
+"name": "Butterfree",
+"bst": 385,
+"gen": 1
+},
+{
+"name": "Weedle",
+"bst": 195,
+"gen": 1
+},
+{
+"name": "Kakuna",
+"bst": 205,
+"gen": 1
+},
+{
+"name": "Beedrill",
+"bst": 385,
+"gen": 1
+},
+{
+"name": "Pidgey",
+"bst": 251,
+"gen": 1
+},
+{
+"name": "Pidgeotto",
+"bst": 349,
+"gen": 1
+},
+{
+"name": "Pidgeot",
+"bst": 469,
+"gen": 1
+},
+{
+"name": "Rattata",
+"bst": 253,
+"gen": 1
+},
+{
+"name": "Raticate",
+"bst": 413,
+"gen": 1
+},
+{
+"name": "Spearow",
+"bst": 262,
+"gen": 1
+},
+{
+"name": "Fearow",
+"bst": 442,
+"gen": 1
+},
+{
+"name": "Ekans",
+"bst": 288,
+"gen": 1
+},
+{
+"name": "Arbok",
+"bst": 438,
+"gen": 1
+},
+{
+"name": "Pikachu",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Raichu",
+"bst": 475,
+"gen": 1
+},
+{
+"name": "Sandshrew",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Sandslash",
+"bst": 450,
+"gen": 1
+},
+{
+"name": "Nidoran F",
+"bst": 275,
+"gen": 1
+},
+{
+"name": "Nidorina",
+"bst": 365,
+"gen": 1
+},
+{
+"name": "Nidoqueen",
+"bst": 495,
+"gen": 1
+},
+{
+"name": "Nidoran M",
+"bst": 273,
+"gen": 1
+},
+{
+"name": "Nidorino",
+"bst": 365,
+"gen": 1
+},
+{
+"name": "Nidoking",
+"bst": 495,
+"gen": 1
+},
+{
+"name": "Clefairy",
+"bst": 323,
+"gen": 1
+},
+{
+"name": "Clefable",
+"bst": 473,
+"gen": 1
+},
+{
+"name": "Vulpix",
+"bst": 299,
+"gen": 1
+},
+{
+"name": "Ninetales",
+"bst": 505,
+"gen": 1
+},
+{
+"name": "Jigglypuff",
+"bst": 270,
+"gen": 1
+},
+{
+"name": "Wigglytuff",
+"bst": 425,
+"gen": 1
+},
+{
+"name": "Zubat",
+"bst": 245,
+"gen": 1
+},
+{
+"name": "Golbat",
+"bst": 455,
+"gen": 1
+},
+{
+"name": "Oddish",
+"bst": 320,
+"gen": 1
+},
+{
+"name": "Gloom",
+"bst": 395,
+"gen": 1
+},
+{
+"name": "Vileplume",
+"bst": 480,
+"gen": 1
+},
+{
+"name": "Paras",
+"bst": 285,
+"gen": 1
+},
+{
+"name": "Parasect",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Venonat",
+"bst": 305,
+"gen": 1
+},
+{
+"name": "Venomoth",
+"bst": 450,
+"gen": 1
+},
+{
+"name": "Diglett",
+"bst": 265,
+"gen": 1
+},
+{
+"name": "Dugtrio",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Meowth",
+"bst": 290,
+"gen": 1
+},
+{
+"name": "Persian",
+"bst": 440,
+"gen": 1
+},
+{
+"name": "Psyduck",
+"bst": 320,
+"gen": 1
+},
+{
+"name": "Golduck",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Mankey",
+"bst": 305,
+"gen": 1
+},
+{
+"name": "Primeape",
+"bst": 455,
+"gen": 1
+},
+{
+"name": "Growlithe",
+"bst": 350,
+"gen": 1
+},
+{
+"name": "Arcanine",
+"bst": 555,
+"gen": 1
+},
+{
+"name": "Poliwag",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Poliwhirl",
+"bst": 385,
+"gen": 1
+},
+{
+"name": "Poliwrath",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Abra",
+"bst": 310,
+"gen": 1
+},
+{
+"name": "Kadabra",
+"bst": 400,
+"gen": 1
+},
+{
+"name": "Alakazam",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Machop",
+"bst": 305,
+"gen": 1
+},
+{
+"name": "Machoke",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Machamp",
+"bst": 505,
+"gen": 1
+},
+{
+"name": "Bellsprout",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Weepinbell",
+"bst": 390,
+"gen": 1
+},
+{
+"name": "Victreebel",
+"bst": 480,
+"gen": 1
+},
+{
+"name": "Tentacool",
+"bst": 335,
+"gen": 1
+},
+{
+"name": "Tentacruel",
+"bst": 515,
+"gen": 1
+},
+{
+"name": "Geodude",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Graveler",
+"bst": 390,
+"gen": 1
+},
+{
+"name": "Golem",
+"bst": 485,
+"gen": 1
+},
+{
+"name": "Ponyta",
+"bst": 410,
+"gen": 1
+},
+{
+"name": "Rapidash",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Slowpoke",
+"bst": 315,
+"gen": 1
+},
+{
+"name": "Slowbro",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Magnemite",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Magneton",
+"bst": 465,
+"gen": 1
+},
+{
+"name": "Farfetch'd",
+"bst": 352,
+"gen": 1
+},
+{
+"name": "Doduo",
+"bst": 310,
+"gen": 1
+},
+{
+"name": "Dodrio",
+"bst": 460,
+"gen": 1
+},
+{
+"name": "Seel",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Dewgong",
+"bst": 475,
+"gen": 1
+},
+{
+"name": "Grimer",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Muk",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Shellder",
+"bst": 305,
+"gen": 1
+},
+{
+"name": "Cloyster",
+"bst": 525,
+"gen": 1
+},
+{
+"name": "Gastly",
+"bst": 310,
+"gen": 1
+},
+{
+"name": "Haunter",
+"bst": 405,
+"gen": 1
+},
+{
+"name": "Gengar",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Onix",
+"bst": 385,
+"gen": 1
+},
+{
+"name": "Drowzee",
+"bst": 328,
+"gen": 1
+},
+{
+"name": "Hypno",
+"bst": 483,
+"gen": 1
+},
+{
+"name": "Krabby",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Kingler",
+"bst": 475,
+"gen": 1
+},
+{
+"name": "Voltorb",
+"bst": 330,
+"gen": 1
+},
+{
+"name": "Electrode",
+"bst": 480,
+"gen": 1
+},
+{
+"name": "Exeggcute",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Exeggutor",
+"bst": 520,
+"gen": 1
+},
+{
+"name": "Cubone",
+"bst": 320,
+"gen": 1
+},
+{
+"name": "Marowak",
+"bst": 425,
+"gen": 1
+},
+{
+"name": "Hitmonlee",
+"bst": 455,
+"gen": 1
+},
+{
+"name": "Hitmonchan",
+"bst": 455,
+"gen": 1
+},
+{
+"name": "Lickitung",
+"bst": 385,
+"gen": 1
+},
+{
+"name": "Koffing",
+"bst": 340,
+"gen": 1
+},
+{
+"name": "Weezing",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Rhyhorn",
+"bst": 345,
+"gen": 1
+},
+{
+"name": "Rhydon",
+"bst": 485,
+"gen": 1
+},
+{
+"name": "Chansey",
+"bst": 450,
+"gen": 1
+},
+{
+"name": "Tangela",
+"bst": 435,
+"gen": 1
+},
+{
+"name": "Kangaskhan",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Horsea",
+"bst": 295,
+"gen": 1
+},
+{
+"name": "Seadra",
+"bst": 440,
+"gen": 1
+},
+{
+"name": "Goldeen",
+"bst": 320,
+"gen": 1
+},
+{
+"name": "Seaking",
+"bst": 450,
+"gen": 1
+},
+{
+"name": "Staryu",
+"bst": 340,
+"gen": 1
+},
+{
+"name": "Starmie",
+"bst": 520,
+"gen": 1
+},
+{
+"name": "Mr. Mime",
+"bst": 460,
+"gen": 1
+},
+{
+"name": "Scyther",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Jynx",
+"bst": 455,
+"gen": 1
+},
+{
+"name": "Electabuzz",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Magmar",
+"bst": 495,
+"gen": 1
+},
+{
+"name": "Pinsir",
+"bst": 500,
+"gen": 1
+},
+{
+"name": "Tauros",
+"bst": 490,
+"gen": 1
+},
+{
+"name": "Magikarp",
+"bst": 200,
+"gen": 1
+},
+{
+"name": "Gyarados",
+"bst": 540,
+"gen": 1
+},
+{
+"name": "Lapras",
+"bst": 535,
+"gen": 1
+},
+{
+"name": "Ditto",
+"bst": 288,
+"gen": 1
+},
+{
+"name": "Eevee",
+"bst": 325,
+"gen": 1
+},
+{
+"name": "Vaporeon",
+"bst": 525,
+"gen": 1
+},
+{
+"name": "Jolteon",
+"bst": 525,
+"gen": 1
+},
+{
+"name": "Flareon",
+"bst": 525,
+"gen": 1
+},
+{
+"name": "Porygon",
+"bst": 395,
+"gen": 1
+},
+{
+"name": "Omanyte",
+"bst": 355,
+"gen": 1
+},
+{
+"name": "Omastar",
+"bst": 495,
+"gen": 1
+},
+{
+"name": "Kabuto",
+"bst": 355,
+"gen": 1
+},
+{
+"name": "Kabutops",
+"bst": 495,
+"gen": 1
+},
+{
+"name": "Aerodactyl",
+"bst": 515,
+"gen": 1
+},
+{
+"name": "Snorlax",
+"bst": 540,
+"gen": 1
+},
+{
+"name": "Articuno",
+"bst": 580,
+"gen": 1,
+"legendary": true
+},
+{
+"name": "Zapdos",
+"bst": 580,
+"gen": 1,
+"legendary": true
+},
+{
+"name": "Moltres",
+"bst": 580,
+"gen": 1,
+"legendary": true
+},
+{
+"name": "Dratini",
+"bst": 300,
+"gen": 1
+},
+{
+"name": "Dragonair",
+"bst": 420,
+"gen": 1
+},
+{
+"name": "Dragonite",
+"bst": 600,
+"gen": 1
+},
+{
+"name": "Mewtwo",
+"bst": 680,
+"gen": 1,
+"legendary": true
+},
+{
+"name": "Mew",
+"bst": 600,
+"gen": 1,
+"legendary": true
+},
+{
+"name": "Chikorita",
+"bst": 318,
+"gen": 2
+},
+{
+"name": "Bayleef",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Meganium",
+"bst": 525,
+"gen": 2
+},
+{
+"name": "Cyndaquil",
+"bst": 309,
+"gen": 2
+},
+{
+"name": "Quilava",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Typhlosion",
+"bst": 534,
+"gen": 2
+},
+{
+"name": "Totodile",
+"bst": 314,
+"gen": 2
+},
+{
+"name": "Croconaw",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Feraligatr",
+"bst": 530,
+"gen": 2
+},
+{
+"name": "Sentret",
+"bst": 215,
+"gen": 2
+},
+{
+"name": "Furret",
+"bst": 415,
+"gen": 2
+},
+{
+"name": "Hoothoot",
+"bst": 262,
+"gen": 2
+},
+{
+"name": "Noctowl",
+"bst": 442,
+"gen": 2
+},
+{
+"name": "Ledyba",
+"bst": 265,
+"gen": 2
+},
+{
+"name": "Ledian",
+"bst": 390,
+"gen": 2
+},
+{
+"name": "Spinarak",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Ariados",
+"bst": 390,
+"gen": 2
+},
+{
+"name": "Crobat",
+"bst": 535,
+"gen": 2
+},
+{
+"name": "Chinchou",
+"bst": 330,
+"gen": 2
+},
+{
+"name": "Lanturn",
+"bst": 460,
+"gen": 2
+},
+{
+"name": "Pichu",
+"bst": 205,
+"gen": 2
+},
+{
+"name": "Cleffa",
+"bst": 218,
+"gen": 2
+},
+{
+"name": "Igglybuff",
+"bst": 210,
+"gen": 2
+},
+{
+"name": "Togepi",
+"bst": 245,
+"gen": 2
+},
+{
+"name": "Togetic",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Natu",
+"bst": 320,
+"gen": 2
+},
+{
+"name": "Xatu",
+"bst": 470,
+"gen": 2
+},
+{
+"name": "Mareep",
+"bst": 280,
+"gen": 2
+},
+{
+"name": "Flaaffy",
+"bst": 365,
+"gen": 2
+},
+{
+"name": "Ampharos",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Bellossom",
+"bst": 480,
+"gen": 2
+},
+{
+"name": "Marill",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Azumarill",
+"bst": 410,
+"gen": 2
+},
+{
+"name": "Sudowoodo",
+"bst": 410,
+"gen": 2
+},
+{
+"name": "Politoed",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Hoppip",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Skiploom",
+"bst": 340,
+"gen": 2
+},
+{
+"name": "Jumpluff",
+"bst": 450,
+"gen": 2
+},
+{
+"name": "Aipom",
+"bst": 360,
+"gen": 2
+},
+{
+"name": "Sunkern",
+"bst": 180,
+"gen": 2
+},
+{
+"name": "Sunflora",
+"bst": 425,
+"gen": 2
+},
+{
+"name": "Yanma",
+"bst": 390,
+"gen": 2
+},
+{
+"name": "Wooper",
+"bst": 210,
+"gen": 2
+},
+{
+"name": "Quagsire",
+"bst": 430,
+"gen": 2
+},
+{
+"name": "Espeon",
+"bst": 525,
+"gen": 2
+},
+{
+"name": "Umbreon",
+"bst": 525,
+"gen": 2
+},
+{
+"name": "Murkrow",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Slowking",
+"bst": 490,
+"gen": 2
+},
+{
+"name": "Misdreavus",
+"bst": 435,
+"gen": 2
+},
+{
+"name": "Unown",
+"bst": 336,
+"gen": 2
+},
+{
+"name": "Wobbuffet",
+"bst": 405,
+"gen": 2
+},
+{
+"name": "Girafarig",
+"bst": 455,
+"gen": 2
+},
+{
+"name": "Pineco",
+"bst": 290,
+"gen": 2
+},
+{
+"name": "Forretress",
+"bst": 465,
+"gen": 2
+},
+{
+"name": "Dunsparce",
+"bst": 415,
+"gen": 2
+},
+{
+"name": "Gligar",
+"bst": 430,
+"gen": 2
+},
+{
+"name": "Steelix",
+"bst": 510,
+"gen": 2
+},
+{
+"name": "Snubbull",
+"bst": 300,
+"gen": 2
+},
+{
+"name": "Granbull",
+"bst": 450,
+"gen": 2
+},
+{
+"name": "Qwilfish",
+"bst": 430,
+"gen": 2
+},
+{
+"name": "Scizor",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Shuckle",
+"bst": 505,
+"gen": 2
+},
+{
+"name": "Heracross",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Sneasel",
+"bst": 430,
+"gen": 2
+},
+{
+"name": "Teddiursa",
+"bst": 330,
+"gen": 2
+},
+{
+"name": "Ursaring",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Slugma",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Magcargo",
+"bst": 410,
+"gen": 2
+},
+{
+"name": "Swinub",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Piloswine",
+"bst": 450,
+"gen": 2
+},
+{
+"name": "Corsola",
+"bst": 380,
+"gen": 2
+},
+{
+"name": "Remoraid",
+"bst": 300,
+"gen": 2
+},
+{
+"name": "Octillery",
+"bst": 480,
+"gen": 2
+},
+{
+"name": "Delibird",
+"bst": 330,
+"gen": 2
+},
+{
+"name": "Mantine",
+"bst": 465,
+"gen": 2
+},
+{
+"name": "Skarmory",
+"bst": 465,
+"gen": 2
+},
+{
+"name": "Houndour",
+"bst": 330,
+"gen": 2
+},
+{
+"name": "Houndoom",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Kingdra",
+"bst": 540,
+"gen": 2
+},
+{
+"name": "Phanpy",
+"bst": 330,
+"gen": 2
+},
+{
+"name": "Donphan",
+"bst": 500,
+"gen": 2
+},
+{
+"name": "Porygon2",
+"bst": 515,
+"gen": 2
+},
+{
+"name": "Stantler",
+"bst": 465,
+"gen": 2
+},
+{
+"name": "Smeargle",
+"bst": 250,
+"gen": 2
+},
+{
+"name": "Tyrogue",
+"bst": 210,
+"gen": 2
+},
+{
+"name": "Hitmontop",
+"bst": 455,
+"gen": 2
+},
+{
+"name": "Smoochum",
+"bst": 305,
+"gen": 2
+},
+{
+"name": "Elekid",
+"bst": 360,
+"gen": 2
+},
+{
+"name": "Magby",
+"bst": 365,
+"gen": 2
+},
+{
+"name": "Miltank",
+"bst": 490,
+"gen": 2
+},
+{
+"name": "Blissey",
+"bst": 540,
+"gen": 2
+},
+{
+"name": "Raikou",
+"bst": 580,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Entei",
+"bst": 580,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Suicune",
+"bst": 580,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Larvitar",
+"bst": 300,
+"gen": 2
+},
+{
+"name": "Pupitar",
+"bst": 410,
+"gen": 2
+},
+{
+"name": "Tyranitar",
+"bst": 600,
+"gen": 2
+},
+{
+"name": "Lugia",
+"bst": 680,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Ho-Oh",
+"bst": 680,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Celebi",
+"bst": 600,
+"gen": 2,
+"legendary": true
+},
+{
+"name": "Treecko",
+"bst": 310,
+"gen": 3
+},
+{
+"name": "Grovyle",
+"bst": 405,
+"gen": 3
+},
+{
+"name": "Sceptile",
+"bst": 530,
+"gen": 3
+},
+{
+"name": "Torchic",
+"bst": 310,
+"gen": 3
+},
+{
+"name": "Combusken",
+"bst": 405,
+"gen": 3
+},
+{
+"name": "Blaziken",
+"bst": 530,
+"gen": 3
+},
+{
+"name": "Mudkip",
+"bst": 310,
+"gen": 3
+},
+{
+"name": "Marshtomp",
+"bst": 405,
+"gen": 3
+},
+{
+"name": "Swampert",
+"bst": 535,
+"gen": 3
+},
+{
+"name": "Poochyena",
+"bst": 220,
+"gen": 3
+},
+{
+"name": "Mightyena",
+"bst": 420,
+"gen": 3
+},
+{
+"name": "Zigzagoon",
+"bst": 240,
+"gen": 3
+},
+{
+"name": "Linoone",
+"bst": 420,
+"gen": 3
+},
+{
+"name": "Wurmple",
+"bst": 195,
+"gen": 3
+},
+{
+"name": "Silcoon",
+"bst": 205,
+"gen": 3
+},
+{
+"name": "Beautifly",
+"bst": 385,
+"gen": 3
+},
+{
+"name": "Cascoon",
+"bst": 205,
+"gen": 3
+},
+{
+"name": "Dustox",
+"bst": 385,
+"gen": 3
+},
+{
+"name": "Lotad",
+"bst": 220,
+"gen": 3
+},
+{
+"name": "Lombre",
+"bst": 340,
+"gen": 3
+},
+{
+"name": "Ludicolo",
+"bst": 480,
+"gen": 3
+},
+{
+"name": "Seedot",
+"bst": 220,
+"gen": 3
+},
+{
+"name": "Nuzleaf",
+"bst": 340,
+"gen": 3
+},
+{
+"name": "Shiftry",
+"bst": 480,
+"gen": 3
+},
+{
+"name": "Nincada",
+"bst": 266,
+"gen": 3
+},
+{
+"name": "Ninjask",
+"bst": 456,
+"gen": 3
+},
+{
+"name": "Shedinja",
+"bst": 236,
+"gen": 3
+},
+{
+"name": "Taillow",
+"bst": 270,
+"gen": 3
+},
+{
+"name": "Swellow",
+"bst": 430,
+"gen": 3
+},
+{
+"name": "Shroomish",
+"bst": 295,
+"gen": 3
+},
+{
+"name": "Breloom",
+"bst": 460,
+"gen": 3
+},
+{
+"name": "Spinda",
+"bst": 360,
+"gen": 3
+},
+{
+"name": "Wingull",
+"bst": 270,
+"gen": 3
+},
+{
+"name": "Pelipper",
+"bst": 430,
+"gen": 3
+},
+{
+"name": "Surskit",
+"bst": 269,
+"gen": 3
+},
+{
+"name": "Masquerain",
+"bst": 414,
+"gen": 3
+},
+{
+"name": "Wailmer",
+"bst": 400,
+"gen": 3
+},
+{
+"name": "Wailord",
+"bst": 500,
+"gen": 3
+},
+{
+"name": "Skitty",
+"bst": 260,
+"gen": 3
+},
+{
+"name": "Delcatty",
+"bst": 380,
+"gen": 3
+},
+{
+"name": "Kecleon",
+"bst": 440,
+"gen": 3
+},
+{
+"name": "Baltoy",
+"bst": 300,
+"gen": 3
+},
+{
+"name": "Claydol",
+"bst": 500,
+"gen": 3
+},
+{
+"name": "Nosepass",
+"bst": 375,
+"gen": 3
+},
+{
+"name": "Torkoal",
+"bst": 470,
+"gen": 3
+},
+{
+"name": "Sableye",
+"bst": 380,
+"gen": 3
+},
+{
+"name": "Barboach",
+"bst": 288,
+"gen": 3
+},
+{
+"name": "Whiscash",
+"bst": 468,
+"gen": 3
+},
+{
+"name": "Luvdisc",
+"bst": 330,
+"gen": 3
+},
+{
+"name": "Corphish",
+"bst": 308,
+"gen": 3
+},
+{
+"name": "Crawdaunt",
+"bst": 468,
+"gen": 3
+},
+{
+"name": "Feebas",
+"bst": 200,
+"gen": 3
+},
+{
+"name": "Milotic",
+"bst": 540,
+"gen": 3
+},
+{
+"name": "Carvanha",
+"bst": 305,
+"gen": 3
+},
+{
+"name": "Sharpedo",
+"bst": 460,
+"gen": 3
+},
+{
+"name": "Trapinch",
+"bst": 290,
+"gen": 3
+},
+{
+"name": "Vibrava",
+"bst": 340,
+"gen": 3
+},
+{
+"name": "Flygon",
+"bst": 520,
+"gen": 3
+},
+{
+"name": "Makuhita",
+"bst": 237,
+"gen": 3
+},
+{
+"name": "Hariyama",
+"bst": 474,
+"gen": 3
+},
+{
+"name": "Electrike",
+"bst": 295,
+"gen": 3
+},
+{
+"name": "Manectric",
+"bst": 475,
+"gen": 3
+},
+{
+"name": "Numel",
+"bst": 305,
+"gen": 3
+},
+{
+"name": "Camerupt",
+"bst": 460,
+"gen": 3
+},
+{
+"name": "Spheal",
+"bst": 290,
+"gen": 3
+},
+{
+"name": "Sealeo",
+"bst": 410,
+"gen": 3
+},
+{
+"name": "Walrein",
+"bst": 530,
+"gen": 3
+},
+{
+"name": "Cacnea",
+"bst": 335,
+"gen": 3
+},
+{
+"name": "Cacturne",
+"bst": 475,
+"gen": 3
+},
+{
+"name": "Snorunt",
+"bst": 300,
+"gen": 3
+},
+{
+"name": "Glalie",
+"bst": 480,
+"gen": 3
+},
+{
+"name": "Lunatone",
+"bst": 440,
+"gen": 3
+},
+{
+"name": "Solrock",
+"bst": 440,
+"gen": 3
+},
+{
+"name": "Azurill",
+"bst": 190,
+"gen": 3
+},
+{
+"name": "Spoink",
+"bst": 330,
+"gen": 3
+},
+{
+"name": "Grumpig",
+"bst": 470,
+"gen": 3
+},
+{
+"name": "Plusle",
+"bst": 405,
+"gen": 3
+},
+{
+"name": "Minun",
+"bst": 405,
+"gen": 3
+},
+{
+"name": "Mawile",
+"bst": 380,
+"gen": 3
+},
+{
+"name": "Meditite",
+"bst": 280,
+"gen": 3
+},
+{
+"name": "Medicham",
+"bst": 410,
+"gen": 3
+},
+{
+"name": "Swablu",
+"bst": 310,
+"gen": 3
+},
+{
+"name": "Altaria",
+"bst": 490,
+"gen": 3
+},
+{
+"name": "Wynaut",
+"bst": 260,
+"gen": 3
+},
+{
+"name": "Duskull",
+"bst": 295,
+"gen": 3
+},
+{
+"name": "Dusclops",
+"bst": 455,
+"gen": 3
+},
+{
+"name": "Roselia",
+"bst": 400,
+"gen": 3
+},
+{
+"name": "Slakoth",
+"bst": 280,
+"gen": 3
+},
+{
+"name": "Vigoroth",
+"bst": 440,
+"gen": 3
+},
+{
+"name": "Slaking",
+"bst": 670,
+"gen": 3
+},
+{
+"name": "Gulpin",
+"bst": 302,
+"gen": 3
+},
+{
+"name": "Swalot",
+"bst": 467,
+"gen": 3
+},
+{
+"name": "Tropius",
+"bst": 460,
+"gen": 3
+},
+{
+"name": "Whismur",
+"bst": 240,
+"gen": 3
+},
+{
+"name": "Loudred",
+"bst": 360,
+"gen": 3
+},
+{
+"name": "Exploud",
+"bst": 480,
+"gen": 3
+},
+{
+"name": "Clamperl",
+"bst": 345,
+"gen": 3
+},
+{
+"name": "Huntail",
+"bst": 485,
+"gen": 3
+},
+{
+"name": "Gorebyss",
+"bst": 485,
+"gen": 3
+},
+{
+"name": "Absol",
+"bst": 465,
+"gen": 3
+},
+{
+"name": "Shuppet",
+"bst": 295,
+"gen": 3
+},
+{
+"name": "Banette",
+"bst": 455,
+"gen": 3
+},
+{
+"name": "Seviper",
+"bst": 458,
+"gen": 3
+},
+{
+"name": "Zangoose",
+"bst": 458,
+"gen": 3
+},
+{
+"name": "Relicanth",
+"bst": 485,
+"gen": 3
+},
+{
+"name": "Aron",
+"bst": 330,
+"gen": 3
+},
+{
+"name": "Lairon",
+"bst": 430,
+"gen": 3
+},
+{
+"name": "Aggron",
+"bst": 530,
+"gen": 3
+},
+{
+"name": "Castform",
+"bst": 420,
+"gen": 3
+},
+{
+"name": "Volbeat",
+"bst": 400,
+"gen": 3
+},
+{
+"name": "Illumise",
+"bst": 400,
+"gen": 3
+},
+{
+"name": "Lileep",
+"bst": 355,
+"gen": 3
+},
+{
+"name": "Cradily",
+"bst": 495,
+"gen": 3
+},
+{
+"name": "Anorith",
+"bst": 355,
+"gen": 3
+},
+{
+"name": "Armaldo",
+"bst": 495,
+"gen": 3
+},
+{
+"name": "Ralts",
+"bst": 198,
+"gen": 3
+},
+{
+"name": "Kirlia",
+"bst": 278,
+"gen": 3
+},
+{
+"name": "Gardevoir",
+"bst": 518,
+"gen": 3
+},
+{
+"name": "Bagon",
+"bst": 300,
+"gen": 3
+},
+{
+"name": "Shelgon",
+"bst": 420,
+"gen": 3
+},
+{
+"name": "Salamence",
+"bst": 600,
+"gen": 3
+},
+{
+"name": "Beldum",
+"bst": 300,
+"gen": 3
+},
+{
+"name": "Metang",
+"bst": 420,
+"gen": 3
+},
+{
+"name": "Metagross",
+"bst": 600,
+"gen": 3
+},
+{
+"name": "Regirock",
+"bst": 580,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Regice",
+"bst": 580,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Registeel",
+"bst": 580,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Kyogre",
+"bst": 670,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Groudon",
+"bst": 670,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Rayquaza",
+"bst": 680,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Latias",
+"bst": 600,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Latios",
+"bst": 600,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Jirachi",
+"bst": 600,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Deoxys",
+"bst": 600,
+"gen": 3,
+"legendary": true
+},
+{
+"name": "Chimecho",
+"bst": 425,
+"gen": 3
+}
+]
+}

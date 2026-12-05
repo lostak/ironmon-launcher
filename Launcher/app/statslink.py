@@ -143,6 +143,25 @@ def recap(rec_id=None):
         return None
 
 
+def achievements():
+    """modules/stats achievements(): 26 of them, worked out from the attempt log (None without the module)."""
+    s = stats()
+    if not s or not hasattr(s, "achievements"):
+        return None
+    return _name_runs(s.achievements())
+
+
+def replay(rec_id=None):
+    """modules/stats replay(): one attempt as a timeline of moments. None for an unknown id or no module."""
+    s = stats()
+    if not s or not hasattr(s, "replay"):
+        return None
+    try:
+        return _name_runs(s.replay(rec_id or None))
+    except (KeyError, ValueError):
+        return None
+
+
 def chart_svg(name, filters):
     s = stats()
     if not s:

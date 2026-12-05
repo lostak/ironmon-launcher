@@ -17,6 +17,8 @@ local function LauncherBridge()
 	local lastStatusTime = 0
 	local lastGameOver = nil
 	local battle = nil
+	local attemptOverride = nil   -- an Original run: the launcher says which attempt this is (no tracker seeds)
+	local function attemptNo() return attemptOverride or Main.currentSeed end
 
 	-- JSON encoding ---------------------------------------------------------
 	local function esc(s)
@@ -53,7 +55,7 @@ local function LauncherBridge()
 		data.type = evType
 		data.t = os.time()
 		data.profile = profile
-		data.attempt = Main.currentSeed
+		data.attempt = attemptNo()
 		data.game = GameSettings.versioncolor
 		data.rom = GameSettings.getRomName()
 		local f = io.open(eventsPath, "a")
@@ -121,7 +123,7 @@ local function LauncherBridge()
 	local runsDir = nil
 	local function runFile(suffix)
 		if not runsDir then return nil end
-		return string.format("%s%s #%s %s", runsDir, profile or "Unknown", tostring(Main.currentSeed or 0), suffix)
+		return string.format("%s%s #%s %s", runsDir, profile or "Unknown", tostring(attemptNo() or 0), suffix)
 	end
 
 	local function copySeedLog()
@@ -329,6 +331,14 @@ local function LauncherBridge()
 		profile = FileManager.extractFileNameFromPath(settingsFile)
 		-- Only log real attempts: the randomized ROM made from the active New Run settings
 		active = (GameSettings.getRomName() or ""):find("AutoRandomized", 1, true) ~= nil
+		-- An Original run (the clean game): BizHawk reports its database name, not the file's, and the settings
+		-- file belongs to some other mode, so the launcher passes the run's name and attempt (core.configure_tracker)
+		local override = TrackerAPI.getExtensionSetting(KEY, "Profile")
+		attemptOverride = nil
+		if type(override) == "string" and override ~= "" then
+			profile, active = override, true
+			attemptOverride = tonumber(TrackerAPI.getExtensionSetting(KEY, "Attempt") or "")
+		end
 		lastKey, lastStatusTime, battle = "", 0, nil
 		lastGameOver = GameOverScreen.status
 		local data = snapshot()

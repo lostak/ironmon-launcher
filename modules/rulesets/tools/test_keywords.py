@@ -31,7 +31,8 @@ def _jdump(obj, path, mode="w", indent=None, **kw):
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = os.path.join(HERE, "..", "rules", "rules.json")
 GAMES = {"ruby": "rse", "sapphire": "rse", "emerald": "rse", "firered": "frlg", "leafgreen": "frlg"}
-MODES = ["original", "standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles"]
+MODES = ["original", "standard", "ultimate", "kaizo", "survival", "superkaizo", "doubles", "kaizoplus", "kaizoplus_touring", "kaizoplus_minus"]
+KP = {"emerald", "firered", "leafgreen"}  # Kaizo Ironmon+ (unofficial) is built for these only
 NO_SK = {"ruby", "sapphire"}  # no Super Kaizo for Ruby/Sapphire
 
 RSE_GYMS = ["roxanne", "brawly", "wattson", "flannery", "norman", "winona", "tate", "liza"]
@@ -104,6 +105,8 @@ def main():
     for game, fam in GAMES.items():
         for mode in MODES:
             if mode == "superkaizo" and game in NO_SK:
+                continue
+            if mode.startswith("kaizoplus") and game not in KP:
                 continue
             rules = rules_for(data, game, mode)
             # every mode: the Elite Four and the champion find the win condition

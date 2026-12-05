@@ -87,6 +87,31 @@ class BadRequest(ValueError):
     """A request with a clear problem; its message is shown as is (a 400)."""
 
 
+def save_replay_card(rec_id, png):
+    """The replay share card the page drew (a PNG data URL) saved as data/runs/<run> #<n> replay.png."""
+    import base64
+    db = attempts.load()
+    rec = db["attempts"].get(rec_id)
+    if not rec:
+        raise BadRequest("There's no attempt with that id.")
+    head = "data:image/png;base64,"
+    if not png.startswith(head) or len(png) > 8_000_000:
+        raise BadRequest("That isn't a PNG picture.")
+    try:
+        data = base64.b64decode(png[len(head):], validate=True)
+    except ValueError:
+        raise BadRequest("That isn't a PNG picture.")
+    if not data.startswith(b"\x89PNG"):
+        raise BadRequest("That isn't a PNG picture.")
+    stem = catalog.file_stem(*catalog.split_profile(rec["profile"]))
+    path = core.run_file(stem, rec["n"], "replay.png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "wb") as f:   # not core.write_atomic: that marks a cache file (.ok) too
+        f.write(data)
+    os.replace(path + ".tmp", path)
+    return {"path": path, "folder": os.path.dirname(path)}
+
+
 def game_and_ruleset(b, run=True):
     """The request's game and ruleset (with its run, "rs@run", when `run`), checked before anything starts
     (QA round 16: an unknown game used to start a launch that then died on a KeyError)."""
@@ -108,7 +133,8 @@ def rules_target():
     last = core.state().get("last") or {}
     if SELECTION["game"] and SELECTION["ruleset"] and SELECTION["t"] >= float(last.get("t") or 0):
         return SELECTION["game"], SELECTION["ruleset"]
-    return last.get("game"), last.get("ruleset")
+    # run included ("kaizoplus@r4k2q"): rulebook shows that run's variant's rules
+    return last.get("game"), (catalog.with_run(last["ruleset"], last.get("run")) if last.get("ruleset") else None)
 
 
 def request_tab(name):
@@ -256,6 +282,14 @@ class Handler(BaseHTTPRequestHandler):
         host = (self.headers.get("Host") or "").lower()
         return host in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
+    def drain(self, limit=1 << 20):
+        try:
+            n = min(int(self.headers.get("Content-Length") or 0), limit)
+            if n > 0:
+                self.rfile.read(n)
+        except (ValueError, OSError):
+            pass
+
     def post_ok(self):
         """Blocks other websites from driving the launcher: JSON only, and from our own page."""
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -293,6 +327,14 @@ class Handler(BaseHTTPRequestHandler):
                 attempts.ingest()
                 cur = statslink.current()
                 return self.send(200 if cur is not None else 404, cur or {"error": "stats module not found"})
+            if u.path == "/api/achievements":  # modules/stats: every achievement, with progress
+                attempts.ingest()
+                d = statslink.achievements()
+                return self.send(200 if d is not None else 404, d or {"error": "stats module not found"})
+            if u.path == "/api/replay":  # ?id= one attempt as a timeline (modules/stats); no id: the latest
+                attempts.ingest()
+                d = statslink.replay(q.get("id"))
+                return self.send(200 if d else 404, d or {"error": "No replay for that attempt."})
             if u.path == "/api/records":
                 d = statslink.records(q.get("game"), q.get("ruleset"))
                 if d is None:
@@ -321,6 +363,8 @@ class Handler(BaseHTTPRequestHandler):
                     "romsFolder": core.ROMS, "backup": backup.status(), "links": {"gist": catalog.GIST_URL, "rules": catalog.RULES_URL,
                                                         "superKaizo": catalog.SUPER_KAIZO_URL},
                 })
+            if u.path == "/api/setup":  # the Getting started card (core.setup_checks)
+                return self.send(200, core.setup_checks())
             if u.path == "/api/runs":
                 return self.send(200, {"runs": core.list_runs(q.get("game") or None, q.get("ruleset") or None,
                                                               q.get("archived") == "1")})
@@ -347,6 +391,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(404, {"error": "no notes"})
                 with open(path, encoding="utf-8", errors="replace") as f:
                     return self.send(200, {"text": f.read(200000)})
+            if u.path == "/api/mods/summary":  # the line under Start on the Play tab: "5 mods on: a, b, c and 2 more."
+                lib = core.mods_lib()
+                if not lib or not hasattr(lib, "summary") or q.get("game") not in catalog.GAME:
+                    return self.send(200, {"text": "", "errors": 0, "warnings": 0, "first_problem": ""})
+                try:
+                    return self.send(200, lib.summary(q["game"], q.get("mode") or None))
+                except Exception:
+                    core.note_error("server mods summary")
+                    return self.send(200, {"text": "", "errors": 0, "warnings": 0, "first_problem": ""})
             if u.path == "/api/mods":
                 lib = core.mods_lib()
                 if not lib:
@@ -378,6 +431,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, session.status(attempts.safe_views(attempts.load())))
             if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
                 return self.send(200, bindings_view())
+            if u.path == "/api/notes/previous":  # ?id= the notes of the last attempt before it, for the Play tab
+                return self.send(200, attempts.previous_notes(q.get("id") or "") or {})
+            if u.path == "/api/heatmap":  # attempts by weekday and hour (Stats tab)
+                attempts.ingest()
+                return self.send(200, attempts.heatmap())
+            if u.path == "/api/board":  # the friend leaderboard (app/board.py): everyone's best per game and ruleset
+                from . import board
+                attempts.ingest()
+                return self.send(200, board.board())
+            if u.path == "/api/discord":  # Discord Rich Presence: on/off, the Application ID, connected or not
+                from . import discord
+                return self.send(200, discord.status())
+            if u.path == "/api/picks":  # the player's 3 favorites and 1 nemesis, and the Gen 1-3 species for the picker
+                from . import picks as favpicks
+                return self.send(200, favpicks.status())
+            if u.path == "/api/variants":  # a ruleset's variants (Kaizo Ironmon+ Touring / Minus) and this run's pick
+                from . import variants
+                game, rs = q.get("game"), q.get("ruleset") or ""
+                if game not in catalog.GAME or catalog.base_ruleset(rs) not in catalog.RULESET_INFO:
+                    raise BadRequest("Pick a game and ruleset first.")
+                return self.send(200, variants.status(game, catalog.with_run(rs, q.get("run") or None)))
             if u.path == "/api/custom":  # the Custom ruleset's options, this run's picks and the presets
                 from . import customrules
                 game = q.get("game")
@@ -462,6 +536,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "forbidden"})
         bad = self.post_ok()
         if bad:
+            self.drain()   # read the refused body first: replying over unread data makes Windows reset the connection
             return self.send(bad, {"error": "forbidden"})
         u = urlparse(self.path)
         last_ping[0] = time.time()
@@ -582,6 +657,38 @@ class Handler(BaseHTTPRequestHandler):
                     except ValueError as e:
                         raise BadRequest(str(e))
                 return self.send(200, session.status(attempts.safe_views(attempts.load())))
+            if u.path == "/api/replay/card":  # {id, png: data URL} saves the replay card next to the run's files
+                return self.send(200, save_replay_card(str(b.get("id") or ""), str(b.get("png") or "")))
+            if u.path == "/api/obs/scene":  # writes an OBS scene collection to import (app/obs.py)
+                from . import obs
+                return self.send(200, obs.write_scene())
+            if u.path == "/api/board":  # {action: "code", name} | {action: "add", code} | {action: "remove", name}
+                from . import board
+                try:
+                    act = b.get("action")
+                    if act == "code":
+                        attempts.ingest()
+                        return self.send(200, {"code": board.make_code(b.get("name")), "board": board.board()})
+                    if act == "add":
+                        return self.send(200, board.add_friend(b.get("code")))
+                    if act == "remove":
+                        return self.send(200, board.remove_friend(b.get("name")))
+                except board.BoardError as e:
+                    raise BadRequest(str(e))
+                raise BadRequest("Unknown leaderboard action.")
+            if u.path == "/api/discord":  # {on, client_id}
+                from . import discord
+                try:
+                    return self.send(200, discord.save(b.get("on"), b.get("client_id")))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+            if u.path == "/api/picks":  # {favorites: [names], nemesis: name}; refused (400) if it breaks the rules
+                from . import picks as favpicks
+                try:
+                    favpicks.save(b.get("favorites") or [], b.get("nemesis") or "")
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                return self.send(200, favpicks.status())
             if u.path == "/api/backup/now":  # the log, the saves and today's snapshot zip, right away
                 backup.run()
                 path = backup.nightly(force=True)
@@ -600,6 +707,17 @@ class Handler(BaseHTTPRequestHandler):
                         raise BadRequest(str(e))
                 # BizHawk reads its config when it opens: the new keys apply from the next game launch
                 return self.send(200, dict(bindings_view(), bizhawkRunning=core.bizhawk_running()))
+            if u.path == "/api/variants":  # {game, ruleset, run?, id}: this run's variant ("" = the ruleset itself)
+                from . import variants
+                game, rs = b.get("game"), b.get("ruleset") or ""
+                if game not in catalog.GAME or catalog.base_ruleset(rs) not in catalog.RULESET_INFO:
+                    raise BadRequest("Pick a game and ruleset first.")
+                rs = catalog.with_run(rs, b.get("run") or None)
+                try:
+                    variants.choose(game, rs, b.get("id"))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                return self.send(200, variants.status(game, rs))
             if u.path in ("/api/custom", "/api/custom/preset"):
                 from . import customrules
                 game = b.get("game")
@@ -625,7 +743,9 @@ class Handler(BaseHTTPRequestHandler):
                 game, rs = b.get("game"), catalog.base_ruleset(str(b.get("ruleset") or ""))
                 if game not in catalog.GAME or not catalog.ruleset(game, rs):
                     return self.send(400, {"error": "Unknown game or ruleset."})
-                SELECTION.update(game=game, ruleset=rs, t=time.time())
+                run = b.get("run")
+                run = run if isinstance(run, str) and run.isalnum() and len(run) <= 16 else None
+                SELECTION.update(game=game, ruleset=catalog.with_run(rs, run), t=time.time())
                 return self.send(200, {"ok": True})
             if u.path == "/api/nav":
                 if b.get("current") in ("play", "log", "stats", "mods", "help"):

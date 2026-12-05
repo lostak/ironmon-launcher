@@ -40,8 +40,8 @@ RULES_VK = 0xC0  # the ` key (left of 1): opens the Rules panel. BizHawk binds n
 
 def every_few_seconds(playing):
     """Background chores on the launcher's clock: the play timer and stream mode's OBS text files."""
-    from . import session, stream
-    for job in (lambda: session.tick(playing), stream.tick):
+    from . import discord, session, stream
+    for job in (lambda: session.tick(playing), stream.tick, discord.tick):
         try:
             job()
         except Exception:
@@ -1097,19 +1097,28 @@ class Host:
             return
         if w.user32.GetForegroundWindow() != self.top:
             return   # the game has it already, or another app, or a dialog of ours (the Rules panel)
+        if tries == 0 and not self.focus_from_outside():
+            return   # the pointer is on a button, a menu or the bars: that click keeps the keyboard
         if w.user32.GetAsyncKeyState(0x01) & 0x8000 or w.user32.GetAsyncKeyState(0x02) & 0x8000:
-            if tries == 0:   # activated by a click: only one on the title bar's empty part (a button or menu keeps it)
-                pt = wt.POINT()
-                w.user32.GetCursorPos(ctypes.byref(pt))
-                try:
-                    if self.lid_zone(pt.x, pt.y) != "caption":
-                        return
-                except Exception:
-                    return
             if tries < 200:
                 self.root.after(50, lambda: self.forward_focus(tries + 1))
             return
         w.force_foreground(self.game)
+
+    def focus_from_outside(self):
+        """forward_focus may hand the keyboard over only if this activation didn't come from a click on one of our
+        controls. Decided by where the pointer is (a hit test), not by the mouse button: a quick click on Look or
+        a bar button is already released by the time forward_focus runs (QA round 18). Pointer over this window:
+        only the title bar's empty part counts. Pointer anywhere else (Alt+Tab, the taskbar): fine."""
+        pt = wt.POINT()
+        try:
+            w.user32.GetCursorPos(ctypes.byref(pt))
+            under = w.user32.WindowFromPoint(pt)
+            if not under or (under != self.top and w.user32.GetAncestor(under, 2) != self.top):
+                return True
+            return self.lid_zone(pt.x, pt.y) == "caption"
+        except Exception:
+            return False
 
     def nudge_game(self):
         """BizHawk's picture can stay blank (black, then grey) when its window was created hidden and is shown
@@ -1379,6 +1388,14 @@ class Host:
         if data.get("summary"):
             tk.Label(box, text=data["summary"], bg=bg, fg=mute, font=(MONO, 9), wraplength=600, justify="left"
                      ).pack(anchor="w", pady=(8, 0))
+        try:   # the player's favorites and nemesis (Play tab), for the starter pick in the lab
+            from . import picks
+            mine = picks.summary()
+        except Exception:
+            mine = ""
+        if mine:
+            tk.Label(box, text=mine, bg=bg, fg=acc, font=(MONO, 10, "bold"), wraplength=600, justify="left"
+                     ).pack(anchor="w", pady=(6, 0))
         q = tk.StringVar()
         ent = tk.Entry(box, textvariable=q, bg=panel, fg=ink, insertbackground=ink, relief="flat", font=(MONO, 11),
                        highlightthickness=2, highlightbackground="#000000", highlightcolor=acc)

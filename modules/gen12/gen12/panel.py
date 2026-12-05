@@ -22,7 +22,7 @@ panel.txt format (read by the bridge), one item per line, '|' separated:
 import configparser
 import os
 
-from . import romdata
+from . import encounters, romdata
 
 WIDTH, HEIGHT = 150, 144          # 144: the Game Boy screen's height
 LINE = 10
@@ -54,6 +54,15 @@ def theme(settings_path=TRACKER_SETTINGS):
     except (OSError, configparser.Error, UnicodeDecodeError):
         pass
     return out
+
+
+# Pixel widths of ASCII 32..126 in the bridge's 9 px Franklin Gothic Medium (tools/preview_panel.py measures the same)
+_WIDTHS = "22355762335522245555555555225555655565566236476656654558555343555554553552252855553435464443535"
+
+
+def text_width(s):
+    """Width in px of s as the bridge draws it (other characters count as 6)."""
+    return sum(int(_WIDTHS[ord(ch) - 32]) if 32 <= ord(ch) < 127 else 6 for ch in str(s))
 
 
 def _mix(a, b):
@@ -104,8 +113,9 @@ def evolution_text(evos, level):
     return "Evo: trade"
 
 
-def build(snap, rom=None, colors=None):
-    """The panel as a list of draw items: ("T", x, y, color, text) and ("R", x, y, w, h, color)."""
+def build(snap, rom=None, colors=None, tally=None):
+    """The panel as a list of draw items: ("T", x, y, color, text) and ("R", x, y, w, h, color).
+    tally: the tracker's wild encounter counts ({map: {species: n}}) for the "7 met: Pidgey 57% ..." odds line."""
     c = dict(DEFAULT_THEME, **(colors or {}))
     out = []
 
@@ -176,6 +186,12 @@ def build(snap, rom=None, colors=None):
             s = f"{STAGE_LABELS.get(k, k)}{v:+d}"
             text(x, y, s, c["Positive_text"] if v > 0 else c["Negative_text"])
             x += 6 * len(s) - 2
+        y += LINE
+    # encounter odds on this map (not during a trainer battle), when there's room above the moves
+    here = encounters.panel_line(tally, ((snap or {}).get("location") or {}).get("name"),
+                                 fits=lambda line: text_width(line) <= WIDTH - 8)
+    if here and ((snap or {}).get("battle") or {}).get("kind") != "trainer" and y + LINE <= HEIGHT - 5 * LINE - 2:
+        text(4, y, here, c["Intermediate_text"])
         y += LINE
     # moves
     y = max(y + 2, HEIGHT - 5 * LINE - 2)

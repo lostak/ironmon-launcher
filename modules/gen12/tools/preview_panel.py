@@ -115,7 +115,13 @@ def samples():
            ("in battle vs Grass", tp.snap(tp.cyndaquil(), battle)),
            ("long name, status, item", tp.snap(long)),
            ("empty party", {"party": []})]
-    return [(label, panel.render(panel.build(s, rd, c), c)) for label, s in out]
+    tally = {"Route 29": {"PIDGEY": 4, "SENTRET": 2, "HOOTHOOT": 1}, "Route 46": {"GEODUDE": 3, "SPEAROW": 3,
+             "RATTATA": 2, "PHANPY": 1, "JIGGLYPUFF": 1}}
+    here = [("encounter odds here", dict(tp.snap(tp.cyndaquil()), location={"name": "Route 29"})),
+            ("many species here, long name", dict(tp.snap(long), location={"name": "Route 46"})),
+            ("odds in a wild battle", dict(tp.snap(tp.cyndaquil(), stages), location={"name": "Route 46"}))]
+    return ([(label, panel.render(panel.build(s, rd, c), c)) for label, s in out]
+            + [(label, panel.render(panel.build(s, rd, c, tally), c)) for label, s in here])
 
 
 def main(argv=None):

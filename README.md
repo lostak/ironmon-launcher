@@ -95,7 +95,7 @@ Each folder keeps its original `LICENSE` file. Details and file hashes are in
 | [Encounter Details](https://github.com/jwunderl/EncounterDetails-IronmonExtension) | 2.0 | Joey Wunderlich (jwunderl) | MIT |
 
 The same folder also holds this project's own extensions (Lead Follower, Boss Level Check, Level Planner,
-Run Timeline, Coverage and Lead Details, plus the Lead Follower (Game Boy) BizHawk script in `modules/mods/bundled/bizhawk/`), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
+Run Timeline, Coverage, Lead Details and Encounter Odds, plus the Lead Follower (Game Boy) BizHawk script in `modules/mods/bundled/bizhawk/`), which are MIT like the rest of the repo. Lead Follower ships no images. At runtime it draws the
 Ironmon Tracker's Walking Pals icons from your Tracker install. Those icons come from the
 [PMD Sprite Collab](https://sprites.pmdcollab.org/) and are credited in the Tracker.
 

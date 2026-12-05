@@ -439,6 +439,8 @@ class Library:
         shot = entry.get("screenshot")
         shot = os.path.normpath(os.path.join(MODULE, shot)) if shot else None
         v["screenshot"] = shot if shot and os.path.isfile(shot) else None
+        url = entry.get("screenshot_url")
+        v["screenshot_url"] = url if isinstance(url, str) and url.startswith("https://") else None
         v["get_it"] = None if v["available"] else _get_it(entry, self.p["mods"])
         v["about"] = _about(v, entry, {i: e.get("name", i) for i, e in cat.by_id(self.catalog_path).items()})
         return v
@@ -781,6 +783,29 @@ class Library:
         return {"ok": True, "moved_to": moved}
 
     # ------------------------------------------------------------ enabling and order
+    def summary(self, game, mode=None):
+        """One line for the Play tab before a launch: which mods will be active for this game and ruleset.
+
+        Returns {"count", "names" (in apply order: patches, then extensions/add-ons), "text",
+        "errors", "warnings" (counts from check()), "first_problem" (text of the first error, else warning)}."""
+        r = self.check(game, mode)
+        by_id = {m["id"]: m for m in self.list()}
+        names = [p["name"] for p in sorted(r["patches"], key=lambda p: p["order"] or 0) if p["status"] == "apply"]
+        for m in by_id.values():
+            if m["enabled"] and m["kind"] in ("tracker_extension", "bizhawk_script") and game in (m["games"] or []):
+                names.append(m["name"])
+        errors = [i for i in r["issues"] if i["level"] == "error"]
+        warns = [i for i in r["issues"] if i["level"] == "warn"]
+        if not names:
+            text = "No mods on."
+        elif len(names) <= 3:
+            text = f"Mods on: {', '.join(names)}."
+        else:
+            text = f"{len(names)} mods on: {', '.join(names[:2])} and {len(names) - 2} more."
+        first = (errors or warns or [{}])[0].get("text", "")
+        return {"count": len(names), "names": names, "text": text, "errors": len(errors), "warnings": len(warns),
+                "first_problem": first}
+
     def presets(self, game, mode=None, views=None):
         """One-click mod sets (data/presets.json) resolved for a game and ruleset.
 
@@ -1062,6 +1087,17 @@ class Library:
             patches.append(p)
         active = [by_id[p["id"]] for p in patches if p["status"] == "apply"]
         active_ids = {m["id"] for m in active}
+        for m in active:
+            if m.get("file") and m.get("sha1"):
+                try:
+                    with open(m["file"], "rb") as fh:
+                        now = _sha1(fh.read())
+                except OSError:
+                    now = m["sha1"]
+                if now != m["sha1"]:
+                    issues.append({"level": "warn", "mods": [m["id"]],
+                                   "text": f"{m['name']}'s file in the Mods folder changed after it was added, so what "
+                                           "the app knows about it may be out of date. Remove it and drop the new file in again."})
         seen = set()
         for m in active:
             for other in m["conflicts_with"]:

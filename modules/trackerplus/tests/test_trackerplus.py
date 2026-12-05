@@ -453,6 +453,106 @@ class TestCoverage(LuaCase):
         self.assertIn("Thunderbolt", texts)
 
 
+class TestEncounterOdds(LuaCase):
+    def test_odds_and_new_species_estimate(self):
+        out = self.lua('''
+            local e = loadExtension(EXT .. "/TPEncounterOdds.lua")
+            local d = { id = "x", maps = {} }
+            for _, id in ipairs({ 41, 41, 41, 41, 74, 74, 95 }) do e.record(d, 17, "Walking", id) end
+            local o = e.odds(d.maps[17]["Walking"], e.SLOTS["Walking"])
+            local parts = { o.total, o.newPct, o.unseenMax }
+            for _, r in ipairs(o.rows) do table.insert(parts, r.id .. ":" .. r.n .. ":" .. r.pct) end
+            local empty = e.odds({}, 5)
+            table.insert(parts, tostring(empty.newPct) .. "/" .. empty.unseenMax)
+            return table.concat(parts, ",")''')
+        self.assertEqual(out, "7,14,9,41:4:57,74:2:29,95:1:14,nil/5")
+
+    def test_box_lines_fit_and_areas_order(self):
+        out = self.lua('''
+            local e = loadExtension(EXT .. "/TPEncounterOdds.lua")
+            local names = { [1] = "Fletchinder", [2] = "Crabominable", [3] = "Corviknight", [4] = "Zubat", [5] = "Geodude" }
+            local d = { id = "x", maps = {} }
+            for i = 1, 5 do for _ = 1, 6 - i do e.record(d, 3, "Walking", i) end end
+            e.record(d, 3, "Old Rod", 4)
+            local lines = e.boxLines(d, 3, "Route 102", function(id) return names[id] end, 34)
+            local areas = e.areas(d, 3)
+            return lines[1] .. "|" .. lines[2] .. "|" .. areas[1].area .. "," .. areas[2].area .. "|" .. tostring(e.boxLines(d, 9, "X", tostring))''')
+        l1, l2, order, none = out.split("|")
+        self.assertEqual(l1, "Route 102 Walking: 15 met")
+        self.assertLessEqual(len(l2), 34)
+        self.assertTrue(l2.startswith("Fletchinder 33%"), l2)
+        self.assertRegex(l2, r"\+\d$")
+        self.assertEqual(order, "Walking,Old Rod")
+        self.assertEqual(none, "nil")
+
+    def test_serialize_round_trip(self):
+        out = self.lua('''
+            local e = loadExtension(EXT .. "/TPEncounterOdds.lua")
+            local d = { id = "abc-7", maps = {} }
+            e.record(d, 17, "Walking", 41) e.record(d, 17, "Walking", 41) e.record(d, 17, "Super Rod", 130)
+            e.record(d, 2, "Surfing", 72)
+            local text = e.serialize(d)
+            return text .. "#" .. e.serialize(e.parse(text))''')
+        a, b = out.split("#")
+        self.assertEqual(a, b)
+        self.assertIn("17\tSuper Rod\t130\t1", a)
+        self.assertTrue(a.startswith("run\tabc-7\n2\tSurfing"))
+
+    def test_counts_each_wild_pokemon_once(self):
+        out = self.lua('''
+            PokemonData.Pokemon[41] = { name = "Zubat" }
+            PokemonData.Pokemon[74] = { name = "Geodude" }
+            Tracker.Data.trainerID = 5
+            MAP_ID = 17
+            local e = loadExtension(EXT .. "/TPEncounterOdds.lua")
+            e.startup()
+            local seen = {}
+            local function battle(personality, id, area, wild, placed)
+                IN_BATTLE = true
+                Battle.isWildEncounter = wild
+                Battle.CurrentRoute = { encounterArea = area, hasInfo = true }
+                Battle.BattleParties = { [1] = { [1] = { seenAlready = placed } } }
+                ENEMY[1] = { personality = personality, pokemonID = id, level = 5 }
+                e.afterProgramDataUpdate()
+                e.afterProgramDataUpdate()
+            end
+            battle(1001, 41, "Walking", true, false)          -- the Tracker hasn't placed it yet: wait
+            table.insert(seen, e.getLines() == nil and "none" or "some")
+            battle(1001, 41, "Walking", true, true)
+            battle(1002, 41, "Walking", true, true)
+            battle(1003, 74, "Walking", true, true)
+            battle(1003, 74, "Walking", true, true)           -- same Pokemon again (a reloaded state)
+            battle(2000, 74, "Trainer", false, true)          -- trainer battle: not counted
+            battle(1004, 74, "Static", true, true)            -- a static encounter: not counted
+            battle(1005, 74, "Good Rod", true, true)
+            IN_BATTLE = false
+            local lines = e.getLines()
+            table.insert(seen, lines[1])
+            table.insert(seen, lines[2])
+            local f = io.open(FileManager.prependDir("extensions/TPEncounterOdds.txt"))
+            local text = f:read("*a") f:close()
+            local again = loadExtension(EXT .. "/TPEncounterOdds.lua")
+            again.startup()
+            table.insert(seen, (again.getLines() or {})[1] or "lost")
+            Tracker.Data.trainerID = 6                       -- a new seed starts fresh
+            again.afterProgramDataUpdate()
+            table.insert(seen, tostring(again.getLines()))
+            TrackerScreen.carouselIndex = #TrackerScreen.CarouselItems
+            e.afterRedraw()
+            e.configureOptions()
+            Program.currentScreen.drawScreen()
+            e.unload()
+            table.insert(seen, tostring(Program.currentScreen == TrackerScreen))
+            return table.concat(seen, "|")''')
+        parts = out.split("|")
+        self.assertEqual(parts[0], "none")
+        self.assertEqual(parts[1], "Map 17 Walking: 3 met")
+        self.assertEqual(parts[2], "Zubat 67% Geodude 33%")
+        self.assertEqual(parts[3], "Map 17 Walking: 3 met")         # saved and read back
+        self.assertEqual(parts[4], "nil")
+        self.assertEqual(parts[5], "true")
+
+
 class TestCatalog(unittest.TestCase):
     def test_entries_match_files_and_export(self):
         import export_for_mods
@@ -581,7 +681,7 @@ class TestTrackerCompatibility(unittest.TestCase):
     """Every Tracker global the extensions call must exist in the installed Ironmon Tracker."""
     GLOBALS = ["TrackerAPI", "Tracker", "Program", "Battle", "TrackerScreen", "Drawing", "Utils", "Theme", "Constants",
                "PokemonData", "GameSettings", "Options", "Main", "Input", "FileManager", "TrainerData", "MoveData",
-               "AbilityData"]
+               "AbilityData", "RouteData"]
 
     def test_api_exists(self):
         if not os.path.isdir(TRACKER):

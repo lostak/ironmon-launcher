@@ -55,7 +55,9 @@ TrackerAPI = {
 	getTrainerGameData = function(id) return TRAINER_GAME[id] or {} end,
 	getExtensionSetting = function(ext, key) return EXT_SETTINGS[key] end,
 	saveExtensionSetting = function(ext, key, value) SAVED[key] = value end,
+	getMapId = function() return MAP_ID end,
 }
+MAP_ID = 0
 TrainerData = { getTrainerInfo = function(id) return TRAINER_INFO[id] or {} end }
 
 PARTY = {}       -- own party by slot

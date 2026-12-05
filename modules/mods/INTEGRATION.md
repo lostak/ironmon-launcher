@@ -50,8 +50,9 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 | `lib.list(kind=None, game=None)` | List of mod dicts (below). ROM patches first in apply order, enabled ones numbered. |
 | `lib.get(id)` | One mod dict. |
 | `lib.scan(settle=1)` | Imports files dropped in `Mods\`. `{"added": [mod], "errors": [{"file","error"}]}`. Call when the tab opens. Leaves files changed in the last `settle` seconds and partial downloads (`.part`, `.crdownload`...) for the next scan; a folder with a `.lua` in it is added as one extension package. |
-| `lib.presets(game, mode)` | One-click mod sets from `data/presets.json` (Fast start, Know your lead, Battle math, Just for fun, Streaming), resolved for the game and ruleset: only allowed mods for that game, the right Faster patch, never two that conflict. `[{"id","name","description","mods":[{"id","name","enabled","available","get_it"}],"ready","on"}]`. |
+| `lib.presets(game, mode)` | One-click mod sets from `data/presets.json` (Recommended, Fast start, Know your lead, Battle math, Just for fun, Streaming), resolved for the game and ruleset: only allowed mods for that game, the right Faster patch, never two that conflict. `[{"id","name","description","mods":[{"id","name","enabled","available","get_it"}],"ready","on"}]`. |
 | `lib.apply_preset(id, game, mode, on=True)` | Turns a preset's available mods on (or all off with `on=False`). Returns `set_enabled_many`'s result plus `"missing"`: mods that need downloading first, each with its `get_it`. |
+| `lib.summary(game, mode)` | One line for the Play tab: `{"count","names","text","errors","warnings","first_problem"}`. `text` is "No mods on.", "Mods on: a, b." or "5 mods on: a, b, c and 2 more."; `first_problem` is the first error (else warning) message from `check()`, or "". |
 | `lib.add_file(path)` / `lib.add_bytes(name, data)` | Add a picked / uploaded file. `{"added": [mod, ...]}` (a zip can hold an extension and a patch). |
 | `lib.set_enabled(id, on)` / `lib.set_enabled_many({id: bool})` | Turn mods on/off together. Extensions are installed/enabled in the tracker at once if BizHawk is closed; otherwise `result["tracker"]["pending"]` is true and they go in on the next `sync_tracker()`. |
 | `lib.move(id, index)` / `lib.set_order([ids])` | ROM patch order (index 0 = applied first). |
@@ -96,6 +97,11 @@ link out to explain a mod:
 - `features`: a list of short items (one line each) to show as bullets. May be empty for user files.
 - `screenshot`: absolute path of a bundled screenshot, or `null`. None are bundled today (the
   official pages' images aren't ours to copy), so show the panel without one.
+- `screenshot_url`: an https link to the first picture on the mod's official GitHub page (29 mods), or
+  `null`. We link to it, we don't copy it: show it with `<img src=... loading="lazy"
+  referrerpolicy="no-referrer">` and hide the `<img>` on `onerror` (offline, or the author moved it).
+  Prefer `screenshot` when both are set. If the launcher sets a Content-Security-Policy, `img-src`
+  needs `https:`.
 - `about`: ready-made text rows:
   - `games`: e.g. `"FireRed (v1.1)"`, `"Emerald, FireRed, LeafGreen"`, from `games` and the
     release files' versions; `game_list` is the plain names.
@@ -157,7 +163,8 @@ casual mod, separate challenge, apply order) and `info` are shown. What's checke
 conflicts and "already includes", the author's apply order, ROM version (FireRed v1.1 patches on a
 v1.0 ROM), patches that write the same bytes differently (also against the ruleset patch already
 in the ROM), two extensions with the same Lua file, mods meant for other rulesets, and the
-category's Ironmon status. For tracker extensions it also warns when the Tracker's "Allow custom
+category's Ironmon status, and (warn) a patch file that was swapped in the Mods folder after it was
+added, since its recorded hash and match no longer describe it. For tracker extensions it also warns when the Tracker's "Allow custom
 code to run" is off (nothing would run; the next launch sync turns it back on), names what an
 extension needs outside the app (`requires`, e.g. Streamer.bot or OBS), and says when a newer
 release is out for one you added yourself or installed in the Tracker by hand (its Lua `version`
@@ -317,7 +324,9 @@ already in `ui/index.html` (`--panel`, `--line`, `--ink`, `--mute`, `--gold`, `-
 - Multi-select: checkboxes + "Turn on" / "Turn off" call `set_enabled_many` once.
 - **Presets** row at the top: one chip per `presets(game, mode)` entry, lit when `on`. Clicking calls
   `apply_preset` (or `on=False` when lit); if `missing` comes back, offer each one's "Download in a
-  terminal" button.
+  terminal" button. Put **Recommended** first and suggest it when nothing is on yet.
+- On the **Play** tab, show `summary(game, mode).text` under the Start button, in red/amber with
+  `first_problem` when `errors`/`warnings` is non-zero, linking to the Mods tab.
 
 Suggested endpoints, following the existing `server.py` JSON + Origin checks:
 `GET /api/mods?game=&mode=` -> `{"mods": lib.list(), "check": lib.check(game, mode), "scan": lib.scan()}`;
@@ -340,6 +349,9 @@ python -m ironmods order majora_emerald_qol faster_emerald
 python -m ironmods check emerald kaizo "C:\Users\<you>\Ironmon\ROM\Emerald\Emerald.gba"
 python -m ironmods build emerald kaizo "C:\Users\<you>\Ironmon\ROM\Emerald\Emerald.gba"
 python -m ironmods sync
+python -m ironmods presets emerald kaizo
+python -m ironmods preset recommended emerald kaizo      (add "off" to turn it off)
+python -m ironmods summary emerald kaizo
 ```
 
 ## Tests
@@ -363,9 +375,13 @@ hand-installed files, user edits kept on uninstall, tampered bundle refused).
 - `python tools\check_updates.py` lists catalog mods whose GitHub project has a newer release (or, for
   Kaizo For Busy People, a newer commit) than the catalog records. Read-only; `--json` for scripts.
   Pinned older releases (Faster Emerald 1.2.1, Faster Sapphire) are reported as `pinned`, not newer.
+- `python tools\check_links.py` checks that every catalog link still opens (info pages, homepages,
+  download pages, release files, screenshots): one HEAD or 1 KB request each, never a full download.
+  Exit code 1 if any is broken; `--json` for scripts. 170 of 170 open as of 2026-12-04.
 
 - Give every entry `details` (2 to 4 plain sentences), `features` (short list) and `screenshot`
   (`null`, or a module-relative path to a bundled image we're allowed to ship). The tests check them.
+  Set `screenshot_url` to the first real picture in the official README (no badges), checked to load.
 - For a GitHub-hosted mod that isn't bundled, add `download_assets` with the release file URLs and
   their size, sha1 and sha256 (the GitHub API's asset `digest` is the sha256). Never record ROMs.
 - Add an entry to `data/catalog.json` with an `info_url` (official page; check it opens). The tests

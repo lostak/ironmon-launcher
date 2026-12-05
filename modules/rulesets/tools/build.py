@@ -129,10 +129,50 @@ def expectations(mode):
 
 def run_checks(key, decoded, mode):
     out = []
-    for field, want, rule in expectations(mode):
+    for field, want, rule in (kp_expectations(key[10:]) if key.startswith("kaizoplus_") else expectations(mode)):
         got = (field[7:] in decoded["miscTweaks"]) if field.startswith("_tweak:") else decoded[field]
         out.append({"field": field, "expected": want, "actual": got, "rule": rule, "ok": got == want})
     return out
+
+
+# ---------------------------------------------------------------- Kaizo Ironmon+ (unofficial, Corvimae)
+# One settings file for every game (made on Emerald, settings version 321; ZX ignores the ROM name), shipped as
+# published. Kaizo Ironmon- is the same file with only the EXP curve standardized to Medium Slow (minus.md 3.01).
+KP_SOURCE = os.path.join(ROOT, "sources", "kaizoplus", "kaizo-ironmon-plus-randomizer-settings.rnqs")
+KP_GAMES = ["emerald", "firered", "leafgreen"]
+KP_PAGE = "https://github.com/Corvimae/kaizo-ironmon-plus"
+
+
+def kp_expectations(variant):
+    """(field, expected, rule id) from the Kaizo Ironmon+ rule text (rules.md section 6, minus.md 3.01)."""
+    e = [("baseStatisticsMod", "SHUFFLE", "kp.randomize"), ("baseStatsFollowEvolutions", False, "kp.randomize"),
+         ("updateBaseStats", False, "kp.randomize"), ("standardizeEXPCurves", True, "kp.randomize"),
+         ("expCurveMod", "LEGENDARIES", "kp.randomize"), ("typesMod", "UNCHANGED", "kp.randomize"),
+         ("abilitiesMod", "RANDOMIZE", "kp.randomize"), ("allowWonderGuard", False, "kp.randomize"),
+         ("banTrappingAbilities", True, "kp.randomize"), ("weighDuplicateAbilitiesTogether", True, "kp.randomize"),
+         ("abilitiesFollowEvolutions", False, "kp.randomize"), ("banNegativeAbilities", False, "kp.randomize"),
+         ("banBadAbilities", False, "kp.randomize"), ("evolutionsMod", "RANDOM", "kp.randomize"),
+         ("startersMod", "COMPLETELY_RANDOM", "kp.any_starter"), ("staticPokemonMod", "COMPLETELY_RANDOM", "kp.randomize"),
+         ("inGameTradesMod", "RANDOMIZE_GIVEN", "kp.randomize"), ("randomizeMovePowers", False, "kp.randomize"),
+         ("randomizeMoveTypes", False, "kp.randomize"), ("movesetsMod", "COMPLETELY_RANDOM", "kp.randomize"),
+         ("startWithGuaranteedMoves", True, "kp.randomize"), ("guaranteedMoveCount", 4, "kp.randomize"),
+         ("trainersMod", "RANDOM", "kp.randomize"), ("additionalBossTrainerPokemon", 3, "kp.randomize"),
+         ("trainersForceFullyEvolved", True, "kp.randomize"), ("trainersForceFullyEvolvedLevel", 30, "kp.randomize"),
+         ("trainersLevelModified", True, "kp.randomize"), ("trainersLevelModifier", 50, "kp.randomize"),
+         ("trainersUsePokemonOfSimilarStrength", False, "kp.randomize"), ("rivalCarriesStarterThroughout", True, "kp.randomize"),
+         ("trainersBlockEarlyWonderGuard", True, "kp.randomize"), ("wildPokemonMod", "AREA_MAPPING", "kp.randomize"),
+         ("wildPokemonRestrictionMod", "NONE", "kp.randomize"), ("blockWildLegendaries", True, "kp.randomize"),
+         ("wildLevelsModified", True, "kp.randomize"), ("wildLevelModifier", 50, "kp.randomize"),
+         ("randomizeWildPokemonHeldItems", True, "kp.randomize"), ("banBadRandomWildPokemonHeldItems", True, "kp.randomize"),
+         ("useMinimumCatchRate", True, "kp.randomize"), ("minimumCatchRateLevel", 4, "kp.randomize"),
+         ("tmsMod", "RANDOM", "kp.randomize"), ("tmsHmsCompatibilityMod", "FULL", "kp.randomize"),
+         ("fieldItemsMod", "RANDOM", "kp.randomize"), ("banBadRandomFieldItems", True, "kp.randomize"),
+         ("shopItemsMod", "UNCHANGED", "kp.randomize"), ("pickupItemsMod", "UNCHANGED", "kp.randomize"),
+         ("_tweak:luckyEgg", True, "kp.held_items"), ("_tweak:nationalDex", True, "kp.randomize"),
+         ("doubleBattleMode", False, "not a doubles mode")]
+    e.append(("selectedEXPCurve", "MEDIUM_SLOW" if variant == "minus" else "FLUCTUATING",
+              "kpm.exp_curve" if variant == "minus" else "kp.randomize"))
+    return e
 
 
 KEY_FIELDS = ["trainersLevelModifier", "wildLevelModifier", "staticLevelModified", "selectedEXPCurve",
@@ -159,6 +199,24 @@ def main():
         files[key] = {"file": f"settings/{name}", "string": s, "sha256": hashlib.sha256(data).hexdigest(),
                       "made_for_rom": decoded["_romName"], "settings_version": decoded["_version"],
                       "key_settings": {k: decoded[k] for k in KEY_FIELDS}}
+        report["strings"][key] = {"file": files[key]["file"], "crc_ok": True, "rom_name": decoded["_romName"],
+                                  "checks": checks, "decoded": decoded}
+
+    kp = zx.read_rnqs(KP_SOURCE)
+    for variant, s, name in (("plus", kp, "Kaizo Ironmon Plus.rnqs"),
+                             ("minus", zx.with_exp_curve(kp, "MEDIUM_SLOW"), "Kaizo Ironmon Minus.rnqs")):
+        key = f"kaizoplus_{variant}"
+        decoded = zx.decode(s)
+        checks = run_checks(key, decoded, key)
+        failed |= not all(c["ok"] for c in checks)
+        path = os.path.join(ROOT, "settings", name)
+        zx.write_rnqs(s, path)
+        assert zx.read_rnqs(path) == s, "rnqs round trip failed"
+        files[key] = {"file": f"settings/{name}", "string": s, "sha256": hashlib.sha256(_read(path, "rb")).hexdigest(),
+                      "made_for_rom": decoded["_romName"], "settings_version": decoded["_version"],
+                      "key_settings": {k: decoded[k] for k in KEY_FIELDS},
+                      "source": KP_PAGE + "/blob/main/randomizer-settings/kaizo-ironmon-plus-randomizer-settings.rnqs"
+                                + (" (EXP curve set to Medium Slow)" if variant == "minus" else "")}
         report["strings"][key] = {"file": files[key]["file"], "crc_ok": True, "rom_name": decoded["_romName"],
                                   "checks": checks, "decoded": decoded}
 
@@ -208,6 +266,27 @@ def main():
                            "game_rule_ids": [r["id"] for r in RULES["game_rules"][fam]
                                              if mode in r["modes"] and gid in r.get("games", [gid])]}
             rulesets.append(rs)
+        if gid in KP_GAMES:
+            rulesets.append({
+                "id": f"{gid}-kaizoplus", "game": gid, "mode": "kaizoplus", "name": f"{g['name']} Kaizo Ironmon+",
+                "steps": [{"kind": "randomize", "settings": files["kaizoplus_plus"]["file"], "input": "clean_rom",
+                           "output": "attempt_rom", "once_per_rom": False,
+                           "why": "The Kaizo Ironmon+ seed for one attempt, from the author's own settings file."}],
+                "notes": ["Unofficial: Corvimae's Kaizo Ironmon+ (" + KP_PAGE + "), a stand-alone take on Kaizo with its own rules; it does not inherit the IronMon rules.",
+                          "The author's settings file is used as published. It leaves evolutions on plain Random, while the rule text (6.06) also asks for similar strength, same typing and a forced change.",
+                          "For Gen 3 the author recommends the Itemless variant (no held items).",
+                          "Variants: Ironmon+ Touring uses the same seed (rules mode kaizoplus_touring); Kaizo Ironmon- uses settings/Kaizo Ironmon Minus.rnqs (rules mode kaizoplus_minus)."],
+                "needs_from_user": [], "status": "unofficial",
+                "settings_string": files["kaizoplus_plus"]["string"],
+                "tracker": {"source_rom": "clean_rom", "settings_file": files["kaizoplus_plus"]["file"]},
+                "rules": {"mode": "kaizoplus", "inherits": [],
+                          "game_rule_ids": [r["id"] for r in RULES["game_rules"][fam]
+                                            if "kaizoplus" in r["modes"] and gid in r.get("games", [gid])]},
+                "variants": [
+                    {"id": "touring", "name": "Ironmon+ Touring", "rules_mode": "kaizoplus_touring",
+                     "settings": files["kaizoplus_plus"]["file"], "settings_string": files["kaizoplus_plus"]["string"]},
+                    {"id": "minus", "name": "Kaizo Ironmon-", "rules_mode": "kaizoplus_minus",
+                     "settings": files["kaizoplus_minus"]["file"], "settings_string": files["kaizoplus_minus"]["string"]}]})
         rulesets.append({
             "id": f"{gid}-{VANILLA}", "game": gid, "mode": VANILLA, "name": f"{g['name']} {RULES['modes'][VANILLA]['name']}",
             "status": "vanilla", "vanilla": True, "steps": [], "plays": "clean_rom",
@@ -227,14 +306,14 @@ def main():
         "rules_file": "rules/rules.json",
         "modes": {m: {k: RULES["modes"][m][k] for k in ("name", "official", "summary", "inherits")}
                   | ({"status_note": RULES["modes"][m]["status_note"]} if "status_note" in RULES["modes"][m] else {})
-                  for m in MODES + [VANILLA]},
+                  for m in MODES + ["kaizoplus", "kaizoplus_touring", "kaizoplus_minus", VANILLA]},
         "games": {gid: {k: v for k, v in g.items()} for gid, g in GAMES.items()},
         "patches": PATCHES,
         "settings_files": files,
         "rulesets": rulesets,
         "status_meaning": {"official": "Official string for this game, used as published.",
                            "adapted": "No string published for this game; the same-family official string is used.",
-                           "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo).",
+                           "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo, Kaizo Ironmon+).",
                            "unsupported": "Cannot be built for this game.",
                            "vanilla": "The unmodified game: no steps; play the clean ROM (slot clean_rom) directly."},
     }

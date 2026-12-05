@@ -127,6 +127,25 @@ class Integration(unittest.TestCase):
         with open(core.TRACKER_SETTINGS, encoding="utf-8") as f:
             self.assertIn("Game_Over_condition=EntirePartyFaints", f.read().replace(" ", ""))
 
+    def test_original_run_tells_the_bridge_its_name_and_attempt(self):
+        # Original runs logged no events at all (2026-12-04): BizHawk reports a clean ROM by its database name, so
+        # the bridge never saw "AutoRandomized", and the settings file was another mode's. The launcher passes both.
+        os.makedirs(os.path.dirname(core.TRACKER_PROFILES), exist_ok=True)
+        core.configure_tracker("emerald", "original", "src.gba", 3)
+        with open(core.TRACKER_SETTINGS, encoding="utf-8") as f:
+            ini = f.read().replace(" ", "")
+        self.assertIn("LauncherBridge_Profile=EmeraldOriginal", ini)
+        self.assertIn("LauncherBridge_Attempt=3", ini)
+        core.configure_tracker("emerald", "custom", "src.gba", 5)   # a seeded mode clears it again
+        with open(core.TRACKER_SETTINGS, encoding="utf-8") as f:
+            ini = f.read().replace(" ", "")
+        self.assertNotIn("LauncherBridge_Profile=EmeraldOriginal", ini)
+        self.assertIn("LauncherBridge_Profile=", ini)
+        with open(os.path.join(os.path.dirname(core.__file__), "..", "lua", "LauncherBridge.lua"), encoding="utf-8") as f:
+            lua = f.read()
+        self.assertIn('getExtensionSetting(KEY, "Profile")', lua)
+        self.assertNotIn("Main.currentSeed or 0", lua)   # run files use the launcher's attempt number too
+
     def test_presets_saved_and_deleted(self):
         p = cr.default_picks("emerald")
         p["typesMod"] = "UNCHANGED"

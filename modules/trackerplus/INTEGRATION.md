@@ -10,6 +10,7 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 | **Run Timeline** (`TPTimeline.lua`) | Info-box slot showing the newest event for 12 s, plus a full "RUN TIMELINE" screen (opened from the extension's Options button) | A timestamped log of the run: badges, boss wins, evolutions, levels, faints (with the opponent's name) and lead changes. Badges are read from game memory and only count on a map where a badge can be earned, so loading a save never logs one. |
 | **Coverage** (`TPCoverage.lua`) | Info-box slot (in and out of battle), plus a full "LEAD COVERAGE" table (Options button, 2 pages) | Type by type, the best multiplier your lead's damaging moves reach and the move that does it. Summary: "Coverage: 2x 9, 1x 6, 0.5x 1, 0x 1" / "Can't hit: GHO  Res: STE". Fixed-damage, OHKO and typeless moves don't count; Hidden Power counts once its type is marked. Best move = highest multiplier, then power x STAB. |
 | **Lead Details** (`TPLeadDetails.lua`) | Info-box slot, in and out of battle, while you look at your own Pokemon; two pages, 4 s each | Page 1: nature with its raised and lowered stat, and what the ability does ("Adamant: +Atk -SpA" / "Intimidate: foe Atk -1 on entry"). Page 2: exp to the next level with %, evolution and next move level (left out when Level Planner is on, since it shows the same). On its first run it also turns on two Tracker options that are off out of the box (the exp bar, and stat numbers coloured by nature), once; the player can turn them off again. On by default. |
+| **Encounter Odds** (`TPEncounterOdds.lua`) | Info-box slot when the route you're on has wild encounters counted (outside trainer battles), plus a full "ODDS: <ROUTE>" screen (Options button) | Counts every wild Pokemon you meet, per route and per area (walking, surfing, each rod, rock smash), for this seed only. Box: "Route 102 Walking: 14 met" / "Zubat 57% Geodude 29% +1". Screen: each area with every species, its count and share, "Next is new: ~7%" and "up to N more" species (slots minus species met). Each wild Pokemon counts once (by its personality), only after the Tracker has worked out where it came from; trainer and static battles never count. |
 
 ## Ironmon-fair
 
@@ -23,6 +24,10 @@ libraries, other files or network access. Each one fills a gap the Tracker doesn
 - **Run Timeline** records only what already happened to the player.
 - **Coverage** reads only your own Pokemon's moves and the type chart (the Tracker's own Gen 3 chart, with an
   identical built-in copy as fallback; a test checks they match). It never looks at the enemy.
+- **Encounter Odds** counts only wild Pokemon you have met. It never reads the seed's encounter tables (and never the
+  Tracker's vanilla route data, which a randomized seed doesn't follow). Its only game fact is the number of encounter
+  slots each kind of area has (12 walking, 5 surfing, 2/3/5 for the rods, 5 rock smash), the same in every seed. "Next
+  is new" is the Good-Turing estimate: the share of encounters on that route that were a species met only once.
 
 ## Not duplicated (the Tracker or an existing extension already does these)
 
@@ -48,14 +53,14 @@ the mode is unknown, it shows "Vanilla ace Lv N".
 
 | Path | What |
 | --- | --- |
-| `extensions/*.lua` | The five extensions, each self-contained. |
+| `extensions/*.lua` | The six extensions, each self-contained. |
 | `data/bosses.json` | Generated boss table (id, name, location, vanilla ace level) for emerald, rs and frlg. |
 | `tools/build_data.py` | Rebuilds `bosses.json` and the generated block in `TPBossCheck.lua` (between `-- BEGIN GENERATED` and `-- END GENERATED`) from `_src/` and the rulesets manifest. Use `--fetch` to re-download the pret headers. |
 | `_src/` | pret `trainer_parties.h`, `opponents.h` and `trainers.h` for the three games (source data, not shipped). |
 | `catalog_entries.json` | Entries for `mods/data/catalog.json`, in its schema. |
 | `tools/export_for_mods.py <dest>` | Writes `<dest>/<id>/files/<Key>.lua` and `LICENSE` (the app's MIT license) for each entry. |
 | `tools/live_check.py` | Live check in a private copy of BizHawk + Tracker (see "Live check" below). |
-| `tests/` | `test_trackerplus.py` (32 tests), `mock_tracker.lua` and `lua_run.py`. |
+| `tests/` | `test_trackerplus.py` (36 tests), `mock_tracker.lua` and `lua_run.py`. |
 
 ## Tests
 
@@ -101,6 +106,19 @@ run\t<romHash>-<trainerID>
 - `kind` is one of: badge, boss, evolve, level, faint, lead, start.
 - When a new run is detected, the old file is moved to `TPTimeline_previous.txt`.
 - Stats could read it to build per-run timelines. Nothing does yet.
+
+## Encounter Odds file
+
+Saved to `Ironmon-Tracker\extensions\TPEncounterOdds.txt` (UTF-8), started over for each new seed:
+
+```
+run\t<romHash>-<trainerID>
+<mapId>\t<area>\t<pokemonID>\t<count>
+```
+
+`area` is the Tracker's `RouteData.EncounterArea` value (Walking, Surfing, Underwater, RockSmash, Old Rod, Good Rod,
+Super Rod). Encounter Odds hasn't been live-checked in BizHawk yet: the launcher was in use, so it was tested against
+the mock only.
 
 ## Live check (2026-12-04)
 

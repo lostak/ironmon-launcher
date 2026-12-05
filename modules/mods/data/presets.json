@@ -3,34 +3,81 @@
   "_about": "One-click mod sets for the Mods tab. Each preset lists candidate mods in order of preference; Library.presets(game, mode) keeps the ones for that game and ruleset and drops any that conflict with one already picked. Only mods whose category is allowed in Ironmon ('legal': yes) belong here.",
   "presets": [
     {
+      "id": "recommended",
+      "name": "Recommended",
+      "description": "A good start for most runs: the right Faster patch for your game and ruleset, plus Lead Details, Coverage and Boss Check in the Tracker (Lead Follower on the Game Boy games).",
+      "mods": [
+        "faster_emerald",
+        "faster_emerald_121",
+        "faster_firered_super_kaizo",
+        "faster_firered",
+        "faster_sapphire",
+        "tp_lead_details",
+        "tp_coverage",
+        "tp_boss_check",
+        "lead_follower_gb"
+      ]
+    },
+    {
       "id": "fast_start",
       "name": "Fast start",
       "description": "The standard time-savers: shorter intros, instant healing and less busywork. Picks the right Faster patch for your game and ruleset.",
-      "mods": ["faster_emerald", "faster_emerald_121", "faster_firered_super_kaizo", "faster_firered", "faster_sapphire"]
+      "mods": [
+        "faster_emerald",
+        "faster_emerald_121",
+        "faster_firered_super_kaizo",
+        "faster_firered",
+        "faster_sapphire"
+      ]
     },
     {
       "id": "know_your_lead",
       "name": "Know your lead",
-      "description": "Our Tracker add-ons: your Pokemon's nature, ability, exp and moves, type coverage, the next boss and a run timeline.",
-      "mods": ["tp_lead_details", "tp_coverage", "tp_boss_check", "tp_level_planner", "tp_timeline"]
+      "description": "Our Tracker add-ons: your Pokemon's nature, ability, exp and moves, type coverage, encounter odds per route, the next boss and a run timeline.",
+      "mods": [
+        "tp_lead_details",
+        "tp_coverage",
+        "tp_encounter_odds",
+        "tp_boss_check",
+        "tp_level_planner",
+        "tp_timeline"
+      ]
     },
     {
       "id": "battle_math",
       "name": "Battle math",
       "description": "Helpers for reading fights: estimate the enemy's attack, read its HP bar, and keep a log of every encounter.",
-      "mods": ["calc_atk", "hp_ruler", "encounter_details", "auto_pedometer", "overworld_items"]
+      "mods": [
+        "calc_atk",
+        "hp_ruler",
+        "encounter_details",
+        "auto_pedometer",
+        "overworld_items"
+      ]
     },
     {
       "id": "just_for_fun",
       "name": "Just for fun",
       "description": "Looks only: your lead walks behind you, puddles mark where past runs ended, themes follow your lead, and custom Game Over quotes.",
-      "mods": ["lead_follower", "lead_follower_gb", "lab_puddles", "auto_pokemon_themes", "death_quotes", "pokemon_stadium_brows"]
+      "mods": [
+        "lead_follower",
+        "lead_follower_gb",
+        "lab_puddles",
+        "auto_pokemon_themes",
+        "death_quotes",
+        "pokemon_stadium_brows"
+      ]
     },
     {
       "id": "streaming",
       "name": "Streaming",
       "description": "For streams: chat names your Pokemon, OBS image sources of your favourites, a heart button for viewers and live run tracking.",
-      "mods": ["name_that_pokemon", "favorites_as_sources", "im_attached", "ironmon_connect"]
+      "mods": [
+        "name_that_pokemon",
+        "favorites_as_sources",
+        "im_attached",
+        "ironmon_connect"
+      ]
     }
   ]
 }

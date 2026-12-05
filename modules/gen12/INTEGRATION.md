@@ -91,6 +91,14 @@ bridge reads every 10 frames. Colours come from the Ironmon Tracker's `[theme]` 
 launcher keeps in step with its look, so Gen 1/2 matches Gen 3. `Session(..., show_panel=False)` stops writing it.
 Ironmon-fair: only your own Pokemon and the opponent's types the battle shows; never an enemy party or a trainer's team.
 
+Encounter odds: outside trainer battles, when there's room above the moves, the panel adds a line for the map you're
+on, such as "7 met: Pidgey 57% Rattata 29% +1": how many wild Pokemon you've met here this run, and each species'
+share. The tracker counts each wild battle once, when it ends (at the start the enemy slot can still hold the last
+Pokemon), in `Tracker.run["encounters"]` = `{map name: {species: count}}`, which is also in `summary()` and so in
+`state.json`. `gen12/encounters.py` has `odds()` (with a Good-Turing "next is new" %) for the launcher. Ironmon-fair:
+only encounters you've had are counted; the seed's encounter tables are never read. The line is fitted in pixels with
+the panel font's width table (`panel.text_width`, checked against the font in tests).
+
 `python tools/preview_panel.py [panel.txt] --out preview.png` draws the panel the way BizHawk does (9 px Franklin
 Gothic Medium, whose widths match a live BizHawk screenshot) and lists any text that runs into its neighbour or past
 the panel. With no file it draws sample states, including the widest values (Lv 100, 999 stats, 12-letter moves,

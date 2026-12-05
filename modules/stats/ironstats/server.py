@@ -6,6 +6,8 @@ GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
 GET  /api/recap        end-of-run card for an attempt (?id=<attempt id>; default: the latest finished attempt)
 GET  /api/chart/<name>.svg   deathsByLocation | deathsByBadge | endedAfter as an SVG bar chart (same filters as /api/stats)
+GET  /api/achievements every achievement, unlocked or not, with progress
+GET  /api/replay       one attempt's timeline of moments (?id=<attempt id>; default: the latest attempt)
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
 POST /api/live         JSON with fresher values for the current run (profile, n, lead, level, hp, maxHp, badges, location)
 DELETE /api/live       forget pushed values
@@ -14,7 +16,7 @@ import json, os, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-from . import compute, logdata, svgchart
+from . import achievements as _ach, compute, events as _events, logdata, replay as _replay, svgchart
 
 DEFAULT_PORT = 47920
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overlay.html")
@@ -30,22 +32,48 @@ THEME_DEFAULTS = {
 class Stats:
     """The data API, usable without the server."""
 
-    def __init__(self, log_path=logdata.DEFAULT_LOG, state_path=logdata.DEFAULT_STATE, theme_path=logdata.DEFAULT_THEME):
+    def __init__(self, log_path=logdata.DEFAULT_LOG, state_path=logdata.DEFAULT_STATE, theme_path=logdata.DEFAULT_THEME,
+                 event_paths=None, resolve_profile=None):
         self.log = logdata.AttemptLog(log_path)
+        # the trackers' event logs, for replays; resolve_profile: the launcher's attempts.resolve_profile, if given
+        self.events = _events.EventLog(event_paths, resolve_profile or _events.resolve_profile)
         self.state_path = state_path
         self.theme_path = theme_path
         self.live = None
         self._lock = threading.Lock()
 
     def rows(self):
+        """The log's rows, with deaths the log lost put back from the event logs (events.reconcile)."""
         with self._lock:
-            return list(self.log.load())
+            rows = list(self.log.load())
+        try:
+            return _events.reconcile(rows, self.events.by_attempt())
+        except Exception:      # the event logs are extra: never lose the stats over them
+            return rows
 
     def dashboard(self, **filters):
         return compute.dashboard(self.rows(), **filters)
 
     def current(self):
-        return compute.current(self.rows(), logdata.read_json(self.state_path), self.live)
+        rows = self.rows()
+        cur = compute.current(rows, logdata.read_json(self.state_path), self.live)
+        run = next((r for r in rows if cur["run"] and r.get("id") == cur["run"].get("id")), None)
+        if run and self.live:
+            run = {**run, **{k: v for k, v in cur["run"].items() if k in ("level", "badges", "playtime", "status")}}
+        cur["newAchievements"] = _ach.new_for(rows, run) if run else []
+        return cur
+
+    def achievements(self):
+        return _ach.achievements(self.rows())
+
+    def replay(self, rec_id=None):
+        """The replay of an attempt; no id: the latest one. None for an unknown id."""
+        rows = self.rows()
+        if rec_id:
+            rec = next((r for r in rows if r.get("id") == rec_id), None)
+        else:
+            rec = max(rows, key=lambda r: (r.get("lastSeen") or r.get("started") or 0, r.get("n") or 0), default=None)
+        return _replay.replay(rec, self.events.for_attempt(rec["id"])) if rec else None
 
     def records(self, game=None, ruleset=None):
         return compute.records(self.rows(), game, ruleset)
@@ -129,6 +157,11 @@ def make_handler(stats):
                     if svg is None:
                         return self.send(404, {"error": "unknown chart"})
                     return self.send(200, svg.encode("utf-8"), "image/svg+xml")
+                if u.path == "/api/achievements":
+                    return self.send(200, stats.achievements())
+                if u.path == "/api/replay":
+                    rp = stats.replay(parse_qs(u.query).get("id", [None])[0])
+                    return self.send(200, rp) if rp else self.send(404, {"error": "no such attempt"})
                 if u.path == "/api/theme":
                     return self.send(200, stats.theme())
                 return self.send(404, {"error": "not found"})

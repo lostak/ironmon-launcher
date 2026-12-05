@@ -65,6 +65,42 @@ def zip_tree(src, zpath, top="Ironmon"):
         z.writestr(f"{top}/ROM/", "")
 
 
+# Releases are public: the owner's first name in notes and comments becomes "the owner", like the repo's commit filter
+# (.git/scrub-home.sh). MANIFEST.sha256 is rewritten afterwards so it still matches every file.
+FIRST = bytes.fromhex("427261646c6579")  # the owner's first name, spelled in hex so the commit filter leaves this code alone
+NAME_REPL = [(b"Copyright (c) 2026 " + FIRST + b" (Ironmon app)", b"Copyright (c) 2026 lostak (Ironmon app)"),
+             (FIRST, b"the owner")]
+NAME_TERMS = (FIRST.lower(), bytes.fromhex("676d61696c2e636f6d"))  # and a personal mail domain
+
+
+def scrub_names(folder):
+    changed = 0
+    for dirpath, _, files in os.walk(folder):
+        for f in files:
+            p = os.path.join(dirpath, f)
+            if os.path.splitext(f)[1].lower() not in build.TEXT_EXT and f != "LICENSE":
+                continue
+            data = build.read_bytes(p)
+            new = data
+            for a, b in NAME_REPL:
+                new = re.sub(re.escape(a), b, new, flags=re.I)
+            if new != data:
+                with open(p, "wb") as fh:
+                    fh.write(new)
+                changed += 1
+    lines = []
+    for dirpath, _, files in os.walk(folder):
+        for f in files:
+            p = os.path.join(dirpath, f)
+            rel = os.path.relpath(p, folder).replace("\\", "/")
+            if rel in (build.MARKER, "MANIFEST.sha256", "BUILD_INFO.json"):
+                continue
+            lines.append(f"{sha256(p)} *{rel}\n")
+    with open(os.path.join(folder, "MANIFEST.sha256"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.writelines(sorted(lines, key=lambda ln: ln.split("*", 1)[1]))
+    return changed
+
+
 def check_zip(zpath):
     """Second line of defence after build.scan: problems in the finished zip, [] when clean."""
     problems = []
@@ -84,6 +120,12 @@ def check_zip(zpath):
             kind = build.rom_header(head)
             if kind:
                 problems.append(f"{rel}: looks like a {kind} ROM")
+            if os.path.splitext(rel)[1].lower() in build.TEXT_EXT or rel.endswith("LICENSE"):
+                with z.open(info) as f:
+                    low = f.read().lower()
+                for t in NAME_TERMS:
+                    if t in low:
+                        problems.append(f"{rel}: contains the owner's {t.decode()}")
     return problems
 
 
@@ -115,6 +157,7 @@ def main(argv=None):
         folder = os.path.join(OUT, channel, "Ironmon")
         print(f"\n== {channel} build")
         r = build.build(folder, full=full, quiet=True)
+        scrub_names(folder)
         info_path = os.path.join(folder, "BUILD_INFO.json")
         info = r["info"]
         info.update({"version": version, "tag": tag, "commit": commit, "channel": channel, "repo": REPO})

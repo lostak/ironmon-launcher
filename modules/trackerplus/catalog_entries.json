@@ -129,6 +129,28 @@
         "On by default for Gen 3 games"
       ],
       "screenshot": null
+    },
+    {
+      "id": "tp_encounter_odds",
+      "kind": "tracker_extension",
+      "name": "Encounter Odds",
+      "author": "Ironmon Launcher",
+      "version": "1.0",
+      "description": "Counts the wild Pokemon you meet on each route of this seed and shows how often each appears there, plus the chance your next encounter is a species you haven't met on that route yet.",
+      "homepage": "",
+      "download": "",
+      "license": "MIT",
+      "bundled": true,
+      "bundle_dir": "bundled/tracker/tp_encounter_odds",
+      "games": [],
+      "extension": {
+        "key": "TPEncounterOdds"
+      },
+      "ironmon": {
+        "category": "info",
+        "rulesets": "all",
+        "note": "Counts only encounters you've had; never reads the seed's encounter tables. The only game fact it uses is the number of encounter slots per area, which is the same in every seed. Not reviewed by the Tracker team."
+      }
     }
   ]
 }

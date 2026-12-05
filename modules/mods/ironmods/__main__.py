@@ -7,6 +7,9 @@
   order <id> [...]                set ROM patch apply order
   target <id> <game> [version]    say which game a patch is for
   check <game> [mode] [rom]       conflicts and ruleset fit
+  summary <game> [mode]           one line: what's on, and the first problem
+  presets <game> [mode]           the one-click mod sets for that game
+  preset <id> <game> [mode] [off] turn a preset on (or off)
   build <game> <mode> <rom>       write the modded ROM, print its path
   sync                            push extension changes to the tracker
   remove <id>                     remove a mod you added
@@ -48,6 +51,25 @@ def main(argv):
             r = lib.check(args[0], args[1] if len(args) > 1 else None, rom=args[2] if len(args) > 2 else None)
             print(json.dumps(r, indent=1))
             return 0 if r["ok"] else 1
+        elif cmd == "summary":
+            r = lib.summary(args[0], args[1] if len(args) > 1 else None)
+            print(r["text"])
+            if r["first_problem"]:
+                print(f"! {r['first_problem']}  ({r['errors']} errors, {r['warnings']} warnings)")
+            return 1 if r["errors"] else 0
+        elif cmd == "presets":
+            for p in lib.presets(args[0], args[1] if len(args) > 1 else None):
+                flag = "ON " if p["on"] else "   "
+                names = [m["name"] + ("" if m["available"] else " (download)") for m in p["mods"]]
+                print(f"{flag} {p['id']:14} {p['name']}: {', '.join(names) or '(nothing for this game)'}")
+        elif cmd == "preset":
+            on = not (len(args) > 2 and args[-1] == "off")
+            rest = [a for a in args[1:] if a != "off"]
+            r = lib.apply_preset(args[0], rest[0], rest[1] if len(rest) > 1 else None, on=on)
+            print(lib.summary(rest[0], rest[1] if len(rest) > 1 else None)["text"])
+            for m in r.get("missing") or []:
+                page = (m.get("get_it") or {}).get("release_page") or ""
+                print(f"  download first: {m['name']}  {page}".rstrip())
         elif cmd == "build":
             r = build_rom(lib, args[0], args[1], args[2])
             print(json.dumps({k: r[k] for k in ("rom", "changed", "cached", "applied", "skip_ruleset_patches")}, indent=1))

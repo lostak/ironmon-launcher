@@ -1,2 +1,0 @@
-Put your own Pokemon LeafGreen (USA) ROM in this folder (.gba).
-Any file name works. Patches the launcher asks for go here too.

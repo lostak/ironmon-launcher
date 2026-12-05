@@ -207,6 +207,8 @@ def set_owner(hwnd, owner):
 user32.MonitorFromWindow.restype = wt.HANDLE
 user32.MonitorFromPoint.restype = wt.HANDLE
 user32.MonitorFromPoint.argtypes = [wt.POINT, wt.DWORD]
+user32.WindowFromPoint.argtypes = [wt.POINT]
+user32.WindowFromPoint.restype = wt.HWND
 
 
 def work_area(hwnd=None):

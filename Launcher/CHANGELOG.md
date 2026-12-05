@@ -2,6 +2,26 @@
 
 ## 2026-12-04 (midday): hotkeys fixed, what's new card
 
+- **Kaizo Ironmon+ variants** (Emerald, FireRed, LeafGreen): a Variant picker in the Kaizo Ironmon+ card offers
+  Ironmon+ Touring (same seed, its own rules) and Kaizo Ironmon- (its own settings, from the next new attempt), per
+  run like a Custom setup. A run keeps the variant it was first launched with; "+ New run" for another
+  (`app/variants.py`, `data/variants.json`, `/api/variants`). The seed recipe (`catalog.ruleset`), the Rules panel
+  (`rulebook.rules` maps the run to `kaizoplus_touring` / `kaizoplus_minus`) and each attempt's `variant` follow
+  the run. Game over stays LeadPokemonFaints. Also fixed on the way: an extra run's Rules panel showed "no written
+  rules" (`kaizo@r4k2q` wasn't mapped to `kaizo`), and the Rules panel now follows the picked run, not only the
+  ruleset. Test: `tests/test_variants.py`.
+- **Deaths no longer turn into resets.** Picking Continue on the Tracker's game-over screen set the attempt Running
+  again, and starting the next attempt then marked it Reset. Now `attempts._close` keeps it Died, at the faint's time
+  and place with its killer, unless you played on for 30+ in-game seconds after Continue (`statusFrom: "events"`,
+  the same rule as stats' "Deaths the log lost"). A status you set by hand still wins. `restore_lost_deaths` put back
+  the 8 deaths the log had lost (Emerald Kaizo #4-#7, LeafGreen Standard #2-#3, LeafGreen Custom #2-#3), once;
+  the log before it is `data/attempts.before-lost-deaths-20261204.json`. Test: `tests/test_lost_deaths.py`.
+- **Getting started card** (Play tab) for a first-time player: BizHawk, Tracker, randomizer + Java, a ROM of your
+  own (with a link to the ROM folder; the launcher never downloads ROMs) and the first attempt, each done or with
+  what to do. It goes once the first attempt is played, or with Hide (`core.setup_checks`, `/api/setup`).
+- **Accessibility:** the page honours "reduce motion" (no flashes or animations), and the setup steps read as
+  done / to do to a screen reader. Test: `tests/test_setup_card.py`.
+
 - **F11, Rules (`), Esc and Ctrl+1..7 work again.** Since the Controls change, the key poll hit an UnboundLocalError
   (`server` imported only inside one branch of `host.poll_keys`) every 80 ms whenever the game or the launcher had
   focus, so those keys did nothing unless the Rules panel had been opened first. New test
@@ -49,6 +69,58 @@
 - Controls: a key that BizHawk uses to load or save a state can't be given to a button or the launcher (QA K2: Rules
   on F2 also loaded state 2). Any other BizHawk hotkey on one of your keys is taken off it when a game starts.
 - The Game tab's bottom bar shows your own Rules, fast-forward and speed keys (QA K1).
+- **Replay share card**: Share card under the Replay draws a 1200x630 picture (title, headline, timeline markers,
+  key moments) in the page, copies it to the clipboard and saves it as `data/runs/<run> #<n> replay.png`
+  (`POST /api/replay/card`, PNG data URL checked).
+- **When you play** (Stats): attempts started by weekday and hour, with deaths and average badges per cell
+  (`attempts.heatmap`, `/api/heatmap`).
+- **Notes carry over**: the latest earlier attempt's notes (same run) show under the Play tab's Note box
+  (`attempts.previous_notes`, `/api/notes/previous?id=`). Test: `tests/test_heat_notes_card.py`.
+- **Friends leaderboard** (`app/board.py`, `/api/board`, Stats tab): "IRONPB1-" codes hold your name and your best
+  run per game and ruleset (modules/stats records; Custom setups left out, they aren't comparable); paste a
+  friend's and the board ranks everyone, per game and ruleset. A newer code replaces an older one, never the reverse.
+  Local only (`data/friends.json`, in the nightly backup). Test: `tests/test_board.py`.
+- **OBS scene in one click** (`app/obs.py`, `POST /api/obs/scene`, Stats tab): writes `data/stream/Ironmon OBS
+  scene.json`, a scene collection to Import: Window Capture of BizHawk matched by EmuHawk.exe (game + tracker),
+  the overlay card as a Browser Source, and the counter text files (hidden at first). No obs-websocket: it needs
+  OBS's password, which the launcher never asks for. Not import-tested (no OBS on this PC). Test: `tests/test_obs.py`.
+- **Discord Rich Presence** (`app/discord.py`, `/api/discord`, Stats tab): opt-in; game + ruleset, attempt, badges
+  and elapsed time over Discord's local IPC pipe, cleared when the game closes, 30 s back-off when Discord is
+  closed. Needs the player's own Application ID (the launcher can't make one). Test: `tests/test_discord.py`.
+- **Favorites and nemesis** (autopilot): pick 3 favorites and 1 nemesis on the Play tab (`app/picks.py`,
+  `/api/picks`, stored in `data/picks.json`, in the nightly backup). Checked against the rules: Gen 1-3 names only,
+  at most one legendary favorite and it must be under 600 BST, the nemesis can't be a favorite. The Rules panel
+  (`) shows them. Species list `app/species.json` (386, BST, legendary flag) made from the tracker's PokemonData.lua.
+  Test: `tests/test_picks.py`.
+- **Achievements and run replays** (modules/stats): an Achievements panel on Stats (26, by category, progress bars,
+  `/api/achievements`), a gold "Unlocked" banner when the run on screen earns one (`newAchievements`), and a
+  Replay button on the recap card: markers along the run plus the moments in order (`/api/replay?id=`).
+- **Original runs log events again**: BizHawk names a clean ROM after its database entry, so the bridge never saw
+  "AutoRandomized" and logged nothing (emerald-original#1 had no lead, place or timeline), and the tracker's
+  settings file was another mode's. `configure_tracker` now passes `LauncherBridge_Profile`/`_Attempt` for Original
+  (cleared for seeded modes) and the bridge uses them.
+- **Mods integration**: Recommended preset chip first, and a "Turn on Recommended" banner when no mods are on; a mods
+  line under Start (`/api/mods/summary`, modules/mods `summary()`), red/amber with the first problem; each mod's
+  screenshot (`screenshot_url`, hotlinked, lazy, no referrer, removed on error) in its Details.
+- **QA round 18**: each ROM README names that game's real patches (Smart AI files for Emerald/FRLG, the
+  pseudo-fluctuating .bps for Crystal, "none" elsewhere); `.ips/.bps/.ups` dropped in the OneDrive `ROM\<Game>`
+  folder are copied over (`adopt_dropped_patches`, never overwrites); the focus handover to BizHawk is decided by a
+  hit test (`Host.focus_from_outside`), so a quick click on Look or a bar button no longer loses its menu.
+- **Server**: a refused POST drains its body before the 403/415, so Windows doesn't reset the connection (a flaky
+  test_server_security failure).
+- **The "frozen" game was BizHawk's Pause** (the owner, Emerald Original, 2:2x PM): nothing hung. BizHawk's own Frame
+  Advance hotkey sat on bare `F`, next to D, and one press pauses emulation, which looks exactly like a freeze.
+  `P` (Quick Load, loads a state over the run) and `I` (Quick Save) sat next to O and U as well. Now
+  `bindings.apply_to_bizhawk` takes any bare letter or digit off BizHawk hotkeys the launcher doesn't own (Shift+F
+  etc. stay), and `BIZHAWK_LOOK` turns off `PauseWhenMenuActivated`, because with the menu hidden an Alt press
+  would pause behind an invisible menu. Rescue: a savestate from the moment it froze (slot 10) and a copy of every
+  SaveRAM in `dataescue-20261204-142231`. Test: `test_bare_letter_hotkeys_are_taken_off`.
+- **A folder for every game** (the owner): `ROM\<Game>` for all 11 supported games, and the same 11 in the
+  OneDrive drop folder (`OneDrive\Desktop\Ironmon\ROM`) the launcher copies clean ROMs from. Each has a
+  README.txt naming the clean versions that work (from romtools' known_roms.json, with SHA-1) and what doesn't.
+  `core.ensure_rom_folders` makes any that are missing at every start; it never touches a ROM, keeps a README
+  you wrote yourself, and replaces the old PUT_ROM_HERE notes. The repo keeps the folders through the READMEs
+  (`.gitignore`). Test: `tests/test_rom_folders.py`.
 - Custom presets can be deleted by the id the list gives ("user:<name>"); the Stats chart caption matches the chart.
 
 ## 2026-12-04 (night): ideas 1-9, no more console flash

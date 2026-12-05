@@ -58,11 +58,19 @@ def matches(rule, query):
     return True
 
 
-def rules(game_id, mode):
-    """{"game", "mode", "name", "summary", "rules": [{id, title, text, from}], "error"?}."""
+def rules(game_id, mode, exact=False):
+    """{"game", "mode", "name", "summary", "rules": [{id, title, text, from}], "error"?}. mode is a rules mode or a
+    ruleset id, run included ("kaizo@r4k2q"): a run's rules are its ruleset's, or its variant's (variants.py) unless
+    exact (the mode as given)."""
     g = catalog.GAME.get(game_id)
     if not g:
         return {"error": "Unknown game.", "rules": []}
+    if not exact and catalog.base_ruleset(mode) in catalog.RULESET_INFO:
+        try:
+            from . import variants
+            mode = variants.rules_mode(game_id, mode)
+        except Exception:
+            mode = catalog.base_ruleset(mode)
     if catalog.base_ruleset(mode) == "custom":  # Custom: the player's own seed and no rules to follow
         return {"game": g["name"], "mode": "custom", "name": "Custom", "rules": [],
                 "summary": "Custom has no Ironmon rules. Play however you like."}

@@ -12,6 +12,9 @@ writes to it. It gives you:
 modules/stats/
   ironstats/logdata.py    reads Launcher/data/attempts.json (+ state.json, ui_theme.json), applies the user's edits
   ironstats/compute.py    pure functions: summarize, dashboard, current, streaks, personal_bests
+  ironstats/events.py     reads Launcher/data/events/{tracker,gb}.jsonl (read-only), grouped by attempt id
+  ironstats/replay.py     run replays: one attempt as a timeline of moments
+  ironstats/achievements.py  achievements worked out from the attempts log
   ironstats/server.py     Stats (data API object) and OverlayServer (HTTP)
   ironstats/overlay.html  the overlay page
   tests/                  python -m unittest discover -s tests
@@ -31,6 +34,10 @@ stats.current()                                    # the run on screen right now
 stats.records(game="emerald", ruleset="kaizo")     # personal bests per game and ruleset (both optional)
 stats.recap("emerald-kaizo#12")                    # end-of-run card; no id: the latest finished attempt
 stats.chart_svg("deathsByLocation", game="emerald")  # an SVG bar chart (deathsByLocation | deathsByBadge | endedAfter)
+stats.achievements()                               # every achievement, unlocked or not, with progress
+stats.replay("leafgreen-custom#1")                 # a run's timeline; no id: the latest attempt
+# Stats(..., event_paths=[...], resolve_profile=attempts.resolve_profile) to point at other event logs or reuse
+# the launcher's own profile matching (the default copies its rules: legacy "RSE Kaizo", "X run-abc" -> x@abc)
 
 from ironstats import compute                      # pure functions over view()ed rows, for the launcher's own code
 compute.new_pbs(rows, rec)                         # the records rec breaks, vs earlier attempts of its game+ruleset
@@ -68,6 +75,8 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5` |
 | `GET /api/current` | `current()` below |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
+| `GET /api/achievements` | `achievements()` below |
+| `GET /api/replay?id=` | `replay()` below; no id: the latest attempt; 404 for an unknown id |
 | `GET /api/theme` | `{"css": {"--bg": ..., "--em": ...}, "t": ...}` from `ui_theme.json`, launcher defaults otherwise |
 | `GET /api/records?game=&ruleset=` | `records()` below |
 | `GET /api/recap?id=` | `recap()` below; 404 for an unknown id |
@@ -160,6 +169,48 @@ reached, named after the leader when one game is shown: "3 badges (after Wattson
 fight beaten), each `[{label, count}]`. `svgchart.bars(items, title)` draws one as SVG using the launcher's CSS
 variables, so it can be inlined in the Stats tab.
 
+### Deaths the log lost
+
+`Stats.rows()` (so every call above) puts back deaths from the event logs: when the player picks Continue on the
+Tracker's game-over screen the launcher sets the attempt Running again, and when the next attempt starts it becomes
+Reset. If the events show a faint and the player didn't play on after Continue (30 in-game seconds), the row reads
+`status: "Died"`, `ended` and `location` at the faint, and `statusFrom: "events"`. A status the user set by hand is
+never changed. On the real log this put back 8 deaths (Emerald Kaizo #4-#7, LeafGreen Standard #2-#3, LeafGreen
+Custom #2-#3). The launcher's own log keeps them as Reset until its Continue handling changes.
+
+### Achievements: `achievements()`
+
+Worked out from the attempts log every time (nothing is stored, and the user's edits count), so they are the same on
+every PC and appear for past runs too. 26 of them in four categories: Attempts (1, 10, 50, 100, 500), Progress (badges
+1/4/8 in one run, a win, a badge and a win in a Kaizo-style ruleset, a big fight, lead Lv 25/50, 10/30 trainers, a 1 h
+and 3 h run), Personal (a new best after 10+ attempts at a game and ruleset, a run started 2-5 AM, a faint inside 5
+minutes, a run note, 10 attempts in a day) and Variety (a Custom setup, 3 games, all three generations).
+```
+{unlocked, total, recent: [5 newest ITEMs],
+ items: [{id, name, description, category, unlocked, unlockedAt, attempt: brief (the run that unlocked it),
+          progress: {value, goal}}]}
+```
+`current()` has `newAchievements`: the ITEMs the run on screen unlocked (live values count). The overlay shows them
+in gold under "New PB!" ("Unlocked On the Board · Giant Slayer") and flashes once for each.
+
+### Run replays: `replay()`
+
+One attempt as a timeline, from the trackers' event logs (`events/tracker.jsonl` for Gen 3, `events/gb.jsonl` for Gen
+1/2) plus the log's milestones, notes and ending. An attempt with no events still gets one, from the log alone.
+```
+{id, attempt: brief, source: "events" | "log",
+ moments: [{kind, t, playtime, progress (0..1 along the run), title, detail, badges, level, lead, location,
+            + per kind: enemy, hp, maxHp (boss, close_call), killer, killerMon, screenshot (death: file name in data/runs)}],
+ path:   [{location, from, to}]      every place in order, with play-time spans (rooms included)
+ levels: [{playtime, level}]         the lead's level, for a sparkline
+ summary: {badges, level, trainers, bosses, closeCalls, places, playtime, events}}
+```
+Kinds: `start`, `location` (first visit to a town, route, gym or cave; houses, marts, centres, labs and floors stay on
+`path` only), `badge` ("Badge 3: Wattson"), `boss` (Gym, Elite 4, Rival, Boss fights won), `close_call` (won with the
+lead at 15% HP or less), `level` (every 5 levels), `lead` (a new lead, or the starter), `evolved`, `caught`, `note`,
+`continued`, `death` ("Fainted to Leader Brawly", "Fainted to a wild Bagon"), `won`, `reset`. Moments are in play-time
+order with `start` first; plot them along `progress`. Status spam (the same place or level again) makes no moment.
+
 ## Look
 
 The overlay uses the launcher's palette (`--bg`, `--panel`, `--ink`, `--mute`, `--line`, `--em`, `--em2`, `--gold`, `--red`)
@@ -179,9 +230,11 @@ From modules/stats: `python -m ironstats serve [--port 47920]`, `python -m irons
 
 ## Verified
 
-31 tests (tests/test_ironstats.py, tests/test_runs_features.py): personal bests, new-PB detection (ties, fastest
+46 tests (tests/test_ironstats.py, tests/test_runs_features.py, tests/test_replay_achievements.py): replays from Gen 3
+and Gen 1/2 events and from the log alone, event-log reading (half-written lines, rewritten files), profile names,
+every kind of achievement and newAchievements, the two new routes, deaths put back from events; personal bests, new-PB detection (ties, fastest
 win, parallel runs, live values), recap card and lines, run notes, charts and badge names, SVG escaping, the new routes, Custom setups grouped apart;
 log reading (edits applied like the launcher's `view()`, missing and half-written files), every stat on a
 sample log, streaks and personal bests, filters, the current-run choice (state.json, live values), and the HTTP
 server (all routes, theme merge, live push, plain-text POST refused, localhost only). The module also runs against
-the real attempts.json, and the overlay was checked in a browser (docs/overlay-card.png, docs/overlay-bar.png).
+the real attempts.json and events/tracker.jsonl (read-only: 18 of the 21 logged attempts have events), and the overlay was checked in a browser (docs/overlay-card.png, docs/overlay-bar.png).

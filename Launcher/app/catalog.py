@@ -45,6 +45,8 @@ RULESET_INFO = {
     "survival": ("Survival", "Kaizo variant with a few PC heals but harsher encounters."),
     "superkaizo": ("Super Kaizo", "Kaizo with Smart AI trainers, 6-mon gym leaders and a mid-game pivot."),
     "doubles": ("Kaizo Doubles", "Every trainer battle is a 2v2 double battle."),
+    # unofficial (Corvimae/kaizo-ironmon-plus): shows for a game once modules/rulesets has "<game>-kaizoplus"
+    "kaizoplus": ("Kaizo Ironmon+", "Unofficial: a party of 3, catch only at or below your level, any starter under 600 BST."),
     "custom": ("Custom", "Pick exactly what the randomizer changes. No Ironmon rules."),
 }
 
@@ -221,7 +223,11 @@ def ruleset(game_id, rs_id):
     if g["gen"] == 3:
         if not MANIFEST:
             raise ManifestMissing(f"Can't read {MANIFEST_PATH}")
-        return _from_manifest(game_id, rs_id) or None
+        r = _from_manifest(game_id, rs_id) or None
+        if r and MANIFEST.get(f"{game_id}-{rs_id}", ({},))[0].get("variants"):  # Kaizo Ironmon+ Touring / Minus
+            from . import variants
+            r = variants.apply(game_id, full, r, MANIFEST[f"{game_id}-{rs_id}"][1])
+        return r
     if not GEN12:
         raise ManifestMissing(f"Can't read {GEN12_MANIFEST_PATH}")
     return _from_gen12(game_id, rs_id)

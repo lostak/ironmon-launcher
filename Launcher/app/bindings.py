@@ -209,6 +209,14 @@ def pretty(name):
 CONTROLLERS = ("GBA Controller", "Gameboy Controller", "Gameboy Controller H")
 
 
+def stray_key(key):
+    """A bare letter or digit (no Ctrl/Shift/Alt) on a BizHawk hotkey the launcher doesn't own. Those sit among the
+    game keys, so one slip does something drastic mid-run: F (Frame Advance) pauses the game, which looks exactly
+    like a freeze (the owner, 2026-12-04), P loads a quick state over the run, I saves one. They're taken off."""
+    k = str(key).strip()
+    return len(k) == 1 and k.isalnum()
+
+
 def apply_to_bizhawk(cfg, b):
     """Writes the buttons and speed hotkeys into a loaded BizHawk config (dict). Returns True if anything changed."""
     changed = False
@@ -242,7 +250,7 @@ def apply_to_bizhawk(cfg, b):
         if name in ours or not value:
             continue
         parts = [x.strip() for x in str(value).split(",")]
-        keep = [x for x in parts if x and x not in taken]
+        keep = [x for x in parts if x and x not in taken and not stray_key(x)]
         if len(keep) != len([x for x in parts if x]):
             hk[name] = ", ".join(keep)
             changed = True

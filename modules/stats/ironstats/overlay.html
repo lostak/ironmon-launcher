@@ -50,6 +50,7 @@ body.clear{background:transparent}
 .empty{color:var(--mute);font-size:13px}
 .pbs{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--em2)}
 .pbs span{color:var(--ink);letter-spacing:.02em;text-transform:none;font-weight:600}
+.pbs.ach{color:var(--gold)}
 .card.flash{animation:pbflash .5s steps(2) 6}
 @keyframes pbflash{50%{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--em2),0 0 0 6px var(--bar),0 0 30px 10px color-mix(in srgb,var(--em2) 60%,transparent)}}
 .recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
@@ -120,15 +121,17 @@ function render(d) {
     <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
     ${r.location ? `<div class="row hide-bar"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
     ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
+    ${d.newAchievements && d.newAchievements.length ? `<div class="pbs ach hide-bar">Unlocked <span>${d.newAchievements.map(a => esc(a.name)).join(" &middot; ")}</span></div>` : ""}
     <div class="best">${bestLine(d.best)}</div>
     <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
       <span>Deaths <span class="num">${d.totals.deaths}</span></span>
       <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
 }
-// "New PB!" flashes the card once for each record the run breaks.
+// "New PB!" flashes the card once for each record the run breaks, and so does each achievement it unlocks.
 let pbSeen = null;
 function flashOnNewPb(d) {
-  const ids = new Set((d.newPbs || []).map(p => `${d.run && d.run.id}:${p.id}`));
+  const ids = new Set([...(d.newPbs || []), ...(d.newAchievements || []).map(a => ({id: "ach:" + a.id}))]
+    .map(p => `${d.run && d.run.id}:${p.id}`));
   const fresh = pbSeen && [...ids].some(i => !pbSeen.has(i));
   pbSeen = ids;
   if (fresh) {

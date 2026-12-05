@@ -65,6 +65,18 @@ def _new(pid, n, t):
     }
 
 
+def _variant_of(pid):
+    """{"id", "name"} of the variant this attempt's run plays (Kaizo Ironmon+ Touring / Minus), or None."""
+    try:
+        from . import variants
+        game_id, rs_id = catalog.split_profile(pid)
+        v = variants.chosen(game_id, rs_id)
+        return {"id": v["id"], "name": v.get("name") or v["id"]} if v else None
+    except Exception:
+        core.note_error("attempts._variant_of")
+        return None
+
+
 def _setup_of(pid):
     """A Custom attempt's setup {"id", "label"} (customrules), or None for every other ruleset."""
     game_id, rs_id = catalog.split_profile(pid)
@@ -86,13 +98,38 @@ def _get(db, pid, n, t):
         setup = _setup_of(pid)
         if setup:
             rec["setup"] = setup
+        variant = _variant_of(pid)
+        if variant:
+            rec["variant"] = variant
         db["attempts"][key] = rec
         # Any older attempt of this profile that never recorded a death was reset/abandoned
         for other in db["attempts"].values():
             if other["profile"] == pid and other["n"] < n and other["status"] == "Running":
-                other["status"] = "Reset"
-                other["ended"] = other["lastSeen"]
+                _close(other)
     return rec
+
+
+# Picking Continue on the Tracker's game-over screen sets an attempt Running again ("continued" below). When the next
+# attempt starts and that one is still Running, it was a death the player didn't play on from: under this much
+# in-game play after the Continue, it stays Died (at the faint), not Reset. Matches stats' "Deaths the log lost".
+PLAYED_ON = 30  # in-game seconds
+
+
+def _lost_death(faint, continued_at, playtime):
+    if not faint or continued_at is None:
+        return False
+    return (playtime or 0) - continued_at < PLAYED_ON
+
+
+def _close(rec):
+    """An older Running attempt as the next one starts: a death the player didn't play on from, or a reset."""
+    if _lost_death(rec.get("faint"), rec.get("continuedAt"), rec.get("playtime")):
+        f = rec["faint"]
+        rec["status"], rec["ended"], rec["statusFrom"] = "Died", f.get("t") or rec["lastSeen"], "events"
+        if f.get("location"):
+            rec["location"] = f["location"]
+    else:
+        rec["status"], rec["ended"] = "Reset", rec["lastSeen"]
 
 
 def normalize(ev):
@@ -183,10 +220,13 @@ def apply_event(db, ev):
             rec["furthest"] = name
     elif typ == "game_over":
         rec["ended"] = t
+        rec.pop("continuedAt", None)
         if ev.get("result") == "won":
             rec["status"] = "Won"
+            rec.pop("faint", None)
         else:
             rec["status"] = "Died"
+            rec["faint"] = {"t": t, "playtime": ev.get("playtime"), "location": ev.get("location") or rec["location"]}
             if b.get("wild"):
                 rec["killerTrainer"] = "Wild Pokemon"
             elif b.get("trainer"):
@@ -198,6 +238,49 @@ def apply_event(db, ev):
                 rec["cause"] = "Wild Pokemon"
     elif typ == "continued" and rec["status"] in ("Died", "Won"):
         rec["status"], rec["ended"] = "Running", None
+        rec["continuedAt"] = ev.get("playtime") if isinstance(ev.get("playtime"), (int, float)) else rec["playtime"]
+
+
+def restore_lost_deaths(db, paths=None):
+    """One-off repair for logs written before _close existed: every Reset attempt whose events show a faint, then
+    Continue, then under PLAYED_ON in-game seconds of play goes back to Died at the faint (statusFrom "events").
+    A status set by hand (edits) is left alone. Returns the ids changed."""
+    paths = paths or (core.TRACKER_EVENTS, core.GB_EVENTS)
+    seen = {}   # id -> {"faint", "continuedAt", "playtime"}
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as f:
+            for line in f:
+                try:
+                    ev = clean_event(json.loads(line.decode("utf-8", "replace")))
+                except ValueError:
+                    continue
+                if not ev:
+                    continue
+                pid, n = resolve_profile(ev.get("profile")), ev.get("attempt")
+                if not pid or not isinstance(n, int):
+                    continue
+                s = seen.setdefault(f"{pid}#{n}", {"faint": None, "continuedAt": None, "playtime": None})
+                pt = ev.get("playtime") if isinstance(ev.get("playtime"), (int, float)) else None
+                if pt:
+                    s["playtime"] = pt
+                if ev.get("type") == "game_over":
+                    s["continuedAt"] = None
+                    s["faint"] = None if ev.get("result") == "won" else {
+                        "t": ev.get("t"), "playtime": pt, "location": ev.get("location")}
+                elif ev.get("type") == "continued" and s["faint"]:
+                    s["continuedAt"] = pt if pt is not None else s["playtime"]
+    changed = []
+    for key, rec in db["attempts"].items():
+        s = seen.get(key)
+        if rec.get("status") != "Reset" or not s or "status" in (rec.get("edits") or {}):
+            continue
+        if _lost_death(s["faint"], s["continuedAt"], s["playtime"]):
+            rec["faint"], rec["continuedAt"] = s["faint"], s["continuedAt"]
+            _close(rec)
+            changed.append(key)
+    return changed
 
 
 def ingest():
@@ -260,6 +343,8 @@ def view(rec):
     out["gameName"] = (catalog.GAME.get(rec.get("game")) or {}).get("name") or str(rec.get("game") or "Unknown")
     out["rulesetName"] = (catalog.RULESET_INFO.get(rec.get("ruleset")) or (str(rec.get("ruleset") or "Unknown"),))[0]
     out["runName"] = run_name(rec)
+    if isinstance(rec.get("variant"), dict) and rec["variant"].get("name"):  # "Ironmon+ Touring" (variants.py)
+        out["rulesetName"] = rec["variant"]["name"]
     if rec.get("ruleset") == "custom":  # Custom attempts go by their setup (the owner, 2026-12-04)
         out["setup"] = rec.get("setup") or (_setup_of(rec["profile"]) if rec.get("profile") else None)
         if out["setup"]:
@@ -304,6 +389,41 @@ def add_note(rec_id, text):
         rec["notes"] = notes
         save(db)
         return view(rec)
+
+
+def previous_notes(rec_id):
+    """The notes of the latest earlier attempt of the same run that has any, for the next attempt to see ("Last time:
+    Brock's Geodude has Rock Tomb"). {id, n, notes} or None."""
+    with _lock:
+        db = load()
+        rec = db["attempts"].get(rec_id)
+        if not rec:
+            return None
+        earlier = [r for r in db["attempts"].values() if r.get("profile") == rec.get("profile")
+                   and (r.get("n") or 0) < (rec.get("n") or 0) and (r.get("notes") or "").strip()
+                   and not r.get("archived")]
+        if not earlier:
+            return None
+        last = max(earlier, key=lambda r: r["n"])
+        return {"id": last["id"], "n": last["n"], "notes": last["notes"]}
+
+
+def heatmap(db=None, now=None):
+    """Attempts started per weekday (0 = Monday) and hour, local time, with how they ended: {cells: [{d, h, n, deaths,
+    badges}], max, total}. For the Stats tab: when do you play, and when do runs go best."""
+    db = db or load()
+    cells = {}
+    for r in db["attempts"].values():
+        t = r.get("started")
+        if not isinstance(t, (int, float)) or r.get("archived"):
+            continue
+        lt = time.localtime(t)
+        c = cells.setdefault((lt.tm_wday, lt.tm_hour), {"d": lt.tm_wday, "h": lt.tm_hour, "n": 0, "deaths": 0, "badges": 0})
+        c["n"] += 1
+        c["deaths"] += r.get("status") == "Died"
+        c["badges"] += r.get("badges") or 0
+    out = sorted(cells.values(), key=lambda c: (c["d"], c["h"]))
+    return {"cells": out, "max": max((c["n"] for c in out), default=0), "total": sum(c["n"] for c in out)}
 
 
 def update(rec_id, fields):

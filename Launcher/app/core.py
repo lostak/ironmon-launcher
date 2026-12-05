@@ -134,15 +134,96 @@ def game_folder(game_id):
     return os.path.join(ROMS, catalog.GAME[game_id]["name"])
 
 
+README_MARK = "(Written by the Ironmon launcher; it rewrites this file, so notes of your own go in another file.)"
+# the notes older launchers left in each folder: replaced by README.txt (only while they're still the launcher's text)
+OLD_NOTES = {"PUT_ROM_HERE.txt": "Put your own Pokemon ", "PUT_EMERALD_ROM_HERE.txt": "Put your own dumped Pokemon Emerald"}
+
+
+def known_roms(game_id):
+    """The clean dumps modules/romtools accepts for a game: [(name, version label, sha1)] (empty without romtools)."""
+    try:
+        with open(os.path.join(ROOT, "modules", "romtools", "romtools", "data", "known_roms.json"), encoding="utf-8") as f:
+            roms = json.load(f).get("roms") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [(r["name"], r.get("label", ""), r.get("sha1", "")) for r in roms if r.get("game") == game_id]
+
+
+# The patch files each game's modes ask for (QA round 18 D1); a game not listed needs none. They go next to the ROM
+# (or in the drop folder, which copies them over too). File names are the releases' own (modules/rulesets manifest).
+ROM_PATCHES = {
+    "emerald": ["Super Kaizo: the Emerald Smart AI patch, Emerald.US.All.Trainers.Have.Smart.AI.ips"],
+    "firered": ["Super Kaizo: the Smart AI patch for your ROM's version, v1.0 or v1.1 (the Play tab says which):",
+                "  Fire.Red.US.v1.0.All.Trainers.Have.Smart.AI.ips or Fire.Red.US.v1.1.All.Trainers.Have.Smart.AI.ips",
+                "  (from the Smart AI release, or the Faster FireRed Super Kaizo v1.1 release)"],
+    "leafgreen": ["Super Kaizo: the Smart AI patch for your ROM's version, v1.0 or v1.1 (the Play tab says which):",
+                  "  Leaf.Green.US.v1.0.All.Trainers.Have.Smart.AI.ips or Leaf.Green.US.v1.1.All.Trainers.Have.Smart.AI.ips",
+                  "  (from the Smart AI release, or the Faster FireRed Super Kaizo v1.1 release)"],
+    "crystal": ["Every mode: the Pseudo-Fluctuating growth patch (.bps), so Pokemon can't evolve into legendaries"],
+}
+
+
+def rom_readme(game_id, drop=False):
+    """README.txt for a game's ROM folder (drop=True: the OneDrive drop folder the launcher copies from)."""
+    g = catalog.GAME[game_id]
+    exts = " or ".join(g["exts"])
+    lines = [f"Pokemon {g['name']}: put your own clean, unmodified ROM here.", ""]
+    if drop:
+        lines += [f"Drop the ROM ({exts}, or a .zip holding one) in this folder. When the launcher starts it checks",
+                  f"it and copies a clean one into the launcher's own Ironmon\\ROM\\{g['name']} folder. The file here",
+                  "is never moved, changed or deleted. Patch files (.ips, .bps) dropped here are copied too.", ""]
+    else:
+        lines += [f"Any file name works ({exts}). The launcher never changes this file: every seed is built from",
+                  "a copy.", ""]
+    if ROM_PATCHES.get(game_id):
+        lines.append("Patches (put the file in this folder too; any file name works):")
+        lines += ["  - " + ROM_PATCHES[game_id][0]] + ["    " + x.strip() for x in ROM_PATCHES[game_id][1:]]
+        lines.append("")
+    else:
+        lines += ["No patches needed for this game.", ""]
+    known = known_roms(game_id)
+    if known:
+        lines.append("The versions that work (a good dump, checked by its SHA-1):")
+        lines += [f"  - {name}  (v{label})  SHA-1 {sha1}" for name, label, sha1 in known]
+        lines.append("")
+    lines += ["Not these: ROM hacks, translations, other regions, or a ROM that's already been patched or",
+              "randomized. The Play tab says if a mode needs one particular version.", "", README_MARK, ""]
+    return "\n".join(lines)
+
+
+def _write_readme(folder, text):
+    path = os.path.join(folder, "README.txt")
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = f.read()
+        if old == text or README_MARK not in old:
+            return   # current already, or the player's own file: leave it
+    except OSError:
+        pass
+    with open(path, "w", encoding="utf-8", newline="\r\n") as f:   # Notepad-friendly
+        f.write(text)
+
+
 def ensure_rom_folders():
+    """An empty folder for every game the launcher supports, each with a README.txt saying which ROM goes there:
+    under ROM\\, and in the OneDrive drop folder (DROP_ROMS) when there is one. Never touches a ROM."""
+    drops = (os.path.isdir(os.path.dirname(DROP_ROMS))
+             and os.path.normcase(os.path.abspath(DROP_ROMS)) != os.path.normcase(os.path.abspath(ROMS)))
     for g in catalog.GAMES:
-        folder = game_folder(g["id"])
-        os.makedirs(folder, exist_ok=True)
-        note = os.path.join(folder, "PUT_ROM_HERE.txt")
-        if not os.path.exists(note) and not os.path.exists(os.path.join(folder, "PUT_EMERALD_ROM_HERE.txt")):
-            with open(note, "w") as f:
-                f.write(f"Put your own Pokemon {g['name']} (USA) ROM in this folder ({' or '.join(g['exts'])}).\n"
-                        "Any file name works. Patches the launcher asks for go here too.\n")
+        targets = [(game_folder(g["id"]), False)] + ([(os.path.join(DROP_ROMS, g["name"]), True)] if drops else [])
+        for folder, drop in targets:
+            try:
+                os.makedirs(folder, exist_ok=True)
+                _write_readme(folder, rom_readme(g["id"], drop))
+                for name, start in OLD_NOTES.items():
+                    old = os.path.join(folder, name)
+                    if os.path.exists(old):
+                        with open(old, encoding="utf-8", errors="replace") as f:
+                            ours = f.read().startswith(start)
+                        if ours:
+                            os.remove(old)
+            except OSError:
+                note_error("core.ensure_rom_folders")
 
 
 _romtools = None
@@ -591,7 +672,7 @@ def ini_set(path, updates):
 TRACKER_QUIET = {"Refocus_emulator_after_load": "false"}
 
 
-def configure_tracker(game_id, rs_id, src):
+def configure_tracker(game_id, rs_id, src, attempt=0):
     """Points the Ironmon Tracker's New Run (J+K+Enter) at this game+ruleset and enables the log bridge."""
     name = catalog.file_stem(game_id, rs_id)
     files = settings_files(game_id, rs_id)
@@ -600,9 +681,15 @@ def configure_tracker(game_id, rs_id, src):
     bridge = {"extensions": {"LauncherBridge": "true"},
               "extconfig": {"LauncherBridge_EventsFile": TRACKER_EVENTS, "LauncherBridge_RunsDir": RUNS,
                             "LauncherBridge_SaveRamDir": os.path.join(BIZHAWK, "GBA", "SaveRAM"),
-                            "LauncherBridge_CommandsFile": COMMANDS_FILE}}
+                            "LauncherBridge_CommandsFile": COMMANDS_FILE,
+                            # an Original run tells the bridge who it is (below); a seeded one must not inherit it
+                            "LauncherBridge_Profile": "", "LauncherBridge_Attempt": ""}}
     if not files:  # Original: no seeds to generate. New attempt comes from the launcher (fresh copy, blank save);
         # the run only ends when the whole party faints, not the lead.
+        # The bridge can't work out an Original run itself: BizHawk names a clean ROM after its database entry
+        # ("Pokemon - Emerald Version (USA, Europe)", not "... AutoRandomized"), and the tracker's settings file is
+        # whatever seeded mode ran last, so it logged nothing at all (no lead, place or timeline). Tell it.
+        bridge["extconfig"].update({"LauncherBridge_Profile": name, "LauncherBridge_Attempt": str(max(1, attempt))})
         ini_set(TRACKER_SETTINGS, {"tracker": {"Active_Profile": "", "Generate_ROM_each_time": "false", "Use_premade_ROMs": "false",
                                                "Game_Over_condition": "EntirePartyFaints", **TRACKER_QUIET},
                                    **bridge})
@@ -636,9 +723,7 @@ def configure_tracker(game_id, rs_id, src):
         "tracker": {"Active_Profile": guid, "Generate_ROM_each_time": "true", "Use_premade_ROMs": "false",
                     "Game_Over_condition": over, **TRACKER_QUIET},
         "extensions": {"LauncherBridge": "true"},
-        "extconfig": {"LauncherBridge_EventsFile": TRACKER_EVENTS, "LauncherBridge_RunsDir": RUNS,
-                      "LauncherBridge_SaveRamDir": os.path.join(BIZHAWK, "GBA", "SaveRAM"),
-                      "LauncherBridge_CommandsFile": COMMANDS_FILE},
+        "extconfig": bridge["extconfig"],
     })
 
 
@@ -688,7 +773,10 @@ BIZHAWK_LOOK = {"DispChromeMenuWindowed": False, "DispChromeStatusBarWindowed": 
                 "SpeedPercent": 100,  # it had been left at 25%, which makes the game crawl
                 # BizHawk's on-screen messages ("Rewind started" over the first frames of every game, "Speed 200%"):
                 # the launcher shows the speed itself and nothing else should pop up over the game (QA W1, 2026-12-04)
-                "DisplayMessages": False}
+                "DisplayMessages": False,
+                # the menu bar is hidden, so an Alt press (Alt+Tab, a slip) can only "open" an invisible menu, and
+                # with this on that pauses the game until Esc: another way a run looks frozen (2026-12-04)
+                "PauseWhenMenuActivated": False}
 
 # Tracker colours that match the launcher's default look (applied once; change it in the tracker's settings any time).
 # Every colour comes from skins.py (REVIEW #13).
@@ -869,6 +957,11 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
             attempts.stamp_setup(catalog.profile_id(game_id, rs_id), setup)
         except Exception:
             note_error("core.launch stamp_setup")
+    try:  # a run keeps the variant it starts with (Kaizo Ironmon+ Touring / Minus): variants.lock
+        from . import variants
+        variants.lock(game_id, rs_id)
+    except Exception:
+        note_error("core.launch variants.lock")
     src = source_rom(game_id, rs_id, progress)
     rom = current_rom(game_id, rs_id)
     attempt = attempts_count(game_id, rs_id)
@@ -876,7 +969,7 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
         rom, attempt = roll(game_id, rs_id, progress)
         clear_save(rom)
     if g["gen"] == 3:
-        configure_tracker(game_id, rs_id, src)
+        configure_tracker(game_id, rs_id, src, attempt)
         ensure_tracker_theme()
         sync_mods()
         lua = TRACKER_LUA
@@ -979,7 +1072,66 @@ def adopt_dropped_roms(rt=None):
             os.replace(dst + ".part", dst)
             _log(f"Added the {catalog.GAME[gid]['name']} ROM from {src}")
             adopted.append(gid)
+    adopt_dropped_patches()
     return adopted
+
+
+PATCH_EXTS = (".ips", ".bps", ".ups")
+
+
+def adopt_dropped_patches():
+    """Copies patch files (.ips/.bps/.ups) from each game's drop folder (DROP_ROMS\\<Game>) into ROM\\<Game>, the
+    folder the launcher looks for them in (QA round 18 D2). Never overwrites, moves or deletes. Returns the copies."""
+    copied = []
+    for g in catalog.GAMES:
+        src_dir = os.path.join(DROP_ROMS, g["name"])
+        if not os.path.isdir(src_dir):
+            continue
+        for name in sorted(os.listdir(src_dir)):
+            src = os.path.join(src_dir, name)
+            if os.path.splitext(name)[1].lower() not in PATCH_EXTS or not os.path.isfile(src):
+                continue
+            dst = os.path.join(game_folder(g["id"]), name)
+            if os.path.exists(dst):
+                continue
+            try:
+                os.makedirs(game_folder(g["id"]), exist_ok=True)
+                shutil.copy2(src, dst + ".part")
+                os.replace(dst + ".part", dst)
+            except OSError:
+                note_error("core.adopt_dropped_patches")
+                continue
+            _log(f"Added the {g['name']} patch {name} from {src_dir}")
+            copied.append(dst)
+    return copied
+
+
+def setup_checks():
+    """The Play tab's "Getting started" card for a first-time player: each thing a first run needs, done or not, with
+    what to do about it. {steps: [{id, title, done, fix, folder?}], done: bool}. Cheap: file checks only."""
+    from . import attempts
+    roms = [g for g in catalog.GAMES if find_rom(g["id"])]
+    try:
+        played = bool(attempts.load()["attempts"])
+    except Exception:
+        played = False
+    java = java_path()
+    steps = [
+        {"id": "bizhawk", "title": "BizHawk, the emulator", "done": os.path.exists(EMUHAWK),
+         "fix": "It's missing from the BizHawk folder. Run Setup.bat (slim build) or rebuild the full copy."},
+        {"id": "tracker", "title": "The Ironmon Tracker", "done": os.path.exists(os.path.join(TRACKER, "Ironmon-Tracker.lua")),
+         "fix": "It's missing from the Ironmon-Tracker folder. Run Setup.bat (slim build) or rebuild the full copy."},
+        {"id": "randomizer", "title": "The randomizer and Java", "done": os.path.exists(JAR) and bool(java),
+         "fix": ("Java wasn't found. " if not java else "The randomizer is missing from the Randomizer folder. ")
+                + "Run Setup.bat (slim build) or rebuild the full copy. Original runs work without it."},
+        {"id": "rom", "title": "A ROM of your own", "done": bool(roms), "folder": ROMS,
+         "fix": "Put a clean ROM you own in its game's folder (ROM\\Emerald, ROM\\FireRed...). Any file name works; "
+                "each folder's README says which versions work. The launcher never downloads ROMs."},
+        {"id": "play", "title": "Your first attempt", "done": played,
+         "fix": "Pick a game and a ruleset above, then Start. Kaizo on Emerald or FireRed is the classic; Standard is "
+                "gentler. Keys: WASD move, K = A, J = B, Enter = Start (all changeable)."},
+    ]
+    return {"steps": steps, "done": all(s["done"] for s in steps), "roms": [g["name"] for g in roms]}
 
 
 def game_status():
@@ -1019,6 +1171,9 @@ def game_status():
                 "attempts": attempts_count(g["id"], r["id"]),
                 "hasSeed": os.path.exists(current_rom(g["id"], r["id"])),
                 "status": r.get("status"), "notes": r.get("notes") or [],
+                "variants": [{"id": v["id"], "name": v.get("name") or v["id"]}
+                             for v in (catalog.MANIFEST.get(f"{g['id']}-{r['id']}", ({},))[0].get("variants") or [])
+                             if isinstance(v, dict) and v.get("id")] if g["gen"] == 3 else [],
             })
         out.append({
             "id": g["id"], "name": g["name"], "gen": g["gen"], "note": catalog.game_note(g["id"]),

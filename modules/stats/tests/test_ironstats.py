@@ -19,7 +19,7 @@ def rec(profile, n, status, day, badges=0, level=None, starter=None, lead=None, 
     game, rs = profile.split("-", 1)
     t = ts(day)
     return {"id": f"{profile}#{n}", "profile": profile, "game": game, "ruleset": rs,
-            "gen": {"emerald": 3, "crystal": 2, "yellow": 1}[game], "n": n, "started": t,
+            "gen": {"emerald": 3, "leafgreen": 3, "crystal": 2, "yellow": 1}[game], "n": n, "started": t,
             "ended": None if status == "Running" else t + 1800, "lastSeen": t + 1800, "status": status,
             "starter": starter, "lead": lead or starter, "level": level, "badges": badges, "location": location,
             "playtime": playtime, "furthest": furthest, "milestones": [{"name": m, "group": "Gym", "t": t} for m in milestones],

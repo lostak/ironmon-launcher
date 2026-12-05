@@ -7,3 +7,8 @@
 *.lua  filter=scrubhome
 *.txt  filter=scrubhome
 *.bat  filter=scrubhome
+LICENSE filter=scrubhome
+*.js   filter=scrubhome
+*.css  filter=scrubhome
+*.ps1  filter=scrubhome
+*.csv  filter=scrubhome

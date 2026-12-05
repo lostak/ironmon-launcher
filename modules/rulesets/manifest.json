@@ -75,6 +75,31 @@
    ],
    "status_note": "Listed in the settings gist as a Kaizo variant; its rules are marked as a work in progress there."
   },
+  "kaizoplus": {
+   "name": "Kaizo Ironmon+",
+   "official": false,
+   "summary": "A party of three (your main plus HM friends), catch only at or below your level, any starter under 600 BST, held items allowed.",
+   "inherits": [],
+   "status_note": "Unofficial: Corvimae's Kaizo Ironmon+ v1.1.6 (github.com/Corvimae/kaizo-ironmon-plus), a stand-alone variant of Kaizo, not part of the IronMon gists."
+  },
+  "kaizoplus_touring": {
+   "name": "Ironmon+ Touring",
+   "official": false,
+   "summary": "Kaizo Ironmon+ with one heal per Pokemon Center, a few Potions per town and healing outside battle.",
+   "inherits": [
+    "kaizoplus"
+   ],
+   "status_note": "Unofficial variant of Kaizo Ironmon+ (touring.md, v1.0.0), its take on Survival; same settings file."
+  },
+  "kaizoplus_minus": {
+   "name": "Kaizo Ironmon-",
+   "official": false,
+   "summary": "Kaizo Ironmon+ with a 450 BST cap, stopped evolutions, one revive and Medium Slow EXP.",
+   "inherits": [
+    "kaizoplus"
+   ],
+   "status_note": "Unofficial variant of Kaizo Ironmon+ (minus.md, v1.0.1): a low-BST challenge."
+  },
   "original": {
    "name": "Original",
    "official": false,
@@ -594,6 +619,64 @@
      "runWithoutRunningShoes"
     ]
    }
+  },
+  "kaizoplus_plus": {
+   "file": "settings/Kaizo Ironmon Plus.rnqs",
+   "string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo=",
+   "sha256": "8ad43db93ee5102105ab14cf9ac2f850a755c5875e293c4a8e9ee630edad01e1",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "FLUCTUATING",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "FULL",
+    "miscTweaks": [
+     "fastestText",
+     "nationalDex",
+     "luckyEgg"
+    ]
+   },
+   "source": "https://github.com/Corvimae/kaizo-ironmon-plus/blob/main/randomizer-settings/kaizo-ironmon-plus-randomizer-settings.rnqs"
+  },
+  "kaizoplus_minus": {
+   "file": "settings/Kaizo Ironmon Minus.rnqs",
+   "string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAMyAAIYC0VtZXJhbGQgKFUprqbmy+PDOIo=",
+   "sha256": "c96697f84790a913351fe80467d445541a11e91968701e26eb55c728dc75c0bd",
+   "made_for_rom": "Emerald (U)",
+   "settings_version": 321,
+   "key_settings": {
+    "trainersLevelModifier": 50,
+    "wildLevelModifier": 50,
+    "staticLevelModified": false,
+    "selectedEXPCurve": "MEDIUM_SLOW",
+    "standardizeEXPCurves": true,
+    "trainersForceFullyEvolvedLevel": 30,
+    "additionalBossTrainerPokemon": 3,
+    "additionalImportantTrainerPokemon": 0,
+    "additionalRegularTrainerPokemon": 0,
+    "doubleBattleMode": false,
+    "sensibleItemsOnlyForTrainers": false,
+    "consumableItemsOnlyForTrainers": false,
+    "moveTutorMovesMod": "UNCHANGED",
+    "tmsHmsCompatibilityMod": "FULL",
+    "miscTweaks": [
+     "fastestText",
+     "nationalDex",
+     "luckyEgg"
+    ]
+   },
+   "source": "https://github.com/Corvimae/kaizo-ironmon-plus/blob/main/randomizer-settings/kaizo-ironmon-plus-randomizer-settings.rnqs (EXP curve set to Medium Slow)"
   }
  },
  "rulesets": [
@@ -1375,6 +1458,58 @@
    }
   },
   {
+   "id": "emerald-kaizoplus",
+   "game": "emerald",
+   "mode": "kaizoplus",
+   "name": "Emerald Kaizo Ironmon+",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Kaizo Ironmon+ seed for one attempt, from the author's own settings file."
+    }
+   ],
+   "notes": [
+    "Unofficial: Corvimae's Kaizo Ironmon+ (https://github.com/Corvimae/kaizo-ironmon-plus), a stand-alone take on Kaizo with its own rules; it does not inherit the IronMon rules.",
+    "The author's settings file is used as published. It leaves evolutions on plain Random, while the rule text (6.06) also asks for similar strength, same typing and a forced change.",
+    "For Gen 3 the author recommends the Itemless variant (no held items).",
+    "Variants: Ironmon+ Touring uses the same seed (rules mode kaizoplus_touring); Kaizo Ironmon- uses settings/Kaizo Ironmon Minus.rnqs (rules mode kaizoplus_minus)."
+   ],
+   "needs_from_user": [],
+   "status": "unofficial",
+   "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/Kaizo Ironmon Plus.rnqs"
+   },
+   "rules": {
+    "mode": "kaizoplus",
+    "inherits": [],
+    "game_rule_ids": [
+     "rse.win"
+    ]
+   },
+   "variants": [
+    {
+     "id": "touring",
+     "name": "Ironmon+ Touring",
+     "rules_mode": "kaizoplus_touring",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo="
+    },
+    {
+     "id": "minus",
+     "name": "Kaizo Ironmon-",
+     "rules_mode": "kaizoplus_minus",
+     "settings": "settings/Kaizo Ironmon Minus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAMyAAIYC0VtZXJhbGQgKFUprqbmy+PDOIo="
+    }
+   ]
+  },
+  {
    "id": "emerald-original",
    "game": "emerald",
    "mode": "original",
@@ -1631,6 +1766,58 @@
      "frlg.no_sevii"
     ]
    }
+  },
+  {
+   "id": "firered-kaizoplus",
+   "game": "firered",
+   "mode": "kaizoplus",
+   "name": "FireRed Kaizo Ironmon+",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Kaizo Ironmon+ seed for one attempt, from the author's own settings file."
+    }
+   ],
+   "notes": [
+    "Unofficial: Corvimae's Kaizo Ironmon+ (https://github.com/Corvimae/kaizo-ironmon-plus), a stand-alone take on Kaizo with its own rules; it does not inherit the IronMon rules.",
+    "The author's settings file is used as published. It leaves evolutions on plain Random, while the rule text (6.06) also asks for similar strength, same typing and a forced change.",
+    "For Gen 3 the author recommends the Itemless variant (no held items).",
+    "Variants: Ironmon+ Touring uses the same seed (rules mode kaizoplus_touring); Kaizo Ironmon- uses settings/Kaizo Ironmon Minus.rnqs (rules mode kaizoplus_minus)."
+   ],
+   "needs_from_user": [],
+   "status": "unofficial",
+   "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/Kaizo Ironmon Plus.rnqs"
+   },
+   "rules": {
+    "mode": "kaizoplus",
+    "inherits": [],
+    "game_rule_ids": [
+     "frlg.win"
+    ]
+   },
+   "variants": [
+    {
+     "id": "touring",
+     "name": "Ironmon+ Touring",
+     "rules_mode": "kaizoplus_touring",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo="
+    },
+    {
+     "id": "minus",
+     "name": "Kaizo Ironmon-",
+     "rules_mode": "kaizoplus_minus",
+     "settings": "settings/Kaizo Ironmon Minus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAMyAAIYC0VtZXJhbGQgKFUprqbmy+PDOIo="
+    }
+   ]
   },
   {
    "id": "firered-original",
@@ -1891,6 +2078,58 @@
    }
   },
   {
+   "id": "leafgreen-kaizoplus",
+   "game": "leafgreen",
+   "mode": "kaizoplus",
+   "name": "LeafGreen Kaizo Ironmon+",
+   "steps": [
+    {
+     "kind": "randomize",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "input": "clean_rom",
+     "output": "attempt_rom",
+     "once_per_rom": false,
+     "why": "The Kaizo Ironmon+ seed for one attempt, from the author's own settings file."
+    }
+   ],
+   "notes": [
+    "Unofficial: Corvimae's Kaizo Ironmon+ (https://github.com/Corvimae/kaizo-ironmon-plus), a stand-alone take on Kaizo with its own rules; it does not inherit the IronMon rules.",
+    "The author's settings file is used as published. It leaves evolutions on plain Random, while the rule text (6.06) also asks for similar strength, same typing and a forced change.",
+    "For Gen 3 the author recommends the Itemless variant (no held items).",
+    "Variants: Ironmon+ Touring uses the same seed (rules mode kaizoplus_touring); Kaizo Ironmon- uses settings/Kaizo Ironmon Minus.rnqs (rules mode kaizoplus_minus)."
+   ],
+   "needs_from_user": [],
+   "status": "unofficial",
+   "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo=",
+   "tracker": {
+    "source_rom": "clean_rom",
+    "settings_file": "settings/Kaizo Ironmon Plus.rnqs"
+   },
+   "rules": {
+    "mode": "kaizoplus",
+    "inherits": [],
+    "game_rule_ids": [
+     "frlg.win"
+    ]
+   },
+   "variants": [
+    {
+     "id": "touring",
+     "name": "Ironmon+ Touring",
+     "rules_mode": "kaizoplus_touring",
+     "settings": "settings/Kaizo Ironmon Plus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAIyAAIYC0VtZXJhbGQgKFUpKQAtiOPDOIo="
+    },
+    {
+     "id": "minus",
+     "name": "Kaizo Ironmon-",
+     "rules_mode": "kaizoplus_minus",
+     "settings": "settings/Kaizo Ironmon Minus.rnqs",
+     "settings_string": "321GBQEEgL8AP8AAgGRAAKeBhsEiAAAFAACCQACEgAAAAAAABCI5ATkAYYICTIGBAMyAAIYC0VtZXJhbGQgKFUprqbmy+PDOIo="
+    }
+   ]
+  },
+  {
    "id": "leafgreen-original",
    "game": "leafgreen",
    "mode": "original",
@@ -1917,7 +2156,7 @@
  "status_meaning": {
   "official": "Official string for this game, used as published.",
   "adapted": "No string published for this game; the same-family official string is used.",
-  "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo).",
+  "unofficial": "Published, but the ruleset itself is unofficial (Super Kaizo, Kaizo Ironmon+).",
   "unsupported": "Cannot be built for this game.",
   "vanilla": "The unmodified game: no steps; play the clean ROM (slot clean_rom) directly."
  }

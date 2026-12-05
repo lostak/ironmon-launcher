@@ -172,5 +172,37 @@ class Hook(unittest.TestCase):
         self.assertLess(hidden_after, 0.05)
 
 
+class FocusHandover(unittest.TestCase):
+    """QA round 18: a quick click on Look or a bar button, already released when forward_focus runs, handed the
+    keyboard to BizHawk and could close the menu. The handover is now decided by where the pointer is."""
+    def run_with(self, under, zone):
+        from app import host, winutil
+        H = host.Host
+        TOP = 500
+
+        class Stub:
+            focus_from_outside = H.focus_from_outside
+            top = TOP
+
+            def lid_zone(self, x, y):
+                return zone
+        u = winutil.user32
+        saved = (u.GetCursorPos, u.WindowFromPoint, u.GetAncestor)
+        try:
+            u.GetCursorPos = lambda p: 1
+            u.WindowFromPoint = lambda p: under
+            u.GetAncestor = lambda h, f: TOP if h in (TOP, 501) else 999
+            return Stub().focus_from_outside()
+        finally:
+            u.GetCursorPos, u.WindowFromPoint, u.GetAncestor = saved
+
+    def test_hit_test(self):
+        self.assertFalse(self.run_with(501, "button"))   # a bar button / the Look menu (one of our child windows)
+        self.assertFalse(self.run_with(500, None))       # our window, not the lid
+        self.assertTrue(self.run_with(500, "caption"))   # the title bar's empty part
+        self.assertTrue(self.run_with(777, None))        # Alt+Tab with the pointer over another app
+        self.assertTrue(self.run_with(0, None))          # nothing under the pointer
+
+
 if __name__ == "__main__":
     unittest.main()

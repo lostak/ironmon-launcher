@@ -117,6 +117,17 @@ def decode(settings_string):
     return out
 
 
+def with_exp_curve(settings_string, curve):
+    """The same settings with only the standardized EXP curve changed (e.g. "MEDIUM_SLOW"); the CRC is redone."""
+    version, b64 = split(settings_string)
+    data = bytearray(body_bytes(b64))
+    check(bytes(data))
+    code = {v: k for k, v in EXP_CURVES.items()}[curve]
+    data[next(f["byte"] for f in LAYOUT["fields"] if f["name"] == "selectedEXPCurve")] = code
+    data[-8:-4] = struct.pack(">I", zlib.crc32(bytes(data[:-8])))
+    return f"{version:03d}{base64.b64encode(bytes(data)).decode('ascii')}"
+
+
 def to_rnqs_bytes(settings_string):
     version, b64 = split(settings_string)
     check(body_bytes(b64))

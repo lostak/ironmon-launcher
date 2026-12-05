@@ -79,7 +79,7 @@ class Bindings(unittest.TestCase):
         self.assertTrue(gb["A"].startswith("L") and gb["P1 A"].startswith("L"))
         self.assertNotIn("L", gb)   # no shoulder buttons on a Game Boy
         self.assertEqual(cfg["HotkeyBindings"]["Increase Speed"], "Ctrl+Equals")
-        self.assertEqual(cfg["HotkeyBindings"]["Frame Advance"], "F")   # BizHawk's own are left alone
+        self.assertEqual(cfg["HotkeyBindings"]["Pause"], "Pause")   # BizHawk's own are left alone (bare F is not: see below)
         self.assertEqual(bindings.tracker_combo(bindings.load()), "L, R, Select")
         self.assertEqual(bindings.launcher_keys()["rules"][0], 0xC0)
 
@@ -107,6 +107,19 @@ class Bindings(unittest.TestCase):
         bindings.apply_to_bizhawk(cfg, bindings.defaults())
         again = json.loads(json.dumps(cfg))
         self.assertFalse(bindings.apply_to_bizhawk(again, bindings.defaults()))   # second pass: nothing to change
+
+    def test_bare_letter_hotkeys_are_taken_off(self):
+        # the owner's "frozen" run (2026-12-04): BizHawk's Frame Advance sat on F, next to D, and one slip paused the
+        # game. P (Quick Load) and I (Quick Save) sat by O and U. Bare letters and digits come off; Shift+F etc. stay.
+        cfg = json.loads(json.dumps(CFG))
+        cfg["HotkeyBindings"].update({"Frame Advance": "F", "Quick Load": "P", "Quick Save": "I, X1 Back",
+                                      "Toggle Follow Cursor": "Shift+F", "Pause": "Pause", "Save State 3": "Shift+F3"})
+        bindings.apply_to_bizhawk(cfg, bindings.defaults())
+        hk = cfg["HotkeyBindings"]
+        self.assertEqual((hk["Frame Advance"], hk["Quick Load"], hk["Quick Save"]), ("", "", "X1 Back"))
+        self.assertEqual((hk["Toggle Follow Cursor"], hk["Pause"], hk["Save State 3"]), ("Shift+F", "Pause", "Shift+F3"))
+        self.assertTrue(bindings.stray_key("F") and bindings.stray_key("7"))
+        self.assertFalse(bindings.stray_key("F1") or bindings.stray_key("Tab") or bindings.stray_key("Shift+F"))
 
 
 class Api(unittest.TestCase):
