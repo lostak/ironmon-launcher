@@ -106,7 +106,7 @@ Where no license is published, the files can't be redistributed, so they never a
 
 | Mod | Author | License |
 | --- | --- | --- |
-| [Faster FireRed](https://github.com/DrMaple/Faster-FireRed), [Faster FireRed Super Kaizo](https://github.com/DrMaple/Faster-FireRed-Super-Kaizo), [Faster Emerald](https://github.com/DrMaple/Faster-Emerald), [Faster Sapphire](https://github.com/DrMaple/ironmon-patches), [Factory Kaizo IronMON](https://github.com/DrMaple/FactoryKaizoIronMON) | DrMaple | none published |
+| [Faster FireRed](https://github.com/DrMaple/Faster-FireRed), [Faster FireRed Super Kaizo](https://github.com/DrMaple/Faster-FireRed-Super-Kaizo), [Faster Emerald](https://github.com/DrMaple/Faster-Emerald), [Faster Sapphire](https://github.com/DrMaple/ironmon-patches), [Factory Kaizo IronMON](https://github.com/DrMaple/FactoryKaizoIronMON); the experimental Faster Ruby and Faster LeafGreen ports (`modules/mods/data/ports/`) are built on your own PC from your copy of Faster Sapphire or Faster FireRed, using offset maps worked out from pret's symbol files | DrMaple | none published |
 | [Ironmon QoL](https://github.com/FDMajora/ironmonqol) (Emerald, FireRed, no Lt. Surge puzzle) | FDMajora | none published |
 | [FireRed Intro Patch](https://github.com/DrSeil/FireRed-Intro-Patch) | DrSeil | none published |
 | [Kaizo Ironmon (For Busy People)](https://github.com/WaffleSmacker/Ironmon-KaizoForBusyPeoplePatch) | WaffleSmacker | MIT |

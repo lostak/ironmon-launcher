@@ -1,12 +1,12 @@
 -- Lead Follower: an Ironmon Tracker extension that draws your lead Pokemon walking behind you in the overworld.
 -- Cosmetic only. It reads game memory and never writes to it. Drawing happens on the emulator screen (BizHawk only).
--- Supports Pokemon Emerald (U) and FireRed / LeafGreen (U) v1.0 and v1.1.
+-- Supports Pokemon Ruby / Sapphire (U) v1.0, v1.1 and v1.2, Emerald (U) and FireRed / LeafGreen (U) v1.0 and v1.1.
 -- Uses the Tracker's own "Walking Pals" sprites (or the classic icons as a fallback): no images ship with this file.
--- Memory addresses and struct layouts come from the pret decompilations (pokeemerald / pokefirered .sym files).
+-- Memory addresses and struct layouts come from the pret decompilations (pokeruby / pokeemerald / pokefirered .sym files).
 -- License: MIT. Written for the owner's Ironmon app, 2026.
 local function LeadFollower()
 	local self = {}
-	self.version = "1.2"
+	self.version = "1.3"
 	self.name = "Lead Follower"
 	self.author = "Ironmon app"
 	self.description = "Your lead Pokemon walks behind you in the overworld. Purely cosmetic: it only reads game memory and draws over the screen. BizHawk only."
@@ -15,6 +15,19 @@ local function LeadFollower()
 	-- Game data (pret symbols). FRLG v1.0 and v1.1 share RAM addresses; only CB2_Overworld moves.
 	--------------------------------------------------------------------------------------------------
 	local GAMES = {
+		-- Ruby and Sapphire share RAM addresses in every English revision; only code addresses move.
+		-- Ruby/Sapphire have no start menu window id, so the start menu is found by its task instead.
+		rs = {
+			objectEvents = 0x030048A0, playerAvatar = 0x0202E858, sprites = 0x02020004,
+			spriteOffX = 0x030024D0, spriteOffY = 0x030027E0, gMain = 0x03001770,
+			cameraX = 0x0300489C, cameraY = 0x03004898,
+			-- CB2_Overworld | 1: Ruby v1.0, Ruby v1.1/1.2, Sapphire v1.0, Sapphire v1.1/1.2
+			overworldCallbacks = { [0x080543A5] = true, [0x080543C5] = true, [0x080543A9] = true, [0x080543C9] = true },
+			tasks = 0x03004B20,
+			-- Task_StartMenu and the start menu's input task (sub_80712B4), same four builds
+			startMenuTasks = { [0x08071255] = true, [0x080712B5] = true, [0x08071275] = true, [0x080712D5] = true,
+				[0x08071259] = true, [0x080712B9] = true, [0x08071279] = true, [0x080712D9] = true },
+		},
 		emerald = {
 			objectEvents = 0x02037350, playerAvatar = 0x02037590, sprites = 0x02020630,
 			spriteOffX = 0x02021BBC, spriteOffY = 0x02021BBE, gMain = 0x030022C0,
@@ -102,6 +115,18 @@ local function LeadFollower()
 		f.screenBottom = f.screenY - s8(read(spr + 0x29, 1))                          -- center + half height
 		return f
 	end
+
+	-- Ruby/Sapphire: is the start menu (or its save dialog) running? Looks for its task in gTasks.
+	local TASK_SIZE, NUM_TASKS = 0x28, 16
+	function Core.startMenuTaskOpen(g, read)
+		if not g.tasks then return false end
+		for i = 0, NUM_TASKS - 1 do
+			local t = g.tasks + i * TASK_SIZE
+			if read(t + 4, 1) ~= 0 and g.startMenuTasks[read(t, 4)] then return true end
+		end
+		return false
+	end
+	self.GAMES = GAMES
 
 	function Core.newState()
 		return { map = nil, fx = nil, fy = nil, from = nil, to = nil, lastX = nil, lastY = nil,
@@ -261,6 +286,7 @@ local function LeadFollower()
 
 	local function gameData()
 		if GameSettings == nil or GameSettings.language ~= "English" then return nil end
+		if GameSettings.game == 1 then return GAMES.rs end
 		if GameSettings.game == 2 then return GAMES.emerald end
 		if GameSettings.game == 3 then return GAMES.frlg end
 		return nil
@@ -273,9 +299,14 @@ local function LeadFollower()
 	end
 
 	-- The Tracker only refreshes Program.inStartMenu with some options on, so ask the game directly
-	-- (Emerald and FRLG keep the start menu's window id; Ruby/Sapphire aren't supported anyway)
+	-- (Emerald and FRLG keep the start menu's window id; Ruby/Sapphire don't, so look for its task)
 	local function startMenuOpen()
 		if Program.inStartMenu then return true end
+		local g = gameData()
+		if g and g.tasks then
+			local ok, open = pcall(Core.startMenuTaskOpen, g, readMem)
+			return ok and open == true
+		end
 		if Program.isInStartMenu and GameSettings.sStartMenuWindowId then
 			local ok, open = pcall(Program.isInStartMenu)
 			return ok and open == true

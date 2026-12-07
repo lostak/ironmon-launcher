@@ -30,7 +30,7 @@ class WhatsNew(unittest.TestCase):
             self.assertEqual(whatsnew.unseen(), [])
 
     def test_entries_are_well_formed(self):
-        tabs = {"play", "log", "stats", "mods", "help"}
+        tabs = {"play", "log", "stats", "dex", "mods", "help"}
         ids = [e["id"] for e in whatsnew.ENTRIES]
         self.assertEqual(len(ids), len(set(ids)))
         for e in whatsnew.ENTRIES:

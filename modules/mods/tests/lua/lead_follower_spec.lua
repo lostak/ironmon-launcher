@@ -16,6 +16,16 @@ local ADDR = {
 	frlg11 = { objectEvents = 0x02036E38, playerAvatar = 0x02037078, sprites = 0x0202063C, gMain = 0x030030F0,
 		cameraX = 0x0300506C, cameraY = 0x03005068, spriteOffX = 0x02021BC8, spriteOffY = 0x02021BCA, overworld = 0x080565C9, game = 3 },
 }
+-- Ruby/Sapphire (pret pokeruby .sym): same RAM in every English revision; CB2_Overworld and the start menu tasks move
+local RS_RAM = { objectEvents = 0x030048A0, playerAvatar = 0x0202E858, sprites = 0x02020004, gMain = 0x03001770,
+	cameraX = 0x0300489C, cameraY = 0x03004898, spriteOffX = 0x030024D0, spriteOffY = 0x030027E0, game = 1, tasks = 0x03004B20 }
+for name, code in pairs({ ruby10 = { 0x080543A5, 0x08071255, 0x080712B5 }, ruby11 = { 0x080543C5, 0x08071275, 0x080712D5 },
+		sapphire10 = { 0x080543A9, 0x08071259, 0x080712B9 }, sapphire11 = { 0x080543C9, 0x08071279, 0x080712D9 } }) do
+	local g = {}
+	for k, v in pairs(RS_RAM) do g[k] = v end
+	g.overworld, g.taskStartMenu, g.taskStartMenuInput = code[1], code[2], code[3]
+	ADDR[name] = g
+end
 
 local mem, writes, reads = {}, 0, 0
 local function w8(a, v) mem[a] = v & 0xFF end
@@ -304,9 +314,9 @@ end
 
 function T.other_games_do_nothing()
 	start("emerald")
-	GameSettings.game = 1 -- Ruby/Sapphire: not supported yet
+	GameSettings.game = 4 -- a game number the Tracker doesn't have
 	step(1, 0); frames(2)
-	eq(lastDraw, nil, "no drawing on Ruby/Sapphire")
+	eq(lastDraw, nil, "no drawing on an unknown game")
 	GameSettings.game = 2
 	GameSettings.language = "Spanish"
 	step(1, 0); frames(2)
@@ -334,7 +344,7 @@ function T.redraw_throttle()
 end
 
 function T.never_writes_memory()
-	for _, name in ipairs({ "emerald", "frlg11" }) do
+	for _, name in ipairs({ "emerald", "frlg11", "ruby11", "sapphire10" }) do
 		start(name)
 		step(1, 0); step(0, 1); step(-1, 0); frames(60)
 		w8(G.playerAvatar, 0x08); frames(5)
@@ -429,6 +439,56 @@ function T.hides_under_tracker_overlays()
 	Program.isScreenOverlayOpen = function() error("boom") end; frames(2)
 	if not lastDraw then fail("a failing Tracker call doesn't hide or crash it") end
 	Program.isScreenOverlayOpen = nil
+end
+
+function T.ruby_sapphire_all_revisions()
+	for _, name in ipairs({ "ruby10", "ruby11", "sapphire10", "sapphire11" }) do
+		start(name)
+		eq(lastDraw, nil, name .. " hidden until the first step")
+		step(1, 0); frames(2)
+		local x, y, _, row = anchor()
+		eq(x, PLAYER_X - 16, name .. " follower west of player")
+		eq(y, PLAYER_BOTTOM, name .. " feet on the ground")
+		eq(row, 3, name .. " facing right")
+		step(0, 1); frames(2)
+		x, y = anchor()
+		eq(x, PLAYER_X, name .. " follower above after turning south")
+		w8(G.playerAvatar, 0x08); frames(3) -- surfing
+		eq(lastDraw, nil, name .. " hidden while surfing")
+	end
+	-- an Emerald overworld callback on a Ruby ROM is not the overworld: nothing drawn
+	start("ruby10")
+	w32(G.gMain + 4, 0x08085E5D)
+	step(1, 0); frames(2)
+	eq(lastDraw, nil, "wrong callback for this game")
+end
+
+function T.rs_start_menu_by_task()
+	-- Ruby/Sapphire have no start menu window id (the Tracker's isInStartMenu always says no there)
+	local saved = GameSettings.sStartMenuWindowId
+	GameSettings.sStartMenuWindowId = nil
+	for _, name in ipairs({ "ruby10", "sapphire11" }) do
+		start(name)
+		step(1, 0); frames(2)
+		if not lastDraw then fail(name .. ": expected a follower") end
+		local t = G.tasks + 5 * 0x28           -- any task slot
+		w32(t, G.taskStartMenu); w8(t + 4, 1)   -- Task_StartMenu running (menu drawing in)
+		frame()
+		eq(lastDraw, nil, name .. " hidden while the start menu opens")
+		w32(t, G.taskStartMenuInput); frames(3)  -- the menu's input task (also runs the save dialog)
+		eq(lastDraw, nil, name .. " hidden while the start menu is open")
+		w8(t + 4, 0)                            -- DestroyTask clears isActive; func stays behind
+		frames(ext.Settings.menuHold + 3)
+		if not lastDraw then fail(name .. ": back after the menu closes") end
+		w32(G.tasks, 0x08000001); w8(G.tasks + 4, 1) -- some other task running: no effect
+		frames(2)
+		if not lastDraw then fail(name .. ": other tasks don't hide it") end
+	end
+	-- the other revision's start menu address on this ROM doesn't count... but the set is shared, so check Core directly
+	local g = ext.GAMES.rs
+	eq(Core.startMenuTaskOpen(ext.GAMES.emerald, function() return 0 end), false, "Emerald has no task table entry")
+	eq(Core.startMenuTaskOpen(g, function() return 0 end), false, "empty task list")
+	GameSettings.sStartMenuWindowId = saved
 end
 
 function T.list()

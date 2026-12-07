@@ -1,7 +1,10 @@
 # Changelog
 
-## 2026-12-07: Ruby fix
+## 2026-12-07: Ruby fix, Pokédex, no popups
 
+- **Pokédex tab** (`app/dex.py`, `/api/dex`): species, moves, abilities, types, evolutions, learnsets and the type chart read from the player's own Gen 3 ROM by byte signatures, cached in data/cache. A missing ROM falls back to its sibling (Sapphire from Ruby, FireRed from LeafGreen) with a note. Links out to Bulbapedia, Serebii and PokémonDB. Proper-case move and ability names from the Tracker's data files (`tools/make_dexnames.py`). Tests: test_dex (5).
+- **No popups:** `alert()` shows in a message bar at the bottom of the window (top layer, above open dialogs); every `confirm()` is now click-again-to-go-ahead; Save as preset asks for its name inline instead of `prompt()`.
+- **Faster Ruby:** the Mods tab shows a made-on-this-computer mod's note and a **Make it** button (`POST /api/mods/make`, which unzips the Ruby ROM first), or the source mod's download buttons while it's missing.
 - **Ruby showed the Tracker's "This game is unsupported" popup with white panes.** The launcher had adopted `Pokemon - Ruby Version (U) (V1.1).zip` from the OneDrive drop folder and an Original run copied the zip itself as `Ruby Original AutoRandomized.gba`, so BizHawk loaded nothing. Now: ROMs adopted from a zip are stored unzipped, a .gba is taken before a .zip, `core.raw_rom` unpacks any zipped ROM into the cache before it's used, a run file that is still a zip is swapped for the real ROM (same attempt, same save), and `core.tracker_check` asks `modules/trackerplus/support.py` whether the installed Tracker reads the ROM before BizHawk opens. A ROM it can't read stops with a message in the launcher instead of the Tracker's popup. Tests: test_zipped_rom (4).
 
 ## 2026-12-05: ROM hacks, layout polish

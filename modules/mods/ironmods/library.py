@@ -15,6 +15,7 @@ import zipfile
 
 from . import catalog as cat
 from . import formats
+from . import ports
 from . import tracker as trk
 from ._paths import BUNDLED, MODULE, ROOT, romtools, user_paths
 
@@ -432,7 +433,16 @@ class Library:
                 v["tracker"]["installed_by_hand"] = True
             if v["requires_rom_hack"]:
                 v["problems"].append("Needs its own ROM hack: " + v["requires_rom_hack"])
-        if not v["available"] and v["source"] == "catalog":
+        v["make"] = None
+        if entry.get("made_from") and not v["available"]:
+            src = entry["made_from"]
+            have = bool(st["user"].get(src["mod"]))
+            v["make"] = {"from_mod": src["mod"], "have_source": have, "rom": src["rom"], "tool": src["tool"],
+                         "text": ("Ready to make: choose your clean " + src["rom"] + " ROM." if have else
+                                  "First add " + (cat.by_id(self.catalog_path).get(src["mod"], {}).get("name") or src["mod"])
+                                  + " (its download button), then make this from your " + src["rom"] + " ROM.")}
+            v["problems"].append("Not made yet. " + v["make"]["text"])
+        elif not v["available"] and v["source"] == "catalog":
             v["problems"].append("Not downloaded. Get it from the link and drop the file in the Mods folder.")
         v["details"] = entry.get("details") or v["description"]
         v["features"] = list(entry.get("features") or [])
@@ -783,6 +793,37 @@ class Library:
         return {"ok": True, "moved_to": moved}
 
     # ------------------------------------------------------------ enabling and order
+    def make_port(self, port_id, rom, source_patch=None):
+        """Make a ported patch (ironmods.ports.PORTS: faster_ruby_port, faster_leafgreen_port) from the user's
+        own source patch and clean ROM, and add it to the library.
+
+        source_patch: path of the source game's patch; default the copy already in the Mods library.
+        Raises ModsError with a plain reason when a file is missing or isn't the exact version needed.
+        """
+        info = ports.PORTS.get(port_id)
+        if not info:
+            raise ModsError(f"There is no port called {port_id}.")
+        if source_patch is None:
+            u = self._load()["user"].get(info["source_mod"])
+            if not u:
+                raise ModsError(f"Add {info['source_name']} first (its download button), then make this.")
+            source_patch = os.path.join(self.p["patches"], u["file"])
+        try:
+            with open(source_patch, "rb") as fh:
+                ips_bytes = fh.read()
+            with open(rom, "rb") as fh:
+                rom_bytes = fh.read()
+            ips, _ = ports.port(ips_bytes, rom_bytes, port_id=port_id)
+        except OSError as e:
+            raise ModsError(f"Couldn't read {e.filename}.")
+        except ports.PortError as e:
+            raise ModsError(str(e))
+        return self.add_bytes(info["out_name"], ips)
+
+    def make_faster_ruby(self, rom, sapphire_patch=None):
+        """make_port("faster_ruby_port", ...): Faster Sapphire 1.0 ported to the user's Ruby v1.1."""
+        return self.make_port("faster_ruby_port", rom, sapphire_patch)
+
     def summary(self, game, mode=None):
         """One line for the Play tab before a launch: which mods will be active for this game and ruleset.
 
@@ -834,7 +875,7 @@ class Library:
             if not picked:
                 continue
             mods = [{"id": v["id"], "name": v["name"], "enabled": v["enabled"], "available": v["available"],
-                     "get_it": v.get("get_it")} for v in picked]
+                     "get_it": v.get("get_it"), "make": v.get("make")} for v in picked]
             out.append({"id": p["id"], "name": p["name"], "description": p.get("description", ""), "mods": mods,
                         "ready": all(m["available"] for m in mods), "on": all(m["enabled"] for m in mods)})
         return out

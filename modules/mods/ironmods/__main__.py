@@ -10,6 +10,8 @@
   summary <game> [mode]           one line: what's on, and the first problem
   presets <game> [mode]           the one-click mod sets for that game
   preset <id> <game> [mode] [off] turn a preset on (or off)
+  make-faster-ruby <ruby rom> [faster sapphire ips]   port Faster Sapphire to Ruby v1.1 (experimental)
+  make-port <id> <rom> [source ips]   faster_ruby_port or faster_leafgreen_port (experimental)
   build <game> <mode> <rom>       write the modded ROM, print its path
   sync                            push extension changes to the tracker
   remove <id>                     remove a mod you added
@@ -68,8 +70,16 @@ def main(argv):
             r = lib.apply_preset(args[0], rest[0], rest[1] if len(rest) > 1 else None, on=on)
             print(lib.summary(rest[0], rest[1] if len(rest) > 1 else None)["text"])
             for m in r.get("missing") or []:
+                if m.get("make"):
+                    print(f"  make first: {m['name']}. {m['make']['text']}")
+                    continue
                 page = (m.get("get_it") or {}).get("release_page") or ""
                 print(f"  download first: {m['name']}  {page}".rstrip())
+        elif cmd in ("make-faster-ruby", "make-port"):
+            if cmd == "make-faster-ruby":
+                args = ["faster_ruby_port"] + args
+            m = lib.make_port(args[0], args[1], args[2] if len(args) > 2 else None)["added"][0]
+            print("added", m["id"], "-", m["name"], *m.get("problems", []))
         elif cmd == "build":
             r = build_rom(lib, args[0], args[1], args[2])
             print(json.dumps({k: r[k] for k in ("rom", "changed", "cached", "applied", "skip_ruleset_patches")}, indent=1))

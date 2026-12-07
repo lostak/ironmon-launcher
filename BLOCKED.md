@@ -62,3 +62,6 @@ events changed; Settings.ini only got its keys reordered (same values).
   network\Requests.json): originals are in the same place under the copy.
 To restore all of them: copy each file from `C:\Users\<you>\IronmonLiveCheck\Ironmon-Tracker\...` back over the
 matching file in `C:\Users\<you>\Ironmon\Ironmon-Tracker\...` while BizHawk is closed.
+
+## 2026-12-07: Faster Ruby not placed in the Mods folder (mods thread)
+Writing the generated "Faster Ruby (port of Faster Sapphire 1.0).ips" into C:\Users\<you>\Ironmon\Mods was refused by the permission check. the owner makes it himself (two commands, in modules/mods/docs/GAME_PARITY.md and the thread). The build itself is verified in a sandbox: patched ROM sha1 60a750c421ba11d5114e542df06c6987533fc8b7.

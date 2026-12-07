@@ -25,7 +25,7 @@ import zipfile
 from . import catalog, core
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = 1   # bump when the extracted format changes (old caches are ignored)
+VERSION = 2   # bump when the extracted format changes (old caches are ignored)
 _lock = threading.Lock()
 
 
@@ -50,6 +50,14 @@ def enc(s):
 
 def dec(b):
     return _dec(b).replace("POKéMON", "Pokémon").replace("POKé", "Poké")
+
+
+_TYPE_WORD = re.compile(r"\b(NORMAL|FIGHTING|FLYING|POISON|GROUND|ROCK|BUG|GHOST|STEEL|FIRE|WATER|GRASS|ELECTRIC|PSYCHIC|ICE|DRAGON|DARK)\b")
+
+
+def desc_text(b):
+    """A description as the game writes it, one line, with its capitalised type names ("Ups GRASS moves") in Title case."""
+    return _TYPE_WORD.sub(lambda m: m.group(1).title(), dec(b).replace("\n", " "))
 
 
 def _dec(b):
@@ -196,7 +204,7 @@ def extract(d):
     item_names = {i: item_name(i) for i in range(1, 377) if items + 44 * i + 14 <= len(d)}
     abil_names = _names()["abilities"]
     abilities = [{"id": a, "name": abil_names[a - 1] if a <= len(abil_names) else _title(dec(d[anames + 13 * a:anames + 13 * a + 13])),
-                  "desc": dec(d[ptr(adesc + 4 * a):ptr(adesc + 4 * a) + 120]).replace("\n", " ")} for a in range(1, 78)]
+                  "desc": desc_text(d[ptr(adesc + 4 * a):ptr(adesc + 4 * a) + 120])} for a in range(1, 78)]
     move_names = _names()["moves"]
     mv = []
     for m in range(1, 355):
@@ -210,7 +218,7 @@ def extract(d):
         if mdesc is not None:
             p = ptr(mdesc + 4 * (m - 1))
             if 0 <= p < len(d):
-                desc = dec(d[p:p + 200]).replace("\n", " ")
+                desc = desc_text(d[p:p + 200])
         mv.append({"id": m, "name": name, "type": t, "power": u8(o + 1), "acc": u8(o + 3), "pp": u8(o + 4),
                    "chance": u8(o + 5), "prio": struct.unpack_from("<b", d, o + 7)[0],
                    "cat": "Status" if not u8(o + 1) else ("Physical" if t in PHYSICAL else "Special"),

@@ -333,6 +333,10 @@ dialog.card{width:min(640px,94vw)}
 .dexbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:8px}
 .dexbar label.inl{margin:0}.dexviews{display:flex;gap:6px}.dexbar input[type=search]{flex:1;min-width:220px}
 .dexwrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;margin-top:10px;align-items:start}
+#msgbar{position:fixed;inset:auto auto 18px 50%;margin:0;color:inherit;font:inherit;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(640px,calc(100vw - 40px));z-index:50;
+  background:var(--panel);border:1px solid var(--hot,var(--red));padding:10px 14px;display:none;gap:12px;align-items:flex-start;
+  box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:pre-line;line-height:1.4}
+#msgbar.on{display:flex}.cname{height:28px;padding:0 8px;min-width:220px}#msgbar span{flex:1}#msgbar button{flex:none}
 .dexlist{border:1px solid var(--hot,var(--red));max-height:calc(100vh - 230px);min-height:300px;overflow:auto;background:var(--panel)}
 .dexlist button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:0;box-shadow:none}
 .dexlist button:hover{background:var(--soft)}.dexlist button.on{background:var(--soft);outline:2px solid var(--em);outline-offset:-2px}
@@ -681,7 +685,18 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
   </form>
 </dialog>
 
+<div id="msgbar" popover="manual" role="status" aria-live="polite"><span></span><button class="ghost rowbtn" onclick="hideMsg()">OK</button></div>
 <script>
+// No popups (the owner, 2026-12): messages show in a bar at the bottom of the window instead of alert() dialogs
+let MSG_T=0;
+function showMsg(t){const b=document.getElementById("msgbar");if(!b)return;b.querySelector("span").textContent=String(t||"");
+  b.classList.add("on");try{if(b.matches(":popover-open"))b.hidePopover();b.showPopover()}catch(e){}clearTimeout(MSG_T);MSG_T=setTimeout(hideMsg,Math.min(20000,4000+String(t||"").length*60))}
+function hideMsg(){const b=document.getElementById("msgbar");if(b){b.classList.remove("on");try{b.hidePopover()}catch(e){}}}
+window.alert=showMsg;
+// instead of confirm() dialogs: the first click explains in the message bar, a second click within 8 s goes ahead
+let ARM={k:"",t:0};
+function armed(msg){const now=Date.now();if(ARM.k===msg&&now-ARM.t<8000){ARM={k:"",t:0};hideMsg();return true}
+  ARM={k:msg,t:now};showMsg(msg+"\n\nClick again to go ahead.");return false}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.json()};
@@ -742,7 +757,7 @@ async function newRun(game,ruleset){
   sel.run=res.id;await loadGames();
 }
 async function archiveRun(id,name){
-  if(!confirm(`Take ${name} off the list?\n\nIts seed, saves and attempts stay on disk (nothing is deleted).`))return;
+  if(!armed(`Take ${name} off the list?\n\nIts seed, saves and attempts stay on disk (nothing is deleted).`))return;
   const res=await api("/api/runs/archive",{id});
   if(res.error){alert(res.error);return}
   sel.run=null;await loadGames();
@@ -883,12 +898,15 @@ $("customBox").addEventListener("toggle",e=>{const g=e.target.dataset&&e.target.
 $("customBox").addEventListener("click",async e=>{
   if(!CUST)return;
   const del=e.target.closest("[data-del]");
-  if(del){e.stopPropagation();if(!confirm(`Delete the preset "${del.dataset.del}"?`))return;
+  if(del){e.stopPropagation();if(!armed(`Delete the preset "${del.dataset.del}"?`))return;
     const r=await api("/api/custom/preset",{game:CUST.game.id,delete:del.dataset.del});if(r.error){alert(r.error);return}
     CUST.presets=r.presets;renderCustom();return}
   const pre=e.target.closest("[data-preset]");
   if(pre){const x=CUST.presets.find(y=>y.id===pre.dataset.preset);if(x){CUST.picks=JSON.parse(JSON.stringify(x.picks));renderCustom();custChanged()}return}
-  if(e.target.id==="cSave"){const name=prompt("Name this preset (it works for every game):");if(!name)return;
+  if(e.target.id==="cSave"){  // inline name box instead of a prompt() popup
+    e.target.outerHTML=`<input id="cName" class="cname" maxlength="40" placeholder="Preset name (works for every game)"><button class="chip" id="cSaveGo">Save</button>`;
+    const i=$("cName");i.focus();i.onkeydown=k=>{if(k.key==="Enter")$("cSaveGo").click();if(k.key==="Escape")renderCustom()};return}
+  if(e.target.id==="cSaveGo"){const name=($("cName").value||"").trim();if(!name){$("cName").focus();return}
     const r=await api("/api/custom/preset",{game:CUST.game.id,name,picks:CUST.picks});if(r.error){alert(r.error);return}
     CUST.presets=r.presets;renderCustom()}
 });
@@ -1047,7 +1065,7 @@ function dexMult(atk,types){return types.reduce((m,d)=>{const r=DEX.chart.find(c
 function renderDex(){
   const d=DEX,q=$("dexSearch").value;
   if(d.error){$("dexNote").textContent="";$("dexBody").innerHTML=`<div class="banner warn"><div class="grow">${esc(d.error)}</div></div>`;return}
-  $("dexNote").innerHTML=`Original ${esc(d.game)} data, read from your own ${esc(d.source)} ROM. In a randomized run your Pokémon's types, stats, abilities and moves are different: this is the unchanged game, and the Pokédex never looks at your seed.${d.note?" "+esc(d.note):""}`;
+  $("dexNote").innerHTML=`${d.note?esc(d.note):`Original ${esc(d.game)} data, read from your own ${esc(d.source)} ROM.`} In a randomized run your Pokémon's types, stats, abilities and moves are different: this is the unchanged game, and the Pokédex never looks at your seed.`;
   document.querySelectorAll("[data-dv]").forEach(b=>{const on=b.dataset.dv===dexView;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
   $("dexSearch").placeholder=dexView==="move"?"Search: move name, type, Physical/Special/Status":"Search: name, #, type, ability, move";
   if(dexView==="type")return renderDexTypes();
@@ -1120,7 +1138,7 @@ async function loadHacks(){
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-hack]");if(!b||b.disabled)return;
-  if(b.dataset.new&&!confirm("Start a new attempt? Your current save is set aside (kept, not deleted)."))return;
+  if(b.dataset.new&&!armed("Start a new attempt? Your current save is set aside (kept, not deleted)."))return;
   const r=await fetch("/api/hacks/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.dataset.hack,new:!!b.dataset.new})});
   if(r.status===409){showJob("Already working on a launch…");return}
   pollJob();setTimeout(loadHacks,2500);
@@ -1400,13 +1418,13 @@ function renderUpdateLine(){const el=$("updateLine");if(!el)return;
   if(UPD.dev){el.innerHTML=`<span title="${esc(UPD.message)}">Developer copy (updates with git)</span>`;return}
   el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:" · up to date"}${UPD.error?` · <span title="${esc(UPD.error)}">updates unavailable</span>`:""} · <a href="#" id="updCheck">check now</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
 async function applyUpdate(){
-  if(!confirm(`Update to ${UPD.latest.version}?\n\nOnly the launcher's own files change. Your ROMs, saves and attempt log stay as they are, and the old version is kept so you can go back.`))return;
+  if(!armed(`Update to ${UPD.latest.version}?\n\nOnly the launcher's own files change. Your ROMs, saves and attempt log stay as they are, and the old version is kept so you can go back.`))return;
   const r=await api("/api/update/apply",{});if(r.error){alert(r.error);return}JOBKIND="update";
   pollJob();
 }
 document.addEventListener("click",async e=>{
   if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";UPD=await api("/api/update/check",{});renderUpdateLine();checkBuild()}
-  if(e.target.id==="updBack"){e.preventDefault();if(!confirm("Go back to the version before the last update? Restart the launcher afterwards."))return;
+  if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? Restart the launcher afterwards."))return;
     const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();checkBuild()}
 });
 loadUpdate().then(checkBuild);setInterval(checkBuild,60000);setInterval(loadUpdate,30*60000);
@@ -1497,7 +1515,7 @@ function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`
 async function resetAttempts(game,ruleset,run=null){
   const g=gameById(game), r=Object.assign({},g.rulesets.find(x=>x.id===ruleset));
   if(run){const x=pairRuns(game,ruleset).find(y=>y.id===run);if(x){r.attempts=x.attempt;r.name+=" ("+x.name+")"}}
-  if(!confirm(`Reset ${g.name} ${r.name} back to attempt 0?
+  if(!armed(`Reset ${g.name} ${r.name} back to attempt 0?
 
 Your ${r.attempts} past attempt${r.attempts>1?"s are":" is"} archived, not deleted: you can still see them in the Attempt log with "Show archived".`))return;
   const res=await api("/api/reset-attempts",{game,ruleset,run});
@@ -1621,7 +1639,7 @@ $("recapBtn").onclick=()=>{const id=editing;$("dlg").close();showRecap(id)};
 $("copyRecap").onclick=async()=>{try{await navigator.clipboard.writeText($("recapText").value);$("recapMsg").textContent="Copied."}catch(e){$("recapText").select();document.execCommand("copy");$("recapMsg").textContent="Copied."}};
 $("addBtn").onclick=()=>openEdit(null);
 $("cancelBtn").onclick=()=>$("dlg").close();
-$("delBtn").onclick=async()=>{if(!confirm("Delete this attempt from the log?"))return;await api("/api/attempt/"+encodeURIComponent(editing),{delete:true});$("dlg").close();loadLog()};
+$("delBtn").onclick=async()=>{if(!armed("Delete this attempt from the log?"))return;await api("/api/attempt/"+encodeURIComponent(editing),{delete:true});$("dlg").close();loadLog()};
 $("f").onsubmit=async e=>{e.preventDefault();
   const data={status:$("fStatus").value,cause:$("fCause").value,starter:$("fStarter").value.trim(),level:$("fLevel").value,badges:$("fBadges").value,
     furthest:$("fFurthest").value.trim(),killerTrainer:$("fTrainer").value.trim(),killerMon:$("fKiller").value.trim(),location:$("fLoc").value.trim(),notes:$("fNotes").value.trim()};
@@ -1952,7 +1970,7 @@ function renderMods(){
       <div class="exth"><b>${esc(m.name)}</b>${m.available?`<label class="sw"><input type="checkbox" ${m.enabled?"checked":""} onchange="modToggle('${m.id}',this.checked)"><span></span></label>`:""}</div>
       <div class="note">${esc(m.description||"")}</div>${(m.about&&m.about.requires)||m.requires?`<div class="note mneeds">Needs ${esc((m.about&&m.about.requires)||m.requires)}</div>`:""}
       <div>${modBadge(m)}${m.source==="bundled"?`<span class="pill">Included</span>`:""}${t.pending?`<span class="pill warn">applies when BizHawk closes</span>`:""}${t.installed_by_hand?`<span class="pill">Installed by hand</span>`:""}</div>${modProblems(m)}
-      ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}
+      ${modInfo(m)}${m.available?(m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""):m.make?makeBtn(m):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}
     </div>`}).join("")||`<div class="note">No extensions.</div>`;
   h+=`</div></div></div>`;
   h+=`<div class="drop" id="mDrop">Drop a mod here (.ips, .bps, .ups, .lua or an extension's .zip). The app never downloads anything: get files from each mod's page.</div>`;
@@ -1976,7 +1994,7 @@ function presetRow(ps){
     return `<button type="button" class="pchip ${p.on?"on":""}" data-preset="${esc(p.id)}" aria-pressed="${p.on?"true":"false"}" title="${esc(tip)}">${p.on?"✓ ":""}${esc(p.name)}${need?` <span class="pneed">${need} to get</span>`:""}</button>`}).join("")}</div>`;
   if(PRESET_MISSING&&PRESET_MISSING.mods.length){
     h+=`<div class="banner"><div class="grow"><b>${esc(PRESET_MISSING.name)}</b>: turned on what you have. ${PRESET_MISSING.mods.length===1?"This one needs":"These need"} downloading first, then pick the preset again:
-      ${PRESET_MISSING.mods.map(m=>`<div class="pmiss"><span>${esc(m.name||modName(m.id))}</span>${getCmdBtn(m)}${(m.get_it&&m.get_it.release_page)||m.download?`<button class="ghost rowbtn" data-url="${esc((m.get_it&&m.get_it.release_page)||m.download)}" onclick="openUrl(this.dataset.url)">Page ↗</button>`:""}</div>`).join("")}</div>
+      ${PRESET_MISSING.mods.map(m=>`<div class="pmiss"><span>${esc(m.name||modName(m.id))}</span>${m.make?makeBtn(m):getCmdBtn(m)}${(m.get_it&&m.get_it.release_page)||m.download?`<button class="ghost rowbtn" data-url="${esc((m.get_it&&m.get_it.release_page)||m.download)}" onclick="openUrl(this.dataset.url)">Page ↗</button>`:""}</div>`).join("")}</div>
       <button class="ghost rowbtn" onclick="PRESET_MISSING=null;renderMods()">Dismiss</button></div>`}
   else if(rec&&noneOn&&!rec.on)h+=`<div class="banner"><div class="grow"><b>No mods on yet.</b> ${esc(rec.description||"")} Start with <b>${esc(rec.name)}</b>?</div><button class="pri rowbtn" data-preset="${esc(rec.id)}">Turn on ${esc(rec.name)}</button></div>`;
   return h;
@@ -1994,7 +2012,7 @@ function modCard(m){
   return `<div class="mcard"><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}
     <div class="note">${esc(m.description||"")}${m.author?` · by ${esc(m.author)}`:""}</div>${m.ironmon_note?`<div class="note">${esc(m.ironmon_note)}</div>`:""}${modInfo(m)}${modProblems(m)}${targetPick}</div>
     ${m.available?`<button class="rowbtn pri" onclick="modToggle('${m.id}',true)">Turn on</button>${m.source==="user"?`<button class="ghost rowbtn" onclick="modRemove('${m.id}')">Remove</button>`:""}`
-      :(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}</div>`;
+      :m.make?makeBtn(m):(m.download||m.homepage)?`<button class="rowbtn" data-url="${esc(m.download||m.homepage)}" onclick="openUrl(this.dataset.url)">Get it ↗</button>${getCmdBtn(m)}`:""}</div>`;
 }
 // "More info" link: the mods catalog's info_url (or homepage), opened in the default browser by the launcher
 function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^https?:\/\//i.test(m.homepage||"")?m.homepage:"");
@@ -2002,6 +2020,16 @@ function modInfo(m){const u=/^https?:\/\//i.test(m.info_url||"")?m.info_url:(/^h
   return modDetails(m)+(u?`<div class="note"><a href="${esc(u)}">More info ↗</a> · ${esc(host)}</div>`:"")}
 // Details dropdown on every mod card: what it does, where it works, whether it's Ironmon-legal, conflicts, credits
 const modName=id=>{const x=MODS&&MODS.mods.find(y=>y.id===id);return x?x.name:id};
+// a mod made on this computer (Faster Ruby: Faster Sapphire ported to the player's Ruby): its note, then Make it,
+// or the source mod's own download buttons while that isn't here yet
+function makeBtn(m){const k=m.make;if(!k)return "";
+  if(k.have_source)return `<div class="note">${esc(k.text||"")}</div><button class="rowbtn pri" onclick="makeMod('${esc(m.id)}',this)">Make it</button>`;
+  const s=MODS&&MODS.mods.find(y=>y.id===k.from_mod);
+  return `<div class="note">${esc(k.text||"")}</div>`+(s?((s.download||s.homepage)?`<button class="rowbtn" data-url="${esc(s.download||s.homepage)}" onclick="openUrl(this.dataset.url)">Get ${esc(s.name)} ↗</button>`:"")+getCmdBtn(s):"")}
+async function makeMod(id,btn){btn.disabled=true;btn.textContent="Making…";
+  const r=await api("/api/mods/make",{id});
+  if(r&&r.error){btn.disabled=false;btn.textContent="Make it";showMsg(r.error);return}
+  showMsg("Made it. Turn it on below.");loadMods()}
 function getCmdBtn(m){return m.get_it?`<button class="ghost rowbtn" title="Opens a PowerShell window with the download command typed out. Press Enter there to run it; the file lands in the Mods folder." onclick="getCmd('${esc(m.id)}')">Download in a terminal</button>`:""}
 async function getCmd(id){const r=await api("/api/mods/getcmd",{id});if(r&&r.error)alert(r.error)}
 function modDetails(m){
@@ -2039,7 +2067,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 async function openUrl(u){const r=await api("/api/open-url",{url:u});if(r&&r.error)alert(r.error)}
 async function modDo(action,body){const r=await api("/api/mods/"+action,body);if(r&&r.error)alert(r.error);await loadMods();return r}
 function modToggle(id,on){return modDo("enable",{changes:{[id]:on}})}
-function modRemove(id){if(confirm("Remove this mod? Its file is moved to Mods\\removed, not deleted."))modDo("remove",{id})}
+function modRemove(id){if(armed("Remove this mod? Its file is moved to Mods\\removed, not deleted."))modDo("remove",{id})}
 function modTarget(id,game){if(game)modDo("target",{id,game})}
 function modMove(id,d){const ids=MODS.mods.filter(m=>m.kind==="rom_patch"&&m.enabled).sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>m.id);
   const i=ids.indexOf(id),j=i+d;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];modDo("order",{ids})}

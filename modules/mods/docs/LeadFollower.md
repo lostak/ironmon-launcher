@@ -2,7 +2,7 @@
 
 Your lead Pokemon walks one tile behind you in the overworld, the way it does in HeartGold/SoulSilver.
 
-- **Games:** English Pokemon Emerald, FireRed and LeafGreen (v1.0 and v1.1), in BizHawk with the Ironmon Tracker.
+- **Games:** English Pokemon Ruby and Sapphire (v1.0, v1.1 and v1.2), Emerald, and FireRed and LeafGreen (v1.0 and v1.1), in BizHawk with the Ironmon Tracker. On Ruby and Sapphire the start menu is found by its task (the games have no start menu window id), so the follower still hides while it is open.
 - **Ironmon:** purely cosmetic. It only reads game memory and draws on top of the screen, so it's fine in
   every ruleset and works with randomized seeds (the follower ROM hacks don't).
 - **Looks:** uses the Tracker's own animated "Walking Pals" sprites: a walk cycle while moving, an idle pose

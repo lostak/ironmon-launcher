@@ -53,6 +53,8 @@ lib = ironmods.Library()        # keep one per process: it caches patch analysis
 | `lib.presets(game, mode)` | One-click mod sets from `data/presets.json` (Recommended, Fast start, Know your lead, Battle math, Just for fun, Streaming), resolved for the game and ruleset: only allowed mods for that game, the right Faster patch, never two that conflict. `[{"id","name","description","mods":[{"id","name","enabled","available","get_it"}],"ready","on"}]`. |
 | `lib.apply_preset(id, game, mode, on=True)` | Turns a preset's available mods on (or all off with `on=False`). Returns `set_enabled_many`'s result plus `"missing"`: mods that need downloading first, each with its `get_it`. |
 | `lib.summary(game, mode)` | One line for the Play tab: `{"count","names","text","errors","warnings","first_problem"}`. `text` is "No mods on.", "Mods on: a, b." or "5 mods on: a, b, c and 2 more."; `first_problem` is the first error (else warning) message from `check()`, or "". |
+| `lib.make_port(port_id, rom, source_patch=None)` | Makes a ported patch from the user's own files and adds it: `faster_ruby_port` (Faster Sapphire 1.0 on Ruby v1.1) or `faster_leafgreen_port` (Faster FireRed 1.3.2 on LeafGreen v1.1). Experimental; see docs/GAME_PARITY.md. `rom` is the target game's ROM path (e.g. `ROM\LeafGreen\LeafGreen.gba`). The source patch defaults to the copy already in the library. Returns `add_file`'s result; `ModsError` says what is missing or which file is the wrong version. |
+| `lib.make_faster_ruby(rom, sapphire_patch=None)` | Same as `make_port("faster_ruby_port", ...)`. |
 | `lib.add_file(path)` / `lib.add_bytes(name, data)` | Add a picked / uploaded file. `{"added": [mod, ...]}` (a zip can hold an extension and a patch). |
 | `lib.set_enabled(id, on)` / `lib.set_enabled_many({id: bool})` | Turn mods on/off together. Extensions are installed/enabled in the tracker at once if BizHawk is closed; otherwise `result["tracker"]["pending"]` is true and they go in on the next `sync_tracker()`. |
 | `lib.move(id, index)` / `lib.set_order([ids])` | ROM patch order (index 0 = applied first). |
@@ -117,6 +119,17 @@ link out to explain a mod:
 Suggested panel: `details` as a paragraph, `features` as bullets, then a two-column table of the
 `about` rows (Games, Rulesets, Legal, Conflicts, Author, License) with `legality_why` under Legal,
 and the "More info" link at the bottom.
+
+### Made on this computer (`make`)
+
+Some mods can't be downloaded and are made locally from files the user already has. Today those
+are `faster_ruby_port` (Faster Ruby, from Faster Sapphire and the user's Ruby v1.1) and
+`faster_leafgreen_port` (Faster LeafGreen, from Faster FireRed and the user's LeafGreen v1.1).
+While one isn't made, its dict has `make` = `{"from_mod", "have_source", "rom", "tool", "text"}`
+(else `null`), and `get_it` is `null`. In the tab, show `make.text`. When `have_source` is true,
+show a **Make it** button that calls `make_port(<mod id>, <the ROM from that game's ROM folder>)`.
+Otherwise show the source mod's own download button. `presets()` / `apply_preset()` "missing"
+items carry `make` too.
 
 ### Get it from a terminal (GitHub downloads)
 
@@ -352,6 +365,8 @@ python -m ironmods sync
 python -m ironmods presets emerald kaizo
 python -m ironmods preset recommended emerald kaizo      (add "off" to turn it off)
 python -m ironmods summary emerald kaizo
+python -m ironmods make-faster-ruby "C:\Users\<you>\Ironmon\ROM\Ruby\Ruby.gba"
+python -m ironmods make-port faster_leafgreen_port "C:\Users\<you>\Ironmon\ROM\LeafGreen\LeafGreen.gba"
 ```
 
 ## Tests

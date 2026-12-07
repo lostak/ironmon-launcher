@@ -11,7 +11,9 @@
         "faster_emerald_121",
         "faster_firered_super_kaizo",
         "faster_firered",
+        "faster_leafgreen_port",
         "faster_sapphire",
+        "faster_ruby_port",
         "tp_lead_details",
         "tp_coverage",
         "tp_boss_check",
@@ -27,7 +29,9 @@
         "faster_emerald_121",
         "faster_firered_super_kaizo",
         "faster_firered",
-        "faster_sapphire"
+        "faster_leafgreen_port",
+        "faster_sapphire",
+        "faster_ruby_port"
       ]
     },
     {

@@ -8,6 +8,18 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-07", "title": "New since you last played", "items": [
+        {"title": "Pokédex tab",
+         "text": "Every Pokémon, move and type for the game you're playing, read from your own ROM: stats, "
+                 "abilities, evolutions, level-up and TM moves, type matchups, with links out to Bulbapedia, "
+                 "Serebii and PokémonDB.", "tab": "dex"},
+        {"title": "Ruby works",
+         "text": "Ruby (and any zipped ROM) starts with the Tracker now. The launcher unzips ROMs itself and checks "
+                 "the Tracker can read the game before BizHawk opens.", "tab": "play"},
+        {"title": "No more popups",
+         "text": "Messages and \"are you sure?\" questions show in a bar at the bottom of the window: click the "
+                 "button again to go ahead.", "tab": "play"},
+    ]},
     {"id": "2026-12-04-evening", "title": "New since you last played", "items": [
         {"title": "ROM hacks",
          "text": "Unbound, Radical Red, Emerald Rogue and other .gba hacks on the Play tab: put the hack's patch in "

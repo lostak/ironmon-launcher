@@ -198,6 +198,14 @@ def mods_post(action, b):
         if action == "getcmd":
             from . import getmod
             return getmod.open_terminal(b.get("id"))
+        if action == "make":  # a mod made on this computer from files the player has (modules/mods INTEGRATION.md)
+            if str(b.get("id")) != "faster_ruby_port" or not hasattr(lib, "make_faster_ruby"):
+                return 400, {"error": "That mod can't be made here."}
+            rom = core.find_rom("ruby")
+            if not rom or not rom["ok"]:
+                return 400, {"error": f"Put your clean Ruby v1.1 ROM in {core.game_folder('ruby')} first."}
+            res = lib.make_faster_ruby(core.raw_rom(rom["path"], "Ruby"))
+            return 200, {"ok": True, "result": res}
     except ironmods.ModsError as e:
         return 400, {"error": str(e)}
     except (ValueError, KeyError, TypeError, AttributeError) as e:

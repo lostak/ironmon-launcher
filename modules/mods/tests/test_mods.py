@@ -312,6 +312,20 @@ class CatalogTests(unittest.TestCase):
             json.dump([1, 2], fh)
         self.assertEqual(len(lib.list()), len(self.cat["mods"]))
 
+    def test_game_parity_doc(self):
+        """Every catalog mod limited to some Gen 3 games is explained in docs/GAME_PARITY.md."""
+        gen3 = {"ruby", "sapphire", "emerald", "firered", "leafgreen"}
+        with open(os.path.join(MODULE, "docs", "GAME_PARITY.md"), encoding="utf-8") as fh:
+            doc = fh.read()
+        for m in self.cat["mods"]:
+            games = set(m.get("games") or [])
+            if games & gen3 and not gen3 <= games:
+                self.assertIn("`%s`" % m["id"], doc, m["id"])
+        # our own Tracker add-ons run on every Gen 3 game
+        for m in self.cat["mods"]:
+            if m.get("original") and m["kind"] == "tracker_extension" and m.get("games"):
+                self.assertTrue(gen3 <= set(m["games"]), m["id"])
+
     def test_check_links_offline(self):
         sys.path.insert(0, os.path.join(MODULE, "tools"))
         import urllib.error
@@ -972,6 +986,128 @@ class TrackerTests(LibCase):
         p = self.write("m.lua", b'local function E()\n local self = {}\n self.version = "1.2"\n self.name = "N"\n'
                                 b' self.author = "A"\n return self\nend\nreturn E\n')
         self.assertEqual(tracker.lua_meta(p), {"name": "N", "author": "A", "version": "1.2"})
+
+
+class PortTests(LibCase):
+    """Faster Sapphire -> Ruby port (ironmods/ports.py, data/ports/faster_sapphire_to_ruby.json)."""
+
+    def test_moves_bytes_and_pointers(self):
+        import hashlib
+        from ironmods import ports
+        rom = bytearray(range(256)) * 4
+        # a Ruby script at 0x120: goto 0x08000210 (a Ruby address) followed by two bytes
+        rom[0x120:0x127] = b"\x05" + (0x08000210).to_bytes(4, "little") + b"\xAA\xBB"
+        rom = bytes(rom)
+        # the Sapphire patch (Sapphire is 0x10 earlier here): change the goto's low byte and the last byte
+        sap_ips = ips([(0x111, b"\x08"), (0x116, b"\xCC")])
+        r = {"input_ips_sha1": hashlib.sha1(sap_ips).hexdigest(), "rom_sha1": hashlib.sha1(rom).hexdigest(),
+             "result_rom_sha1": "", "clusters": [{"src": 0x10C, "dst": 0x11C, "length": 16,
+                                                  "unrelocate": [[5, -0x10]], "relocate": [[5, 0x10]]}]}
+        want = bytearray(rom)
+        want[0x121:0x125] = (0x08000218).to_bytes(4, "little")  # Sapphire 0x08000200 -> low byte 08 -> +0x10
+        want[0x126] = 0xCC
+        with self.assertRaisesRegex(ports.PortError, "doesn't match the checked result"):
+            ports.port(sap_ips, rom, r)
+        r["result_rom_sha1"] = hashlib.sha1(bytes(want)).hexdigest()
+        out_ips, out = ports.port(sap_ips, rom, r)
+        self.assertEqual(out, bytes(want))
+        self.assertEqual(formats.apply_any(rom, out_ips), bytes(want))
+        with self.assertRaisesRegex(ports.PortError, "isn't Faster Sapphire"):
+            ports.port(sap_ips + b"x", rom, r)
+        with self.assertRaisesRegex(ports.PortError, "Ruby v1.1"):
+            ports.port(sap_ips, rom[:-1] + b"\x00", r)
+
+    def test_write_ips_round_trip(self):
+        import random
+        from ironmods import ports
+        rnd = random.Random(7)
+        old = bytes(rnd.randrange(256) for _ in range(0x460000))
+        new = bytearray(old)
+        for _ in range(300):
+            at = rnd.randrange(len(old) - 40)
+            for i in range(rnd.randrange(1, 30)):
+                new[at + i] = rnd.randrange(256)
+        new[0x454F46] ^= 0xFF  # a change right at the "EOF" offset
+        patch = ports.write_ips(old, bytes(new))
+        self.assertEqual(formats.apply_any(old, patch), bytes(new))
+
+    def cat_mods(self):
+        with open(os.path.join(MODULE, "data", "catalog.json"), encoding="utf-8") as fh:
+            return json.load(fh)["mods"]
+
+    def check_map(self, r, allowed=None):
+        last = -1
+        for c in r["clusters"]:
+            self.assertGreater(c["dst"], last)
+            last = c["dst"] + c["length"] - 1
+            for k, d in c["unrelocate"] + c["relocate"] + c.get("unbl", []) + c.get("bl", []):
+                self.assertTrue(0 <= k <= c["length"] - 4)
+                if allowed is not None:
+                    self.assertIn(abs(d), allowed, d)
+
+    def test_shipped_map_is_sane(self):
+        from ironmods import ports
+        with open(ports.RECIPE, encoding="utf-8") as fh:
+            r = json.load(fh)
+        mods = {m["id"]: m for m in self.cat_mods()}
+        self.assertEqual(r["input_ips_sha1"], mods["faster_sapphire"]["files"][0]["sha1"])
+        self.assertEqual(r["rom_sha1"], "610b96a9c9a7d03d2bafb655e7560ccff1a6d894")  # Pokemon Ruby (U) v1.1
+        self.check_map(r, {4, 92, 96, 108, 112})
+        self.assertEqual(mods["faster_ruby_port"]["files"][0]["name"], ports.OUT_NAME)
+        self.assertEqual(mods["faster_ruby_port"]["files"][0]["version"], 1)
+
+    def test_make_needs_faster_sapphire_and_shows_how(self):
+        v = self.lib.get("faster_ruby_port")
+        self.assertFalse(v["available"])
+        self.assertEqual(v["make"]["from_mod"], "faster_sapphire")
+        self.assertFalse(v["make"]["have_source"])
+        self.assertIn("First add Faster Sapphire", v["make"]["text"])
+        self.assertIsNone(v["get_it"])
+        with self.assertRaisesRegex(ironmods.ModsError, "Add Faster Sapphire 1.0"):
+            self.lib.make_faster_ruby(self.write("Ruby.gba", b"x"))
+        with self.assertRaisesRegex(ironmods.ModsError, "isn't Faster Sapphire"):
+            self.lib.make_faster_ruby(self.write("Ruby.gba", b"x"), self.write("fs.ips", ips([(1, b"a")])))
+
+    def test_leafgreen_map_is_sane(self):
+        from ironmods import ports
+        r = ports.load_map("faster_leafgreen_port")
+        mods = {m["id"]: m for m in self.cat_mods()}
+        self.assertEqual(r["input_ips_sha1"], mods["faster_firered"]["files"][0]["sha1"])
+        self.assertEqual(r["rom_sha1"], "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e")  # Pokemon LeafGreen (U) v1.1
+        self.check_map(r)
+        lg = mods["faster_leafgreen_port"]
+        self.assertEqual(lg["files"][0]["name"], ports.PORTS["faster_leafgreen_port"]["out_name"])
+        self.assertEqual(lg["games"], ["leafgreen"])
+        self.assertTrue(lg.get("original"))
+
+    def test_make_leafgreen_needs_faster_firered(self):
+        v = self.lib.get("faster_leafgreen_port")
+        self.assertFalse(v["available"])
+        self.assertEqual(v["make"]["from_mod"], "faster_firered")
+        self.assertIn("First add Faster FireRed", v["make"]["text"])
+        with self.assertRaisesRegex(ironmods.ModsError, "Add Faster FireRed 1.3.2"):
+            self.lib.make_port("faster_leafgreen_port", self.write("LeafGreen.gba", b"x"))
+        with self.assertRaisesRegex(ironmods.ModsError, "isn't Faster FireRed"):
+            self.lib.make_port("faster_leafgreen_port", self.write("LeafGreen.gba", b"x"),
+                               self.write("ffr.ips", ips([(1, b"a")])))
+
+    @unittest.skipUnless(os.environ.get("IRONMODS_FASTER_FIRERED") and os.environ.get("IRONMODS_LEAFGREEN_ROM"),
+                         "set IRONMODS_FASTER_FIRERED and IRONMODS_LEAFGREEN_ROM to run the real port")
+    def test_real_leafgreen_port(self):
+        m = self.lib.make_port("faster_leafgreen_port", os.environ["IRONMODS_LEAFGREEN_ROM"],
+                               os.environ["IRONMODS_FASTER_FIRERED"])["added"][0]
+        self.assertEqual(m["id"], "faster_leafgreen_port")
+        self.assertEqual(m["match"], "sha1")
+        self.assertIsNone(m["make"])
+
+    @unittest.skipUnless(os.environ.get("IRONMODS_FASTER_SAPPHIRE") and os.environ.get("IRONMODS_RUBY_ROM"),
+                         "set IRONMODS_FASTER_SAPPHIRE and IRONMODS_RUBY_ROM to run the real port")
+    def test_real_port(self):
+        m = self.lib.make_faster_ruby(os.environ["IRONMODS_RUBY_ROM"], os.environ["IRONMODS_FASTER_SAPPHIRE"])["added"][0]
+        self.assertEqual(m["id"], "faster_ruby_port")
+        self.assertEqual(m["match"], "sha1")
+        self.assertEqual(m["target"], {"game": "ruby", "version": 1})
+        self.assertIsNone(m["make"])
 
 
 class LeadFollowerTests(unittest.TestCase):

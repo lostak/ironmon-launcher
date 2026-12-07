@@ -134,6 +134,69 @@
       }
     },
     {
+      "id": "faster_leafgreen_port",
+      "kind": "rom_patch",
+      "name": "Faster LeafGreen (port of Faster FireRed)",
+      "author": "DrMaple (Faster FireRed); port made on your computer",
+      "version": "1.3.2",
+      "description": "Faster FireRed's quality-of-life changes, ported to LeafGreen v1.1 on your own computer. Experimental.",
+      "homepage": "https://github.com/DrMaple/Faster-FireRed",
+      "info_url": "docs/GAME_PARITY.md",
+      "download": "",
+      "license": null,
+      "bundled": false,
+      "original": true,
+      "not_bundled_why": "Made on your computer from your own Faster FireRed download and LeafGreen ROM: it's DrMaple's work, so it isn't shipped or shared.",
+      "games": [
+        "leafgreen"
+      ],
+      "files": [
+        {
+          "name": "Faster LeafGreen (port of Faster FireRed 1.3.2).ips",
+          "format": "ips",
+          "size": 319876,
+          "sha1": "f7efb89570dea9f2adbab39ad70d956f28553a0e",
+          "game": "leafgreen",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "leafgreen",
+          "port"
+        ]
+      },
+      "made_from": {
+        "mod": "faster_firered",
+        "rom": "Pokemon LeafGreen v1.1 (rev 1, English)",
+        "tool": "tools/make_port.py"
+      },
+      "conflicts_with": [],
+      "ironmon": {
+        "category": "qol",
+        "rulesets": [
+          "standard",
+          "ultimate",
+          "kaizo",
+          "survival"
+        ],
+        "note": "Experimental port, not made or checked by DrMaple. Same rules as Faster FireRed: for Standard, Ultimate, Kaizo and Survival; a Viridian City NPC gives a one-time friendship boost the author says is against the spirit of the challenge. Play the opening and a PokeCenter once before a counted attempt."
+      },
+      "details": "Nobody has published a Faster LeafGreen, so this makes one from DrMaple's Faster FireRed 1.3.2. FireRed and LeafGreen are built from the same source, so the tool replays each FireRed change at the matching spot in LeafGreen and moves the pointers and calls it writes to match. It runs on your computer from your own files and only works on a clean English LeafGreen v1.1.",
+      "features": [
+        "Shorter intro and Oak's Parcel errand",
+        "Instant heal at the PC",
+        "Name Raters inside PokeCenters",
+        "Asks to reuse a Repel when one runs out",
+        "Guaranteed items in places that were random",
+        "Made from your own Faster FireRed and LeafGreen files",
+        "Experimental: try the opening once first"
+      ],
+      "screenshot": null,
+      "screenshot_url": null
+    },
+    {
       "id": "faster_firered_super_kaizo",
       "kind": "rom_patch",
       "name": "Faster FireRed Super Kaizo",
@@ -473,7 +536,7 @@
           "size": 12209,
           "sha1": "ca9da8e26ee35a831dea7fe4a8e9960692cf8b63",
           "game": "sapphire",
-          "version": null
+          "version": 1
         }
       ],
       "match": {
@@ -485,7 +548,7 @@
       "ironmon": {
         "category": "qol",
         "rulesets": "all",
-        "note": "The release doesn't say which Sapphire revision it targets; v1.0 is the usual one. Test a seed before a counted attempt."
+        "note": "The release says to apply it to Sapphire v1.1 (rev 1). Test a seed before a counted attempt."
       },
       "details": "Faster Sapphire brings Faster Emerald's intro and PokeCenter speed-ups to Sapphire. It's a small QoL patch that doesn't change the game's difficulty.",
       "features": [
@@ -512,6 +575,61 @@
           }
         ]
       }
+    },
+    {
+      "id": "faster_ruby_port",
+      "kind": "rom_patch",
+      "name": "Faster Ruby (port of Faster Sapphire)",
+      "author": "DrMaple (Faster Sapphire); port made on your computer",
+      "version": "1.0",
+      "description": "Faster Sapphire's intro and PokeCenter speed-ups, ported to Ruby v1.1 on your own computer. Experimental.",
+      "homepage": "https://github.com/DrMaple/ironmon-patches",
+      "info_url": "docs/GAME_PARITY.md",
+      "download": "",
+      "license": null,
+      "bundled": false,
+      "not_bundled_why": "Made on your computer from your own Faster Sapphire download and Ruby ROM: it's DrMaple's work, so it isn't shipped or shared.",
+      "games": [
+        "ruby"
+      ],
+      "files": [
+        {
+          "name": "Faster Ruby (port of Faster Sapphire 1.0).ips",
+          "format": "ips",
+          "size": 11728,
+          "sha1": "2e83659597a32569bd766869fa6b94ef622687a4",
+          "game": "ruby",
+          "version": 1
+        }
+      ],
+      "match": {
+        "all": [
+          "faster",
+          "ruby",
+          "port"
+        ]
+      },
+      "made_from": {
+        "mod": "faster_sapphire",
+        "rom": "Pokemon Ruby v1.1 (rev 1, English)",
+        "tool": "tools/port_faster_sapphire.py"
+      },
+      "ironmon": {
+        "category": "qol",
+        "rulesets": "all",
+        "note": "Experimental port, not made or checked by DrMaple. It was checked byte by byte against a clean Ruby v1.1, but play the intro, Littleroot and a PokeCenter once before a counted attempt."
+      },
+      "details": "Nobody has published a Faster Ruby, so this makes one from DrMaple's Faster Sapphire. Ruby and Sapphire are almost the same game, so the tool replays each Sapphire change at the matching spot in Ruby and moves the script pointers to match. It runs on your computer from your own files and only works on a clean English Ruby v1.1.",
+      "features": [
+        "Shorter intro (no Birch speech or truck)",
+        "Faster PokeCenter healing",
+        "Made from your own Faster Sapphire and Ruby files",
+        "Checked against a clean Ruby v1.1 before it's saved",
+        "Experimental: try the opening once first"
+      ],
+      "screenshot": null,
+      "screenshot_url": null,
+      "original": true
     },
     {
       "id": "majora_emerald_qol",
@@ -2265,7 +2383,7 @@
       "kind": "tracker_extension",
       "name": "Lead Follower",
       "author": "Ironmon app (original)",
-      "version": "1.2",
+      "version": "1.3",
       "description": "Your lead Pokemon walks behind you in the overworld, animated with the Tracker's own Walking Pals sprites. Purely cosmetic: it only reads game memory and draws over the screen.",
       "homepage": "",
       "info_url": "docs/LeadFollower.md",
@@ -2274,6 +2392,8 @@
       "bundled": true,
       "bundle_dir": "bundled/tracker/lead_follower",
       "games": [
+        "ruby",
+        "sapphire",
         "emerald",
         "firered",
         "leafgreen"
@@ -2291,7 +2411,7 @@
         "note": "BizHawk only. English Emerald and FireRed/LeafGreen (v1.0 and v1.1). Hidden while surfing, in battle and in menus. Never changes the game, so it is fine in every ruleset. Works with randomized seeds, unlike the follower ROM hacks."
       },
       "original": true,
-      "details": "Our own extension: your lead Pokemon walks behind you in the overworld in Emerald and FireRed/LeafGreen. It uses the Tracker's Walking Pals sprites and only reads game memory, so it never changes the game. It hides while surfing, in battle and in menus.",
+      "details": "Our own extension: your lead Pokemon walks behind you in the overworld in Ruby, Sapphire, Emerald and FireRed/LeafGreen. It uses the Tracker's Walking Pals sprites and only reads game memory, so it never changes the game. It hides while surfing, in battle and in menus.",
       "features": [
         "Lead Pokemon follows one tile behind",
         "Animated Walking Pals sprites",

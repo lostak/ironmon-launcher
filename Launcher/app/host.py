@@ -179,7 +179,7 @@ class Host:
         self.root.bind("<Map>", lambda e: self.root.after(50, self.show_current))
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.bind("<Escape>", lambda e: self.toggle_fullscreen(False) if self.fullscreen else None)
-        # Ctrl+1..7 are read in poll_keys (QA V3): a Tk binding only fires while Tk itself has the keyboard, not while
+        # Ctrl+1..8 are read in poll_keys (QA V3): a Tk binding only fires while Tk itself has the keyboard, not while
         # the docked page or BizHawk does, so the same keys did different things depending on what had focus.
         self.paint_tabs()
 
@@ -778,7 +778,7 @@ class Host:
 
     def poll_keys(self):
         """F11 / Esc work even while BizHawk has the keyboard (its window is a separate process). The Rules and
-        fullscreen keys are the player's (Controls panel); Esc and Ctrl+1..7 are fixed."""
+        fullscreen keys are the player's (Controls panel); Esc and Ctrl+1..8 are fixed."""
         from . import server  # up here: an import inside the branch below left `server` unbound for the key checks
         try:
             fg = w.user32.GetForegroundWindow()
@@ -802,7 +802,7 @@ class Host:
                 f11 = (w.user32.GetAsyncKeyState(full_vk) & 1 if full_vk else 0) or self.pad_pressed(full_pad)
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
                 grave = (w.user32.GetAsyncKeyState(rules_vk) & 1 if rules_vk else 0) or self.pad_pressed(rules_pad)
-                digits = [w.user32.GetAsyncKeyState(0x31 + i) & 1 for i in range(len(TABS))]  # 1..7, pressed since last poll
+                digits = [w.user32.GetAsyncKeyState(0x31 + i) & 1 for i in range(len(TABS))]  # 1..8, pressed since last poll
                 if server.capturing():  # the Controls panel is reading a key: it's for the binding, not for us
                     f11 = grave = esc = 0
                     digits = [0] * len(TABS)
