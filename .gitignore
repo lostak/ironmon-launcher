@@ -35,6 +35,7 @@
 # ROM folder: keep the per-game folders and their README.txt notes (core.ensure_rom_folders), nothing else
 /ROM/**
 !/ROM/*/
+!/ROM/Hacks/*/
 !/ROM/**/PUT_*ROM_HERE.txt
 !/ROM/**/README.txt
 !/ROM/**/.gitkeep

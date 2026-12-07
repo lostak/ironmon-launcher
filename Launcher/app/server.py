@@ -446,6 +446,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/picks":  # the player's 3 favorites and 1 nemesis, and the Gen 1-3 species for the picker
                 from . import picks as favpicks
                 return self.send(200, favpicks.status())
+            if u.path == "/api/dex/current":  # the game the Pokedex opens on (the one being played or last played)
+                from . import dex
+                return self.send(200, {"game": dex.current_game()})
+            if u.path == "/api/dex":  # one Gen 3 game's original data, read from the player's own clean ROM (dex.py)
+                from . import dex
+                return self.send(200, dex.data(q.get("game") or dex.current_game()))
             if u.path == "/api/hacks":  # ROM hacks (Unbound, Radical Red...): folders, what each needs, attempts
                 from . import hacks
                 return self.send(200, hacks.status())
@@ -757,9 +763,9 @@ class Handler(BaseHTTPRequestHandler):
                 SELECTION.update(game=game, ruleset=catalog.with_run(rs, run), t=time.time())
                 return self.send(200, {"ok": True})
             if u.path == "/api/nav":
-                if b.get("current") in ("play", "log", "stats", "mods", "help"):
+                if b.get("current") in ("play", "log", "stats", "dex", "mods", "help"):
                     NAV["current"] = b["current"]
-                if b.get("pick") in ("play", "game", "console", "log", "stats", "mods", "help"):
+                if b.get("pick") in ("play", "game", "console", "log", "stats", "dex", "mods", "help"):
                     NAV["pick"] = b["pick"]
                 return self.send(200, {"ok": True})
             if u.path.startswith("/api/mods/"):

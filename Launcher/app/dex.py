@@ -49,6 +49,10 @@ def enc(s):
 
 
 def dec(b):
+    return _dec(b).replace("POKéMON", "Pokémon").replace("POKé", "Poké")
+
+
+def _dec(b):
     out = []
     for x in b:
         if x == 0xFF:
@@ -90,7 +94,7 @@ def _gender(g):
         return "Always male"
     if g == 254:
         return "Always female"
-    f = round(g * 100 / 256 * 2) / 2
+    f = round(g / 256 * 8) * 12.5   # the ratios are eighths (31 = 12.5% female)
     return f"{100 - f:g}% male, {f:g}% female"
 
 

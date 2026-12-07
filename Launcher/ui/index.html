@@ -329,6 +329,35 @@ dialog.card{width:min(640px,94vw)}
 .heat i{display:block;aspect-ratio:1.6;border-radius:2px;background:var(--line)}
 .heat span{text-align:center}.heat b{font-weight:400;align-self:center}
 .lastnotes{font-size:12px;color:var(--mute);white-space:pre-line;max-height:4.5em;overflow:hidden}.lastnotes b{color:var(--ink)}
+/* Pokédex (dex.py): a list beside one entry, thin red frames, roomy rows, inline dropdowns; no pop-ups */
+.dexbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:8px}
+.dexbar label.inl{margin:0}.dexviews{display:flex;gap:6px}.dexbar input[type=search]{flex:1;min-width:220px}
+.dexwrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;margin-top:10px;align-items:start}
+.dexlist{border:1px solid var(--hot,var(--red));max-height:calc(100vh - 230px);min-height:300px;overflow:auto;background:var(--panel)}
+.dexlist button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:0;box-shadow:none}
+.dexlist button:hover{background:var(--soft)}.dexlist button.on{background:var(--soft);outline:2px solid var(--em);outline-offset:-2px}
+.dexlist .no{font:12px var(--mono);color:var(--mute)}.dexlist .tps{display:flex;gap:3px}
+.dexcard{border:1px solid var(--hot,var(--red));background:var(--panel);padding:18px 20px;display:grid;gap:16px}
+.dexcard h3{margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.dexcard h3 .no{font:14px var(--mono);color:var(--mute)}
+.dexcard h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.dexcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 24px}
+.tp{display:inline-block;padding:2px 8px;font:700 11px var(--mono);text-transform:uppercase;color:#111;border-radius:2px;white-space:nowrap}
+.dstat{display:grid;grid-template-columns:70px 34px 1fr;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.dstat .bar{height:8px;background:var(--well,var(--soft))}.dstat .bar i{display:block;height:100%;background:var(--em)}
+.dstat.tot{font-weight:700;margin-top:6px}
+.dinfo{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}.dinfo dt{color:var(--mute)}.dinfo dd{margin:0}
+.devo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.devo .arr{color:var(--mute);font-size:12px}
+.dexlink{color:var(--em);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font:inherit;box-shadow:none}
+table.dmt{width:100%;border-collapse:collapse;font-size:13px}table.dmt th{text-align:left;color:var(--mute);font-weight:400;padding:4px 8px;border-bottom:1px solid var(--line)}
+table.dmt td{padding:5px 8px;border-bottom:1px solid var(--line)}table.dmt td.n{text-align:right;font-family:var(--mono)}
+table.dmt tr.desc td{color:var(--mute);border-bottom:1px solid var(--line);padding-top:0}
+.dweak{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;font-size:13px}
+.dweak b{font-family:var(--mono)}
+.dlinks{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px}
+.dchart{border-collapse:collapse;font:11px var(--mono)}.dchart th,.dchart td{border:1px solid var(--line);padding:0;width:30px;height:26px;text-align:center}
+.dchart th.rot{height:80px;vertical-align:bottom}.dchart th.rot span{writing-mode:vertical-rl;transform:rotate(180deg);padding:4px 0}
+.dchart td.x2{background:#2f6b2f;color:#fff}.dchart td.x5{background:#7a2b2b;color:#fff}.dchart td.x0{background:#111;color:#bbb}
+@media (max-width:900px){.dexwrap{grid-template-columns:1fr}.dexlist{max-height:260px}}
 /* ROM hacks (hacks.py) */
 .hacks{margin-top:18px}.hacks h3{margin:0 0 4px}.hacks .hlist{display:grid;gap:8px;margin-top:8px}
 .hack{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
@@ -470,7 +499,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
 <body>
 <header>
   <h1 class="brand"><img src="/assets/logo.png" alt="">Ironmon Launcher</h1>
-  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button><button id="streamBtn" class="streambtn" aria-pressed="false" title="Stream mode: the OBS overlay on, your folder paths hidden, attempt counters for OBS">Stream mode</button></nav>
+  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabDex">Pokédex</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button><button id="streamBtn" class="streambtn" aria-pressed="false" title="Stream mode: the OBS overlay on, your folder paths hidden, attempt counters for OBS">Stream mode</button></nav>
   <div class="right" id="hdrRight"></div>
 </header>
 <main>
@@ -529,6 +558,17 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="note" id="backupNote" style="text-align:right;margin-top:6px">
     </div>
     <div id="tbl"></div>
+  </section>
+  <section id="dex" hidden>
+    <div class="dexbar">
+      <label class="inl">Game<select id="dexGame" aria-label="Game"></select></label>
+      <div class="dexviews" role="tablist" aria-label="Pokédex view">
+        <button type="button" class="chip on" data-dv="mon" role="tab" aria-selected="true">Pokémon</button><button type="button" class="chip" data-dv="move" role="tab" aria-selected="false">Moves</button><button type="button" class="chip" data-dv="type" role="tab" aria-selected="false">Types</button>
+      </div>
+      <input id="dexSearch" type="search" placeholder="Search: name, #, type, ability, move" autocomplete="off" aria-label="Search the Pokédex">
+    </div>
+    <div class="note" id="dexNote"></div>
+    <div id="dexBody"><div class="note">Loading…</div></div>
   </section>
   <section id="mods" hidden><div id="modsBody"><div class="note">Loading mods…</div></div></section>
   <section id="help" hidden>
@@ -972,6 +1012,94 @@ function renderKeysRow(d){
     <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
 }
 api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
+// ---------------------------------------------------------------- Pokédex (app/dex.py)
+// Original game data read from the player's own clean ROM; links out for the rest. Never the seed or its log.
+const TYPEC={Normal:"#a8a878",Fighting:"#d0503c",Flying:"#a890f0",Poison:"#b45ab4",Ground:"#e0c068",Rock:"#b8a038",
+  Bug:"#a8b820",Ghost:"#8c74b4",Steel:"#b8b8d0",Fire:"#f08030",Water:"#6890f0",Grass:"#78c850",Electric:"#f8d030",
+  Psychic:"#f85888",Ice:"#98d8d8",Dragon:"#8c64f8",Dark:"#8c7464"};
+const tpill=t=>`<span class="tp" style="background:${TYPEC[t]||"#999"}">${esc(t)}</span>`;
+let DEX=null,dexGame="",dexView="mon",dexSel=1,dexMoveOpen=0;
+function dexLinks(name,n,kind){
+  const slug=s=>s.toLowerCase().replace("♀","-f").replace("♂","-m").replace(/['.]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  if(kind==="move")return {Bulbapedia:`https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(name.replace(/ /g,"_"))}_(move)`,
+    Serebii:`https://www.serebii.net/attackdex/${name.toLowerCase().replace(/[^a-z]/g,"")}.shtml`,PokemonDB:`https://pokemondb.net/move/${slug(name)}`};
+  return {Bulbapedia:`https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(name.replace(/ /g,"_"))}_(Pok%C3%A9mon)`,
+    Serebii:`https://www.serebii.net/pokedex-rs/${String(n).padStart(3,"0")}.shtml`,PokemonDB:`https://pokemondb.net/pokedex/${slug(name)}`};
+}
+const linkRow=l=>`<div class="dlinks">Read more: ${Object.entries(l).map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`).join("")}</div>`;
+async function loadDex(game){
+  if(!G)await loadGames();
+  const sel=$("dexGame");
+  if(!sel.options.length)sel.innerHTML=G.games.filter(g=>g.gen===3).map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  game=game||dexGame||(await api("/api/dex/current")).game;
+  if(DEX&&DEX.gameId===game){renderDex();return}
+  dexGame=game;sel.value=game;$("dexBody").innerHTML=`<div class="note">Reading ${esc((gameById(game)||{}).name||game)}…</div>`;
+  DEX=await api("/api/dex?game="+encodeURIComponent(game));DEX.gameId=game;renderDex();
+}
+function dexMove(id){return DEX.moves[id-1]}
+function dexMatch(s,q){
+  if(!q)return true;q=q.toLowerCase().trim();
+  if(/^#?\d+$/.test(q))return String(s.n)===q.replace("#","");
+  return s.name.toLowerCase().includes(q)||s.types.some(t=>t.toLowerCase()===q)||s.abilities.some(a=>a.toLowerCase().includes(q))
+    ||s.learn.some(([lv,m])=>dexMove(m).name.toLowerCase()===q)||s.tm.some(k=>dexMove(DEX.tms[k].move).name.toLowerCase()===q);
+}
+function dexMult(atk,types){return types.reduce((m,d)=>{const r=DEX.chart.find(c=>c[0]===atk&&c[1]===d);return m*(r?r[2]:1)},1)}
+function renderDex(){
+  const d=DEX,q=$("dexSearch").value;
+  if(d.error){$("dexNote").textContent="";$("dexBody").innerHTML=`<div class="banner warn"><div class="grow">${esc(d.error)}</div></div>`;return}
+  $("dexNote").innerHTML=`Original ${esc(d.game)} data, read from your own ${esc(d.source)} ROM. In a randomized run your Pokémon's types, stats, abilities and moves are different: this is the unchanged game, and the Pokédex never looks at your seed.${d.note?" "+esc(d.note):""}`;
+  document.querySelectorAll("[data-dv]").forEach(b=>{const on=b.dataset.dv===dexView;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+  $("dexSearch").placeholder=dexView==="move"?"Search: move name, type, Physical/Special/Status":"Search: name, #, type, ability, move";
+  if(dexView==="type")return renderDexTypes();
+  if(dexView==="move")return renderDexMoves(q);
+  const list=d.species.filter(s=>dexMatch(s,q));
+  if(list.length&&!list.some(s=>s.n===dexSel))dexSel=list[0].n;
+  $("dexBody").innerHTML=`<div class="dexwrap"><div class="dexlist" role="listbox" aria-label="Pokémon">${list.map(s=>`<button type="button" role="option" aria-selected="${s.n===dexSel}" class="${s.n===dexSel?"on":""}" data-mon="${s.n}"><span class="no">#${String(s.n).padStart(3,"0")}</span><span>${esc(s.name)}</span><span class="tps">${s.types.map(t=>`<i class="tp" style="background:${TYPEC[t]};padding:0;width:10px;height:10px" title="${t}"></i>`).join("")}</span></button>`).join("")||`<div class="note" style="padding:12px">Nothing matches.</div>`}</div>
+    <div id="dexCard">${list.length?dexCard(d.species.find(s=>s.n===dexSel)):""}</div></div>`;
+  const on=$("dexBody").querySelector(".dexlist .on");if(on)on.scrollIntoView({block:"nearest"});
+}
+function dexCard(s){
+  const d=DEX,byN=n=>d.species.find(x=>x.n===n),ab=a=>d.abilities.find(x=>x.name===a);
+  const stat=(k,v,max)=>`<div class="dstat"><span>${k}</span><b>${v}</b><span class="bar"><i style="width:${Math.min(100,v/max*100)}%"></i></span></div>`;
+  const chain=[];let root=s;while(root.from&&byN(root.from))root=byN(root.from);
+  const walk=(x,how)=>{chain.push({x,how});for(const e of x.evos)walk(byN(e.to),e.how)};walk(root,"");
+  const monBtn=x=>x.n===s.n?`<b>${esc(x.name)}</b>`:`<button type="button" class="dexlink" data-mon="${x.n}">${esc(x.name)}</button>`;
+  const mult=d.types.map(t=>[t,dexMult(t,s.types)]).filter(([t,m])=>m!==1).sort((a,b)=>b[1]-a[1]);
+  const fm=m=>m===0.25?"¼":m===0.5?"½":m;
+  const mrow=(lv,id)=>{const m=dexMove(id);return `<tr><td class="n">${lv}</td><td><button type="button" class="dexlink" data-move="${id}">${esc(m.name)}</button></td><td>${tpill(m.type)}</td><td>${m.cat}</td><td class="n">${m.power||"–"}</td><td class="n">${m.acc||"–"}</td><td class="n">${m.pp}</td></tr>`};
+  return `<article class="dexcard" aria-labelledby="dexName"><h3><span class="no">#${String(s.n).padStart(3,"0")}</span><span id="dexName">${esc(s.name)}</span>${s.types.map(tpill).join(" ")}${s.legendary?`<span class="pill">Legendary</span>`:""}</h3>
+    <div class="dexcols"><div><h4>Base stats</h4>${s.stats.map((v,i)=>stat(["HP","Attack","Defense","Sp. Atk","Sp. Def","Speed"][i],v,180)).join("")}<div class="dstat tot"><span>Total</span><b>${s.bst}</b><span></span></div></div>
+    <div><h4>Abilities</h4>${s.abilities.map(a=>`<div style="margin-bottom:6px"><b>${esc(a)}</b><br><span class="note">${esc((ab(a)||{}).desc||"")}</span></div>`).join("")}
+      <h4 style="margin-top:12px">Details</h4><dl class="dinfo"><dt>Catch rate</dt><dd>${s.catch}</dd><dt>Growth</dt><dd>${esc(s.growth)}</dd><dt>Gender</dt><dd>${esc(s.gender)}</dd><dt>Egg groups</dt><dd>${esc(s.egg.join(", ")||"–")}</dd><dt>Base friendship</dt><dd>${s.friendship}</dd><dt>EV yield</dt><dd>${s.evYield.map((v,i)=>v?`${v} ${["HP","Atk","Def","SpA","SpD","Spe"][i]}`:"").filter(Boolean).join(", ")||"–"}</dd>${s.held.length?`<dt>Held in the wild</dt><dd>${esc(s.held.join(", "))}</dd>`:""}<dt>Exp. yield</dt><dd>${s.exp}</dd></dl></div></div>
+    ${chain.length>1?`<div><h4>Evolution</h4><div class="devo">${chain.map((c,i)=>(i?`<span class="arr">→ ${esc(c.how)} →</span>`:"")+monBtn(c.x)).join(" ")}</div></div>`:`<div><h4>Evolution</h4><div class="note">Doesn't evolve.</div></div>`}
+    <div><h4>Type matchups (damage taken)</h4>${mult.length?`<div class="dweak">${mult.map(([t,m])=>`<span>${tpill(t)} <b>×${fm(m)}</b></span>`).join("")}</div>`:`<div class="note">Everything does normal damage.</div>`}</div>
+    <div><h4>Level-up moves</h4><table class="dmt"><thead><tr><th>Lv</th><th>Move</th><th>Type</th><th>Kind</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${s.learn.map(([lv,m])=>mrow(lv,m)).join("")}</tbody></table></div>
+    ${d.hasTmCompat?`<div><h4>TMs and HMs</h4>${s.tm.length?`<table class="dmt"><thead><tr><th>TM</th><th>Move</th><th>Type</th><th>Kind</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${s.tm.map(k=>mrow(d.tms[k].tm,d.tms[k].move)).join("")}</tbody></table>`:`<div class="note">None.</div>`}</div>`:""}
+    ${linkRow(dexLinks(s.name,s.n))}</article>`;
+}
+function renderDexMoves(q){
+  const d=DEX;q=(q||"").toLowerCase().trim();
+  const list=d.moves.filter(m=>!q||m.name.toLowerCase().includes(q)||m.type.toLowerCase()===q||m.cat.toLowerCase()===q);
+  $("dexBody").innerHTML=`<div class="dexcard" style="margin-top:10px"><table class="dmt"><thead><tr><th>Move</th><th>Type</th><th>Kind</th><th>Pow</th><th>Acc</th><th>PP</th><th>Priority</th></tr></thead><tbody>${list.map(m=>`<tr><td><button type="button" class="dexlink" data-move="${m.id}" aria-expanded="${dexMoveOpen===m.id}">${esc(m.name)}</button></td><td>${tpill(m.type)}</td><td>${m.cat}</td><td class="n">${m.power||"–"}</td><td class="n">${m.acc||"–"}</td><td class="n">${m.pp}</td><td class="n">${m.prio||""}</td></tr>${dexMoveOpen===m.id?`<tr class="desc"><td colspan="7">${esc(m.desc||"")}${m.chance?` (${m.chance}% chance)`:""}${m.contact?" Makes contact.":""} ${linkRow(dexLinks(m.name,0,"move"))}<div class="note" style="margin-top:6px">Learned by: ${d.species.filter(s=>s.learn.some(x=>x[1]===m.id)).map(s=>`<button type="button" class="dexlink" data-mon="${s.n}">${esc(s.name)}</button>`).join(", ")||"no one by level-up"}</div></td></tr>`:""}`).join("")}</tbody></table>${list.length?"":`<div class="note">Nothing matches.</div>`}</div>`;
+}
+function renderDexTypes(){
+  const t=DEX.types;
+  $("dexBody").innerHTML=`<div class="dexcard" style="margin-top:10px;overflow:auto"><div class="note">Attacking type down the side, defending type across the top. Green ×2, red ½, black: no effect.</div>
+    <table class="dchart"><thead><tr><th></th>${t.map(x=>`<th class="rot"><span>${x}</span></th>`).join("")}</tr></thead><tbody>${t.map(a=>`<tr><th style="width:auto;padding:0 6px;text-align:right">${tpill(a)}</th>${t.map(dd=>{const m=dexMult(a,[dd]);return `<td class="${m===2?"x2":m===0.5?"x5":m===0?"x0":""}" title="${a} → ${dd}: ×${m}">${m===1?"":m===0.5?"½":m}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+$("dexGame").onchange=e=>{DEX=null;dexGame=e.target.value;loadDex(dexGame)};
+$("dexSearch").oninput=()=>{if(DEX)renderDex()};
+document.querySelector(".dexviews").onclick=e=>{const b=e.target.closest("[data-dv]");if(b){dexView=b.dataset.dv;renderDex()}};
+$("dexBody").onclick=e=>{
+  const m=e.target.closest("[data-mon]");if(m){dexSel=+m.dataset.mon;if(dexView!=="mon"){dexView="mon";$("dexSearch").value=""}
+    if(!DEX.species.filter(s=>dexMatch(s,$("dexSearch").value)).some(s=>s.n===dexSel))$("dexSearch").value="";renderDex();$("dexCard")&&$("dexCard").scrollIntoView({block:"nearest"});return}
+  const mv=e.target.closest("[data-move]");if(mv){const id=+mv.dataset.move;if(dexView!=="move"){dexView="move";$("dexSearch").value=dexMove(id).name}dexMoveOpen=dexMoveOpen===id&&dexView==="move"&&e.target.closest(".dmt")&&!e.target.closest(".dexcard #dexName")?0:id;renderDex()}
+};
+$("dexBody").addEventListener("keydown",e=>{  // arrow keys walk the list
+  if(dexView!=="mon"||!["ArrowDown","ArrowUp"].includes(e.key)||!e.target.closest(".dexlist"))return;
+  const bs=[...$("dexBody").querySelectorAll(".dexlist button")],i=bs.findIndex(b=>b.classList.contains("on"));
+  const n=bs[Math.max(0,Math.min(bs.length-1,i+(e.key==="ArrowDown"?1:-1)))];if(n){e.preventDefault();dexSel=+n.dataset.mon;renderDex();const f=$("dexBody").querySelector(".dexlist .on");f&&f.focus()}
+});
 // ---------------------------------------------------------------- ROM hacks: Gen 3 .gba hacks (Unbound, Radical Red...)
 // Each has a folder under ROM\Hacks for its patch; the launcher patches the player's own clean ROM. Played as they
 // are: Randomizer ZX and the Ironmon Tracker only understand the original games, so the card says so.
@@ -1166,7 +1294,7 @@ async function checkNews(tries){
   let r;try{r=await api("/api/whatsnew")}catch(e){return}
   NEWS=(r&&r.entries)||[];if(!NEWS.length)return;
   if(document.querySelector("dialog[open]")){if((tries||0)<20)setTimeout(()=>checkNews((tries||0)+1),15000);return}  // after the recap
-  const TABN={play:"Play",log:"Attempt log",stats:"Stats",mods:"Mods",help:"Help"};
+  const TABN={play:"Play",log:"Attempt log",stats:"Stats",dex:"Pokédex",mods:"Mods",help:"Help"};
   $("newsTitle").textContent=NEWS[0].title||"What's new";
   $("newsBody").innerHTML="<ul>"+NEWS.flatMap(e=>e.items).map(i=>`<li><b>${esc(i.title)}</b>${i.tab&&TABN[i.tab]?
     `<button type="button" data-tab="${esc(i.tab)}">${esc(TABN[i.tab])}</button>`:""}<span>${esc(i.text)}</span></li>`).join("")+"</ul>";
@@ -1504,10 +1632,10 @@ $("f").onsubmit=async e=>{e.preventDefault();
 
 // ---------------------------------------------------------------- tabs + refresh
 function tab(name,fromHost){if(!fromHost&&EMBEDDED)fetch("/api/nav",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current:name})});
-  curTab=name;for(const t of ["play","log","stats","mods","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
+  curTab=name;for(const t of ["play","log","stats","dex","mods","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
   if(!$("jobBanner").querySelector(".spin"))showJob("");  // a finished launch's message belongs to the tab it was shown on
-  if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="mods")loadMods();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
-$("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabHelp").onclick=()=>tab("help");$("tabMods").onclick=()=>tab("mods");
+  if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="dex")loadDex();else if(name==="mods")loadMods();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
+$("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabDex").onclick=()=>tab("dex");$("tabHelp").onclick=()=>tab("help");$("tabMods").onclick=()=>tab("mods");
 
 // ---------------------------------------------------------------- stats (modules/stats)
 let statsF={};

@@ -334,7 +334,9 @@ def find_rom(game_id):
     hits = require_romtools().find_roms(game_folder(game_id), game_id)
     if not hits:
         return None
-    h = hits[0]
+    # the best status first (clean, then patched...), and within it a plain ROM before a zip of the same game
+    h = min(enumerate(hits), key=lambda ih: (hits[0].get("status") != ih[1].get("status"),
+                                            ih[1]["path"].lower().endswith(".zip"), ih[0]))[1]
     return {"path": h["path"], "ok": bool(h.get("ok")), "version": h.get("version") or 0,
             "name": os.path.basename(h["path"]), "status": h.get("status"), "problems": h.get("problems") or []}
 
@@ -436,6 +438,26 @@ def cache_ok(path):
         return False
 
 
+def raw_rom(path, label):
+    """A ROM that's still zipped (ROM\\Ruby\\*.zip) as a plain file the emulator, randomizer and Tracker can read:
+    the ROM inside, unpacked once into the cache. A plain ROM comes back unchanged. Before 2026-12-07 an Original
+    run copied the .zip itself, so the Tracker saw an unknown game ("This game is unsupported")."""
+    if not path.lower().endswith(".zip"):
+        return path
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        inner = [n for n in z.namelist() if n.lower().endswith((".gba", ".gb", ".gbc"))]
+        if len(inner) != 1:
+            raise LaunchError(f"{os.path.basename(path)} should hold exactly one ROM. Unzip it into the folder instead.")
+        data = z.read(inner[0])
+    out = os.path.join(CACHE, f"{label} unzipped {file_key(data)}{os.path.splitext(inner[0])[1].lower()}")
+    if not cache_ok(out):
+        os.makedirs(CACHE, exist_ok=True)
+        write_atomic(out, data)
+        mark_cache(out)
+    return out
+
+
 def source_rom(game_id, rs_id, progress=lambda m: None):
     """Builds (once, cached) the ROM every seed for this game+ruleset is randomized from:
     vanilla ROM, plus any patches, plus the 60% level boost prerequisite step. Shared by every run of the pair."""
@@ -447,7 +469,7 @@ def source_rom(game_id, rs_id, progress=lambda m: None):
         raise LaunchError(f"No {g['name']} ROM found. Put yours in {game_folder(game_id)} (any file name works).")
     if not rom["ok"]:
         raise LaunchError(f"{rom['name']} doesn't look like Pokemon {g['name']}. Check the ROM in {game_folder(game_id)}.")
-    path = rom["path"]
+    path = raw_rom(rom["path"], g["name"])
     ext = os.path.splitext(path)[1].lower()
     if r.get("vanilla"):  # Original: the ROM exactly as it is (no ruleset patches, no ROM mods)
         return path
@@ -973,7 +995,12 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     if new_seed or not os.path.exists(rom):
         rom, attempt = roll(game_id, rs_id, progress)
         clear_save(rom)
+    elif _is_zip(rom) and not _is_zip(src) and catalog.ruleset(game_id, catalog.base_ruleset(rs_id)).get("vanilla"):
+        # an Original run made before 2026-12-07 holds the zipped ROM: swap in the real one, same attempt, same save
+        progress("Unpacking the original game")
+        write_atomic(rom, read_bytes(src))
     if g["gen"] == 3:
+        tracker_check(rom)
         configure_tracker(game_id, rs_id, src, attempt)
         ensure_tracker_theme()
         sync_mods()
@@ -999,6 +1026,63 @@ def launch(game_id, rs_id, new_seed=False, progress=lambda m: None):
     progress("Opening BizHawk")
     open_bizhawk(rom, lua)
     return {"rom": rom, "attempt": attempt}
+
+
+def _is_zip(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read(4) == b"PK\x03\x04"
+    except OSError:
+        return False
+
+
+TRACKER_CODES = ("AXV", "AXP", "BPE", "BPR", "BPG")  # Ruby, Sapphire, Emerald, FireRed, LeafGreen (any language)
+
+
+def tracker_check(rom):
+    """The Ironmon Tracker shows a popup ("This game is unsupported") for a ROM it doesn't know. Say it here
+    instead, before BizHawk opens, so that dialog never appears."""
+    try:
+        with open(rom, "rb") as f:
+            head = f.read(0xC0)
+    except OSError:
+        head = b""
+    name = os.path.basename(rom)
+    if head[:4] == b"PK":
+        raise LaunchError(f"{name} is still zipped, so the Tracker can't read it. Start a new seed for this run.")
+    support = trackerplus_support()
+    if support:  # the installed Tracker's own version list (modules/trackerplus/support.py)
+        try:
+            res = support.check(head)
+        except Exception:
+            res = None
+        if res and not res.get("supported"):
+            raise LaunchError(f"{name}: {res.get('reason') or 'the Tracker does not support it'}. "
+                              "Check the ROM in its folder.")
+        if res:
+            return
+    code = head[0xAC:0xB0].decode("ascii", "replace") if len(head) >= 0xC0 else ""
+    if len(head) < 0xC0 or head[0xB2] != 0x96 or code[:3] not in TRACKER_CODES:
+        raise LaunchError(f"{name} isn't a Gen 3 game the Tracker knows. Check the ROM in its folder.")
+
+
+_support = None
+
+
+def trackerplus_support():
+    """modules/trackerplus/support.py: can the installed Tracker read this ROM? None if the module isn't there."""
+    global _support
+    if _support is None:
+        try:
+            import importlib.util
+            path = os.path.join(ROOT, "modules", "trackerplus", "support.py")
+            spec = importlib.util.spec_from_file_location("trackerplus_support", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _support = mod
+        except Exception:
+            _support = False
+    return _support or None
 
 
 def open_bizhawk(rom, lua=None):
@@ -1063,7 +1147,7 @@ def adopt_dropped_roms(rt=None):
         return []
     adopted = []
     for base, _dirs, files in os.walk(DROP_ROMS):
-        for name in sorted(files):
+        for name in sorted(files, key=lambda n: (n.lower().endswith(".zip"), n.lower())):  # a .gba before a .zip
             if os.path.splitext(name)[1].lower() not in ROM_EXTS:
                 continue
             src = os.path.join(base, name)
@@ -1077,11 +1161,21 @@ def adopt_dropped_roms(rt=None):
             if rt.find_roms(game_folder(gid), gid):
                 continue  # that game already has a ROM: leave it alone
             dst = os.path.join(game_folder(gid), name)
+            zipped = name.lower().endswith(".zip")
+            if zipped:  # store the ROM itself, not the zip (2026-12-07: a copied .zip reached the Tracker unread)
+                try:
+                    data = rt.roms.read_rom_bytes(src)
+                except Exception:
+                    continue
+                dst = os.path.splitext(dst)[0] + catalog.GAME[gid]["exts"][0]
             if os.path.exists(dst):
                 continue
             os.makedirs(game_folder(gid), exist_ok=True)
-            shutil.copy2(src, dst + ".part")
-            os.replace(dst + ".part", dst)
+            if zipped:
+                write_atomic(dst, data)
+            else:
+                shutil.copy2(src, dst + ".part")
+                os.replace(dst + ".part", dst)
             _log(f"Added the {catalog.GAME[gid]['name']} ROM from {src}")
             adopted.append(gid)
     adopt_dropped_patches()

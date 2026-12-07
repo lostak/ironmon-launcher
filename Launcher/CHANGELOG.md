@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07: Ruby fix
+
+- **Ruby showed the Tracker's "This game is unsupported" popup with white panes.** The launcher had adopted `Pokemon - Ruby Version (U) (V1.1).zip` from the OneDrive drop folder and an Original run copied the zip itself as `Ruby Original AutoRandomized.gba`, so BizHawk loaded nothing. Now: ROMs adopted from a zip are stored unzipped, a .gba is taken before a .zip, `core.raw_rom` unpacks any zipped ROM into the cache before it's used, a run file that is still a zip is swapped for the real ROM (same attempt, same save), and `core.tracker_check` asks `modules/trackerplus/support.py` whether the installed Tracker reads the ROM before BizHawk opens. A ROM it can't read stops with a message in the launcher instead of the Tracker's popup. Tests: test_zipped_rom (4).
+
 ## 2026-12-05: ROM hacks, layout polish
 
 - **ROM hacks** (`app/hacks.py`, Play tab under "ROM hacks"): Gen 3 .gba hacks played from the launcher. `ROM\Hacks`

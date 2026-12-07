@@ -107,6 +107,21 @@ run\t<romHash>-<trainerID>
 - When a new run is detected, the old file is moved to `TPTimeline_previous.txt`.
 - Stats could read it to build per-run timelines. Nothing does yet.
 
+## Which ROMs a tracker can read (`support.py`)
+
+`support.check(path_or_bytes)` (a .zip holding one ROM works too) returns `{tracker: "ironmon-tracker" | "gen12" |
+None, supported, verified, game, version, reason}`, so the launcher can start a game the tracker can't read without the
+Lua instead of getting the Tracker's "This game is unsupported" popup. Gen 3 reads the installed Tracker's own
+`GameSettings.RomVersions` each time (game code at 0xAC plus the word at 0xBC, exactly as the Tracker matches), so a
+Tracker update is picked up. Gen 1/2 goes to `modules/gen12/gen12/support.py` (pret SHA-1s of the English carts are
+"verified"; Japanese carts are unsupported; other files of a known title are supported but unverified).
+
+Audit (2026-12-07), Tracker v9.4.0: every English release the launcher offers is supported in full: Ruby and
+Sapphire 1.0/1.1/1.2, Emerald, FireRed 1.0/1.1 (plus its Spanish, Italian, French, German and Japanese releases) and
+LeafGreen 1.0/1.1; the owner's Ruby (U) 1.1, Emerald and LeafGreen 1.1 all check as supported. Not supported by the
+Tracker: non-English Ruby, Sapphire, Emerald and LeafGreen. Gen 1/2: the English Red, Blue, Yellow, Gold, Silver and
+Crystal (1.0, 1.1, Australia). All Tracker Plus extensions cover Ruby/Sapphire, Emerald and FireRed/LeafGreen.
+
 ## Encounter Odds file
 
 Saved to `Ironmon-Tracker\extensions\TPEncounterOdds.txt` (UTF-8), started over for each new seed:

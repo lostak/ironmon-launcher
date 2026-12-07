@@ -86,6 +86,7 @@ class SavesBase(unittest.TestCase):
                 mock.patch.object(core, "source_rom", return_value=rom), \
                 mock.patch.object(core, "roll", side_effect=fake_roll), \
                 mock.patch.object(core, "configure_tracker"), mock.patch.object(core, "ensure_tracker_theme"), \
+                mock.patch.object(core, "tracker_check"), \
                 mock.patch.object(core, "sync_mods"), mock.patch.object(core, "mods_lib", return_value=None), \
                 mock.patch.object(core, "ensure_controls"), mock.patch.object(core, "_raise_when_open"), \
                 mock.patch.object(gen12_link, "start", return_value="bridge.lua"), \

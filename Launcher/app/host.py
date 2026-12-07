@@ -30,8 +30,8 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 # One tab bar for everything: the launcher page's own tabs (its header is hidden inside this window) plus
 # the game and its console. Page tabs all show the page and tell it which of its tabs to show.
 TABS = (("play", "Play"), ("game", "Game"), ("console", "Console"), ("log", "Attempt log"), ("stats", "Stats"),
-        ("mods", "Mods"), ("help", "Help"))
-PAGE_TABS = {"play", "log", "stats", "mods", "help"}
+        ("dex", "Dex"), ("mods", "Mods"), ("help", "Help"))
+PAGE_TABS = {"play", "log", "stats", "dex", "mods", "help"}
 BAR_H, BAR_STEP = 78, 22  # top bar height and the drop of the Pokedex lid's angled step, in px
 MONO = "Consolas"  # becomes Cascadia Mono when Windows has it (checked once Tk is up)
 FRAME = 7  # the red shell frame round every tab, in px
