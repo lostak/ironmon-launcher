@@ -87,6 +87,11 @@ def chrome_colours(skin):
 
 class Host:
     def __init__(self, page_title, open_page, on_tick=None):
+        try:
+            from . import server
+            server.HOSTED["on"] = True
+        except Exception:
+            pass
         self.page_title = page_title
         self.open_page = open_page
         self.on_tick = on_tick
@@ -635,7 +640,7 @@ class Host:
             lab.configure(bg=self.C["accent"] if on else self.C["bar"], image=pixfont.image(text, fg, 2))
             line.configure(bg=self.C["shadow"] if on else self.C["bar"])
         # narrow window (QA Q13): short labels and no wordmark, so nothing in the bar gets clipped
-        compact = self.root.winfo_width() < 1240
+        compact = self.root.winfo_width() < 1400  # 1240 before the Dex tab (2026-12-08: "Game running" was clipped at 1330)
         if compact != getattr(self, "compact", None):
             self.compact = compact
             self.label_keys()

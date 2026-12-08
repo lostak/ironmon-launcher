@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08: one tab bar again
+
+- **No Edge sign-in card on a fresh install:** a new window profile showed Edge's "We are now syncing your browsing data" card over the launcher. The page now opens with `--disable-sync` and the implicit sign-in features off (checked with a brand-new profile: no card).
+- **Pokédex: sort** by Dex no., Total, any base stat or name; the list shows the value it's sorted by.
+- Title bar checked live on a sandbox copy at 1100, 1280 and 1366 px: all eight tabs fit.
+- **The window's tabs stopped working and the page showed its own tab row.** Starting the launcher while it was still opening found the port in use but no window yet, so it opened a plain page (no `?embedded`), and the window docked that page and closed the real one. Now a second start waits up to 30 s for the window and opens a page only when the running copy has none (`hosted` from `/api/nav?seq=-1`). The page also asks the server and follows the window's tab bar whenever the window is running, with or without `?embedded`. Tests: test_one_tab_bar (3).
+- The title bar switches to short labels below 1400 px (was 1240): with the Dex tab, "Game running" was clipped at 1330.
+- Mods: the Faster Ruby card's Make it / Get Faster Sapphire part sits on its own row instead of squeezing the card into a narrow column; the source mod (another game's) is sent along so its download buttons show.
+
 ## 2026-12-07: Ruby fix, Pokédex, no popups
 
 - **Pokédex tab** (`app/dex.py`, `/api/dex`): species, moves, abilities, types, evolutions, learnsets and the type chart read from the player's own Gen 3 ROM by byte signatures, cached in data/cache. A missing ROM falls back to its sibling (Sapphire from Ruby, FireRed from LeafGreen) with a note. Links out to Bulbapedia, Serebii and PokémonDB. Proper-case move and ability names from the Tracker's data files (`tools/make_dexnames.py`). Tests: test_dex (5).

@@ -54,6 +54,9 @@ job_lock = threading.Lock()
 # (Play, Attempt log, Stats, Mods, Help). The window asks for a tab here; the page waits on /api/nav and
 # switches at once, and reports back which tab it shows (it can also change tabs itself, e.g. a ? link).
 NAV = {"seq": 0, "want": None, "current": "play", "pick": None}  # pick: a tab for the window to switch to
+# The Ironmon window (host.py) is running: a page docked in it follows its tab bar even when it was opened without
+# ?embedded (2026-12-08: a second start of the launcher opened a plain page and the window docked that one)
+HOSTED = {"on": False}
 _nav_cond = threading.Condition()
 
 
@@ -384,7 +387,8 @@ class Handler(BaseHTTPRequestHandler):
                     seq = int(q.get("seq", "-1"))
                 except ValueError:
                     seq = -1
-                return self.send(200, wait_nav(seq) if seq >= 0 else {"seq": NAV["seq"], "want": None})
+                return self.send(200, wait_nav(seq) if seq >= 0 else {"seq": NAV["seq"], "want": None,
+                                                                         "hosted": HOSTED["on"]})
             if u.path == "/api/mods/doc":
                 # a bundled mod's own notes (a local .md listed as its info_url), shown inside its details dropdown
                 lib = core.mods_lib()
@@ -428,7 +432,16 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     core.note_error("server mods presets")
                     presets = []
-                return self.send(200, {"mods": lib.list(game=game), "check": lib.check(game, mode), "scan": scan,
+                mods = lib.list(game=game)
+                ids = {m.get("id") for m in mods}
+                need = {(m.get("make") or {}).get("from_mod") for m in mods} - ids - {None}
+                if need:  # a mod made here from another game's mod (Faster Ruby from Faster Sapphire): send that one too,
+                    # so its card can offer the source's download buttons
+                    for m in lib.list():
+                        if m.get("id") in need:
+                            m["only_as_source"] = True
+                            mods.append(m)
+                return self.send(200, {"mods": mods, "check": lib.check(game, mode), "scan": scan,
                                        "presets": presets, "game": game, "mode": mode,
                                        "folder": os.path.join(core.ROOT, "Mods"), "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/whatsnew":  # the "New since you last played" card (app/whatsnew.py)

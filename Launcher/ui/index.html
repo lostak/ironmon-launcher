@@ -148,8 +148,8 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
 .setlist{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
 .setlist li{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--em);border-radius:8px;padding:8px 10px}
 .setlist .num{font:800 18px "Segoe UI",sans-serif;color:var(--em2);width:22px;text-align:center}
-.setlist .grow,.mcard .grow{flex:1}
-.mcard{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.setlist .grow,.mcard .grow{flex:1}.mcard .grow{min-width:200px}
+.mcard{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
 .mprob{color:var(--gold);font-size:13px}
 /* Custom ruleset: roomy cards, one per part of the seed, mod-style inline details */
 #customBox{margin-top:6px}
@@ -336,7 +336,8 @@ dialog.card{width:min(640px,94vw)}
 #msgbar{position:fixed;inset:auto auto 18px 50%;margin:0;color:inherit;font:inherit;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(640px,calc(100vw - 40px));z-index:50;
   background:var(--panel);border:1px solid var(--hot,var(--red));padding:10px 14px;display:none;gap:12px;align-items:flex-start;
   box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:pre-line;line-height:1.4}
-#msgbar.on{display:flex}.cname{height:28px;padding:0 8px;min-width:220px}#msgbar span{flex:1}#msgbar button{flex:none}
+.mmake{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.mmake .note{flex:1 1 260px}#msgbar.on{display:flex}.cname{height:28px;padding:0 8px;min-width:220px}#msgbar span{flex:1}#msgbar button{flex:none}
+.dexlist .sv{font-variant-numeric:tabular-nums;color:var(--mute);margin-right:6px;font-size:12px}
 .dexlist{border:1px solid var(--hot,var(--red));max-height:calc(100vh - 230px);min-height:300px;overflow:auto;background:var(--panel)}
 .dexlist button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:0;box-shadow:none}
 .dexlist button:hover{background:var(--soft)}.dexlist button.on{background:var(--soft);outline:2px solid var(--em);outline-offset:-2px}
@@ -569,6 +570,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
       <div class="dexviews" role="tablist" aria-label="Pokédex view">
         <button type="button" class="chip on" data-dv="mon" role="tab" aria-selected="true">Pokémon</button><button type="button" class="chip" data-dv="move" role="tab" aria-selected="false">Moves</button><button type="button" class="chip" data-dv="type" role="tab" aria-selected="false">Types</button>
       </div>
+      <label class="inl" id="dexSortL">Sort<select id="dexSort" aria-label="Sort Pokémon by"><option value="n">Dex no.</option><option value="bst">Total</option><option value="0">HP</option><option value="1">Attack</option><option value="2">Defense</option><option value="3">Sp. Atk</option><option value="4">Sp. Def</option><option value="5">Speed</option><option value="name">Name</option></select></label>
       <input id="dexSearch" type="search" placeholder="Search: name, #, type, ability, move" autocomplete="off" aria-label="Search the Pokédex">
     </div>
     <div class="note" id="dexNote"></div>
@@ -1068,11 +1070,15 @@ function renderDex(){
   $("dexNote").innerHTML=`${d.note?esc(d.note):`Original ${esc(d.game)} data, read from your own ${esc(d.source)} ROM.`} In a randomized run your Pokémon's types, stats, abilities and moves are different: this is the unchanged game, and the Pokédex never looks at your seed.`;
   document.querySelectorAll("[data-dv]").forEach(b=>{const on=b.dataset.dv===dexView;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
   $("dexSearch").placeholder=dexView==="move"?"Search: move name, type, Physical/Special/Status":"Search: name, #, type, ability, move";
+  $("dexSortL").hidden=dexView!=="mon";
   if(dexView==="type")return renderDexTypes();
   if(dexView==="move")return renderDexMoves(q);
+  const sk=$("dexSort").value,val=s=>sk==="bst"?s.bst:s.stats[+sk];
+  $("dexSortL").hidden=false;
   const list=d.species.filter(s=>dexMatch(s,q));
+  if(sk==="name")list.sort((a,b)=>a.name.localeCompare(b.name));else if(sk!=="n")list.sort((a,b)=>val(b)-val(a)||a.n-b.n);
   if(list.length&&!list.some(s=>s.n===dexSel))dexSel=list[0].n;
-  $("dexBody").innerHTML=`<div class="dexwrap"><div class="dexlist" role="listbox" aria-label="Pokémon">${list.map(s=>`<button type="button" role="option" aria-selected="${s.n===dexSel}" class="${s.n===dexSel?"on":""}" data-mon="${s.n}"><span class="no">#${String(s.n).padStart(3,"0")}</span><span>${esc(s.name)}</span><span class="tps">${s.types.map(t=>`<i class="tp" style="background:${TYPEC[t]};padding:0;width:10px;height:10px" title="${t}"></i>`).join("")}</span></button>`).join("")||`<div class="note" style="padding:12px">Nothing matches.</div>`}</div>
+  $("dexBody").innerHTML=`<div class="dexwrap"><div class="dexlist" role="listbox" aria-label="Pokémon">${list.map(s=>`<button type="button" role="option" aria-selected="${s.n===dexSel}" class="${s.n===dexSel?"on":""}" data-mon="${s.n}"><span class="no">#${String(s.n).padStart(3,"0")}</span><span>${esc(s.name)}</span><span class="tps">${sk!=="n"&&sk!=="name"?`<span class="sv">${val(s)}</span>`:""}${s.types.map(t=>`<i class="tp" style="background:${TYPEC[t]};padding:0;width:10px;height:10px" title="${t}"></i>`).join("")}</span></button>`).join("")||`<div class="note" style="padding:12px">Nothing matches.</div>`}</div>
     <div id="dexCard">${list.length?dexCard(d.species.find(s=>s.n===dexSel)):""}</div></div>`;
   const on=$("dexBody").querySelector(".dexlist .on");if(on)on.scrollIntoView({block:"nearest"});
 }
@@ -1107,6 +1113,7 @@ function renderDexTypes(){
 }
 $("dexGame").onchange=e=>{DEX=null;dexGame=e.target.value;loadDex(dexGame)};
 $("dexSearch").oninput=()=>{if(DEX)renderDex()};
+$("dexSort").onchange=()=>{dexSel=null;if(DEX)renderDex()};
 document.querySelector(".dexviews").onclick=e=>{const b=e.target.closest("[data-dv]");if(b){dexView=b.dataset.dv;renderDex()}};
 $("dexBody").onclick=e=>{
   const m=e.target.closest("[data-mon]");if(m){dexSel=+m.dataset.mon;if(dexView!=="mon"){dexView="mon";$("dexSearch").value=""}
@@ -1955,7 +1962,7 @@ function renderMods(){
   if(d.bizhawkRunning)h+=`<div class="note" style="margin:-4px 0 10px">BizHawk is open: tracker extension changes apply when BizHawk closes. ROM patches apply to the next new seed.</div>`;
   for(const e of (d.scan&&d.scan.errors)||[])h+=`<div class="banner err"><div class="grow"><b>${esc(e.file)}</b>: ${esc(e.error)}</div></div>`;
 
-  const patches=d.mods.filter(m=>m.kind==="rom_patch"), exts=d.mods.filter(m=>m.kind==="tracker_extension"||m.kind==="bizhawk_script");
+  const shown=d.mods.filter(m=>!m.only_as_source);const patches=shown.filter(m=>m.kind==="rom_patch"), exts=shown.filter(m=>m.kind==="tracker_extension"||m.kind==="bizhawk_script");
   const on=patches.filter(m=>m.enabled).sort((a,b)=>(a.order||0)-(b.order||0));
   const off=patches.filter(m=>!m.enabled&&m.available);
   const get=patches.filter(m=>!m.available);
@@ -1987,7 +1994,7 @@ let PRESET_MISSING=null;  // {name, mods:[...]} after a preset found mods that a
 function presetRow(ps){
   if(!ps.length)return "";
   ps=ps.slice().sort((a,b)=>(b.id==="recommended")-(a.id==="recommended"));   // Recommended first
-  const rec=ps.find(p=>p.id==="recommended"),noneOn=!(MODS.mods||[]).some(m=>m.enabled);
+  const rec=ps.find(p=>p.id==="recommended"),noneOn=!(MODS.mods||[]).some(m=>m.enabled&&!m.only_as_source);
   let h=`<div class="presets"><span class="plabel">Presets</span>${ps.map(p=>{
     const need=p.mods.filter(m=>!m.available).length;
     const tip=p.description+"\n\n"+p.mods.map(m=>`${m.enabled?"✓":m.available?"○":"↓"} ${m.name}`).join("\n")+(need?`\n\n↓ = not downloaded yet`:"");
@@ -2023,9 +2030,9 @@ const modName=id=>{const x=MODS&&MODS.mods.find(y=>y.id===id);return x?x.name:id
 // a mod made on this computer (Faster Ruby: Faster Sapphire ported to the player's Ruby): its note, then Make it,
 // or the source mod's own download buttons while that isn't here yet
 function makeBtn(m){const k=m.make;if(!k)return "";
-  if(k.have_source)return `<div class="note">${esc(k.text||"")}</div><button class="rowbtn pri" onclick="makeMod('${esc(m.id)}',this)">Make it</button>`;
+  if(k.have_source)return `<div class="mmake"><div class="note">${esc(k.text||"")}</div><button class="rowbtn pri" onclick="makeMod('${esc(m.id)}',this)">Make it</button></div>`;
   const s=MODS&&MODS.mods.find(y=>y.id===k.from_mod);
-  return `<div class="note">${esc(k.text||"")}</div>`+(s?((s.download||s.homepage)?`<button class="rowbtn" data-url="${esc(s.download||s.homepage)}" onclick="openUrl(this.dataset.url)">Get ${esc(s.name)} ↗</button>`:"")+getCmdBtn(s):"")}
+  return `<div class="mmake">${(m.problems||[]).some(p=>String(p).includes(k.text||"-"))?"":`<div class="note">${esc(k.text||"")}</div>`}`+(s?((s.download||s.homepage)?`<button class="rowbtn" data-url="${esc(s.download||s.homepage)}" onclick="openUrl(this.dataset.url)">Get ${esc(s.name)} ↗</button>`:"")+getCmdBtn(s):"")+`</div>`}
 async function makeMod(id,btn){btn.disabled=true;btn.textContent="Making…";
   const r=await api("/api/mods/make",{id});
   if(r&&r.error){btn.disabled=false;btn.textContent="Make it";showMsg(r.error);return}
@@ -2069,7 +2076,7 @@ async function modDo(action,body){const r=await api("/api/mods/"+action,body);if
 function modToggle(id,on){return modDo("enable",{changes:{[id]:on}})}
 function modRemove(id){if(armed("Remove this mod? Its file is moved to Mods\\removed, not deleted."))modDo("remove",{id})}
 function modTarget(id,game){if(game)modDo("target",{id,game})}
-function modMove(id,d){const ids=MODS.mods.filter(m=>m.kind==="rom_patch"&&m.enabled).sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>m.id);
+function modMove(id,d){const ids=MODS.mods.filter(m=>m.kind==="rom_patch"&&m.enabled&&!m.only_as_source).sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>m.id);
   const i=ids.indexOf(id),j=i+d;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];modDo("order",{ids})}
 async function modUpload(files){
   for(const f of files){
@@ -2085,7 +2092,8 @@ async function modUpload(files){
 // The window's own bar has Play / Attempt log / Stats / Mods / Help; this page follows it.
 var EMBEDDED=new URLSearchParams(location.search).has("embedded");
 var curTab="play";
-if(EMBEDDED){
+function becomeEmbedded(){
+  EMBEDDED=true;
   document.body.classList.add("embedded");
   (async function navLoop(){
     let seq=-1;
@@ -2098,6 +2106,8 @@ if(EMBEDDED){
     }
   })();
 }
+if(EMBEDDED)becomeEmbedded();
+else fetch("/api/nav?seq=-1").then(r=>r.json()).then(j=>{if(j&&j.hosted&&!EMBEDDED)becomeEmbedded()}).catch(()=>{});
 // ?tab=log opens on that tab (used by the window and by screenshot checks)
 // keyboard: arrow keys move between the cards of one row (generation, game, ruleset); Enter or Space picks
 document.addEventListener("keydown",e=>{

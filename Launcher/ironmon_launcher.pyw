@@ -45,7 +45,9 @@ def open_window(url, offscreen=False):
         profile = os.path.join(core.DATA, "window")
         extra = ["--window-position=-4000,-4000"] if offscreen else []
         subprocess.Popen([edge, f"--app={url}", f"--user-data-dir={profile}", "--window-size=1280,860", *extra,
-                          "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"])
+                          "--no-first-run", "--no-default-browser-check", "--disable-sync",
+                          # no "We are now syncing your browsing data" card on a fresh profile (new installs)
+                          "--disable-features=Translate,msImplicitSignin,msSyncConsentPrompt,msShowSignInIndicator"])
     else:
         import webbrowser
         webbrowser.open(url)
@@ -55,13 +57,28 @@ def gui():
     url = f"http://127.0.0.1:{server.PORT}/"
     if port_in_use():  # already running: raise that window instead of opening a second one
         from app import winutil
-        # the title is "Ironmon", or "<game · mode · attempt>  —  Ironmon" while a game runs
-        hwnd = next((h for h, t, c, pid, exe in winutil.top_windows()
-                     if exe.lower().endswith(("pythonw.exe", "python.exe")) and (t == "Ironmon" or t.endswith("—  Ironmon"))), None)
+        # the title is "Ironmon", or "<game · mode · attempt>  —  Ironmon" while a game runs. Right after a start
+        # the window may not be there yet: wait for it rather than open a second page (2026-12-08: that page got
+        # docked instead of the real one, so the tab bar stopped working and the page showed its own tabs)
+        hwnd = None
+        for _ in range(60):
+            hwnd = next((h for h, t, c, pid, exe in winutil.top_windows(False)
+                         if exe.lower().endswith(("pythonw.exe", "python.exe")) and
+                         (t == "Ironmon" or t.endswith("—  Ironmon"))), None)
+            if hwnd:
+                break
+            time.sleep(0.5)
         if hwnd:
             winutil.bring_to_front(hwnd)
-        else:
-            open_window(url)
+        else:  # no Ironmon window: the running copy is the separate-window kind, so open a page for it
+            try:
+                import json, urllib.request
+                with urllib.request.urlopen(url + "api/nav?seq=-1", timeout=5) as r:
+                    hosted = json.load(r).get("hosted")
+            except Exception:
+                hosted = False
+            if not hosted:
+                open_window(url)
         return
     core.ensure_rom_folders()
     try:
