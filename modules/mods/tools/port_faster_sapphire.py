@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 
 def main(argv):
-    """Same as: python tools\make_port.py faster_ruby_port <ips> <rom> [folder]."""
+    """Same as: python tools\\make_port.py faster_ruby_port <ips> <rom> [folder]."""
     sys.path.insert(0, HERE)
     import make_port
     return make_port.main(["faster_ruby_port"] + list(argv))
