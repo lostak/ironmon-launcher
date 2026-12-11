@@ -89,7 +89,9 @@ class ServerSecurity(unittest.TestCase):
         folder = os.path.join(self.box.root, "ROM", "Emerald")
         status, _ = self.request("POST", "/api/open", {"path": folder})
         self.assertEqual(status, 200)
-        self.assertEqual([os.path.normcase(p) for p in self.opened], [os.path.normcase(folder)])
+        # realpath: Windows may hand back the short 8.3 form of TEMP (C:\Users\BRADLE~1) on one side only
+        same = lambda p: os.path.normcase(os.path.realpath(p))
+        self.assertEqual([same(p) for p in self.opened], [same(folder)])
 
     # ------------------------------------------------------------ cross-site requests (REVIEW #1)
     def test_text_plain_post_is_refused(self):
