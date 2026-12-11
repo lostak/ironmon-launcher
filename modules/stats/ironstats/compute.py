@@ -159,6 +159,86 @@ def charts(rows):
     }
 
 
+# ---------------------------------------------------------------- how far runs get
+FORM_WINDOW = 10   # finished runs counted as "recent" in form()
+WALL_MIN = 3       # runs that must reach a badge before it can be called your wall
+
+
+def _badge_cap(r):
+    return 16 if r.get("gen") == 2 else 8
+
+
+def funnel(rows):
+    """How far finished runs (died or won) get, badge by badge, oldest badge first:
+    [{"step", "badges", "leader", "label", "reached", "pct", "arrived", "passRate"}].
+
+    reached:  runs that earned at least this many badges (a won run counts as earning them all)
+    pct:      reached out of every finished run
+    arrived:  runs that got as far as trying for it (reached the step before)
+    passRate: reached / arrived, i.e. how often you get past this leader once you're there
+    The list goes one badge past the most ever earned, so the next badge to beat shows at 0%. When a run has earned
+    every badge of its game, a last "Won" step follows. Resets and running attempts are left out.
+    Badges only line up within one game, so rows from several games give [] (show one game or mode at a time)."""
+    done = [r for r in rows if r.get("status") in ("Died", "Won")]
+    games = {r.get("game") for r in done}
+    if len(games) != 1:
+        return []
+    leaders = LEADERS.get(games.pop()) or []
+    cap = _badge_cap(done[0])
+    got = [cap if r["status"] == "Won" else min(r.get("badges") or 0, cap) for r in done]
+    out, arrived = [], len(done)
+    for k in range(1, min(max(got) + 1, cap) + 1):
+        n = sum(g >= k for g in got)
+        leader = leaders[k - 1] if k <= len(leaders) else None
+        out.append({"step": f"badge{k}", "badges": k, "leader": leader,
+                    "label": f"Badge {k}" + (f" ({leader})" if leader else ""), "reached": n,
+                    "pct": round(n / len(done), 4), "arrived": arrived, "passRate": round(n / arrived, 4) if arrived else None})
+        arrived = n
+    all_badges = sum(g >= cap for g in got)
+    if all_badges:
+        wins = sum(r["status"] == "Won" for r in done)
+        out.append({"step": "won", "badges": None, "leader": None, "label": "Won the game", "reached": wins,
+                    "pct": round(wins / len(done), 4), "arrived": all_badges, "passRate": round(wins / all_badges, 4)})
+    return out
+
+
+def wall(steps):
+    """The step of funnel() that stops the biggest share of the runs that reach it, or None. Only steps at least
+    WALL_MIN runs have reached count, so one unlucky run doesn't name a wall. Ties go to the step more runs reached."""
+    cand = [s for s in steps if s["arrived"] >= WALL_MIN and s["passRate"] is not None and s["passRate"] < 1]
+    return min(cand, key=lambda s: (s["passRate"], -s["arrived"])) if cand else None
+
+
+def form(rows, window=FORM_WINDOW):
+    """Are runs getting further? The latest finished runs (died or won; up to `window`, and never more than half)
+    against every earlier one: {"recent": {...}, "earlier": {...}, "trend": "up" | "down" | "steady", "by"}, each side
+    {"runs", "avgBadges", "avgLevel", "wins"}. "by" says what decided the trend: "badges", or "level" when badges
+    barely moved. None until there are at least 3 runs on each side, and None for rows from several games (badges and
+    levels of different games don't compare)."""
+    done = [r for r in chrono(rows) if r.get("status") in ("Died", "Won")]
+    if len({r.get("game") for r in done}) > 1:
+        return None
+    w = min(window, len(done) // 2)
+    if w < 3:
+        return None
+
+    def side(rs):
+        levels = [r["level"] for r in rs if r.get("level")]
+        return {"runs": len(rs), "avgBadges": round(sum(r.get("badges") or 0 for r in rs) / len(rs), 2),
+                "avgLevel": round(sum(levels) / len(levels), 1) if levels else None,
+                "wins": sum(r["status"] == "Won" for r in rs)}
+    recent, earlier = side(done[-w:]), side(done[:-w])
+    trend, by = "steady", "badges"
+    d_badges = recent["avgBadges"] - earlier["avgBadges"]
+    if abs(d_badges) >= 0.25:
+        trend = "up" if d_badges > 0 else "down"
+    elif recent["avgLevel"] is not None and earlier["avgLevel"] is not None:
+        d_level = recent["avgLevel"] - earlier["avgLevel"]
+        if abs(d_level) >= 2:
+            trend, by = ("up" if d_level > 0 else "down"), "level"
+    return {"recent": recent, "earlier": earlier, "trend": trend, "by": by}
+
+
 # ---------------------------------------------------------------- the summary
 def personal_bests(rows):
     """Attempts that pushed the record further, oldest first (attempts with no progress at all are skipped)."""
@@ -177,6 +257,7 @@ def summarize(rows, now=None):
     won = [r for r in rows if r.get("status") == "Won"]
     finished = [r for r in rows if r.get("status") in ("Died", "Won")]
     ranked = sorted(rows, key=progress_key, reverse=True)
+    steps = funnel(rows)
 
     playtimes = [r["playtime"] for r in rows if r.get("playtime")]
     fin_play = [r["playtime"] for r in finished if r.get("playtime")]
@@ -237,6 +318,9 @@ def summarize(rows, now=None):
         "streaks": streaks(rows, now),
         "personalBests": personal_bests(rows),
         "charts": charts(rows),
+        "funnel": steps,
+        "wall": wall(steps),
+        "form": form(rows),
         "perDay": _count((_day(r["started"]).isoformat() for r in rows if r.get("started")), n=10_000),
     }
 

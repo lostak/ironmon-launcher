@@ -184,5 +184,42 @@ class AttemptLog(unittest.TestCase):
             self.assertFalse(n.startswith(("=", "+", "-", "@")), f"formula left as is: {n!r}")
 
 
+    def test_csv_export_follows_the_log_filters(self):
+        A.add_manual({"game": "emerald", "ruleset": "kaizo", "badges": 2})
+        A.add_manual({"game": "emerald", "ruleset": "kaizo", "badges": 3})
+        A.add_manual({"game": "firered", "ruleset": "standard"})
+        A.add_manual({"game": "crystal", "ruleset": "kaizo"})
+        every = list(csv.DictReader(io.StringIO(A.export_csv())))
+        self.assertEqual(len(every), 4)
+        mine = list(csv.DictReader(io.StringIO(A.export_csv(profile="emerald-kaizo"))))
+        self.assertEqual([(r["gameName"], r["badges"]) for r in mine], [("Emerald", "2"), ("Emerald", "3")])
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(A.export_csv(gen="3"))))), 3)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(A.export_csv(game="crystal"))))), 1)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(A.export_csv(archived=True))))), 0)
+        with self.assertRaises(ValueError):
+            A.export_csv(gen="three")
+
+    def test_csv_export_keeps_old_columns_first_and_adds_new_ones(self):
+        rec = A.add_manual({"game": "emerald", "ruleset": "kaizo"})
+        db = A.load()
+        raw = db["attempts"][rec["id"]]
+        raw["playtime"] = 3725
+        raw["milestones"] = [{"name": "Leader Roxanne", "group": "Gym"}, {"name": "Rival May"}, "junk"]
+        A.save(db)
+        reader = csv.DictReader(io.StringIO(A.export_csv()))
+        self.assertEqual(reader.fieldnames[:19], ["gameName", "rulesetName", "n", "status", "started", "ended", "playtime",
+                                                  "starter", "lead", "level", "badges", "furthest", "location",
+                                                  "killerTrainer", "killerMon", "cause", "trainers", "seed", "notes"])
+        row = next(reader)
+        self.assertEqual((row["runName"], row["milestones"], row["playtimeText"], row["id"]),
+                         ("Main run", "Leader Roxanne; Rival May", "1:02:05", rec["id"]))
+
+    def test_csv_file_name_says_whats_in_it(self):
+        self.assertEqual(A.export_name(), "ironmon-attempts.csv")
+        self.assertEqual(A.export_name(profile="emerald-kaizo@R4K2Q"), "ironmon-attempts-emerald-kaizo-r4k2q.csv")
+        self.assertEqual(A.export_name(gen="3", archived=True), "ironmon-attempts-gen3-archived.csv")
+        self.assertEqual(A.export_name(game='x"; evil'), "ironmon-attempts-x-evil.csv")
+
+
 if __name__ == "__main__":
     unittest.main()

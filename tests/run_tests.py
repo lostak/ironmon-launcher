@@ -10,6 +10,7 @@ Exit code 0 means everything passed or failed as expected. A known issue (REVIEW
 passes counts as a failure: the fix landed, so delete its @known_issue marker.
 """
 import os
+import subprocess
 import sys
 import time
 import unittest
@@ -52,7 +53,28 @@ def main(argv):
     bad = len(result.failures) + len(result.errors)
     print(f"\n{'FAILED' if bad or result.unexpectedSuccesses else 'OK'}: {result.testsRun} tests, {bad} failing, "
           f"{len(result.expectedFailures)} known issues, {len(result.unexpectedSuccesses)} newly fixed")
-    return 0 if result.wasSuccessful() else 1
+    stats_ok = run_stats_module(pattern, verbose)
+    return 0 if result.wasSuccessful() and stats_ok else 1
+
+
+def run_stats_module(pattern, verbose):
+    """modules/stats has its own tests (the stats math behind the Log tab, Stats tab and overlay). They run in a
+    separate Python so the launcher's sandbox and the real modules/stats folder never share an imported ironstats."""
+    folder = os.path.join(os.path.dirname(HERE), "modules", "stats")
+    if not os.path.isdir(os.path.join(folder, "tests")):
+        return True
+    cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", f"test_*{pattern}*.py" if pattern else "test_*.py"]
+    if verbose:
+        cmd.append("-v")
+    print("\nStats module (modules/stats/tests):")
+    done = subprocess.run(cmd, cwd=folder, capture_output=True, text=True)
+    out = (done.stdout + done.stderr).strip()
+    if done.returncode == 5:  # "no tests ran": the pattern picked only launcher test files
+        print("  none match")
+        return True
+    lines = out.splitlines()
+    print(out if verbose or done.returncode else "  " + "  ".join(l for l in lines if l.startswith(("Ran ", "OK"))))
+    return done.returncode == 0
 
 
 if __name__ == "__main__":

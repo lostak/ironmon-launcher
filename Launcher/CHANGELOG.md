@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 (later): how far runs get, filtered CSV export
+
+- **Stats tab: How far runs get.** The share of finished runs (deaths and wins) that earned each badge, by Gym Leader ("Badge 3 (Wattson) 13%"), one badge past your best so the next one to beat shows at 0%, and a **Won the game** row once a run has every badge. The badge that stops the biggest share of the runs that reach it is marked as your wall (needs 3 runs there). `compute.funnel` / `compute.wall`, in `summarize` as `funnel` and `wall`. One game at a time: with all games shown the panel uses the most played game and mode.
+- **Stats tab: Recent form.** Your last finished runs (up to 10, never more than half) against every earlier one: average badges, average level, wins, and a trend (getting further / ending earlier / holding steady; by level when badges barely moved). `compute.form`, in `summarize` as `form`.
+- **Export CSV follows the Log tab's filter.** With a chip picked the button reads "Export 24 shown (CSV)" and saves just those attempts, named after the filter (`ironmon-attempts-emerald-kaizo.csv`). `/api/export.csv` takes the same `game`, `ruleset`, `gen`, `profile` and `archived` as `/api/log`; a bad value is a 400. New columns at the end (old ones keep their place): `runName`, `milestones`, `playtimeText` (h:mm:ss) and `id`.
+- `python tests\run_tests.py` also runs the stats module's own tests (`modules\stats\tests`, in a separate Python), so CI covers them. One of them failed on Linux: a run replay's death screenshot is now named with `ntpath.basename`, which splits the tracker's Windows paths on any OS. Tests: test_ironstats (11 new), test_attempt_log (3 new), test_server_security (1 new).
+
 ## 2026-12-11: the attempt log can't be wiped by a damaged file; edits are checked
 
 - **A damaged attempts.json no longer empties the log.** Before, a file that didn't read as JSON (cut off by a crash or power cut, or a bad hand edit) was read as an empty log and the next save wrote over it, losing every note, cause and edit. Now `core.load_json` keeps a damaged launcher data file as `<name>.broken-<time>.json` (noted in launcher.log) instead of overwriting it, and `attempts.load` puts back the newest good backup (`backup.latest_log`: the latest OneDrive copy, then the daily snapshots, then the nightly zips). Events logged since that backup are read again from the tracker's event file. The Log tab says what happened for a week. The same safeguard covers state.json and runs.json. With no backup, the log is rebuilt from the events as before.

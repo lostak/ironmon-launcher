@@ -529,11 +529,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200 if text else 404, {"text": text})
             if u.path == "/api/job":
                 return self.send(200, {**job, "bizhawkRunning": core.bizhawk_running()})
-            if u.path == "/api/export.csv":
-                data = attempts.export_csv().encode("utf-8-sig")
+            if u.path == "/api/export.csv":  # the Log tab's filters (game, ruleset, gen, profile, archived) apply
+                f = {k: q.get(k) or None for k in ("game", "ruleset", "gen", "profile")}
+                f["archived"] = q.get("archived") == "1"
+                data = attempts.export_csv(**f).encode("utf-8-sig")
                 self.send_response(200)
-                self.send_header("Content-Type", "text/csv")
-                self.send_header("Content-Disposition", 'attachment; filename="ironmon-attempts.csv"')
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{attempts.export_name(**f)}"')
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 return self.wfile.write(data)
