@@ -79,6 +79,15 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .track{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}
 .fill{height:100%;background:var(--red);border-radius:3px}
 .bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+/* Log tab: find attempts; the "what ends runs" bars filter the log when clicked */
+.logfind{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
+.logfind input{flex:1 1 300px;min-width:0;max-width:520px}
+.logfind .filters{gap:6px}.logfind .chip{padding:3px 10px;font-size:12px}
+.bars button.bar,.bars button.bar:hover,.bars button.bar:active:not(:disabled){width:100%;margin:0;padding:2px 4px;border:0;border-radius:4px;
+  background:transparent;box-shadow:none;transform:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.bars button.bar:hover{background:var(--soft)}.bars button.bar.on{background:var(--soft);outline:2px solid var(--em);outline-offset:-2px}
+.bars button.bar:focus-visible{outline:2px solid var(--em);outline-offset:1px}
+.bars button.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
 .formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
@@ -551,6 +560,12 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
   <!-- LOG -->
   <section id="log" hidden>
     <div class="filters" id="filters"></div>
+    <div class="logfind">
+      <input id="logSearch" type="search" maxlength="100" autocomplete="off" spellcheck="false" aria-label="Find attempts" aria-keyshortcuts="/"
+        placeholder="Find attempts: Pokémon, trainer, place, note, seed, #12" title="Every word must match. #12 = attempt 12, &quot;two words&quot; together. Press / to jump here.">
+      <div class="filters" id="logStatus" role="group" aria-label="Result"></div>
+      <span class="note" id="logCount" role="status" aria-live="polite"></span>
+    </div>
     <div class="kpis" id="kpis"></div>
     <div class="cols">
       <div class="panel"><h3>Deaths by badge count</h3><div id="badgeChart"></div></div>
@@ -713,7 +728,7 @@ const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{metho
 const fmtTime=s=>{if(!s)return"";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${String(m).padStart(2,"0")}m`:`${m}m`};
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
 
-let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logData=null, editing=null, jobSeen=0;
+let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:""}, logData=null, editing=null, jobSeen=0;
 
 // ---------------------------------------------------------------- play
 async function loadGames(){
@@ -1571,12 +1586,24 @@ async function pollJob(){
 $("closeBiz").onclick=async()=>{$("closeBiz").disabled=true;await api("/api/close-bizhawk",{});$("closeBiz").disabled=false;loadGames()};
 
 // ---------------------------------------------------------------- log
+// The Log tab's query: the chips (logF: game, run, gen, archived) and the search row (logS: words, result, what ended
+// the run). The search row stays when another chip is picked.
+const logQuery=()=>new URLSearchParams(Object.entries({...logF,...logS}).filter(([k,v])=>v)).toString();
+const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended);
+let logSeq=0;
 async function loadLog(){
-  const q=new URLSearchParams(Object.entries(logF).filter(([k,v])=>v)).toString();
-  logData=await api("/api/log"+(q?"?"+q:""));
-  renderLog();
+  const q=logQuery(),my=++logSeq;
+  const d=await api("/api/log"+(q?"?"+q:""));
+  if(my!==logSeq)return;  // a newer search is on its way: typing fast must not show an older answer last
+  if(d&&d.error){$("logCount").textContent=d.error;return}
+  logData=d;renderLog();
 }
-function bars(el,list,empty){const max=Math.max(1,...list.map(x=>x[1]));el.innerHTML=list.length?list.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><span class="v">${v}</span></div>`).join(""):`<div class="empty">${empty}</div>`}
+// pick: the bars filter the log by what ended the run when clicked (Log tab)
+function bars(el,list,empty,pick){const max=Math.max(1,...list.map(x=>x[1]));el.innerHTML=list.length?list.map(([k,v])=>{
+  const inner=`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><span class="v">${v}</span>`;
+  if(!pick)return `<div class="bar">${inner}</div>`;
+  const on=logS.ended.toLowerCase()===String(k).toLowerCase();
+  return `<button type="button" class="bar${on?" on":""}" data-ended="${esc(k)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show the attempts ${esc(k)} ended`}">${inner}</button>`}).join(""):`<div class="empty">${empty}</div>`}
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
 function renderBackup(){
   if(G&&G.backup){const n=G.backup.nightly;
@@ -1593,7 +1620,7 @@ function renderLog(){
   const d=logData,s=d.stats;
   renderBackup();
   $("recoveredNote").hidden=!d.recovered;$("recoveredNote").textContent=d.recovered||"";
-  {const q=new URLSearchParams(Object.entries(logF).filter(([k,v])=>v)).toString(),n=(d.rows||[]).length,ex=$("exportCsv");
+  {const q=logQuery(),n=(d.rows||[]).length,ex=$("exportCsv");
    ex.href="/api/export.csv"+(q?"?"+q:"");ex.title=q?`Save the ${n} attempt${n===1?"":"s"} shown as a spreadsheet (CSV)`:"Save every attempt as a spreadsheet (CSV)";
    ex.querySelector("button").textContent=q?`Export ${n} shown (CSV)`:"Export CSV"}
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
@@ -1603,14 +1630,19 @@ function renderLog(){
   if(hidden>0||logChipsAll&&d.combos.length>LOG_CHIPS)chips.push(`<button class="chip ghost" data-f="morechips" aria-expanded="${logChipsAll}">${logChipsAll?"Fewer":`+ ${hidden} more`}</button>`);
   if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
   $("filters").innerHTML=chips.join("");
+  $("logStatus").innerHTML=[["","Any result"],["Died","Died"],["Won","Won"],["Reset","Reset"],["Running","Playing"]]
+    .map(([v,t])=>`<button type="button" class="chip ${logS.status===v?"on":""}" data-st="${v}" aria-pressed="${logS.status===v}">${t}</button>`).join("")
+    +(logS.ended?`<button type="button" class="chip on" data-st-clear="ended" title="Stop filtering by what ended the run">Ended by ${esc(logS.ended)}<span class="x" aria-hidden="true">×</span></button>`:"");
+  {const n=d.rows.length,t=d.total??n;$("logCount").textContent=logNarrowed()?`${n} of ${t} attempt${t===1?"":"s"}`:""}
   const best=d.rows.find(r=>r.id===s.best);
   $("kpis").innerHTML=[["Attempts",s.attempts],["Wins",s.wins],["Best run",bestText(best)],["Most badges",s.mostBadges],["Avg level at death",s.avgLevel??"–"],["Avg run time",fmtTime(s.avgPlaytime)||"–"]]
     .map(([k,v])=>`<div class="kpi"><b title="${esc(v)}">${esc(v)}</b><span>${k}</span></div>`).join("");
   const h=s.badgeDeaths,mx=Math.max(1,...h);
   $("badgeChart").innerHTML=s.deaths?`<div class="cols-chart">${h.map((v,i)=>`<div class="c"><em>${v||""}</em><i style="height:${v/mx*100}%"></i>${i}</div>`).join("")}</div>`:`<div class="empty">No deaths logged yet</div>`;
-  bars($("causes"),s.causes,"Tag deaths with a cause to see this");
-  bars($("trainers"),s.trainers,"Nobody has beaten you yet");
-  bars($("killers"),s.killers,"Nothing has beaten you yet");
+  {const nar=logNarrowed()&&"None in the attempts shown";
+   bars($("causes"),s.causes,nar||"Tag deaths with a cause to see this",true);
+   bars($("trainers"),s.trainers,nar||"Nobody has beaten you yet",true);
+   bars($("killers"),s.killers,nar||"Nothing has beaten you yet",true)}
   const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||b.n-a.n);
   const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
   $("tbl").innerHTML=d.rows.length?`<table><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
@@ -1620,8 +1652,27 @@ function renderLog(){
     <td>${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
     <td class="num">${fmtTime(r.playtime)}</td><td>${esc(r.notes||"")}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
     <td style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
+    :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
 }
+let logTimer=0;
+$("logSearch").oninput=e=>{logS.q=e.target.value;clearTimeout(logTimer);logTimer=setTimeout(loadLog,200)};
+$("logSearch").onkeydown=e=>{if(e.key==="Escape"&&e.target.value){e.preventDefault();e.target.value="";logS.q="";clearTimeout(logTimer);loadLog()}};
+function clearLogSearch(what){
+  if(what==="all"){logS={q:"",status:"",ended:""};$("logSearch").value=""}else logS[what]="";
+  loadLog();
+}
+$("logStatus").onclick=e=>{const b=e.target.closest("[data-st]");if(b){logS.status=b.dataset.st;loadLog();return}
+  const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear)};
+$("tbl").addEventListener("click",e=>{const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear)});
+for(const id of ["causes","trainers","killers"])$(id).onclick=e=>{const b=e.target.closest("[data-ended]");if(!b)return;
+  logS.ended=logS.ended.toLowerCase()===b.dataset.ended.toLowerCase()?"":b.dataset.ended;loadLog()};
+// "/" jumps to the Log tab's search box (not while typing somewhere, or with a dialog open)
+document.addEventListener("keydown",e=>{
+  if(e.key!=="/"||e.ctrlKey||e.altKey||e.metaKey||$("log").hidden||document.querySelector("dialog[open]"))return;
+  const a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return;
+  e.preventDefault();$("logSearch").focus();$("logSearch").select();
+});
 const gameGen=id=>(G&&gameById(id)||{}).gen;
 $("filters").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;const f=b.dataset.f;
   if(f==="morechips"){logChipsAll=!logChipsAll;renderLog();return}

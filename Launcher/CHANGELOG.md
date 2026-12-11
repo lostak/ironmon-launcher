@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 (evening): find attempts in the log
+
+- **Attempt log: search box.** Finds attempts by any word in them (starter, lead, furthest, place, who and what ended the run, cause, notes, seed, run name, bosses beaten on the way). Every word must match, case and accents don't matter ("pokemon" finds "Pokémon"), `#12` is attempt 12 and `"two words"` must appear together. **/** jumps to the box, **Esc** clears it. `attempts.matches`.
+- **Result buttons:** Any result / Died / Won / Reset / Playing next to the box.
+- **The "What ends runs", "Deadliest trainers" and "Deadliest Pokemon" bars are buttons:** a click shows only the runs that cause, trainer or Pokémon (any level) ended, as an "Ended by Leader Brawly ×" chip; a run that beat Brawly and died later isn't counted. `attempts.ended_by`.
+- The search row stays when another game chip is picked. KPIs, charts and Export CSV follow it ("Export 3 shown (CSV)", `ironmon-attempts-emerald-kaizo-died-leader-brawly.csv`), "3 of 48 attempts" says how many are hidden, and a search that finds nothing says so with a Clear search button. Typing fast never shows an older answer last.
+- `/api/log` and `/api/export.csv` take `status`, `q` and `ended`; a bad status or a search over 100 characters is a 400. `/api/log` also returns `total` (before the search row). Tests: test_attempt_log (4 new), test_server_security (1 new).
+
 ## 2026-12-11 (later): how far runs get, filtered CSV export
 
 - **Stats tab: How far runs get.** The share of finished runs (deaths and wins) that earned each badge, by Gym Leader ("Badge 3 (Wattson) 13%"), one badge past your best so the next one to beat shows at 0%, and a **Won the game** row once a run has every badge. The badge that stops the biggest share of the runs that reach it is marked as your wall (needs 3 runs there). `compute.funnel` / `compute.wall`, in `summarize` as `funnel` and `wall`. One game at a time: with all games shown the panel uses the most played game and mode.

@@ -202,6 +202,24 @@ class ServerSecurity(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("error", json.loads(out))
 
+    def test_log_search_and_result_filters(self):
+        self.box.attempts.add_manual({"game": "emerald", "ruleset": "kaizo", "status": "Won", "starter": "Mudkip"})
+        self.box.attempts.add_manual({"game": "emerald", "ruleset": "kaizo", "status": "Died", "starter": "Treecko"})
+        status, out = self.request("GET", "/api/log?status=Died&q=treecko")
+        self.assertEqual(status, 200)
+        d = json.loads(out)
+        self.assertEqual(([r["starter"] for r in d["rows"]], d["total"]), (["Treecko"], 2))
+        for bad in ("/api/log?status=Fainted", "/api/export.csv?status=nope", "/api/log?q=" + "x" * 101):
+            status, out = self.request("GET", bad)
+            self.assertEqual(status, 400, bad)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", "/api/export.csv?q=mudkip&status=Won")
+        r = c.getresponse()
+        body = r.read().decode("utf-8-sig")
+        c.close()
+        self.assertEqual(len(body.strip().splitlines()), 2)   # header + the Mudkip win
+        self.assertIn('filename="ironmon-attempts-won-mudkip.csv"', r.getheader("Content-Disposition"))
+
 
 if __name__ == "__main__":
     unittest.main()

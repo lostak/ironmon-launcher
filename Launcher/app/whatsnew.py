@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-11-find", "title": "New since you last played", "items": [
+        {"title": "Find attempts in your log",
+         "text": "A search box on the Attempt log finds runs by Pokémon, trainer, place, note or seed (press / to "
+                 "jump to it), with Died / Won / Reset / Playing buttons. Click a bar under What ends runs or "
+                 "Deadliest trainers to see just the runs it ended. The numbers, charts and CSV export follow.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-11", "title": "New since you last played", "items": [
         {"title": "Your attempt log is safer",
          "text": "If the log file is ever damaged (a crash or power cut mid-save), the launcher keeps the damaged "
