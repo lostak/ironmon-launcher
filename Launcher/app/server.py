@@ -802,8 +802,11 @@ class Handler(BaseHTTPRequestHandler):
                 if b.get("delete"):
                     attempts.delete(rec_id)
                     return self.send(200, {"deleted": True})
-                rec = attempts.update(rec_id, b)
-                return self.send(200 if rec else 404, rec or {"error": "not found"})
+                try:
+                    rec = attempts.update(rec_id, b)
+                except ValueError as e:  # a bad value: the player's own message, nothing saved
+                    return self.send(400, {"error": str(e)})
+                return self.send(200 if rec else 404, rec or {"error": "That attempt isn't in the log any more."})
             self.send(404, {"error": "not found"})
         except Exception as e:
             self.fail(e)

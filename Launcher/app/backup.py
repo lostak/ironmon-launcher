@@ -11,6 +11,7 @@ Backup folder: OneDrive\\Desktop\\Ironmon\\Attempt log backup
                                     so any day of the last two weeks can be put back (last 14 kept)
 """
 import glob
+import json
 import os
 import shutil
 import threading
@@ -60,7 +61,10 @@ def run():
             if not os.path.isdir(ONEDRIVE):
                 return False
             log = os.path.join(core.DATA, "attempts.json")
-            _copy_if_newer(log, os.path.join(DEST, "attempts.json"))
+            if os.path.exists(log) and not good_log(_read(log)):
+                log = None  # damaged: never let it replace the good copies (attempts.load sets it aside)
+            if log:
+                _copy_if_newer(log, os.path.join(DEST, "attempts.json"))
             for f in glob.glob(os.path.join(core.EVENTS_DIR, "*.jsonl")):
                 _copy_if_newer(f, os.path.join(DEST, "events", os.path.basename(f)))
             for f in glob.glob(os.path.join(core.RUNS, "*")):
@@ -70,7 +74,7 @@ def run():
             for f in glob.glob(os.path.join(core.BIZHAWK, "*", "SaveRAM", "*.SaveRAM")):
                 system = os.path.basename(os.path.dirname(os.path.dirname(f)))
                 _copy_if_newer(f, os.path.join(DEST, "saves", system, os.path.basename(f)))
-            if os.path.exists(log):
+            if log and os.path.exists(log):
                 daily = os.path.join(DEST, "daily", time.strftime("attempts-%Y-%m-%d.json"))
                 os.makedirs(os.path.dirname(daily), exist_ok=True)
                 shutil.copy2(log, daily)
@@ -79,6 +83,39 @@ def run():
             return True
         except OSError:
             return False
+
+
+def good_log(db):
+    """True for an attempt log worth keeping: {"attempts": {...}, ...}."""
+    return isinstance(db, dict) and isinstance(db.get("attempts"), dict)
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def latest_log():
+    """The newest readable attempt log among the backups, for when data/attempts.json is damaged: the latest copy,
+    then the daily snapshots, then the nightly zips, newest first. (db, where it came from) or (None, None)."""
+    tries = [os.path.join(DEST, "attempts.json")]
+    tries += sorted(glob.glob(os.path.join(DEST, "daily", "attempts-*.json")), reverse=True)
+    for path in tries:
+        db = _read(path)
+        if good_log(db):
+            return db, path
+    for path in sorted(glob.glob(os.path.join(DEST, "nightly", "ironmon-*.zip")), reverse=True):
+        try:
+            with zipfile.ZipFile(path) as z:
+                db = json.loads(z.read("data/attempts.json").decode("utf-8-sig"))
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            continue
+        if good_log(db):
+            return db, path
+    return None, None
 
 
 def soon():

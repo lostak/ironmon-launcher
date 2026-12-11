@@ -48,23 +48,73 @@ class LaunchError(Exception):
 
 
 # ---------------------------------------------------------------- small helpers
-def load_json(path, default):
+def load_json(path, default, valid=None, recover=None):
+    """The JSON in `path`, or `default` when the file is missing or can't be read.
+
+    A launcher data file that exists but is damaged (not JSON, or failing `valid`) is never silently overwritten by
+    the next save: it is renamed to "<name>.broken-<time>.json" next to it and noted in data/launcher.log. Then
+    `recover()` is asked for a replacement (e.g. the attempt log's latest backup); its result is used if not None."""
     try:
         with open(path, encoding="utf-8-sig") as f:
-            return json.load(f)
-    except (OSError, ValueError):
+            data = json.load(f)
+        if valid is None or valid(data):
+            return data
+        reason = "it has the wrong shape"
+    except OSError:
         return default
+    except ValueError as e:  # not JSON, or not UTF-8
+        reason = f"it isn't valid JSON ({str(e)[:80]})"
+    kept = keep_broken(path)
+    _log(f"{os.path.basename(path)} couldn't be read: {reason}. "
+         + (f"Kept it as {os.path.basename(kept)}." if kept else "Left it in place."))
+    if recover is not None:
+        try:
+            got = recover()
+        except Exception:
+            note_error(f"load_json recover {os.path.basename(path)}")
+            got = None
+        if got is not None:
+            return got
+    return default
+
+
+def keep_broken(path):
+    """Renames a damaged data file to "<name>.broken-YYYYMMDD-HHMMSS<ext>" so nothing overwrites it. Only the
+    launcher's own data files are moved (not caches, which are rebuilt, nor the Tracker's or a module's files).
+    Returns the new path, or None when the file was left where it is."""
+    full, data, cache = os.path.abspath(path), os.path.abspath(DATA), os.path.abspath(CACHE)
+    try:
+        if os.path.commonpath([full, data]) != data or os.path.commonpath([full, cache]) == cache:
+            return None
+    except ValueError:  # another drive (Windows)
+        return None
+    stem, ext = os.path.splitext(full)
+    dest = f"{stem}.broken-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+    n = 1
+    while os.path.exists(dest):
+        n += 1
+        dest = f"{stem}.broken-{time.strftime('%Y%m%d-%H%M%S')}-{n}{ext}"
+    try:
+        os.replace(full, dest)
+        return dest
+    except OSError:  # another thread set it aside first, or it's locked: the next load tries again
+        return None
 
 
 def save_json(path, data):
+    """Writes the whole file to a temp copy, flushed to disk, then swaps it in: a crash or power cut mid-save leaves
+    the old file or the new one, never an empty or half-written one."""
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
 
 
 def state():
-    return load_json(STATE_FILE, {"profiles": {}, "last": None})
+    return load_json(STATE_FILE, {"profiles": {}, "last": None},
+                     valid=lambda d: isinstance(d, dict) and isinstance(d.get("profiles", {}), dict))
 
 
 def save_state(s):
@@ -1301,7 +1351,8 @@ _runs_lock = threading.RLock()
 
 
 def _runs_db():
-    db = load_json(RUNS_FILE, {"version": 1, "runs": {}})
+    db = load_json(RUNS_FILE, {"version": 1, "runs": {}},
+                   valid=lambda d: isinstance(d, dict) and isinstance(d.get("runs", {}), dict))
     db.setdefault("runs", {})
     return db
 

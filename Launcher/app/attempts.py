@@ -24,7 +24,45 @@ def _blank():
 
 
 def load():
-    return core.load_json(LOG_FILE, _blank())
+    """The attempt log. A damaged attempts.json is kept aside (core.load_json) and the newest good backup is put back
+    in its place, so a crash mid-write or a bad hand edit can't wipe every note, cause and edit. With no backup the
+    log starts empty and is rebuilt from the tracker's events (ingest)."""
+    from . import backup
+    db = core.load_json(LOG_FILE, None, valid=backup.good_log, recover=_restore_from_backup)
+    if db is None:
+        return _blank()
+    db.setdefault("offsets", {})
+    return db
+
+
+RECOVERED_SHOWN = 7 * 86400  # seconds the Log tab mentions a restore for
+
+
+def _restore_from_backup():
+    from . import backup
+    db, src = backup.latest_log()
+    if db is None:
+        core._log("attempts.json: no readable backup to restore; the log is rebuilt from the tracker's events.")
+        return None
+    when = int(os.path.getmtime(src)) if os.path.exists(src) else None
+    db["recovered"] = {"at": int(time.time()), "from": os.path.basename(src), "backupTime": when}
+    db.setdefault("offsets", {})
+    core.save_json(LOG_FILE, db)  # in place now, so the next load doesn't find the file gone and start empty
+    core._log(f"attempts.json: restored {len(db['attempts'])} attempts from {src}.")
+    return db
+
+
+def recovered_notice(db, now=None):
+    """What the Log tab says after attempts.json was put back from a backup (for a week), or None."""
+    r = db.get("recovered")
+    if not isinstance(r, dict) or not isinstance(r.get("at"), (int, float)):
+        return None
+    if (now or time.time()) - r["at"] > RECOVERED_SHOWN:
+        return None
+    when = time.strftime("%b %d %H:%M", time.localtime(r["backupTime"])) if r.get("backupTime") else "the latest backup"
+    return (f"The attempt log file was damaged, so it was put back from {when} ({r.get('from')}). Anything logged "
+            "after that came back from the tracker's events; notes or edits made since then may be missing. "
+            "The damaged file was kept in Launcher\\data.")
 
 
 def save(db):
@@ -332,6 +370,61 @@ def record_roll(pid, n, seed):
 
 # ---------------------------------------------------------------- edits from the UI
 EDITABLE = {"cause", "notes", "starter", "level", "badges", "killerTrainer", "killerMon", "furthest", "status", "location"}
+STATUSES = ("Died", "Won", "Reset", "Running")
+FIELD_NAMES = {"cause": "Cause", "notes": "Notes", "starter": "Starter", "level": "Level", "badges": "Badges",
+               "killerTrainer": "Killed by (trainer)", "killerMon": "Killed by (Pokemon)", "furthest": "Furthest",
+               "status": "Result", "location": "Location"}
+TEXT_MAX = {"notes": 5000}  # characters; every other text field: TEXT_MAX_SHORT
+TEXT_MAX_SHORT = 120
+
+
+def max_badges(game):
+    """8 badges, or 16 in Gold/Silver/Crystal (Johto + Kanto). An unknown game gets 16, so it's never refused."""
+    g = catalog.GAME.get(game)
+    return 8 if g and g.get("gen") != 2 else 16
+
+
+def clean_fields(fields, game=None):
+    """The editable fields of `fields`, checked and tidied: {key: value, ...} with "" or None meaning "clear my edit".
+    Raises ValueError with a message for the player (shown as is) on the first bad value, so nothing is half-saved.
+    Unknown keys are dropped."""
+    if not isinstance(fields, dict):
+        raise ValueError("Nothing to save.")
+    out = {}
+    for k, v in fields.items():
+        if k not in EDITABLE:
+            continue
+        name = FIELD_NAMES[k]
+        if v is None or (isinstance(v, str) and not v.strip()):
+            out[k] = ""
+        elif k == "status":
+            match = [s for s in STATUSES if s.lower() == str(v).strip().lower()]
+            if not match:
+                raise ValueError(f"{name} must be one of: {', '.join(STATUSES)}.")
+            out[k] = match[0]
+        elif k in ("level", "badges"):
+            lo, hi = (1, 100) if k == "level" else (0, max_badges(game))
+            try:
+                if isinstance(v, bool):
+                    raise ValueError
+                f = float(v)
+                if f != int(f):
+                    raise ValueError
+                n = int(f)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f"{name} must be a whole number from {lo} to {hi}.") from None
+            if not lo <= n <= hi:
+                raise ValueError(f"{name} must be from {lo} to {hi}" + (" in this game." if k == "badges" else "."))
+            out[k] = n
+        else:
+            if not isinstance(v, (str, int, float)):
+                raise ValueError(f"{name} must be text.")
+            text = str(v).strip()
+            limit = TEXT_MAX.get(k, TEXT_MAX_SHORT)
+            if len(text) > limit:
+                raise ValueError(f"{name} is too long ({len(text)} characters; at most {limit}).")
+            out[k] = text
+    return out
 
 
 def view(rec):
@@ -427,25 +520,24 @@ def heatmap(db=None, now=None):
 
 
 def update(rec_id, fields):
+    """Your edits to one attempt. Returns the record as shown, None for an unknown attempt; raises ValueError (with a
+    message for the player) on a bad value, before anything is changed."""
     with _lock:
         db = load()
         rec = db["attempts"].get(rec_id)
         if not rec:
             return None
-        for k, v in fields.items():
-            if k not in EDITABLE:
-                continue
+        clean = clean_fields(fields, rec.get("game"))
+        edits = rec.setdefault("edits", {})
+        if not isinstance(edits, dict):
+            edits = rec["edits"] = {}
+        for k, v in clean.items():
             if k in ("cause", "notes"):
-                rec[k] = str(v or "")
-            elif v in (None, ""):
-                rec["edits"].pop(k, None)
+                rec[k] = v
+            elif v == "":
+                edits.pop(k, None)
             else:
-                if k in ("level", "badges"):
-                    try:
-                        v = int(v)
-                    except (TypeError, ValueError):
-                        continue
-                rec["edits"][k] = v
+                edits[k] = v
         save(db)
         return view(rec)
 
@@ -463,31 +555,30 @@ def add_manual(fields):
     if game not in catalog.GAME or not any(r["id"] == rs for r in catalog.rulesets_for(game)):
         raise ValueError(f"Unknown game or ruleset: {game} {rs}")
 
-    def number(key, lo, hi, default):
+    def number(key, lo, hi, default, label):
         v = fields.get(key)
         if v in (None, ""):
             return default
         try:
             v = int(float(v))
-        except (TypeError, ValueError):
-            raise ValueError(f"{key} must be a number")
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError(f"{label} must be a whole number from {lo} to {hi}.") from None
         if not lo <= v <= hi:
-            raise ValueError(f"{key} must be between {lo} and {hi}")
+            raise ValueError(f"{label} must be from {lo} to {hi}.")
         return v
-    for key, lo, hi in (("level", 1, 100), ("badges", 0, 16)):
-        number(key, lo, hi, None)
+    clean = clean_fields(fields, game)  # before anything is written: a bad value leaves the log untouched
     with _lock:
         db = load()
         pid = catalog.profile_id(game, rs)
         nums = [r["n"] for r in db["attempts"].values() if r["profile"] == pid]
-        n = number("n", 1, 1_000_000, max(nums) + 1 if nums else 1)
-        t = number("t", 0, int(time.time()) + 86400, int(time.time()))
+        n = number("n", 1, 1_000_000, max(nums) + 1 if nums else 1, "Attempt number")
+        t = number("t", 0, int(time.time()) + 86400, int(time.time()), "Date")
         rec = db["attempts"].get(f"{pid}#{n}") or _new(pid, n, t)
-        rec["status"] = fields.get("status") or "Died"
+        rec["status"] = clean.get("status") or "Died"
         rec["ended"] = t
         db["attempts"][rec["id"]] = rec
         save(db)
-    return update(rec["id"], {k: v for k, v in fields.items() if k in EDITABLE})
+    return update(rec["id"], clean)
 
 
 # ---------------------------------------------------------------- stats
@@ -642,7 +733,7 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
         c["count"] += 1
     n_archived = sum(1 for r in db["attempts"].values() if r.get("archived"))
     return {"rows": rows, "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,
-            "combos": sorted(combos.values(), key=lambda c: -c["count"])}
+            "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db)}
 
 
 def export_csv():
