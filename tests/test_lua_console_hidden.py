@@ -13,6 +13,9 @@ import unittest
 
 import sandbox
 
+if not sandbox.HAS_TK:
+    raise unittest.SkipTest("needs tkinter (the launcher's Windows UI)")
+
 box = sandbox.get()
 core = box.core
 from app import winutil as w  # noqa: E402

@@ -1,0 +1,15 @@
+name: tests
+# The launcher's test suite on Linux (fast mode: no randomizer runs). Uses the runner's system Python, which has no
+# tkinter, so the Windows-UI tests skip themselves here and still run on Bradley's PC (python tests\run_tests.py).
+on:
+  push:
+    paths: ['Launcher/**', 'modules/**', 'tests/**', '.github/workflows/tests.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: /usr/bin/python3 --version && /usr/bin/python3 tests/run_tests.py --fast

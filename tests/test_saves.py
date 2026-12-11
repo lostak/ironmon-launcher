@@ -210,6 +210,7 @@ class CrashSafety(SavesBase):
         bridge = read(os.path.join(ROOT, "modules", "gen12", "lua", "gen12_bridge.lua"))
         self.assertIn("client.saveram()", bridge)
 
+    @sandbox.needs_tk
     def test_gen3_saves_are_flushed_while_playing(self):
         bridge = read(os.path.join(ROOT, "Launcher", "lua", "LauncherBridge.lua"))
         cfg_path = os.path.join(core.BIZHAWK, "config.ini")
