@@ -58,6 +58,7 @@ class Bindings(unittest.TestCase):
         self.assertEqual(bindings.clean({"hotkeys": {"speedUp": {"key": "Ctrl+Equals"}}})["hotkeys"]["speedUp"]["key"],
                          "Ctrl+Equals")
 
+    @sandbox.needs_tk
     def test_written_into_bizhawk_and_tracker(self):
         b = bindings.defaults()
         b["buttons"]["A"] = {"key": "L", "pad": ["X1 B"]}

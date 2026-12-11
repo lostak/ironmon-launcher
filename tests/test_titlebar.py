@@ -72,6 +72,7 @@ CHILD = textwrap.dedent(r'''
 ''')
 
 
+@unittest.skipUnless(sys.platform == "win32", "Windows title bar (win32 APIs)")
 class TitleBarTest(unittest.TestCase):
     def test_hit_test_inside_tk_dispatch_does_not_crash(self):
         p = subprocess.run([sys.executable, "-c", CHILD, LAUNCHER], capture_output=True, text=True, timeout=60)

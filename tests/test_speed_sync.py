@@ -29,6 +29,7 @@ class SpeedSync(unittest.TestCase):
         os.remove(self.core.SPEED_FILE)
         self.assertIsNone(self.core.bizhawk_speed())
 
+    @sandbox.needs_tk
     def test_buttons_follow_the_game(self):
         from app import host  # the sandbox's copy
         h = host.Host.__new__(host.Host)

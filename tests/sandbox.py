@@ -117,6 +117,14 @@ class Sandbox:
             shutil.rmtree(self.root, ignore_errors=True)
 
 
+try:
+    import tkinter  # noqa: F401  (the launcher UI; missing on Linux runners without python3-tk)
+    HAS_TK = True
+except ImportError:
+    HAS_TK = False
+needs_tk = __import__("unittest").skipUnless(HAS_TK, "needs tkinter (the launcher's Windows UI)")
+
+
 def get():
     global _box
     if _box is None:
