@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11: the attempt log can't be wiped by a damaged file; edits are checked
+
+- **A damaged attempts.json no longer empties the log.** Before, a file that didn't read as JSON (cut off by a crash or power cut, or a bad hand edit) was read as an empty log and the next save wrote over it, losing every note, cause and edit. Now `core.load_json` keeps a damaged launcher data file as `<name>.broken-<time>.json` (noted in launcher.log) instead of overwriting it, and `attempts.load` puts back the newest good backup (`backup.latest_log`: the latest OneDrive copy, then the daily snapshots, then the nightly zips). Events logged since that backup are read again from the tracker's event file. The Log tab says what happened for a week. The same safeguard covers state.json and runs.json. With no backup, the log is rebuilt from the events as before.
+- The backup no longer copies a damaged attempts.json over the good OneDrive copy and today's snapshot.
+- `core.save_json` flushes the file to disk before swapping it in, so a power cut can't leave an empty file.
+- **Edits are checked before they're saved.** Editing an attempt with a bad value used to do nothing without saying so (a level of "abc" was dropped) or save it (level 500, 12 badges in Emerald, any Result). Now Result must be Died/Won/Reset/Running, Level 1-100, Badges 0-8 (0-16 in Gold/Silver/Crystal), and text fields have length limits. A bad value is refused with a message in the window, the dialog stays open, and nothing is half-saved. Logging an attempt by hand uses the same checks. Tests: test_log_safety (14).
+
 ## 2026-12-08: one tab bar again
 
 - **No Edge sign-in card on a fresh install:** a new window profile showed Edge's "We are now syncing your browsing data" card over the launcher. The page now opens with `--disable-sync` and the implicit sign-in features off (checked with a brand-new profile: no card).

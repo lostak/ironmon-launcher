@@ -8,6 +8,14 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-11", "title": "New since you last played", "items": [
+        {"title": "Your attempt log is safer",
+         "text": "If the log file is ever damaged (a crash or power cut mid-save), the launcher keeps the damaged "
+                 "file and puts back your latest backup, so your notes and causes aren't lost.", "tab": "log"},
+        {"title": "Edits are checked",
+         "text": "Editing an attempt with a value that can't be right (level 150, 12 badges in Emerald) now says "
+                 "what's wrong instead of quietly ignoring it.", "tab": "log"},
+    ]},
     {"id": "2026-12-07", "title": "New since you last played", "items": [
         {"title": "Pokédex tab",
          "text": "Every Pokémon, move and type for the game you're playing, read from your own ROM: stats, "

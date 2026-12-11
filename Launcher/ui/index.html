@@ -562,6 +562,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="note" id="updateLine" style="text-align:right;margin-top:6px"></div>
     <div class="note" id="backupNote" style="text-align:right;margin-top:6px">
     </div>
+    <div class="note" id="recoveredNote" role="status" hidden style="margin-top:6px;padding:6px 10px;border:1px solid var(--gold);border-radius:8px"></div>
     <div id="tbl"></div>
   </section>
   <section id="dex" hidden>
@@ -1584,6 +1585,7 @@ function logCombos(list){
 function renderLog(){
   const d=logData,s=d.stats;
   renderBackup();
+  $("recoveredNote").hidden=!d.recovered;$("recoveredNote").textContent=d.recovered||"";
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
     .concat(logCombos(d.combos).map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
@@ -1650,8 +1652,9 @@ $("delBtn").onclick=async()=>{if(!armed("Delete this attempt from the log?"))ret
 $("f").onsubmit=async e=>{e.preventDefault();
   const data={status:$("fStatus").value,cause:$("fCause").value,starter:$("fStarter").value.trim(),level:$("fLevel").value,badges:$("fBadges").value,
     furthest:$("fFurthest").value.trim(),killerTrainer:$("fTrainer").value.trim(),killerMon:$("fKiller").value.trim(),location:$("fLoc").value.trim(),notes:$("fNotes").value.trim()};
-  if(editing)await api("/api/attempt/"+encodeURIComponent(editing),data);
-  else{const res=await api("/api/attempt",{...data,game:$("fGame").value,ruleset:$("fRules").value});if(res&&res.error){alert(res.error);return}}
+  const res=editing?await api("/api/attempt/"+encodeURIComponent(editing),data)
+    :await api("/api/attempt",{...data,game:$("fGame").value,ruleset:$("fRules").value});
+  if(res&&res.error){alert(res.error);return}  // the dialog stays open so the value can be fixed
   $("dlg").close();loadLog();
 };
 
