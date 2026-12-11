@@ -169,6 +169,88 @@ class TestCompute(Base):
         self.assertEqual(compute.personal_bests(rows), [])
 
 
+class TestHowFarRunsGet(unittest.TestCase):
+    """funnel / wall / form: badge-by-badge survival and whether recent runs get further."""
+
+    @staticmethod
+    def runs(badges, profile="emerald-kaizo", start_day=1, won=()):
+        """One finished run per entry of `badges` (in order, a day apart); indexes in `won` are wins."""
+        return [logdata.view(rec(profile, i + 1, "Won" if i in won else "Died", start_day + i, b, level=10 + 5 * b))
+                for i, b in enumerate(badges)]
+
+    def test_funnel_counts_runs_reaching_each_badge(self):
+        steps = compute.funnel(self.runs([0, 0, 1, 1, 2, 3]))
+        self.assertEqual([s["badges"] for s in steps], [1, 2, 3, 4])   # one past the best: the next badge to beat
+        self.assertEqual([s["reached"] for s in steps], [4, 2, 1, 0])
+        self.assertEqual([s["arrived"] for s in steps], [6, 4, 2, 1])
+        self.assertEqual(steps[0]["pct"], round(4 / 6, 4))
+        self.assertEqual(steps[1]["passRate"], 0.5)
+        self.assertEqual(steps[0]["label"], "Badge 1 (Roxanne)")
+        self.assertEqual(steps[3]["leader"], "Flannery")
+
+    def test_funnel_skips_resets_and_running(self):
+        rows = self.runs([1, 2]) + [logdata.view(rec("emerald-kaizo", 9, "Reset", 9, 0)),
+                                    logdata.view(rec("emerald-kaizo", 10, "Running", 10, 5))]
+        self.assertEqual(compute.funnel(rows)[0]["arrived"], 2)
+
+    def test_win_counts_every_badge_and_adds_a_won_step(self):
+        steps = compute.funnel(self.runs([0, 8, 8], won=(2,)))
+        self.assertEqual(len(steps), 9)
+        self.assertEqual(steps[7]["label"], "Badge 8 (Juan)")
+        self.assertEqual(steps[7]["reached"], 2)
+        self.assertEqual(steps[-1], {"step": "won", "badges": None, "leader": None, "label": "Won the game",
+                                     "reached": 1, "pct": round(1 / 3, 4), "arrived": 2, "passRate": 0.5})
+
+    def test_gen2_goes_to_16_badges(self):
+        steps = compute.funnel(self.runs([10, 15, 16], profile="crystal-kaizo", won=(2,)))
+        self.assertEqual(steps[15]["label"], "Badge 16 (Blue)")
+        self.assertEqual(steps[-1]["step"], "won")
+
+    def test_no_funnel_across_games_or_without_finished_runs(self):
+        self.assertEqual(compute.funnel(self.runs([1, 2]) + self.runs([3], profile="leafgreen-kaizo")), [])
+        self.assertEqual(compute.funnel([]), [])
+        self.assertEqual(compute.funnel([logdata.view(rec("emerald-kaizo", 1, "Running", 1, 2))]), [])
+
+    def test_wall_is_the_hardest_step_with_enough_runs(self):
+        # badge 1: 5 of 6 pass; badge 2: 1 of 5 pass (the wall); badge 3: 0 of 1 (too few runs to count)
+        steps = compute.funnel(self.runs([0, 1, 1, 1, 1, 2]))
+        w = compute.wall(steps)
+        self.assertEqual((w["badges"], w["arrived"], w["reached"]), (2, 5, 1))
+        self.assertIsNone(compute.wall(compute.funnel(self.runs([0, 3]))))   # 2 runs: too few for a wall
+        self.assertIsNone(compute.wall([]))
+
+    def test_form_up_down_steady(self):
+        self.assertEqual(compute.form(self.runs([0, 0, 0, 0, 2, 3, 2]))["trend"], "up")
+        self.assertEqual(compute.form(self.runs([3, 3, 3, 0, 0, 0]))["trend"], "down")
+        self.assertEqual(compute.form(self.runs([1, 1, 1, 1, 1, 1]))["trend"], "steady")
+
+    def test_form_compares_the_latest_runs_with_the_rest(self):
+        f = compute.form(self.runs([0] * 20 + [2] * 10))
+        self.assertEqual((f["recent"]["runs"], f["earlier"]["runs"]), (10, 20))
+        self.assertEqual((f["recent"]["avgBadges"], f["earlier"]["avgBadges"]), (2, 0))
+        self.assertEqual((f["recent"]["avgLevel"], f["earlier"]["avgLevel"]), (20, 10))
+        self.assertEqual((f["trend"], f["by"]), ("up", "badges"))
+
+    def test_form_falls_back_to_level_when_badges_dont_move(self):
+        rows = [logdata.view(rec("emerald-kaizo", i + 1, "Died", 1 + i, 0, level=lv)) for i, lv in enumerate([8, 9, 8, 14, 15, 13])]
+        f = compute.form(rows)
+        self.assertEqual((f["trend"], f["by"]), ("up", "level"))
+
+    def test_form_needs_enough_runs_of_one_game(self):
+        self.assertIsNone(compute.form(self.runs([0, 1, 2, 3, 4])))    # 5 runs: 2 recent vs 3 earlier is too few
+        self.assertIsNone(compute.form(self.runs([0, 1, 2]) + self.runs([0, 1, 2], profile="leafgreen-kaizo", start_day=5)))
+
+    def test_summary_and_dashboard_carry_them(self):
+        rows = self.runs([0, 1, 1, 1, 1, 2])
+        s = compute.summarize(rows, NOW)
+        self.assertEqual(s["funnel"], compute.funnel(rows))
+        self.assertEqual(s["wall"]["badges"], 2)
+        self.assertEqual(s["form"]["trend"], "up")
+        d = compute.dashboard(rows + self.runs([4], profile="leafgreen-kaizo", start_day=20), now=NOW)
+        self.assertEqual(d["overall"]["funnel"], [])   # two games mixed: per game only
+        self.assertEqual([p["funnel"] != [] for p in d["byProfile"]], [True, True])
+
+
 class TestServer(Base):
     def test_endpoints(self):
         with open(self.theme, "w", encoding="utf-8") as f:

@@ -11,6 +11,10 @@ python tests\run_tests.py -v         # list every test
 
 The exit code is 0 when every test passes or fails as expected. Python standard library only.
 
+After the launcher's tests it also runs the stats module's own tests (`modules\stats\tests`: the math behind the
+Log tab, the Stats tab and the overlay) in a separate Python, and the exit code covers both. A pattern applies to
+them too (`run_tests.py ironstats`).
+
 ## Safe by design
 
 Each run copies the launcher's code, `modules\`, the randomizer jar and the Emerald ROM into a new

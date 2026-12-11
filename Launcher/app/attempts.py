@@ -711,19 +711,28 @@ def safe_views(db, archived=False):
     return out
 
 
+def filtered(rows, game=None, ruleset=None, gen=None, profile=None):
+    """The Log tab's filters (also used by the CSV export, so it saves what the tab shows)."""
+    if profile:
+        rows = [r for r in rows if r.get("profile") == profile]
+    if gen:
+        try:
+            gen = int(gen)
+        except (TypeError, ValueError):
+            raise ValueError("gen must be 1, 2 or 3.") from None
+        rows = [r for r in rows if r.get("gen") == gen]
+    if game:
+        rows = [r for r in rows if r.get("game") == game]
+    if ruleset:
+        rows = [r for r in rows if r.get("ruleset") == ruleset]
+    return list(rows)
+
+
 def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
     """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run)."""
     db = ingest()
     live = safe_views(db)  # each record is viewed once (REVIEW #12)
-    rows = safe_views(db, True) if archived else list(live)
-    if profile:
-        rows = [r for r in rows if r.get("profile") == profile]
-    if gen:
-        rows = [r for r in rows if r["gen"] == int(gen)]
-    if game:
-        rows = [r for r in rows if r["game"] == game]
-    if ruleset:
-        rows = [r for r in rows if r["ruleset"] == ruleset]
+    rows = filtered(safe_views(db, True) if archived else live, game, ruleset, gen, profile)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
     for r in live:
@@ -736,24 +745,53 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
             "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db)}
 
 
-def export_csv():
+# The export's columns, oldest first so a spreadsheet built on an older export still lines up; new ones go at the end
+CSV_COLUMNS = ["gameName", "rulesetName", "n", "status", "started", "ended", "playtime", "starter", "lead", "level",
+               "badges", "furthest", "location", "killerTrainer", "killerMon", "cause", "trainers", "seed", "notes",
+               "runName", "milestones", "playtimeText", "id"]
+
+
+def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False):
+    """The attempts as CSV, oldest first, with the same filters as the Log tab (summary): no filter = every current
+    attempt; archived=True = the archived ones. Raises ValueError for a bad filter value."""
     db = ingest()
-    cols = ["gameName", "rulesetName", "n", "status", "started", "ended", "playtime", "starter", "lead", "level", "badges",
-            "furthest", "location", "killerTrainer", "killerMon", "cause", "trainers", "seed", "notes"]
+    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(cols)
-    for r in sorted(safe_views(db), key=lambda r: r.get("started") or 0):
+    w.writerow(CSV_COLUMNS)
+    for r in sorted(rows, key=lambda r: (r.get("started") or 0, r.get("n") or 0)):
         row = []
-        for c in cols:
+        for c in CSV_COLUMNS:
             v = r.get(c)
             if c in ("started", "ended") and v:
                 v = time.strftime("%Y-%m-%d %H:%M", time.localtime(v))
+            elif c == "milestones":
+                v = "; ".join(str(m.get("name")) for m in (v if isinstance(v, list) else [])
+                              if isinstance(m, dict) and m.get("name"))
+            elif c == "playtimeText":
+                v = _clock(r.get("playtime"))
             if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", chr(9), chr(13)):
                 v = "'" + v  # spreadsheet apps would run it as a formula
             row.append("" if v is None else v)
         w.writerow(row)
     return buf.getvalue()
+
+
+def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False):
+    """The CSV's file name, saying what's in it: "ironmon-attempts-emerald-kaizo.csv", "...-gen3-archived.csv"."""
+    parts = [str(x) for x in (profile, game, ruleset, f"gen{gen}" if gen else None) if x]
+    if archived:
+        parts.append("archived")
+    tail = re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-").lower()[:60]
+    return "ironmon-attempts" + ("-" + tail if tail else "") + ".csv"
+
+
+def _clock(sec):
+    """In-game time as h:mm:ss for spreadsheets ("" when unknown)."""
+    if not isinstance(sec, (int, float)) or isinstance(sec, bool) or sec <= 0:
+        return ""
+    h, rest = divmod(int(sec), 3600)
+    return f"{h}:{rest // 60:02d}:{rest % 60:02d}"
 
 
 # ---------------------------------------------------------------- run recap

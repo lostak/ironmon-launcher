@@ -10,7 +10,7 @@ replay(rec, events) -> {id, attempt: brief, moments, path, levels, summary, sour
 Gen 3 events (tracker.jsonl) and Gen 1/2 events (gb.jsonl) are both read; with no events at all the replay is
 built from the record alone (its milestones, notes, start and end), so every attempt has one.
 """
-import os, re
+import ntpath, re  # ntpath: the tracker writes Windows paths; split them the same on any OS
 
 from . import compute
 
@@ -199,7 +199,7 @@ def replay(rec, events=(), now=None):
                 shot = e.get("screenshot")
                 add("death", e, _fainted(killer, mon),
                     " · ".join(x for x in (mon, st.location) if x) or e.get("reason"),
-                    killer=killer, killerMon=mon, screenshot=os.path.basename(shot) if isinstance(shot, str) else None)
+                    killer=killer, killerMon=mon, screenshot=ntpath.basename(shot) if isinstance(shot, str) else None)
 
     # what the log knows that the events may not
     if not started_added and st.t0 is not None:

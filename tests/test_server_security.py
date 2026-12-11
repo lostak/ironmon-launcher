@@ -187,5 +187,21 @@ class ServerSecurity(unittest.TestCase):
         self.assertIn("Pick a game", json.loads(out)["error"])
 
 
+    def test_csv_export_takes_the_log_filters(self):
+        self.box.attempts.add_manual({"game": "emerald", "ruleset": "kaizo"})
+        self.box.attempts.add_manual({"game": "firered", "ruleset": "standard"})
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", "/api/export.csv?profile=emerald-kaizo")
+        r = c.getresponse()
+        body = r.read().decode("utf-8-sig")
+        c.close()
+        self.assertEqual(r.status, 200)
+        self.assertIn('filename="ironmon-attempts-emerald-kaizo.csv"', r.getheader("Content-Disposition"))
+        self.assertEqual(len(body.strip().splitlines()), 2)   # header + the one Emerald Kaizo attempt
+        status, out = self.request("GET", "/api/export.csv?gen=x")
+        self.assertEqual(status, 400)
+        self.assertIn("error", json.loads(out))
+
+
 if __name__ == "__main__":
     unittest.main()

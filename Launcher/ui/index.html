@@ -79,6 +79,9 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .track{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}
 .fill{height:100%;background:var(--red);border-radius:3px}
 .bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
+.formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
 .cols-chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
 .cols-chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
 .cols-chart .c i{display:block;width:100%;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
@@ -557,7 +560,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="tools">
       <h2>Attempts</h2>
       <button id="addBtn">Log an attempt by hand</button>
-      <a href="/api/export.csv"><button>Export CSV</button></a>
+      <a href="/api/export.csv" id="exportCsv" title="Save every attempt as a spreadsheet (CSV)"><button>Export CSV</button></a>
     </div>
     <div class="note" id="updateLine" style="text-align:right;margin-top:6px"></div>
     <div class="note" id="backupNote" style="text-align:right;margin-top:6px">
@@ -591,6 +594,10 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Best runs</h3><div id="sBest"></div></div>
       <div class="panel"><h3>Streaks</h3><div id="sStreaks"></div></div>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="panel"><h3>How far runs get <span class="note" id="sFunnelNote"></span></h3><div class="bars" id="sFunnel"></div></div>
+      <div class="panel"><h3>Recent form</h3><div id="sForm"></div></div>
     </div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
@@ -1586,6 +1593,9 @@ function renderLog(){
   const d=logData,s=d.stats;
   renderBackup();
   $("recoveredNote").hidden=!d.recovered;$("recoveredNote").textContent=d.recovered||"";
+  {const q=new URLSearchParams(Object.entries(logF).filter(([k,v])=>v)).toString(),n=(d.rows||[]).length,ex=$("exportCsv");
+   ex.href="/api/export.csv"+(q?"?"+q:"");ex.title=q?`Save the ${n} attempt${n===1?"":"s"} shown as a spreadsheet (CSV)`:"Save every attempt as a spreadsheet (CSV)";
+   ex.querySelector("button").textContent=q?`Export ${n} shown (CSV)`:"Export CSV"}
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
     .concat(logCombos(d.combos).map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
@@ -1691,7 +1701,24 @@ function renderStats(d){
     row("Runs reaching the first badge",`${st.firstBadge?.current??0} in a row (best ${st.firstBadge?.longest??0})`),row("Attempts since your best run",st.attemptsSinceBest??0)].join("");
   const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
+  renderFunnel(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b> · ${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}</span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`).join(""):`<div class="empty">No attempts yet</div>`;
+}
+// How far runs get (compute.funnel / wall / form): one game and mode at a time, so with several in view it shows the
+// most played one (byProfile is sorted by attempts)
+function renderFunnel(d){
+  const o=d.overall||{},pct=x=>Math.round((x||0)*100)+"%";let src=o,who="";
+  if((d.byProfile||[]).length>1){const p=d.byProfile.find(p=>(p.funnel||[]).length||p.form);if(p){src=p;who=`· ${p.gameName} ${p.rulesetName}, your most played`}}
+  $("sFunnelNote").textContent=who;
+  const steps=src.funnel||[],w=src.wall,f=src.form;
+  $("sFunnel").innerHTML=!steps.length?`<div class="empty">Finish a run (a death or a win) to see how far your runs get, badge by badge.</div>`
+    :steps.map(s=>`<div class="bar step${w&&w.step===s.step?" wall":""}" title="${s.reached} of ${s.arrived} runs that got this far made it (${pct(s.passRate)})"><span>${esc(s.label)}</span><div class="track"><div class="fill" style="width:${s.pct*100}%"></div></div><span class="v">${pct(s.pct)}</span></div>`).join("")
+      +`<p class="note" style="margin:8px 0 0">${w?`Your wall: <b>${esc(w.label)}</b>. ${w.arrived-w.reached} of ${w.arrived} runs that got that far ended before it.`:"Share of finished runs that earned each badge."}</p>`;
+  if(!f){$("sForm").innerHTML=`<div class="empty">After 6 finished runs of one game, this shows whether your latest runs get further than the ones before.</div>`;return}
+  const r=f.recent,e=f.earlier,row=(k,a,b)=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span>${k}</span><span class="v" style="width:auto">${a} <span class="note">vs ${b}</span></span></div>`;
+  $("sForm").innerHTML=`<div class="formhead ${f.trend}">${{up:"▲ Getting further",down:"▼ Ending earlier",steady:"● Holding steady"}[f.trend]}</div>
+    <p class="note" style="margin:0 0 8px">Your last ${r.runs} finished runs against the ${e.runs} before them${f.by==="level"?" (judged by level: badges barely moved)":""}.</p>`
+    +row("Average badges",r.avgBadges,e.avgBadges)+row("Average level",r.avgLevel??"–",e.avgLevel??"–")+(r.wins||e.wins?row("Wins",r.wins,e.wins):"");
 }
 // Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
 let showArchivedRuns=false;

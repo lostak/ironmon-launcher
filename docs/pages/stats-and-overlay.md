@@ -21,7 +21,7 @@ Gym Leaders, the Elite Four, your rival and other bosses you beat are listed as 
 - **Edit** or **Add cause:** record why a run ended. The choices are Crit, Bad RNG / miss, Misplay, Status (sleep, para, burn, poison), Underleveled, Unknown moveset / ability, Wild Pokemon, Softlock / reset, or Other. You can also add notes, or correct a level, badge count, Pokemon or location the tracker got wrong. Your edits sit on top of the tracker's values, so clearing a field brings the tracker's value back.
 - **Files:** the edit window shows the screenshot taken when the run ended and the seed log for that attempt.
 - **Log an attempt by hand:** add a run you played without the app.
-- **Export CSV:** download every attempt as a spreadsheet.
+- **Export CSV:** download the attempts as a spreadsheet. With a filter chip picked it saves just the attempts shown ("Export 24 shown"), and the file is named after the filter, for example `ironmon-attempts-emerald-kaizo.csv`. Besides the usual columns it lists the run's name, the big fights beaten and the in-game time as h:mm:ss.
 
 ### Backups
 
@@ -31,6 +31,8 @@ The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about
 
 - **Best runs:** your furthest attempts. A win ranks first, then the most badges, then the most big fights beaten, then level.
 - **Streaks:** days played in a row, wins in a row, runs in a row that reached the first badge, and attempts since your best run, each with your record.
+- **How far runs get:** of your finished runs (deaths and wins), the share that earned each badge, named by its Gym Leader, plus a last **Won the game** row once a run has every badge. The badge that stops the biggest share of the runs that reach it is marked as **your wall** (only once at least 3 runs have got that far). Badges only line up within one game, so with all games shown it uses your most played game and mode.
+- **Recent form:** whether your latest finished runs (up to 10) get further than the ones before: average badges and level, side by side. When badges barely moved it goes by level instead. It shows after 6 finished runs of one game.
 - **Deaths by badges:** where runs tend to end.
 - **Who ends runs:** the trainers and Pokemon that beat you most.
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
