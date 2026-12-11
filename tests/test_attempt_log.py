@@ -220,6 +220,64 @@ class AttemptLog(unittest.TestCase):
         self.assertEqual(A.export_name(gen="3", archived=True), "ironmon-attempts-gen3-archived.csv")
         self.assertEqual(A.export_name(game='x"; evil'), "ironmon-attempts-x-evil.csv")
 
+    # ------------------------------------------------------------ the Log tab's search row
+    def _three(self):
+        """Three Emerald Kaizo attempts: Brawly's Makuhita, a win, and Flannery after beating Brawly."""
+        a = A.add_manual({"game": "emerald", "ruleset": "kaizo", "status": "Died", "starter": "Mudkip", "badges": 1,
+                          "killerTrainer": "Leader Brawly", "killerMon": "Makuhita (Lv 19)", "cause": "Crit",
+                          "location": "Dewford Gym", "notes": "Pokémon center skipped"})
+        b = A.add_manual({"game": "emerald", "ruleset": "kaizo", "status": "Won", "starter": "Torchic", "badges": 8})
+        c = A.add_manual({"game": "emerald", "ruleset": "kaizo", "status": "Died", "starter": "Treecko", "badges": 4,
+                          "killerTrainer": "Leader Flannery", "killerMon": "Torkoal (Lv 29)", "cause": "Misplay"})
+        db = A.load()
+        db["attempts"][c["id"]]["milestones"] = [{"name": "Leader Brawly", "group": "Gym"}]
+        db["attempts"][c["id"]]["seed"] = "12345678"
+        A.save(db)
+        return a, b, c
+
+    def ids(self, **f):
+        return sorted(r["id"] for r in A.summary(**f)["rows"])
+
+    def test_search_finds_attempts_by_any_word(self):
+        a, b, c = self._three()
+        self.assertEqual(self.ids(q="makuhita"), [a["id"]])
+        self.assertEqual(self.ids(q="DEWFORD crit"), [a["id"]])           # every word, any field, any case
+        self.assertEqual(self.ids(q="dewford misplay"), [])
+        self.assertEqual(self.ids(q="pokemon"), [a["id"]])                # accents don't matter
+        self.assertEqual(self.ids(q="brawly"), sorted([a["id"], c["id"]]))  # who ended it, or beaten on the way
+        self.assertEqual(self.ids(q="1234"), [c["id"]])                   # the seed
+        self.assertEqual(self.ids(q="#%d" % b["n"]), [b["id"]])           # #N is the attempt number
+        self.assertEqual(self.ids(q='"center skipped"'), [a["id"]])
+        self.assertEqual(self.ids(q='"skipped center"'), [])
+        self.assertEqual(len(self.ids(q="   ")), 3)
+
+    def test_result_and_ended_by_filters(self):
+        a, b, c = self._three()
+        self.assertEqual(self.ids(status="won"), [b["id"]])
+        self.assertEqual(self.ids(status="Died"), sorted([a["id"], c["id"]]))
+        self.assertEqual(self.ids(ended="Leader Brawly"), [a["id"]])     # not the run that beat him
+        self.assertEqual(self.ids(ended="makuhita"), [a["id"]])          # the Pokemon, any level
+        self.assertEqual(self.ids(ended="Misplay"), [c["id"]])           # the cause
+        self.assertEqual(self.ids(ended="Brawly"), [])                   # exact names, as the bars show them
+        with self.assertRaises(ValueError):
+            A.summary(status="Fainted")
+        with self.assertRaises(ValueError):
+            A.summary(q="x" * 101)
+
+    def test_narrowed_log_counts_and_summary(self):
+        self._three()
+        s = A.summary(profile="emerald-kaizo", status="Died")
+        self.assertEqual((len(s["rows"]), s["total"]), (2, 3))
+        self.assertEqual((s["stats"]["attempts"], s["stats"]["wins"]), (2, 0))  # the KPIs follow what's shown
+        self.assertEqual(sum(c["count"] for c in s["combos"]), 3)            # the chips' counts don't
+
+    def test_csv_export_follows_the_search(self):
+        a, b, c = self._three()
+        rows = list(csv.DictReader(io.StringIO(A.export_csv(status="Died", q="treecko"))))
+        self.assertEqual([r["id"] for r in rows], [c["id"]])
+        self.assertEqual(A.export_name(profile="emerald-kaizo", status="Died", ended="Leader Brawly", q="Pokémon!"),
+                         "ironmon-attempts-emerald-kaizo-died-leader-brawly-pokemon.csv")
+
 
 if __name__ == "__main__":
     unittest.main()

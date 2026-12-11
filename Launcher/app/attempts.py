@@ -6,6 +6,7 @@ import json
 import os
 import threading
 import time
+import unicodedata
 
 from . import catalog, core
 
@@ -711,8 +712,58 @@ def safe_views(db, archived=False):
     return out
 
 
-def filtered(rows, game=None, ruleset=None, gen=None, profile=None):
-    """The Log tab's filters (also used by the CSV export, so it saves what the tab shows)."""
+# What the Log tab's search box looks through: who you started with and ended on, who and what ended the run, where,
+# your notes and cause, the seed, the run's name, and the bosses beaten on the way (milestones)
+SEARCH_FIELDS = ("starter", "lead", "furthest", "location", "killerTrainer", "killerMon", "cause", "notes", "seed",
+                 "runName", "gameName", "rulesetName", "status")
+SEARCH_MAX = 100
+
+
+def _fold(text):
+    """Lower case without accents, so "pokemon" finds "Pokémon" and "flannery" finds "FLANNERY"."""
+    text = unicodedata.normalize("NFKD", str(text))
+    return "".join(ch for ch in text if not unicodedata.combining(ch)).casefold()
+
+
+def _haystack(r):
+    parts = [r.get(k) for k in SEARCH_FIELDS]
+    parts += [m.get("name") for m in (r.get("milestones") if isinstance(r.get("milestones"), list) else [])
+              if isinstance(m, dict)]
+    return _fold(" | ".join(str(p) for p in parts if p not in (None, "")))
+
+
+def matches(r, q):
+    """True when every word of q is found in the attempt (any field, any order). A word like #12 means attempt 12;
+    "quoted words" must appear together."""
+    hay = None
+    for phrase, word in re.findall(r'"([^"]*)"|(\S+)', q or ""):
+        term = (phrase or word).strip()
+        if not term:
+            continue
+        num = re.fullmatch(r"#(\d+)", term)
+        if num:
+            if r.get("n") != int(num.group(1)):
+                return False
+            continue
+        if hay is None:
+            hay = _haystack(r)
+        if _fold(term) not in hay:
+            return False
+    return True
+
+
+def ended_by(r, name):
+    """True when name is what ended the run: its cause, the trainer, or the Pokemon (any level). The Log tab's
+    "What ends runs" / "Deadliest" bars filter with this when clicked."""
+    want = _fold(name).strip()
+    got = (r.get("cause"), r.get("killerTrainer"), re.sub(r"\s*\(Lv\.? ?\d+\)$", "", r.get("killerMon") or ""))
+    return any(v and _fold(v).strip() == want for v in got)
+
+
+def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None):
+    """The Log tab's filters (also used by the CSV export, so it saves what the tab shows). status: Died, Won, Reset
+    or Running; q: the search box (see matches); ended: what ended the run (see ended_by). Raises ValueError for a
+    bad value."""
     if profile:
         rows = [r for r in rows if r.get("profile") == profile]
     if gen:
@@ -725,14 +776,28 @@ def filtered(rows, game=None, ruleset=None, gen=None, profile=None):
         rows = [r for r in rows if r.get("game") == game]
     if ruleset:
         rows = [r for r in rows if r.get("ruleset") == ruleset]
+    if status:
+        match = [s for s in STATUSES if s.lower() == str(status).strip().lower()]
+        if not match:
+            raise ValueError(f"status must be one of: {', '.join(STATUSES)}.")
+        rows = [r for r in rows if r.get("status") == match[0]]
+    for name, text in (("Search", q), ("ended", ended)):
+        if text and len(str(text)) > SEARCH_MAX:
+            raise ValueError(f"{name} is too long (at most {SEARCH_MAX} characters).")
+    if q and str(q).strip():
+        rows = [r for r in rows if matches(r, str(q))]
+    if ended and str(ended).strip():
+        rows = [r for r in rows if ended_by(r, str(ended))]
     return list(rows)
 
 
-def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
-    """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run)."""
+def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, status=None, q=None, ended=None):
+    """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run).
+    status, q and ended narrow it further (filtered); the chips' counts and the archive count ignore them."""
     db = ingest()
     live = safe_views(db)  # each record is viewed once (REVIEW #12)
-    rows = filtered(safe_views(db, True) if archived else live, game, ruleset, gen, profile)
+    base = filtered(safe_views(db, True) if archived else live, game, ruleset, gen, profile)
+    rows = filtered(base, status=status, q=q, ended=ended)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
     for r in live:
@@ -741,7 +806,7 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None):
                                              "run": r.get("run"), "runName": r["runName"], "count": 0})
         c["count"] += 1
     n_archived = sum(1 for r in db["attempts"].values() if r.get("archived"))
-    return {"rows": rows, "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,
+    return {"rows": rows, "total": len(base), "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,
             "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db)}
 
 
@@ -751,11 +816,11 @@ CSV_COLUMNS = ["gameName", "rulesetName", "n", "status", "started", "ended", "pl
                "runName", "milestones", "playtimeText", "id"]
 
 
-def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False):
+def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None):
     """The attempts as CSV, oldest first, with the same filters as the Log tab (summary): no filter = every current
     attempt; archived=True = the archived ones. Raises ValueError for a bad filter value."""
     db = ingest()
-    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile)
+    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile, status, q, ended)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_COLUMNS)
@@ -777,11 +842,13 @@ def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False):
     return buf.getvalue()
 
 
-def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False):
-    """The CSV's file name, saying what's in it: "ironmon-attempts-emerald-kaizo.csv", "...-gen3-archived.csv"."""
-    parts = [str(x) for x in (profile, game, ruleset, f"gen{gen}" if gen else None) if x]
+def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None):
+    """The CSV's file name, saying what's in it: "ironmon-attempts-emerald-kaizo.csv", "...-gen3-archived.csv",
+    "...-died-brawly.csv"."""
+    parts = [str(x) for x in (profile, game, ruleset, f"gen{gen}" if gen else None, status) if x]
     if archived:
         parts.append("archived")
+    parts += [_fold(x) for x in (ended, q) if x and str(x).strip()]
     tail = re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-").lower()[:60]
     return "ironmon-attempts" + ("-" + tail if tail else "") + ".csv"
 
