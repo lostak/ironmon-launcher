@@ -259,6 +259,123 @@ def form(rows, window=FORM_WINDOW):
     return {"recent": recent, "earlier": earlier, "trend": trend, "by": by}
 
 
+# ---------------------------------------------------------------- boss record
+BOSS_GROUPS = ("Gym", "Elite 4", "Rival", "Boss")   # the tracker's big fights (attempts.MILESTONE_GROUPS)
+# A death to a trainer whose name starts with one of these is a big fight even before any run has beaten it (older
+# attempts don't say which group their killer was in: attempts.py records killerGroup from 2026-12-12)
+_BOSS_CLASSES = (("leader ", "Gym"), ("elite four ", "Elite 4"), ("champion ", "Boss"), ("rival", "Rival"))
+TOUGHEST_MIN = 3   # fights a boss needs before it can be called your toughest
+
+
+def _boss_group(name, known):
+    k = fold(name)
+    if k in known:
+        return known[k]
+    for prefix, group in _BOSS_CLASSES:
+        if k.startswith(prefix):
+            return group
+    return None
+
+
+def bosses(rows):
+    """Your record against each big fight (gym leaders, rivals, the Elite Four, the champion), in the order you meet
+    them: [{"name", "group", "won", "lost", "fights", "runs", "winRate", "toughest"}].
+
+    won:     times a run beat it (a rival fought three times in one run counts three)
+    lost:    deaths to it (finished runs whose killer is this trainer): what the Attempt log's "Ended by" filter finds
+             with the Died result button on
+    runs:    attempts that fought it at least once
+    winRate: won / fights
+    The order is where it usually comes in a run (its first place among that run's big fights, on average). A death
+    counts as a big fight when the tracker said so (killerGroup), when any run beat that trainer as one, or when the
+    name starts with Leader, Elite Four, Champion or Rival. Names count the same in any case or accents (fold).
+    "toughest" marks the lowest win rate among bosses fought at least TOUGHEST_MIN times (ties: the most fights), and
+    only when it lost at least once. Bosses differ by game, so rows from several games give []."""
+    if len({r.get("game") for r in rows}) != 1:
+        return []
+    known, spell, by = {}, {}, {}
+
+    def entry(key):
+        return by.setdefault(key, {"won": 0, "lost": 0, "runs": set(), "places": []})
+
+    for r in rows:
+        for m in r.get("milestones") or []:
+            if isinstance(m, dict) and m.get("name") and m.get("group") in BOSS_GROUPS:
+                known.setdefault(fold(m["name"]), m["group"])
+    for i, r in enumerate(rows):
+        seen = {}
+        for m in r.get("milestones") or []:
+            if not (isinstance(m, dict) and m.get("name") and m.get("group") in BOSS_GROUPS):
+                continue
+            k = fold(m["name"])
+            e = entry(k)
+            e["won"] += 1
+            e["runs"].add(i)
+            spell.setdefault(k, []).append(str(m["name"]).strip())
+            if k not in seen:
+                seen[k] = len(seen)
+                e["places"].append(seen[k])
+        killer = r.get("killerTrainer")
+        if r.get("status") != "Died" or not isinstance(killer, str) or not killer.strip():
+            continue
+        tracked = r.get("killerGroup") in BOSS_GROUPS and "killerTrainer" not in (r.get("edits") or {})
+        group = r["killerGroup"] if tracked else _boss_group(killer, known)
+        if not group:
+            continue
+        k = fold(killer)
+        known.setdefault(k, group)
+        e = entry(k)
+        e["lost"] += 1
+        e["runs"].add(i)
+        spell.setdefault(k, []).append(killer.strip())
+        if k not in seen:
+            e["places"].append(len(seen))
+    out = []
+    for k, e in by.items():
+        fights = e["won"] + e["lost"]
+        out.append({"name": _spelling(spell[k]), "group": known.get(k), "won": e["won"], "lost": e["lost"],
+                    "fights": fights, "runs": len(e["runs"]), "winRate": round(e["won"] / fights, 4),
+                    "order": round(sum(e["places"]) / len(e["places"]), 3) if e["places"] else 99.0,
+                    "toughest": False})
+    out.sort(key=lambda b: (b["order"], -b["fights"], b["name"].lower()))
+    cand = [b for b in out if b["fights"] >= TOUGHEST_MIN and b["lost"]]
+    if cand:
+        min(cand, key=lambda b: (b["winRate"], -b["fights"]))["toughest"] = True
+    return out
+
+
+def _is_leader(name, leader):
+    """'Leader Tate & Liza' / 'LEADER Brawly' is the leader 'Tate & Liza' / 'Brawly' (the name ends with it)."""
+    n, want = fold(name), fold(leader)
+    return n == want or n.endswith(" " + want)
+
+
+def next_boss(rows, run):
+    """The next big fight of a run in progress and your record against it, for the Play tab: {"label", "name",
+    "badge", "won", "lost", "fights", "winRate"} or None when the run isn't running. The next badge's leader
+    (LEADERS) while badges are left; then the first Elite Four member or champion (in the order of bosses()) that
+    this run hasn't beaten. rows: this game and mode's attempts (the record counts them all, the run included)."""
+    if not run or run.get("status") != "Running":
+        return None
+    record = bosses([r for r in rows if r.get("game") == run.get("game")])
+    leaders = LEADERS.get(run.get("game")) or []
+    badges = run.get("badges") or 0
+    if badges < len(leaders):
+        leader = leaders[badges]
+        hit = next((b for b in record if b["group"] == "Gym" and _is_leader(b["name"], leader)), None)
+        label, badge = f"Badge {badges + 1}", badges + 1
+        name = hit["name"] if hit else leader
+    else:
+        beaten = {fold(m.get("name")) for m in run.get("milestones") or [] if isinstance(m, dict) and m.get("name")}
+        hit = next((b for b in record if b["group"] in ("Elite 4", "Boss") and fold(b["name"]) not in beaten), None)
+        if not hit:
+            return None
+        label, badge, name = ("Champion" if hit["group"] == "Boss" else "Elite Four"), None, hit["name"]
+    won, lost = (hit["won"], hit["lost"]) if hit else (0, 0)
+    return {"label": label, "name": name, "badge": badge, "won": won, "lost": lost, "fights": won + lost,
+            "winRate": round(won / (won + lost), 4) if won + lost else None}
+
+
 # ---------------------------------------------------------------- the summary
 def personal_bests(rows):
     """Attempts that pushed the record further, oldest first (attempts with no progress at all are skipped)."""
@@ -355,6 +472,7 @@ def summarize(rows, now=None):
         "charts": charts(rows),
         "funnel": steps,
         "wall": wall(steps),
+        "bosses": bosses(rows),
         "form": form(rows),
         "perDay": _count((_day(r["started"]).isoformat() for r in rows if r.get("started")), n=10_000),
     }
@@ -442,6 +560,9 @@ def current(rows, state=None, live=None, now=None):
         # its recap for a while, and a new seed usually comes seconds after a faint
         "lastEnded": {"id": last_ended.get("id"), "n": last_ended.get("n"), "status": last_ended.get("status"),
                       "ended": last_ended.get("ended")} if last_ended else None,
+        # the run's next big fight and your record against it (the Play tab's "Up next" line)
+        "nextBoss": next_boss(same, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
+        if run else None,
         "isBest": bool(run and best and run.get("id") == best.get("id") and progress_key(run) > (0, 0, 0, 0, 0)),
         "totals": {"attempts": len(same), "wins": sum(r.get("status") == "Won" for r in same),
                    "deaths": sum(r.get("status") == "Died" for r in same)},

@@ -101,6 +101,21 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
 .formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
+/* Stats, Boss record: each big fight in the order you meet it, your wins and losses and a win-rate bar coloured like an
+   HP bar (green from 50%, yellow from 25%, red under). Two columns when the panel has room, one on a phone. */
+.bosscols{columns:2 340px;column-gap:32px}
+.bosscols>.bar{break-inside:avoid;margin-bottom:7px}
+.bar.boss{grid-template-columns:minmax(0,13em) minmax(0,1fr) max-content 3.2em}
+.bar.boss .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar.boss .bn small{color:var(--mute);font-size:11px;margin-left:6px}
+.bar.boss .wl{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
+.bar.boss .fill.hpg{background:var(--hpg)}.bar.boss .fill.hpy{background:var(--hpy)}.bar.boss .fill.hpr{background:var(--hpr)}
+.bar.boss.tough .bn{color:var(--hot);font-weight:700}
+.bosscols div.bar{padding:2px 4px}
+/* Play tab, the run in progress: its next big fight and your record against it */
+.score .nextboss{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"k rec" "who who";gap:2px 8px;
+  align-items:baseline;padding:8px 0 6px;border-bottom:3px dotted var(--line);font-size:13px}
+.score .nextboss .k{grid-area:k}.score .nextboss .who{grid-area:who;overflow-wrap:anywhere}.score .nextboss b{color:var(--ink)}
+.score .nextboss .rec{grid-area:rec;font-variant-numeric:tabular-nums;font-weight:700}
 .cols-chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
 .cols-chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
 .cols-chart .c i{display:block;width:100%;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
@@ -742,6 +757,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
       <div class="panel"><h3>How far runs get <span class="note" id="sFunnelNote"></span></h3><div class="bars" id="sFunnel"></div></div>
       <div class="panel"><h3>Recent form</h3><div id="sForm"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Boss record <span class="note" id="sBossNote"></span></h3><div class="bars" id="sBosses"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
       <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
@@ -1460,6 +1476,7 @@ async function pollNow(){
     if(le.ended&&Date.now()/1000-le.ended<900&&!document.querySelector("dialog[open]"))openCard(le.id);
   }
   renderNoteBox();
+  renderNextBoss();
 }
 async function openCard(id){
   let r;try{r=await api("/api/recap?id="+encodeURIComponent(id))}catch(e){return}
@@ -1727,8 +1744,20 @@ async function renderScore(game,r,profile){
     <div class="srow"><span class="k">Deaths</span><span class="v red" data-pix="4">${pad(s.deaths)}</span></div>
     <div class="srow"><span class="k">Best badges</span><span class="v blue" data-pix="4">${s.mostBadges||0}</span></div>
     <div class="pips" title="${run?"Badges this run":"Best badges"}"><span class="k">${run?"This run":"Best"}</span>${Array.from({length:maxB},(_,i)=>`<i class="${i<badges?"on":""}"></i>`).join("")}${run&&run.level?`<span class="lv">Lv ${run.level}</span>`:""}</div>
+    <div class="nextboss" id="nextBoss" aria-live="polite" hidden></div>
     ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
   renderPbs(game.id,r.id,key);
+  renderNextBoss();
+}
+// "Up next" on the scoreboard: the live run's next big fight (the next badge's leader, then the Elite Four) and your
+// record against it in this game and mode (compute.next_boss, from /api/now every 10 s). Only for the run picked here.
+function renderNextBoss(){
+  const el=$("nextBoss");if(!el)return;
+  const n=NOW&&NOW.nextBoss,live=NOW&&NOW.run&&NOW.run.status==="Running"&&NOW.profile===scoreKey;
+  if(!n||!live){el.hidden=true;el.innerHTML="";return}
+  const rec=n.fights?`<span class="rec ${{hpg:"g",hpy:"y",hpr:"r"}[hpClass(n.winRate)]}" title="Your record against ${esc(n.name)} in this game and mode: ${n.won} won, ${n.lost} lost">${n.won}–${n.lost} · ${Math.round(n.winRate*100)}%</span>`
+    :`<span class="rec m" title="No run of this game and mode has fought ${esc(n.name)} yet">first time</span>`;
+  el.innerHTML=`<span class="k">Up next</span>${rec}<span class="who">${esc(n.label)}: <b>${esc(n.name)}</b></span>`;el.hidden=false;
 }
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
 async function resetAttempts(game,ruleset,run=null){
@@ -1967,6 +1996,7 @@ function renderStats(d){
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
   renderStarters(o);
   renderFunnel(d);
+  renderBosses(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
 // Starters (compute.starters): how each starter does, the most picked first, with its furthest run on the right
@@ -2008,6 +2038,32 @@ function renderFunnel(d){
     <p class="note" style="margin:0 0 8px">Your last ${r.runs} finished runs against the ${e.runs} before them${f.by==="level"?" (judged by level: badges barely moved)":""}.</p>`
     +row("Average badges",r.avgBadges,e.avgBadges)+row("Average level",r.avgLevel??"–",e.avgLevel??"–")+(r.wins||e.wins?row("Wins",r.wins,e.wins):"");
 }
+// Boss record (compute.bosses): your wins and losses against each big fight, in the order you meet them. Bosses differ
+// by game, so with several games or modes in view it shows the most played one, like How far runs get. A boss that
+// has ended runs is a button: it opens the Attempt log on those deaths (Died + "Ended by"), the same count as "lost".
+let bossProfile="";
+function hpClass(r){return r>=.5?"hpg":r>=.25?"hpy":"hpr"}   // win rate coloured like an HP bar
+function bossRow(b){
+  const pct=Math.round(b.winRate*100),wl=`${b.won}–${b.lost}`;
+  const tip=`${b.name}: won ${b.won} of ${b.fights} fight${b.fights===1?"":"s"} (${pct}%) in ${b.runs} run${b.runs===1?"":"s"}`
+    +(b.lost?`. Click to see the ${b.lost} run${b.lost===1?"":"s"} it ended in the Attempt log`:"");
+  const inner=`<span class="bn">${esc(b.name)}${b.group?`<small>${esc(b.group)}</small>`:""}</span><div class="track"><div class="fill ${hpClass(b.winRate)}" style="width:${pct}%"></div></div><span class="wl">${wl}</span><span class="v">${pct}%</span>`;
+  return b.lost?`<button type="button" class="bar boss${b.toughest?" tough":""}" data-boss="${esc(b.name)}" title="${esc(tip)}">${inner}</button>`
+    :`<div class="bar boss" title="${esc(tip)}">${inner}</div>`;
+}
+function renderBosses(d){
+  const o=d.overall||{};let src=o,who="";
+  if((d.byProfile||[]).length>1){const p=d.byProfile.find(p=>(p.bosses||[]).length);if(p){src=p;who=`· ${p.gameName} ${p.rulesetName}, your most played`}}
+  else if((d.byProfile||[]).length===1)src=Object.assign({},o,{profile:d.byProfile[0].profile});
+  bossProfile=src.profile||statsF.profile||"";
+  $("sBossNote").textContent=who;
+  const list=src.bosses||[],t=list.find(b=>b.toughest);
+  $("sBosses").innerHTML=!list.length?`<div class="empty">Beat a gym leader, rival or other big fight (or lose to one) to see your record against each, in the order you meet them.</div>`
+    :`<div class="bosscols">${list.map(bossRow).join("")}</div>`
+      +`<p class="note" style="margin:8px 0 0">${t?`Your toughest fight: <b>${esc(t.name)}</b>, won ${t.won} of ${t.fights}. `:""}Won–lost counts every fight (a rival you beat three times in one run counts three); a loss is a run that boss ended. Click a boss to see those runs.</p>`;
+}
+$("sBosses").onclick=e=>{const b=e.target.closest("[data-boss]");if(!b)return;
+  logF=bossProfile?{profile:bossProfile}:{};logS={q:"",status:"Died",ended:b.dataset.boss,starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 // Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
 let showArchivedRuns=false;
 async function loadRuns(){

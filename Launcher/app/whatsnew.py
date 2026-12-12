@@ -8,6 +8,16 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-boss-record", "title": "New since you last played", "items": [
+        {"title": "Boss record",
+         "text": "A Boss record panel on the Stats tab: your wins and losses against every gym leader, rival and "
+                 "Elite Four member, in the order you meet them, with your toughest fight marked. Click a boss to "
+                 "see the runs it ended.", "tab": "stats"},
+        {"title": "Up next",
+         "text": "While a run is going, the scoreboard on the Play tab shows who you fight next for a badge (then "
+                 "the Elite Four) and your record against them, like \"Badge 3: Leader Wattson 5\u20134 \u00b7 56%\".",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-12-day-recap", "title": "New since you last played", "items": [
         {"title": "Day recap",
          "text": "A Day recap button in the Today strip: the day's attempts, deaths and wins, time played, your best "

@@ -392,5 +392,107 @@ class ArchivedAttempts(unittest.TestCase):
             self.assertEqual({x["name"]: x["count"] for x in o["starters"]}, {"Mudkip": 1, "Treecko": 1})
 
 
+def boss_run(n, status, day, beaten=(), killer=None, badges=None, game="emerald-kaizo", group="Gym", killerGroup=None,
+             **kw):
+    r = rec(game, n, status, day, badges=len(beaten) if badges is None else badges, level=10 + 5 * len(beaten),
+            killerTrainer=killer, **kw)
+    if killerGroup:
+        r["killerGroup"] = killerGroup
+    r["milestones"] = [{"name": m, "group": g, "t": r["started"]} for m, g in
+                       ((b if isinstance(b, tuple) else (b, group)) for b in beaten)]
+    return logdata.view(r)
+
+
+class BossRecord(unittest.TestCase):
+    """compute.bosses: your record against each big fight, in the order you meet them (2026-12-12)."""
+
+    def rows(self):
+        return [boss_run(1, "Died", 1, killer="Leader Roxanne"),
+                boss_run(2, "Died", 2, ["Leader Roxanne"], killer="LEADER BRAWLY"),
+                boss_run(3, "Died", 3, ["Leader Roxanne"], killer="Leader Brawly"),
+                boss_run(4, "Died", 4, ["Leader Roxanne", "Leader Brawly"], killer="Wild Pokemon"),
+                boss_run(5, "Died", 5, ["leader roxanne"], killer="Youngster Calvin"),
+                boss_run(6, "Reset", 6, ["Leader Roxanne"]),
+                boss_run(7, "Running", 7, ["Leader Roxanne"])]
+
+    def test_wins_losses_and_order(self):
+        got = [(b["name"], b["group"], b["won"], b["lost"], b["fights"], b["runs"]) for b in compute.bosses(self.rows())]
+        self.assertEqual(got, [("Leader Roxanne", "Gym", 6, 1, 7, 7),       # any case counts as one, spelled as most
+                               ("Leader Brawly", "Gym", 1, 2, 3, 3)])       # a wild Pokemon or Youngster isn't a boss
+        b = compute.bosses(self.rows())
+        self.assertEqual(b[1]["winRate"], 0.3333)
+        self.assertEqual([x["toughest"] for x in b], [False, True])          # 3 fights, the lowest win rate
+
+    def test_toughest_needs_three_fights_and_a_loss(self):
+        rows = self.rows()[:2]                                               # Roxanne 1-1, Brawly 0-1
+        self.assertFalse(any(b["toughest"] for b in compute.bosses(rows)))
+        rows = [boss_run(n, "Won", n, ["Leader Roxanne"], badges=8) for n in range(1, 5)]
+        self.assertFalse(any(b["toughest"] for b in compute.bosses(rows)))   # never lost: nothing to call tough
+
+    def test_a_boss_never_beaten_still_counts(self):
+        # deaths to a trainer that starts with Leader / Elite Four / Champion / Rival are big fights even before any
+        # run beat them; the tracker's own group (killerGroup) counts too, unless the killer was edited by hand
+        rows = [boss_run(1, "Died", 1, killer="Elite Four Sidney", badges=8),
+                boss_run(2, "Died", 2, killer="Rival May"),
+                boss_run(3, "Died", 3, killer="Pkmn Trainer Wally", killerGroup="Rival"),
+                boss_run(4, "Died", 4, killer="Team Aqua Grunt"),
+                boss_run(5, "Died", 5, killer="Hiker Mike", killerGroup="Boss", edits={"killerTrainer": "Hiker Mike"})]
+        self.assertEqual({b["name"]: (b["group"], b["lost"]) for b in compute.bosses(rows)},
+                         {"Elite Four Sidney": ("Elite 4", 1), "Rival May": ("Rival", 1), "Pkmn Trainer Wally": ("Rival", 1)})
+
+    def test_every_fight_counts_and_order_is_where_it_comes_in_a_run(self):
+        may = ("Rival May", "Rival")
+        rows = [boss_run(1, "Died", 1, [may, "Leader Roxanne", may], killer="Leader Brawly"),
+                boss_run(2, "Died", 2, [may, "Leader Roxanne"], killer="Rival May")]
+        b = {x["name"]: x for x in compute.bosses(rows)}
+        self.assertEqual((b["Rival May"]["won"], b["Rival May"]["lost"], b["Rival May"]["runs"]), (3, 1, 2))
+        self.assertEqual([x["name"] for x in compute.bosses(rows)], ["Rival May", "Leader Roxanne", "Leader Brawly"])
+
+    def test_one_game_at_a_time(self):
+        rows = self.rows() + [boss_run(1, "Died", 1, ["Leader Falkner"], game="crystal-kaizo")]
+        self.assertEqual(compute.bosses(rows), [])
+        self.assertEqual(compute.bosses([]), [])
+
+    def test_summary_and_dashboard_carry_it(self):
+        rows = self.rows() + [boss_run(1, "Died", 1, ["Leader Falkner"], game="crystal-kaizo")]
+        d = compute.dashboard(rows)
+        self.assertEqual(d["overall"]["bosses"], [])                         # two games
+        per = {p["profile"]: p for p in d["byProfile"]}
+        self.assertEqual([b["name"] for b in per["emerald-kaizo"]["bosses"]], ["Leader Roxanne", "Leader Brawly"])
+        self.assertEqual([b["name"] for b in per["crystal-kaizo"]["bosses"]], ["Leader Falkner"])
+
+
+class NextBoss(unittest.TestCase):
+    """compute.next_boss: the Play tab's "Up next" line for the run in progress (2026-12-12)."""
+
+    def test_the_next_badge_and_your_record_against_it(self):
+        rows = BossRecord().rows()
+        n = compute.next_boss(rows, rows[-1])                                # 1 badge: Brawly is next
+        self.assertEqual(n, {"label": "Badge 2", "name": "Leader Brawly", "badge": 2, "won": 1, "lost": 2,
+                             "fights": 3, "winRate": 0.3333})
+        self.assertEqual(compute.current(rows)["nextBoss"], n)
+
+    def test_first_time_and_names_with_symbols(self):
+        rows = [boss_run(1, "Running", 1, badges=6)]
+        n = compute.next_boss(rows, rows[0])
+        self.assertEqual((n["name"], n["badge"], n["fights"], n["winRate"]), ("Tate & Liza", 7, 0, None))
+        rows = [boss_run(1, "Died", 1, killer="Leader Tate & Liza", badges=6), boss_run(2, "Running", 2, badges=6)]
+        self.assertEqual(compute.next_boss(rows, rows[1])["name"], "Leader Tate & Liza")
+
+    def test_live_badges_and_after_the_last_badge(self):
+        e4 = [("Elite Four Sidney", "Elite 4"), ("Elite Four Phoebe", "Elite 4")]
+        rows = [boss_run(1, "Died", 1, e4, killer="Elite Four Glacia", badges=8),
+                boss_run(2, "Running", 2, e4[:1], badges=7)]
+        self.assertEqual(compute.next_boss(rows, rows[1])["name"], "Juan")
+        cur = compute.current(rows, live={"profile": "emerald-kaizo", "badges": 8})
+        self.assertEqual((cur["nextBoss"]["label"], cur["nextBoss"]["name"]), ("Elite Four", "Elite Four Phoebe"))
+        self.assertIsNone(compute.next_boss(rows, rows[0]))                  # not running
+
+    def test_nothing_left_to_name(self):
+        rows = [boss_run(1, "Running", 1, badges=8)]
+        self.assertIsNone(compute.next_boss(rows, rows[0]))
+        self.assertIsNone(compute.current([])["nextBoss"])
+
+
 if __name__ == "__main__":
     unittest.main()

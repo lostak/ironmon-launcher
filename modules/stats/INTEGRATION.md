@@ -111,6 +111,7 @@ deathsByLevel: [{range: "10-19", count}]
 causes, killerTrainers, killerPokemon, deathLocations, endedAfter (furthest big fight before dying),
 milestonesBeaten (how many runs beat each gym/E4/boss), all [{name, count}], most first
 starters: [{name, count, wins, bestBadges, bestLevel, finished, avgBadges, best}]   # most picked first (compute.starters); best = brief of its furthest run, avgBadges over deaths and wins (null until one)
+bosses: [{name, group, won, lost, fights, runs, winRate, order, toughest}]   # one game only ([] for several); every big fight in the order you meet it (compute.bosses); lost = deaths to it
 streaks: {playDays {current, longest, total}, wins {current, longest}, firstBadge {current, longest},
           withoutWin {current, longest}, attemptsSinceBest}
 personalBests: [brief runs that set a new record, oldest first]
@@ -127,6 +128,8 @@ Killer Pokemon drop the "(Lv N)" suffix so the same species groups together.
 `best` is null until some attempt has made progress (a badge, a big fight, a level or a trainer).
 `current()` also has `newPbs` (the records the run on screen is breaking, live values included) and `lastEnded`
 (`{id, n, status, ended}` of the latest run of that game and ruleset to end, still there after the next attempt starts).
+`nextBoss` (compute.next_boss) is the running attempt's next big fight and your record against it in that game and
+mode: `{label: "Badge 2" | "Elite Four" | "Champion", name, badge, won, lost, fights, winRate}`, or null.
 
 ### Custom setups
 
