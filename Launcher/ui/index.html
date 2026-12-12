@@ -87,6 +87,16 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .bars button.bar:hover{background:var(--soft)}.bars button.bar.on{background:var(--soft);outline:2px solid var(--em);outline-offset:-2px}
 .bars button.bar:focus-visible{outline:2px solid var(--em);outline-offset:1px}
 .bars button.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A starter is a filter: the Log tab's Starter cells and the Stats tab's Starters rows show just the runs that started
+   with it ("Starter: Mudkip" chip). The cell's button looks like the text it replaces, so the table keeps its widths. */
+#tbl .sbtn,#tbl .sbtn:hover,#tbl .sbtn:active:not(:disabled){margin:0;padding:0;border:0;border-radius:0;background:none;
+  box-shadow:none;transform:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+#tbl .sbtn:hover,#tbl .sbtn.on{color:var(--em)}#tbl .sbtn.on{text-decoration-style:solid}
+#tbl .sbtn:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+#sStarters button.bar,#sStarters button.bar:hover,#sStarters button.bar:active:not(:disabled){width:calc(100% + 8px);margin:0 -4px;padding:3px 4px;border:0;
+  border-radius:4px;background:transparent;box-shadow:none;transform:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#sStarters button.bar:hover{background:var(--soft)}#sStarters button.bar:focus-visible{outline:2px solid var(--em);outline-offset:1px}
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
 .formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
@@ -840,7 +850,7 @@ const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {month:"short",day:"numer
 // the same as HTML with the time in a span ("Dec 7, <span class=tm>6:46 AM</span>"), so a narrow column can keep it whole
 const dateTime=t=>{const d=fmtDate(t),i=d.lastIndexOf(", ");return i<0?esc(d):`${esc(d.slice(0,i+2))}<span class="tm">${esc(d.slice(i+2))}</span>`};
 
-let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:""}, logData=null, editing=null, jobSeen=0;
+let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:"",starter:""}, logData=null, editing=null, jobSeen=0;
 // Attempt log order inside each game's group (kept between visits). "Furthest" ranks like the Stats tab's best run
 // (ironstats.compute.progress_key): a win, then badges, then big fights beaten, then level, then trainers beaten.
 const LOG_SORTS={
@@ -1711,9 +1721,10 @@ $("closeBiz").onclick=async()=>{$("closeBiz").disabled=true;await api("/api/clos
 
 // ---------------------------------------------------------------- log
 // The Log tab's query: the chips (logF: game, run, gen, archived) and the search row (logS: words, result, what ended
-// the run). The search row stays when another chip is picked.
+// the run, the starter). The search row stays when another chip is picked.
 const logQuery=()=>new URLSearchParams(Object.entries({...logF,...logS}).filter(([k,v])=>v)).toString();
-const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended);
+const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended||logS.starter);
+const sameName=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
 let logSeq=0;
 async function loadLog(){
   const q=logQuery(),my=++logSeq;
@@ -1756,6 +1767,7 @@ function renderLog(){
   $("filters").innerHTML=chips.join("");
   $("logStatus").innerHTML=[["","Any result"],["Died","Died"],["Won","Won"],["Reset","Reset"],["Running","Playing"]]
     .map(([v,t])=>`<button type="button" class="chip ${logS.status===v?"on":""}" data-st="${v}" aria-pressed="${logS.status===v}">${t}</button>`).join("")
+    +(logS.starter?`<button type="button" class="chip on" data-st-clear="starter" title="Stop filtering by starter">Starter: ${esc(logS.starter)}<span class="x" aria-hidden="true">×</span></button>`:"")
     +(logS.ended?`<button type="button" class="chip on" data-st-clear="ended" title="Stop filtering by what ended the run">Ended by ${esc(logS.ended)}<span class="x" aria-hidden="true">×</span></button>`:"");
   {const n=d.rows.length,t=d.total??n;$("logCount").textContent=logNarrowed()?`${n} of ${t} attempt${t===1?"":"s"}`:""}
   const best=d.rows.find(r=>r.id===s.best);
@@ -1772,25 +1784,30 @@ function renderLog(){
   const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
   $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
     <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
-    <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${esc(r.starter||"")}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
+    <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${starterCell(r.starter)}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
     <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
     <td class="ae" data-l="Ended by">${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
     <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes?"Notes":""}">${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
     <td class="ax" style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
-    :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
+    :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.starter?` that started with <b>${esc(logS.starter)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
 }
+// The Starter cell is a button: a click shows just the runs that started with it (again, or the chip's ×, to stop)
+function starterCell(name){if(!name)return"";const on=sameName(logS.starter,name);
+  return `<button type="button" class="sbtn${on?" on":""}" data-starter="${esc(name)}" aria-pressed="${on}" title="${on?"Show every starter again":`Show only the runs that started with ${esc(name)}`}">${esc(name)}</button>`}
+function filterStarter(name){logS.starter=sameName(logS.starter,name)?"":String(name||"").trim();loadLog()}
 let logTimer=0;
 $("logSearch").oninput=e=>{logS.q=e.target.value;clearTimeout(logTimer);logTimer=setTimeout(loadLog,200)};
 $("logSort").onchange=e=>{logSort=LOG_SORTS[e.target.value]?e.target.value:"new";localStorage.setItem("ironmon.logSort",logSort);if(logData)renderLog()};
 $("logSearch").onkeydown=e=>{if(e.key==="Escape"&&e.target.value){e.preventDefault();e.target.value="";logS.q="";clearTimeout(logTimer);loadLog()}};
 function clearLogSearch(what){
-  if(what==="all"){logS={q:"",status:"",ended:""};$("logSearch").value=""}else logS[what]="";
+  if(what==="all"){logS={q:"",status:"",ended:"",starter:""};$("logSearch").value=""}else logS[what]="";
   loadLog();
 }
 $("logStatus").onclick=e=>{const b=e.target.closest("[data-st]");if(b){logS.status=b.dataset.st;loadLog();return}
   const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear)};
-$("tbl").addEventListener("click",e=>{const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear)});
+$("tbl").addEventListener("click",e=>{const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear);
+  const s=e.target.closest("[data-starter]");if(s)filterStarter(s.dataset.starter)});
 for(const id of ["causes","trainers","killers"])$(id).onclick=e=>{const b=e.target.closest("[data-ended]");if(!b)return;
   logS.ended=logS.ended.toLowerCase()===b.dataset.ended.toLowerCase()?"":b.dataset.ended;loadLog()};
 // "/" jumps to the Log tab's search box (not while typing somewhere, or with a dialog open)
@@ -1900,14 +1917,18 @@ function renderStarters(o){
       if(x.wins)bits.push(plural(x.wins,"win"));
       if(x.avgBadges!=null)bits.push(`avg ${x.avgBadges} badge${x.avgBadges===1?"":"s"}`);
       const where=b.gameName?`${b.gameName} ${b.rulesetName} #${b.n}`:"",star=list.length>1&&x===top;
-      return `<div class="bar strow${star?" top":""}"><span class="sn"><b>${esc(x.name)}</b>${star?' <span class="star" title="Your furthest run started with it">★</span>':""}</span>`
-        +`<span class="sc">${bits.join(" · ")}</span><span class="v" title="${esc(where?"Furthest: "+where:"")}">${esc(bestText(b))}</span></div>`}).join("")
-      +`<p class="note" style="margin:8px 0 0">On the right, each starter's furthest run. The average counts finished runs (deaths and wins).</p>`
+      return `<button type="button" class="bar strow${star?" top":""}" data-starter="${esc(x.name)}" title="${esc(`Show the ${plural(x.count,"run")} that started with ${x.name} in the Attempt log`+(where?`. Furthest: ${where}`:""))}"><span class="sn"><b>${esc(x.name)}</b>${star?' <span class="star" title="Your furthest run started with it">★</span>':""}</span>`
+        +`<span class="sc">${bits.join(" · ")}</span><span class="v">${esc(bestText(b))}</span></button>`}).join("")
+      +`<p class="note" style="margin:8px 0 0">On the right, each starter's furthest run. The average counts finished runs (deaths and wins). Click a starter to see its runs in the Attempt log.</p>`
     :`<div class="empty">Once the tracker sees the starter you pick, this shows how far each one gets.</div>`;
   const lv=o.deathsByLevel||[];
   $("sLevelNote").textContent=o.avgDeathLevel!=null?`· average Lv ${o.avgDeathLevel}`:"";
   bars($("sLevels"),lv.map(x=>["Lv "+x.range,x.count]),"No deaths yet");
 }
+// A starter in the Stats panel opens the Attempt log on just its runs, in the same game and mode as the Stats tab (the
+// runs the panel counted): the search, result and Ended by filters are cleared so none of them are hidden; sort stays.
+$("sStarters").onclick=e=>{const b=e.target.closest("[data-starter]");if(!b)return;
+  logF=statsF.profile?{profile:statsF.profile}:{};logS={q:"",status:"",ended:"",starter:b.dataset.starter};$("logSearch").value="";tab("log");scrollTo(0,0)};   // the chip is at the top
 // the order the best run is picked by (compute.progress_key): a win, then badges, then big fights beaten, then level
 const starterRank=b=>b?[b.status==="Won"?1:0,b.badges||0,(b.milestones||[]).length,b.level||0,b.trainers||0].reduce((a,v)=>a*1000+Math.min(999,v),0):-1;
 // How far runs get (compute.funnel / wall / form): one game and mode at a time, so with several in view it shows the

@@ -760,10 +760,18 @@ def ended_by(r, name):
     return any(v and _fold(v).strip() == want for v in got)
 
 
-def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None):
+def started_with(r, name):
+    """True when the run's starter is name, the whole name (any case or accents): "Mudkip" is not "Mudkip Jr", and
+    unlike the search box it never matches a run a Mudkip ended. The Stats tab's Starters panel and the Log tab's
+    Starter cells filter with this when clicked."""
+    got = r.get("starter")
+    return isinstance(got, str) and _fold(got).strip() == _fold(name).strip()
+
+
+def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None, starter=None):
     """The Log tab's filters (also used by the CSV export, so it saves what the tab shows). status: Died, Won, Reset
-    or Running; q: the search box (see matches); ended: what ended the run (see ended_by). Raises ValueError for a
-    bad value."""
+    or Running; q: the search box (see matches); ended: what ended the run (see ended_by); starter: the starter
+    picked (see started_with). Raises ValueError for a bad value."""
     if profile:
         rows = [r for r in rows if r.get("profile") == profile]
     if gen:
@@ -781,23 +789,26 @@ def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None,
         if not match:
             raise ValueError(f"status must be one of: {', '.join(STATUSES)}.")
         rows = [r for r in rows if r.get("status") == match[0]]
-    for name, text in (("Search", q), ("ended", ended)):
+    for name, text in (("Search", q), ("ended", ended), ("starter", starter)):
         if text and len(str(text)) > SEARCH_MAX:
             raise ValueError(f"{name} is too long (at most {SEARCH_MAX} characters).")
     if q and str(q).strip():
         rows = [r for r in rows if matches(r, str(q))]
     if ended and str(ended).strip():
         rows = [r for r in rows if ended_by(r, str(ended))]
+    if starter and str(starter).strip():
+        rows = [r for r in rows if started_with(r, str(starter))]
     return list(rows)
 
 
-def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, status=None, q=None, ended=None):
+def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, status=None, q=None, ended=None,
+            starter=None):
     """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run).
-    status, q and ended narrow it further (filtered); the chips' counts and the archive count ignore them."""
+    status, q, ended and starter narrow it further (filtered); the chips' counts and the archive count ignore them."""
     db = ingest()
     live = safe_views(db)  # each record is viewed once (REVIEW #12)
     base = filtered(safe_views(db, True) if archived else live, game, ruleset, gen, profile)
-    rows = filtered(base, status=status, q=q, ended=ended)
+    rows = filtered(base, status=status, q=q, ended=ended, starter=starter)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
     for r in live:
@@ -816,11 +827,12 @@ CSV_COLUMNS = ["gameName", "rulesetName", "n", "status", "started", "ended", "pl
                "runName", "milestones", "playtimeText", "id"]
 
 
-def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None):
+def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None,
+               starter=None):
     """The attempts as CSV, oldest first, with the same filters as the Log tab (summary): no filter = every current
     attempt; archived=True = the archived ones. Raises ValueError for a bad filter value."""
     db = ingest()
-    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile, status, q, ended)
+    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile, status, q, ended, starter)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_COLUMNS)
@@ -842,12 +854,15 @@ def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, 
     return buf.getvalue()
 
 
-def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None):
+def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None,
+                starter=None):
     """The CSV's file name, saying what's in it: "ironmon-attempts-emerald-kaizo.csv", "...-gen3-archived.csv",
-    "...-died-brawly.csv"."""
+    "...-died-brawly.csv", "...-starter-mudkip.csv"."""
     parts = [str(x) for x in (profile, game, ruleset, f"gen{gen}" if gen else None, status) if x]
     if archived:
         parts.append("archived")
+    if starter and str(starter).strip():
+        parts.append("starter-" + _fold(starter))
     parts += [_fold(x) for x in (ended, q) if x and str(x).strip()]
     tail = re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-").lower()[:60]
     return "ironmon-attempts" + ("-" + tail if tail else "") + ".csv"
