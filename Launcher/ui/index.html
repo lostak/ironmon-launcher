@@ -111,6 +111,33 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .bar.boss .fill.hpg{background:var(--hpg)}.bar.boss .fill.hpy{background:var(--hpy)}.bar.boss .fill.hpr{background:var(--hpr)}
 .bar.boss.tough .bn{color:var(--hot);font-weight:700}
 .bosscols div.bar{padding:2px 4px}
+/* Stats, Progress: every attempt that's over, oldest on the left, as a column of how far it got (badges or level), a gold
+   column and dot for each new best, and a moving average of 5 as a line. Each column is a button that opens its run
+   card. The line is an SVG stretched over the columns: column i's middle is at x = i + 0.5 of n, like the polyline's. */
+.proghead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.proghead .filters{gap:6px;margin:0}.proghead .chip{padding:3px 10px;font-size:12px}
+.prog{position:relative;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 6px;height:170px}
+.prog .py{position:relative;width:5.5ch;font:11px var(--mono);color:var(--mute);text-align:right}
+.prog .py span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
+.prog .pplot{position:relative;border-bottom:2px solid var(--line)}
+.prog .pplot>b{position:absolute;left:0;right:0;border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+.prog .pin{position:absolute;top:0;bottom:0;left:0;width:min(100%,calc(var(--n) * 30px))}   /* a few attempts: columns no wider than 30 px */
+.prog .pcols{position:absolute;inset:0;display:flex;align-items:flex-end}
+.prog .pcol,.prog .pcol:hover,.prog .pcol:active:not(:disabled){flex:1 1 0;height:100%;margin:0;padding:0 1px;border:0;border-radius:0;
+  background:none;box-shadow:none;transform:none;display:flex;align-items:flex-end;cursor:pointer;position:relative}
+.prog .pcol i{display:block;width:100%;min-height:3px;background:color-mix(in srgb,var(--hpr) 75%,var(--panel))}
+.prog .pcol.Won i{background:var(--hpg)}.prog .pcol.Reset i{background:color-mix(in srgb,var(--mute) 45%,var(--panel))}
+.prog .pcol.pb:not(.Won) i{background:var(--gold);box-shadow:0 0 6px color-mix(in srgb,var(--gold) 50%,transparent)}
+.prog .pcol.pb i::before{content:"";position:absolute;left:50%;width:5px;height:5px;margin:-9px 0 0 -2.5px;border-radius:50%;background:var(--gold)}
+.prog .pcol:hover i,.prog .pcol:focus-visible i{filter:brightness(1.35)}
+.prog .pcol:focus-visible{outline:2px solid var(--em);outline-offset:1px}
+.prog svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.prog polyline{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:12px;color:var(--mute)}
+.plegend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.plegend .died{background:color-mix(in srgb,var(--hpr) 75%,var(--panel))}.plegend .won{background:var(--hpg)}
+.plegend .reset{background:color-mix(in srgb,var(--mute) 45%,var(--panel))}.plegend .pb{background:var(--gold)}
+.plegend .avg{height:3px;width:14px;vertical-align:3px;background:var(--blue)}
 /* Play tab, the run in progress: its next big fight and your record against it */
 .score .nextboss{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"k rec" "who who";gap:2px 8px;
   align-items:baseline;padding:8px 0 6px;border-bottom:3px dotted var(--line);font-size:13px}
@@ -758,6 +785,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
       <div class="panel"><h3>How far runs get <span class="note" id="sFunnelNote"></span></h3><div class="bars" id="sFunnel"></div></div>
       <div class="panel"><h3>Recent form</h3><div id="sForm"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Progress <span class="note" id="sProgNote"></span></h3><div id="sProg"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Boss record <span class="note" id="sBossNote"></span></h3><div class="bars" id="sBosses"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
@@ -1997,6 +2025,7 @@ function renderStats(d){
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
   renderStarters(o);
   renderFunnel(d);
+  renderProgress(d);
   renderBosses(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
@@ -2039,6 +2068,45 @@ function renderFunnel(d){
     <p class="note" style="margin:0 0 8px">Your last ${r.runs} finished runs against the ${e.runs} before them${f.by==="level"?" (judged by level: badges barely moved)":""}.</p>`
     +row("Average badges",r.avgBadges,e.avgBadges)+row("Average level",r.avgLevel??"–",e.avgLevel??"–")+(r.wins||e.wins?row("Wins",r.wins,e.wins):"");
 }
+// Progress (compute.progress): every attempt that's over, oldest on the left, as a column of how far it got, with a gold
+// column (and dot) for each new best and a moving average of 5 as a line. One game at a time, like How far runs get.
+// By badges or by level: the chips switch, and with no pick it shows badges once a quarter of the runs earned one
+// (most early Kaizo runs end at 0 badges, where level says more). A column opens that attempt's run card.
+let progBy=localStorage.getItem("ironmon.progBy")||"",progD=null;
+function progScale(p,by){
+  const runs=p.runs,cap=p.cap||8;
+  if(by==="level"){const top=Math.max(10,Math.ceil(Math.max(0,...runs.map(r=>r.level||0))/10)*10),step=top>60?20:10;
+    return {top,val:r=>r.level||0,avg:r=>r.avgLevel,ticks:Array.from({length:top/step+1},(_,i)=>[i*step,"Lv "+i*step])}}
+  const won=runs.some(r=>r.status==="Won"),most=Math.max(0,...runs.map(r=>r.badges||0));
+  const top=won?cap+1:Math.min(cap,most+1),step=top>9?4:top>5?2:1,ticks=[];
+  for(let b=0;b<=Math.min(top,cap);b+=step)ticks.push([b,String(b)]);
+  if(won)ticks.push([top,"Won"]);
+  return {top,val:r=>r.status==="Won"?top:Math.min(r.badges||0,cap),avg:r=>r.avgBadges,ticks}}
+function progTip(r){const bits=[`#${r.n} · ${r.status}`];if(r.starter)bits.push(r.starter);
+  bits.push(r.status==="Won"?"won the game":`${r.badges||0} badge${r.badges===1?"":"s"}`);if(r.furthest)bits.push(r.furthest);if(r.level)bits.push("Lv "+r.level);
+  return bits.join(" · ")+(r.pb?" · new best":"")+". Click for its run card"}
+function renderProgress(d){
+  progD=d;const o=d.overall||{};let p=o.progress,who="";
+  if((d.byProfile||[]).length>1){const x=d.byProfile.find(x=>x.progress);if(x){p=x.progress;who=`· ${x.gameName} ${x.rulesetName}, your most played`}}
+  $("sProgNote").textContent=who;
+  if(!p||!(p.runs||[]).length){$("sProg").innerHTML=`<div class="empty">Finish a run (a death, a reset or a win) to see every attempt side by side, with your new bests marked and the trend.</div>`;return}
+  const runs=p.runs,auto=runs.filter(r=>r.badges>0||r.status==="Won").length*4>=runs.length?"badges":"level";
+  const by=progBy==="level"||progBy==="badges"?progBy:auto,sc=progScale(p,by),n=runs.length,y=v=>100-Math.min(v,sc.top)/sc.top*100;
+  const pts=runs.map((r,i)=>[i,sc.avg(r)]).filter(([,v])=>v!=null).map(([i,v])=>`${i+.5},${y(v).toFixed(2)}`).join(" ");
+  const shown=p.total>n?`the latest ${n} of ${p.total} attempts`:`${n} attempt${n===1?"":"s"}`;
+  const last=[...runs].reverse().find(r=>r.pb);
+  const tail=p.pbs?(p.since?` Your last new best was attempt #${esc(String(last?last.n:"?"))}, ${p.since} attempt${p.since===1?"":"s"} ago.`:" Your latest attempt set it."):"";
+  $("sProg").innerHTML=`<div class="proghead"><span class="note">${esc(shown)}, oldest on the left · ${p.pbs} new best${p.pbs===1?"":"s"}</span>`
+    +`<div class="filters">${[["badges","Badges"],["level","Level"]].map(([k,l])=>`<button type="button" class="chip${by===k?" on":""}" data-progby="${k}" aria-pressed="${by===k}">${l}</button>`).join("")}</div></div>`
+    +`<div class="prog"><div class="py">${sc.ticks.map(([v,l])=>`<span style="bottom:${100-y(v)}%">${esc(l)}</span>`).join("")}</div>`
+    +`<div class="pplot">${sc.ticks.filter(([v])=>v>0).map(([v])=>`<b style="top:${y(v)}%"></b>`).join("")}`
+    +`<div class="pin" style="--n:${n}"><div class="pcols">${runs.map(r=>`<button type="button" class="pcol ${esc(r.status)}${r.pb?" pb":""}" data-card="${esc(r.id)}" title="${esc(progTip(r))}" aria-label="${esc(progTip(r))}"><i style="height:${(100-y(sc.val(r))).toFixed(2)}%"></i></button>`).join("")}</div>`
+    +(pts.includes(" ")?`<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`:"")+`</div></div></div>`
+    +`<div class="plegend"><span><i class="died"></i>Died</span><span><i class="won"></i>Won</span><span><i class="reset"></i>Reset</span><span><i class="pb"></i>New best</span><span><i class="avg"></i>Average of the last 5</span></div>`
+    +`<p class="note" style="margin:6px 0 0">How far each attempt got by ${by==="level"?"level":"badges"}.${tail} Click a column for its run card.</p>`;
+}
+$("sProg").onclick=e=>{const c=e.target.closest("[data-progby]");if(c){progBy=c.dataset.progby;localStorage.setItem("ironmon.progBy",progBy);if(progD)renderProgress(progD);return}
+  const b=e.target.closest("[data-card]");if(b)openCard(b.dataset.card)};
 // Boss record (compute.bosses): your wins and losses against each big fight, in the order you meet them. Bosses differ
 // by game, so with several games or modes in view it shows the most played one, like How far runs get. A boss that
 // has ended runs is a button: it opens the Attempt log on those deaths (Died + "Ended by"), the same count as "lost".

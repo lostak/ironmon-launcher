@@ -515,5 +515,60 @@ class NextBoss(unittest.TestCase):
                 srv.stop()
 
 
+class Progress(unittest.TestCase):
+    """compute.progress: every attempt that's over, in the order played, for the Stats tab's Progress chart (2026-12-12)."""
+
+    def rows(self):
+        plan = [("Died", 0, 9), ("Died", 1, 15), ("Reset", 0, 6), ("Died", 1, 14), ("Died", 3, 27), ("Died", 2, 22),
+                ("Running", 4, 30)]
+        return rows_of(*(rec("emerald-kaizo", n, st, n, badges=b, level=lv, starter="Mudkip")
+                         for n, (st, b, lv) in enumerate(plan, start=1)))
+
+    def test_order_new_bests_and_since(self):
+        p = compute.progress(self.rows())
+        self.assertEqual([r["n"] for r in p["runs"]], [1, 2, 3, 4, 5, 6])        # a run still going isn't drawn
+        self.assertEqual([r["pb"] for r in p["runs"]], [True, True, False, False, True, False])
+        self.assertEqual((p["total"], p["cap"], p["pbs"], p["since"]), (6, 8, 3, 1))
+        first = p["runs"][0]
+        for k in ("id", "status", "badges", "level", "furthest", "starter", "started", "avgBadges", "avgLevel"):
+            self.assertIn(k, first)
+
+    def test_new_bests_match_personal_bests(self):
+        rows = [r for r in self.rows() if r["status"] != "Running"]
+        p = compute.progress(rows)
+        self.assertEqual([r["id"] for r in p["runs"] if r["pb"]], [b["id"] for b in compute.personal_bests(rows)])
+
+    def test_moving_average(self):
+        p = compute.progress(self.rows(), window=3)
+        self.assertEqual([r["avgBadges"] for r in p["runs"]], [0, 0.5, 0.33, 0.67, 1.33, 2])
+        self.assertEqual([r["avgLevel"] for r in p["runs"]], [9, 12, 10, 11.7, 15.7, 21])
+
+    def test_the_latest_only_but_bests_count_every_attempt(self):
+        p = compute.progress(self.rows(), limit=2)
+        self.assertEqual([r["n"] for r in p["runs"]], [5, 6])
+        self.assertEqual((p["total"], p["pbs"], p["since"]), (6, 3, 1))
+        self.assertEqual([r["pb"] for r in p["runs"]], [True, False])             # #5 beat the 4 before it
+
+    def test_a_win_and_gen_2(self):
+        rows = rows_of(rec("crystal-kaizo", 1, "Died", 1, badges=9, level=40), rec("crystal-kaizo", 2, "Won", 2, badges=16, level=70))
+        p = compute.progress(rows)
+        self.assertEqual((p["cap"], p["since"], [r["pb"] for r in p["runs"]]), (16, 0, [True, True]))
+
+    def test_nothing_over_or_several_games(self):
+        self.assertIsNone(compute.progress([]))
+        self.assertIsNone(compute.progress(rows_of(rec("emerald-kaizo", 1, "Running", 1, level=5))))
+        both = self.rows() + rows_of(rec("crystal-kaizo", 1, "Died", 1, level=5))
+        self.assertIsNone(compute.progress(both))
+
+    def test_summary_and_dashboard_carry_it(self):
+        rows = self.rows() + rows_of(rec("crystal-kaizo", 1, "Died", 1, level=5))
+        d = compute.dashboard(rows)
+        self.assertIsNone(d["overall"]["progress"])                             # two games
+        per = {x["profile"]: x for x in d["byProfile"]}
+        self.assertEqual(per["emerald-kaizo"]["progress"]["total"], 6)
+        self.assertEqual(per["crystal-kaizo"]["progress"]["total"], 1)
+        self.assertEqual(compute.dashboard(rows, profile="emerald-kaizo")["overall"]["progress"]["pbs"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
