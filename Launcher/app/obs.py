@@ -3,7 +3,7 @@ Import), holding an "Ironmon" scene with:
   - the game: a Window Capture of BizHawk (matched by EmuHawk.exe, so a new game or a new attempt keeps working),
     which shows the tracker beside the game;
   - the stream overlay card (a Browser Source on modules/stats' overlay, which stream mode starts);
-  - Text sources reading the counters stream mode keeps (attempt, deaths, best), off at first: tick them on.
+  - Text sources reading the counters stream mode keeps (attempt, deaths, best, up next), off at first: tick them on.
 No obs-websocket: that needs OBS's own password, which the launcher never asks for. Nothing is sent anywhere.
 """
 import json
@@ -13,6 +13,9 @@ import uuid
 from . import core
 
 CANVAS = (1920, 1080)
+# The card's Browser Source. 240 tall cut off its footer once the HP row (or Up next, or a New PB line) showed:
+# the card is about 260 tall in a run with HP and Up next, and up to about 340 with a New PB and an achievement line.
+CARD = (560, 360)
 FILE_NAME = "Ironmon OBS scene.json"
 
 
@@ -46,14 +49,14 @@ def collection(overlay_url, text_files):
         "method": 2,              # Windows 10+ capture: works while other windows overlap it
         "cursor": False, "client_area": True})
     card = _source("browser_source", "Ironmon overlay card", {
-        "url": overlay_url, "width": 560, "height": 240, "fps": 30, "reroute_audio": False,
+        "url": overlay_url, "width": CARD[0], "height": CARD[1], "fps": 30, "reroute_audio": False,
         "shutdown": False, "restart_when_active": False, "css": "body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {
             "read_from_file": True, "file": path, "font": {"face": "Consolas", "size": 48, "style": "Bold", "flags": 1},
             "outline": True, "outline_size": 4, "outline_color": 4278190080, "color": 4294967295}))
-    items = [_item(game, 1, 0, 0, W, H), _item(card, 2, W - 560 - 24, 24, 560, 240)]
+    items = [_item(game, 1, 0, 0, W, H), _item(card, 2, W - CARD[0] - 24, 24, *CARD)]
     for i, t in enumerate(texts):
         items.append(_item(t, 3 + i, 24, H - 80 - 64 * (len(texts) - 1 - i), 700, 60, visible=False))
     scene = _source("scene", "Ironmon", {"items": items, "id_counter": len(items) + 1, "custom_size": False})
@@ -68,7 +71,7 @@ def write_scene():
     """Writes the collection to data/stream and returns {path, folder}."""
     from . import stream
     st = stream.status()
-    files = {k: st["files"][k] for k in ("attempt", "deaths", "best") if k in st["files"]}
+    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next") if k in st["files"]}
     d = collection(st["urls"]["card"], files)
     os.makedirs(stream.FOLDER, exist_ok=True)
     for path in files.values():   # OBS shows an error for a missing file: make them now, stream mode fills them

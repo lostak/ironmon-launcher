@@ -493,6 +493,27 @@ class NextBoss(unittest.TestCase):
         self.assertIsNone(compute.next_boss(rows, rows[0]))
         self.assertIsNone(compute.current([])["nextBoss"])
 
+    def test_the_overlay_gets_it(self):
+        """The stream overlay reads /api/current: it carries nextBoss while a run is going (2026-12-12)."""
+        db = {"version": 1, "offsets": {}, "attempts": {}}
+        for r in (rec("emerald-kaizo", 1, "Died", 1, 1, killerTrainer="Leader Brawly", milestones=["Leader Roxanne"]),
+                  rec("emerald-kaizo", 2, "Running", 2, 1, milestones=["Leader Roxanne"])):
+            db["attempts"][r["id"]] = r
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "attempts.json")
+            with open(log, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            srv = ironstats.OverlayServer(ironstats.Stats(log, os.path.join(d, "s.json"), os.path.join(d, "t.json")), port=0)
+            url = srv.start()
+            try:
+                with urllib.request.urlopen(url + "api/current", timeout=5) as r:
+                    n = json.load(r)["nextBoss"]
+                self.assertEqual((n["name"], n["won"], n["lost"]), ("Leader Brawly", 0, 1))
+                with urllib.request.urlopen(url + "?next=0", timeout=5) as r:
+                    self.assertIn(b"function nextHtml(n, r)", r.read())
+            finally:
+                srv.stop()
+
 
 if __name__ == "__main__":
     unittest.main()
