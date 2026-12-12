@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12 (evening): a mid-size window, and two small fixes on a phone
+
+- **Attempt log between 720 and 960 px: a card per attempt, no sideways scrolling.** The table needs about 1060 px, so at 800 px it sat in a box that scrolled sideways and broke starters mid-word ("Wingu / l"). From 959 px down each attempt is now a wide card: number, result and date down the left; starter, level, badges and time across the top; furthest (with the place) and what ended it below; notes and seed last; **Recap** and **Edit** down the right, in a column of the same width in every card so the cards line up. The best run keeps its gold border and "★ best". Under 720 px it's the phone card from before.
+- **What ended a run is shown whole in the cards:** a long cause like "Status (sleep, para, burn, poison)" wraps instead of being cut to "Status (sleep, para, burn, …", and on the desktop table hovering the cut-off cause shows all of it.
+- **Stats, Every game and mode:** under 960 px each row is the game and mode with your best on the right, and the attempt count (and wins) on a line of its own under it. Before, a row broke wherever it ran out of room ("Emerald Kaizo · 6 / attempts").
+- **Stats, Friends leaderboard on a phone:** your name and **Copy my code** share a row, the friend's code box gets a whole row so "Paste a friend's IRONPB1- code" isn't cut off, and **Add** sits under it on the right.
+- From 960 px the page is unchanged: screenshots at 960, 1100 and 1280 px are pixel-identical before and after (made-up attempts and friends; only the backup time in the Log tab's footer differs). Between 960 and about 1100 px the table can still scroll sideways (with these attempts it needs about 1060 px); that range was left alone so the desktop stays exactly as it was. Tests: test_narrow_log_stats (17, 7 new or extended).
+
 ## 2026-12-12 (later): the Attempt log and Stats in a narrow window
 
 - **Attempt log: each attempt is a card under 720 px.** At 390 px the table was 900 px wide in a box that scrolled sideways, with the starter broken mid-word ("Wing / l"). Now each attempt is a card: number, result and date on top; starter, level, badges and time in a row; furthest (with the place), what ended it (cause and who), notes and seed; then **Recap** and **Edit** as full-size buttons. The best run has a gold border and "★ best". The game is in the group heading above the cards. Wide windows keep the table (between 720 and 940 px it still scrolls sideways, as before).
