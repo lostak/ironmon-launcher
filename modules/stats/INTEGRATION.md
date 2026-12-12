@@ -112,6 +112,7 @@ causes, killerTrainers, killerPokemon, deathLocations, endedAfter (furthest big 
 milestonesBeaten (how many runs beat each gym/E4/boss), all [{name, count}], most first
 starters: [{name, count, wins, bestBadges, bestLevel, finished, avgBadges, best}]   # most picked first (compute.starters); best = brief of its furthest run, avgBadges over deaths and wins (null until one)
 bosses: [{name, group, won, lost, fights, runs, winRate, order, toughest}]   # one game only ([] for several); every big fight in the order you meet it (compute.bosses); lost = deaths to it
+progress: {runs: [{id, n, status, badges, level, furthest, starter, started, pb, avgBadges, avgLevel}], total, cap, pbs, since}   # one game only (null for several, or nothing over yet); every died/won/reset attempt in the order played, the latest 60 (compute.progress); pb = further than every attempt before it; avg* = moving average over 5
 streaks: {playDays {current, longest, total}, wins {current, longest}, firstBadge {current, longest},
           withoutWin {current, longest}, attemptsSinceBest}
 personalBests: [brief runs that set a new record, oldest first]

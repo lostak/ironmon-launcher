@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-progress", "title": "New since you last played", "items": [
+        {"title": "Progress chart",
+         "text": "A Progress chart on the Stats tab: every attempt side by side, oldest on the left, as a column of "
+                 "how far it got. New bests are gold, wins green, and a line shows the average of your last 5 so you "
+                 "can see the trend between bests. Switch between badges and level, hover a column for the run, and "
+                 "click it for its run card.", "tab": "stats"},
+    ]},
     {"id": "2026-12-12-overlay-up-next", "title": "New since you last played", "items": [
         {"title": "Up next on stream",
          "text": "The stream overlay (card and bar) now shows who you fight next and your record against them, like "

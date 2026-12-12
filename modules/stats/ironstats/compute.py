@@ -259,6 +259,44 @@ def form(rows, window=FORM_WINDOW):
     return {"recent": recent, "earlier": earlier, "trend": trend, "by": by}
 
 
+PROGRESS_SHOWN = 60   # attempts the Progress chart draws (the latest)
+PROGRESS_AVG = 5      # attempts in its moving average
+
+
+def progress(rows, limit=PROGRESS_SHOWN, window=PROGRESS_AVG):
+    """Every attempt that's over (died, won or reset), in the order played, for the Stats tab's Progress chart: how far
+    each got, which ones set a new best, and a moving average to show the trend.
+    {"runs": [{"id", "n", "status", "badges", "level", "furthest", "starter", "started", "pb", "avgBadges",
+    "avgLevel"}] (the latest `limit`), "total", "cap", "pbs", "since"}, or None with nothing over yet or rows from
+    several games (badges and levels of different games don't compare).
+
+    pb:        further than every attempt before it (progress_key, like personal_bests), so it counts attempts older
+               than the ones drawn too
+    avgBadges: the mean badges of this attempt and the `window` - 1 before it (fewer at the start); avgLevel likewise,
+               over the attempts with a level
+    cap:       the game's badge count (8, or 16 for Gen 2); a win is drawn at the top
+    pbs:       new bests among every attempt; since: attempts after the latest new best (0: the last one set it)"""
+    done = [r for r in chrono(rows) if r.get("status") in FINISHED]
+    if not done or len({r.get("game") for r in done}) > 1:
+        return None
+    out, best, pbs, since = [], (0, 0, 0, 0, 0), 0, 0
+    for i, r in enumerate(done):
+        k = progress_key(r)
+        pb = k > best
+        if pb:
+            best, pbs, since = k, pbs + 1, 0
+        else:
+            since += 1
+        last = done[max(0, i - window + 1):i + 1]
+        levels = [x["level"] for x in last if x.get("level")]
+        out.append({"id": r.get("id"), "n": r.get("n"), "status": r.get("status"), "badges": r.get("badges") or 0,
+                    "level": r.get("level"), "furthest": r.get("furthest"), "starter": r.get("starter"),
+                    "started": r.get("started"), "pb": pb,
+                    "avgBadges": round(sum(x.get("badges") or 0 for x in last) / len(last), 2),
+                    "avgLevel": round(sum(levels) / len(levels), 1) if levels else None})
+    return {"runs": out[-limit:], "total": len(out), "cap": _badge_cap(done[0]), "pbs": pbs, "since": since}
+
+
 # ---------------------------------------------------------------- boss record
 BOSS_GROUPS = ("Gym", "Elite 4", "Rival", "Boss")   # the tracker's big fights (attempts.MILESTONE_GROUPS)
 # A death to a trainer whose name starts with one of these is a big fight even before any run has beaten it (older
@@ -474,6 +512,7 @@ def summarize(rows, now=None):
         "wall": wall(steps),
         "bosses": bosses(rows),
         "form": form(rows),
+        "progress": progress(rows),
         "perDay": _count((_day(r["started"]).isoformat() for r in rows if r.get("started")), n=10_000),
     }
 
