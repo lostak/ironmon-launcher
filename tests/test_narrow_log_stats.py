@@ -11,6 +11,11 @@ down each attempt is a wide card (number, result and date down the left, Recap a
 only rearranges it. "Every game and mode" puts the attempt count on its own line under 960 px instead of breaking it
 anywhere, and the Friends leaderboard's code box gets a whole row under 720 px so its hint isn't cut off. From 960 px
 the page is pixel-for-pixel the same (screenshots at 390, 800, 940 and 1280 px compared before and after).
+
+Then 960 to 1279 px: the desktop table still needed about 1060 px, so it scrolled sideways with Recap/Edit cut off and
+broke names mid-word ("Wingul / l", "Petalbu / rg"). There the Game column goes (the group heading says it), the cause
+wraps at its spaces, names break only between words and the start time stays whole ("Dec 7, / 6:46 AM"). From 1280 px
+and under 960 px the page is pixel-for-pixel the same (screenshots at 390, 800, 959, 1280, 1440 and 1920 px).
 """
 import os
 import re
@@ -27,10 +32,14 @@ def page():
         return f.read()
 
 
+MID = "min-width:960px) and (max-width:1279px"           # the desktop table between 960 and 1279 px
+
+
 def media_blocks(html, width):
-    """The rule blocks of every @media(max-width:<width>px)."""
+    """The rule blocks of every @media(max-width:<width>px), or of @media(<width>) when width is a string."""
     out = []
-    for m in re.finditer(r"@media\(max-width:%dpx\)\{" % width, html):
+    query = re.escape(width) if isinstance(width, str) else "max-width:%dpx" % width
+    for m in re.finditer(r"@media\(%s\)\{" % query, html):
         depth, i = 1, m.end()
         while depth:
             depth += {"{": 1, "}": -1}.get(html[i], 0)
@@ -101,15 +110,53 @@ class LogCards(unittest.TestCase):
     def test_the_table_stays_on_a_wide_window(self):
         html = page()
         outside = style(html)
-        for width in (959, 720):
+        for width in (959, 720, MID):
             for block in media_blocks(outside, width):
                 outside = outside.replace(block, "")
-        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card rules belong under 960 px only")
+        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card and mid-width rules belong under 1280 px only")
         self.assertIn("#tbl table{min-width:900px}", outside)   # the wide table (QA V1) is untouched
         for m in re.finditer(r"@media\(max-width:(\d+)px\)\{", style(html)):
             if int(m.group(1)) >= 960:
                 block = media(html, int(m.group(1)))
                 self.assertNotRegex(block, r"#tbl|\.atbl|#sProfiles|\.boardrow", "desktop (960 px and up) stays as it was")
+        # the only other query touching the table is 960-1279 px: nothing reaches 1280 px and up
+        for m in re.finditer(r"@media\(([^{]*)\)\{", style(html)):
+            q = m.group(1)
+            if q.startswith("max-width:") and q[10:-2].isdigit() or "prefers-" in q:
+                continue
+            self.assertEqual(q, MID, "a new media query: check it leaves 1280 px and up alone")
+
+
+class MidWidthTable(unittest.TestCase):
+    """960-1279 px: the desktop table fits the window instead of scrolling sideways."""
+
+    def setUp(self):
+        self.rules = media(page(), MID)
+
+    def test_game_column_goes(self):
+        # the rows are always under a "Crystal Survival 6 attempts" heading, so the Game column only repeats it
+        self.assertIn("#tbl .atbl th:nth-child(2),#tbl .atbl td.ag{display:none}", self.rules)
+        html = page()
+        self.assertIn('<th>#</th><th>Game</th><th>Started</th>', html)      # the 2nd header cell is the Game column
+        self.assertIn("const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?", html)
+
+    def test_no_sideways_scrolling(self):
+        self.assertIn("#tbl table.atbl{min-width:0}", self.rules)
+        self.assertIn("#tbl .atbl .ae .pill{white-space:normal}", self.rules)   # the cause was 260 px of nowrap
+
+    def test_names_break_only_between_words(self):
+        # td{overflow-wrap:anywhere} let a squeezed column break "Wingul / l"; break-word counts whole words as the
+        # column's narrowest width, so the table makes room for them
+        self.assertIn("#tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}", self.rules)
+
+    def test_start_time_stays_whole(self):
+        html = page()
+        self.assertIn('<td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span>'
+                      '<span class="d2">${dateTime(r.started)}</span>`:""}</td>', html)
+        self.assertIn('<span class="tm">', html[html.index("const dateTime="):])
+        self.assertIn("#tbl .aw .d2{display:none}", style(html))          # 1280 px and up: the plain text, as before
+        self.assertIn("#tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}"
+                      "#tbl .atbl td.aw .tm{white-space:nowrap}", self.rules)
 
 
 class StatsNarrow(unittest.TestCase):

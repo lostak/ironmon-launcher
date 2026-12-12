@@ -8,6 +8,16 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-sort", "title": "New since you last played", "items": [
+        {"title": "Sort your attempt log",
+         "text": "A Sort menu next to the Attempts heading: newest first, furthest first (a win, then badges, then "
+                 "big fights beaten, then level), longest first, highest level or oldest first. Each game keeps "
+                 "its own group and the launcher remembers your pick.", "tab": "log"},
+        {"title": "The log fits a mid-size window",
+         "text": "Between about 960 and 1280 px wide the attempt table no longer scrolls sideways or breaks names "
+                 "mid-word: the Game column (already in each group's heading) makes room and a long cause wraps.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-12-narrow", "title": "New since you last played", "items": [
         {"title": "Tabs fit a narrow window",
          "text": "Make the window narrow and the tabs get a row of their own that slides sideways, keeping the one "

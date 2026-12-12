@@ -110,6 +110,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rowbtn{padding:3px 10px;font-size:12px}
 .tools{display:flex;gap:8px;align-items:center;margin-top:22px}
 .tools h2{margin:0;flex:1}
+.tools{flex-wrap:wrap}.tools label.inl{margin:0;font-size:13px;color:var(--mute)}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(620px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog form{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
@@ -505,6 +506,18 @@ td{overflow-wrap:anywhere}
 #tbl td.num:nth-child(3){white-space:normal;min-width:88px}
 #tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
+#tbl .aw .d2{display:none}   /* the start time kept whole, for 960-1279 px only (below) */
+/* Attempt table between 960 and 1279 px: the table needed about 1060 px, so it scrolled sideways (Recap/Edit cut off)
+   and broke names mid-word ("Wingul / l", "Petalbu / rg"). Here the Game column goes (the group heading above the rows
+   already says "Emerald Kaizo"), the cause wraps at its spaces like in the cards, and names only break between words.
+   From 1280 px the table is as it always was. */
+@media(min-width:960px) and (max-width:1279px){
+  #tbl table.atbl{min-width:0}
+  #tbl .atbl th:nth-child(2),#tbl .atbl td.ag{display:none}
+  #tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}
+  #tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}#tbl .atbl td.aw .tm{white-space:nowrap}   /* "Dec 7, / 6:46 AM", never "Dec 7, 6:46 / AM" */
+  #tbl .atbl .ae .pill{white-space:normal}
+}
 /* Friends leaderboard: your name and Copy my code, then a friend's code and Add (two rows under 720 px) */
 #sProfiles .pc{display:none}  /* "Emerald Kaizo · 6 attempts"; under 960 px the count gets a line of its own (.pc, no dot) */
 .boardrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.boardrow #bName{width:160px}.boardrow #bCode{flex:1;min-width:220px}
@@ -657,6 +670,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     </div>
     <div class="tools">
       <h2>Attempts</h2>
+      <label class="inl" id="logSortL">Sort<select id="logSort" aria-label="Sort attempts by"><option value="new">Newest first</option><option value="far">Furthest first</option><option value="long">Longest first</option><option value="lvl">Highest level</option><option value="old">Oldest first</option></select></label>
       <button id="addBtn">Log an attempt by hand</button>
       <a href="/api/export.csv" id="exportCsv" title="Save every attempt as a spreadsheet (CSV)"><button>Export CSV</button></a>
     </div>
@@ -810,8 +824,21 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.json()};
 const fmtTime=s=>{if(!s)return"";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${String(m).padStart(2,"0")}m`:`${m}m`};
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+// the same as HTML with the time in a span ("Dec 7, <span class=tm>6:46 AM</span>"), so a narrow column can keep it whole
+const dateTime=t=>{const d=fmtDate(t),i=d.lastIndexOf(", ");return i<0?esc(d):`${esc(d.slice(0,i+2))}<span class="tm">${esc(d.slice(i+2))}</span>`};
 
 let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:""}, logData=null, editing=null, jobSeen=0;
+// Attempt log order inside each game's group (kept between visits). "Furthest" ranks like the Stats tab's best run
+// (ironstats.compute.progress_key): a win, then badges, then big fights beaten, then level, then trainers beaten.
+const LOG_SORTS={
+  new:(a,b)=>b.n-a.n,
+  old:(a,b)=>a.n-b.n,
+  far:(a,b)=>(b.status==="Won")-(a.status==="Won")||(b.badges||0)-(a.badges||0)||(b.milestones||[]).length-(a.milestones||[]).length
+    ||(b.level||0)-(a.level||0)||(b.trainers||0)-(a.trainers||0)||b.n-a.n,
+  long:(a,b)=>(b.playtime||0)-(a.playtime||0)||b.n-a.n,
+  lvl:(a,b)=>(b.level||0)-(a.level||0)||(b.badges||0)-(a.badges||0)||b.n-a.n,
+};
+let logSort=(k=>LOG_SORTS[k]?k:"new")(localStorage.getItem("ironmon.logSort"));
 
 // ---------------------------------------------------------------- play
 async function loadGames(){
@@ -1727,10 +1754,11 @@ function renderLog(){
    bars($("causes"),s.causes,nar||"Tag deaths with a cause to see this",true);
    bars($("trainers"),s.trainers,nar||"Nobody has beaten you yet",true);
    bars($("killers"),s.killers,nar||"Nothing has beaten you yet",true)}
-  const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||b.n-a.n);
+  $("logSort").value=logSort;
+  const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||a.profile.localeCompare(b.profile)||LOG_SORTS[logSort](a,b));
   const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
   $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
-    <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${fmtDate(r.started)}</td>
+    <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${esc(r.starter||"")}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
     <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
     <td class="ae" data-l="Ended by">${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
@@ -1741,6 +1769,7 @@ function renderLog(){
 }
 let logTimer=0;
 $("logSearch").oninput=e=>{logS.q=e.target.value;clearTimeout(logTimer);logTimer=setTimeout(loadLog,200)};
+$("logSort").onchange=e=>{logSort=LOG_SORTS[e.target.value]?e.target.value:"new";localStorage.setItem("ironmon.logSort",logSort);if(logData)renderLog()};
 $("logSearch").onkeydown=e=>{if(e.key==="Escape"&&e.target.value){e.preventDefault();e.target.value="";logS.q="";clearTimeout(logTimer);loadLog()}};
 function clearLogSearch(what){
   if(what==="all"){logS={q:"",status:"",ended:""};$("logSearch").value=""}else logS[what]="";
