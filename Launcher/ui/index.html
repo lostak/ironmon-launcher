@@ -506,16 +506,20 @@ td{overflow-wrap:anywhere}
 #tbl td.num:nth-child(3){white-space:normal;min-width:88px}
 #tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
-#tbl .aw .d2{display:none}   /* the start time kept whole, for 960-1279 px only (below) */
-/* Attempt table between 960 and 1279 px: the table needed about 1060 px, so it scrolled sideways (Recap/Edit cut off)
-   and broke names mid-word ("Wingul / l", "Petalbu / rg"). Here the Game column goes (the group heading above the rows
-   already says "Emerald Kaizo"), the cause wraps at its spaces like in the cards, and names only break between words.
-   From 1280 px the table is as it always was. */
+#tbl .aw .d2{display:none}   /* the start time kept whole, from 960 px (below); the cards show the plain text */
+/* Attempt table from 960 px: names break only between words and the start time stays whole. td{overflow-wrap:anywhere}
+   let a squeezed column break "Wingul / l" or "Zigzagoo / n" and the time "Dec 7, 6:46 / AM"; break-word counts whole
+   words as the column's narrowest width, so the table makes room for them. */
+@media(min-width:960px){
+  #tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}
+  #tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}#tbl .atbl td.aw .tm{white-space:nowrap}   /* "Dec 7, / 6:46 AM", never "Dec 7, 6:46 / AM" */
+}
+/* Attempt table between 960 and 1279 px: the table needed about 1060 px, so it scrolled sideways (Recap/Edit cut off).
+   Here the Game column goes (the group heading above the rows already says "Emerald Kaizo") and the cause wraps at its
+   spaces like in the cards. From 1280 px the table keeps every column. */
 @media(min-width:960px) and (max-width:1279px){
   #tbl table.atbl{min-width:0}
   #tbl .atbl th:nth-child(2),#tbl .atbl td.ag{display:none}
-  #tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}
-  #tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}#tbl .atbl td.aw .tm{white-space:nowrap}   /* "Dec 7, / 6:46 AM", never "Dec 7, 6:46 / AM" */
   #tbl .atbl .ae .pill{white-space:normal}
 }
 /* Friends leaderboard: your name and Copy my code, then a friend's code and Add (two rows under 720 px) */
