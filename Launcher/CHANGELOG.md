@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12 (later): the Attempt log and Stats in a narrow window
+
+- **Attempt log: each attempt is a card under 720 px.** At 390 px the table was 900 px wide in a box that scrolled sideways, with the starter broken mid-word ("Wing / l"). Now each attempt is a card: number, result and date on top; starter, level, badges and time in a row; furthest (with the place), what ended it (cause and who), notes and seed; then **Recap** and **Edit** as full-size buttons. The best run has a gold border and "★ best". The game is in the group heading above the cards. Wide windows keep the table (between 720 and 940 px it still scrolls sideways, as before).
+- **Log tab on a phone-sized window:** the **Best run** figure gets a whole row (it was shrunk to tiny text in half a row), and the What ends runs / Deadliest bars all start at the same place, so a long cause like "Status (sleep, para, burn, poison)" no longer squeezes its bar to nothing.
+- **Stats: Personal bests is a card per game under 720 px** (it squeezed the game names one letter per line and ran past its panel). **Where runs end** fits the panel, and under 560 px the page asks for the same charts laid out 320 wide (`/api/chart/<name>.svg?w=320`, 260-1200; `svgchart.bars(width=)` gives the labels a smaller share and clips them sooner, with the full name on hover), so the text stays readable instead of shrinking to 8 px.
+- The What's new card puts its tab button under the text on a narrow window. A What's new entry covers the narrow top bar (previous change) and this one.
+- Desktop is unchanged: screenshots at 800 and 1280 px are pixel-identical before and after. Tests: test_narrow_log_stats (10), stats module test_runs_features (1 new, 1 extended).
+
 ## 2026-12-12: the top bar on a narrow window; Help in the test copy
 
 - **Top bar on a narrow window or a phone-sized browser.** At 390 px the seven buttons were squeezed to 28 px each, their labels ran into one another and the whole page scrolled sideways. Under 940 px the name and **Stream mode** now share the first row and the tabs get their own full-width row that scrolls sideways, fades at the edge that has more tabs past it, and keeps the open tab in view when you switch. The page no longer scrolls sideways at 390 px. Wide windows look the same as before (Stream mode still sits right after the tabs). The open tab is marked `aria-current="page"`.

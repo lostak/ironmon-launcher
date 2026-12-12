@@ -34,6 +34,7 @@ stats.current()                                    # the run on screen right now
 stats.records(game="emerald", ruleset="kaizo")     # personal bests per game and ruleset (both optional)
 stats.recap("emerald-kaizo#12")                    # end-of-run card; no id: the latest finished attempt
 stats.chart_svg("deathsByLocation", game="emerald")  # an SVG bar chart (deathsByLocation | deathsByBadge | endedAfter)
+stats.chart_svg("deathsByLocation", width=320)       # the same, laid out for a phone-sized panel
 stats.achievements()                               # every achievement, unlocked or not, with progress
 stats.replay("leafgreen-custom#1")                 # a run's timeline; no id: the latest attempt
 # Stats(..., event_paths=[...], resolve_profile=attempts.resolve_profile) to point at other event logs or reuse
@@ -80,7 +81,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /api/theme` | `{"css": {"--bg": ..., "--em": ...}, "t": ...}` from `ui_theme.json`, launcher defaults otherwise |
 | `GET /api/records?game=&ruleset=` | `records()` below |
 | `GET /api/recap?id=` | `recap()` below; 404 for an unknown id |
-| `GET /api/chart/<name>.svg?game=&ruleset=&gen=&profile=&since=` | bar chart; names `deathsByLocation`, `deathsByBadge`, `endedAfter` |
+| `GET /api/chart/<name>.svg?game=&ruleset=&gen=&profile=&since=&w=` | bar chart; names `deathsByLocation`, `deathsByBadge`, `endedAfter`; `w` (260-1200, default 500) is the width |
 | `POST /api/live`, `DELETE /api/live` | set or clear live values (JSON content type required, so web pages can't post; body up to 64 KB) |
 
 The server binds to 127.0.0.1 only and sends no CORS headers.

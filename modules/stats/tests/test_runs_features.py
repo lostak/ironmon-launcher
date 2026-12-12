@@ -158,6 +158,21 @@ class Charts(unittest.TestCase):
         xml.dom.minidom.parseString(svg)                                     # well-formed
         self.assertIn("Nothing to show yet", svgchart.bars([], "t"))
 
+    def test_svg_narrow_layout(self):
+        """The Stats tab on a phone asks for 320 wide: labels get a smaller share and clip sooner, bars stay inside."""
+        import re
+        items = [{"label": "Victory Road (the long cave)", "count": 4}, {"label": "Route 104", "count": 1}]
+        wide = svgchart.bars(items, "t")
+        self.assertIn('width="500"', wide)
+        self.assertIn('<text x="182" y="41"', wide)                          # the desktop layout is unchanged
+        narrow = svgchart.bars(items, "t", width=320)
+        self.assertIn('width="320"', narrow)
+        self.assertIn("…</text>", narrow)
+        self.assertIn("<title>Victory Road (the long cave)</title>", narrow)  # the full name on hover
+        for x, w in re.findall(r'<rect x="(\d+)" y="\d+" width="(\d+)"', narrow):
+            self.assertLessEqual(int(x) + int(w), 280)                        # room left for the count
+        self.assertIn(f'width="{svgchart.MIN_W}"', svgchart.bars(items, width=50))
+
 
 def custom(n, setup, day, badges=0, level=None, profile="emerald-custom", **kw):
     r = rec(profile, n, "Died", day, badges=badges, level=level, **kw)
@@ -246,6 +261,9 @@ class Endpoints(unittest.TestCase):
                 ct, body = get("api/chart/deathsByBadge.svg?game=emerald")
                 self.assertTrue(ct.startswith("image/svg+xml"))
                 self.assertIn(b"after Roxanne", body)
+                self.assertIn(b'width="500"', body)
+                self.assertIn(b'width="320"', get("api/chart/deathsByBadge.svg?game=emerald&w=320")[1])
+                self.assertIn(b'width="500"', get("api/chart/deathsByBadge.svg?w=99999")[1])
                 for bad in ("api/chart/nope.svg", "api/recap?id=nope"):
                     with self.assertRaises(urllib.error.HTTPError) as e:
                         get(bad)

@@ -6,6 +6,7 @@ GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
 GET  /api/recap        end-of-run card for an attempt (?id=<attempt id>; default: the latest finished attempt)
 GET  /api/chart/<name>.svg   deathsByLocation | deathsByBadge | endedAfter as an SVG bar chart (same filters as /api/stats)
+                            ?w=320 lays it out 320 wide (260-1200; default 500)
 GET  /api/achievements every achievement, unlocked or not, with progress
 GET  /api/replay       one attempt's timeline of moments (?id=<attempt id>; default: the latest attempt)
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
@@ -84,12 +85,12 @@ class Stats:
     CHARTS = {"deathsByLocation": "Deaths by location", "deathsByBadge": "Deaths by badge",
               "endedAfter": "Last big fight beaten"}
 
-    def chart_svg(self, name, **filters):
-        """One of compute.charts() as an SVG bar chart; None for an unknown chart name."""
+    def chart_svg(self, name, width=None, **filters):
+        """One of compute.charts() as an SVG bar chart; None for an unknown chart name. width: see svgchart.bars."""
         if name not in self.CHARTS:
             return None
         rows = compute.filter_rows(self.rows(), **filters)
-        return svgchart.bars(compute.charts(rows)[name], self.CHARTS[name])
+        return svgchart.bars(compute.charts(rows)[name], self.CHARTS[name], width=width)
 
     def set_live(self, data):
         self.live = dict(data) if data else None
@@ -153,7 +154,10 @@ def make_handler(stats):
                     card = stats.recap(parse_qs(u.query).get("id", [None])[0])
                     return self.send(200, card) if card else self.send(404, {"error": "no such attempt"})
                 if u.path.startswith("/api/chart/") and u.path.endswith(".svg"):
-                    svg = stats.chart_svg(u.path[len("/api/chart/"):-4], **_filters(parse_qs(u.query)))
+                    q = parse_qs(u.query)
+                    w = (q.get("w") or [""])[0]   # a narrower layout, e.g. 320 for a phone (svgchart.bars)
+                    width = int(w) if w.isdigit() and 260 <= int(w) <= 1200 else None
+                    svg = stats.chart_svg(u.path[len("/api/chart/"):-4], width=width, **_filters(q))
                     if svg is None:
                         return self.send(404, {"error": "unknown chart"})
                     return self.send(200, svg.encode("utf-8"), "image/svg+xml")

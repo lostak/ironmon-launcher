@@ -8,6 +8,16 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-narrow", "title": "New since you last played", "items": [
+        {"title": "Tabs fit a narrow window",
+         "text": "Make the window narrow and the tabs get a row of their own that slides sideways, keeping the one "
+                 "you're on in view, with Stream mode up by the name. Help lists its pages above the page instead "
+                 "of squeezing it into a thin column.", "tab": "help"},
+        {"title": "Attempt log and Stats in a narrow window",
+         "text": "Each attempt is a card: result and date on top, then starter, level, badges and time, how far it "
+                 "got, what ended it, your notes, and Recap and Edit. On the Stats tab, Personal bests is one card "
+                 "per game and the charts are drawn to fit, so nothing scrolls sideways.", "tab": "log"},
+    ]},
     {"id": "2026-12-11-find", "title": "New since you last played", "items": [
         {"title": "Find attempts in your log",
          "text": "A search box on the Attempt log finds runs by Pokémon, trainer, place, note or seed (press / to "
