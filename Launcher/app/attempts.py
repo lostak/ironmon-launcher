@@ -266,10 +266,13 @@ def apply_event(db, ev):
         else:
             rec["status"] = "Died"
             rec["faint"] = {"t": t, "playtime": ev.get("playtime"), "location": ev.get("location") or rec["location"]}
+            rec.pop("killerGroup", None)
             if b.get("wild"):
                 rec["killerTrainer"] = "Wild Pokemon"
             elif b.get("trainer"):
                 rec["killerTrainer"] = tidy_trainer(b["trainer"])
+                if b.get("group") in MILESTONE_GROUPS:  # a big fight (the Stats tab's Boss record counts it)
+                    rec["killerGroup"] = b["group"]
             enemy = b.get("enemy") or {}
             if enemy.get("species"):
                 rec["killerMon"] = enemy["species"] + (f" (Lv {enemy['level']})" if enemy.get("level") else "")

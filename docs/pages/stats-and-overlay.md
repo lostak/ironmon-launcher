@@ -48,11 +48,14 @@ First time beating: Leader Norman, Leader Brock
 
 A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
 
+While a run is going, the scoreboard on the Play tab shows **Up next**: the leader of the next badge (then, with every badge, the next Elite Four member or the champion this run hasn't beaten) and your record against them in this game and mode, such as **11–5 · 69%**, green from 50%, yellow from 25%, red under. "First time" means no run of yours has fought them yet. It updates every few seconds as you play.
+
 ## Stats tab
 
 - **Best runs:** your furthest attempts. A win ranks first, then the most badges, then the most big fights beaten, then level.
 - **Streaks:** days played in a row, wins in a row, runs in a row that reached the first badge, and attempts since your best run, each with your record.
 - **How far runs get:** of your finished runs (deaths and wins), the share that earned each badge, named by its Gym Leader, plus a last **Won the game** row once a run has every badge. The badge that stops the biggest share of the runs that reach it is marked as **your wall** (only once at least 3 runs have got that far). Badges only line up within one game, so with all games shown it uses your most played game and mode.
+- **Boss record:** your wins and losses against every big fight (gym leaders, rivals, the Elite Four, the champion and the like), in the order you usually meet them, with a win-rate bar coloured like an HP bar. Every fight counts, so a rival you beat three times in one run counts three wins; a loss is a run that boss ended. **Your toughest fight** is the one with the lowest win rate (once you've fought it 3 times and lost to it at least once). Click a boss to open the Attempt log on the deaths it caused. Bosses differ by game, so with all games shown it uses your most played game and mode.
 - **Recent form:** whether your latest finished runs (up to 10) get further than the ones before: average badges and level, side by side. When badges barely moved it goes by level instead. It shows after 6 finished runs of one game.
 - **Deaths by badges:** where runs tend to end.
 - **Who ends runs:** the trainers and Pokemon that beat you most.
