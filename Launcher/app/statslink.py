@@ -169,4 +169,7 @@ def chart_svg(name, filters):
     allowed = {k: v for k, v in filters.items() if k in ("game", "ruleset", "gen", "profile", "since") and v}
     if "gen" in allowed:
         allowed["gen"] = int(allowed["gen"])
+    w = str(filters.get("w") or "")
+    if w.isdigit() and 260 <= int(w) <= 1200:  # the Stats tab on a phone asks for a narrow layout (?w=320)
+        allowed["width"] = int(w)
     return s.chart_svg(name, **allowed)

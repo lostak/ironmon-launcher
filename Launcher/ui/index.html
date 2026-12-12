@@ -533,6 +533,51 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   .helpside{position:static;max-height:min(280px,42vh)}
   .helpbody{padding:4px 16px 20px}
 }
+/* Attempt log and Stats on a narrow window or a phone: each attempt is a card (number, result and date on top, then
+   starter, level, badges and time, then furthest, what ended it and notes, with Recap and Edit), Personal bests is one
+   card per game, the charts fit the panel (a 320-wide layout under 560 px) and the What's new card puts its tab button
+   under the text. Desktop and a mid-size window keep the table (which scrolls sideways there). */
+@media(max-width:720px){
+  #tbl{overflow:visible}
+  #tbl table.atbl,#tbl .atbl tbody{display:block;min-width:0}
+  #tbl .atbl thead{display:none}
+  #tbl .atbl tbody{display:grid;gap:8px}
+  #tbl .atbl tr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px 10px;
+    grid-template-areas:"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax";
+    background:var(--panel);border:2px solid var(--line);padding:10px 12px}
+  #tbl .atbl tr.best{border-color:var(--gold)}
+  #tbl .atbl tr.grp{display:block;background:none;border:0;padding:10px 0 0}
+  #tbl .atbl tr.grp td{display:block;padding:8px 10px;border:0}
+  #tbl .atbl td:nth-child(n){display:block;min-width:0;max-width:none;width:auto;padding:0;border:0;box-shadow:none;white-space:normal}
+  #tbl .atbl td:empty{display:none}
+  #tbl .atbl .ao br{display:none}#tbl .atbl .ao .nt{display:block}
+  #tbl .atbl td[data-l]::before{content:attr(data-l);display:block;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  #tbl .atbl td[data-l=""]::before{display:none}
+  #tbl .atbl .an{grid-area:an;font-weight:700}#tbl .atbl .an::before{content:"#"}
+  #tbl .atbl tr.best .an::after{content:" ★ best";color:var(--gold);font-size:12px}
+  #tbl .atbl .ag{display:none!important}
+  #tbl .atbl .ar{grid-area:ar}#tbl .atbl .aw{grid-area:aw;justify-self:end;color:var(--mute);font-size:12px}
+  #tbl .atbl .as{grid-area:as}#tbl .atbl .al{grid-area:al}#tbl .atbl .ab{grid-area:ab}#tbl .atbl .at{grid-area:at}
+  #tbl .atbl .af{grid-area:af}#tbl .atbl .ae{grid-area:ae}#tbl .atbl .ao{grid-area:ao}
+  #tbl .atbl .ax{grid-area:ax;display:flex!important;justify-content:flex-end;gap:8px}
+  #tbl .atbl .ax .rowbtn{display:inline-block;width:auto;margin:0;min-height:36px;padding:6px 16px}
+  #sRecords .pbtbl,#sRecords .pbtbl tbody{display:block}
+  #sRecords .pbtbl tr:first-child{display:none}
+  #sRecords .pbtbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  #sRecords .pbtbl tr:last-child{border-bottom:0}
+  #sRecords .pbtbl td{display:block;padding:0;border:0}
+  #sRecords .pbtbl td:nth-child(-n+2){grid-column:1/-1}
+  #sRecords .pbtbl td[data-l]::before{content:attr(data-l);display:block;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  .charts{grid-template-columns:minmax(0,1fr)}
+  #log .bars>.bar{grid-template-columns:minmax(0,10em) minmax(0,1fr) 2em}   /* every bar starts at the same place */
+  .newsin li{grid-template-columns:minmax(0,1fr)}.newsin li button{grid-column:1;grid-row:3;justify-self:start;margin-top:6px}
+}
+/* two KPIs to a row on a phone: the Attempt log's Best run (a long name) gets a whole row, first, and Avg run time
+   fills the last one */
+@media(max-width:520px){
+  #kpis .kpi:nth-child(3){grid-column:1/-1;order:-1}
+  #kpis .kpi:last-child{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -1440,13 +1485,14 @@ function renderStatsExtras(){
   renderAchievements();renderHeat();
   const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
   const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight beaten"]];
-  $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></figure>`).join("");
+  // a phone gets the same chart laid out 320 wide (bigger text than the 500-wide one shrunk to fit)
+  $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><picture><source media="(max-width:560px)" srcset="/api/chart/${n}.svg?${q?q+"&":""}w=320"><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></picture></figure>`).join("");
   let game=null,ruleset=null;if(statsF.profile){const p=statsF.profile.split("@")[0],i=p.indexOf("-");game=p.slice(0,i);ruleset=p.slice(i+1)}
   api("/api/records"+(game?`?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`:"")).then(d=>{
     if(!d||!d.records){$("sRecords").innerHTML=`<div class="empty">No records yet.</div>`;return}
     const cats=["furthest","badges","level","trainers","playtime","fastestWin"];
     const lab={furthest:"Furthest",badges:"Badges",level:"Level",trainers:"Trainers",playtime:"Longest run",fastestWin:"Fastest win"};
-    $("sRecords").innerHTML=d.records.length?`<table class="rectbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${d.records.map(r=>`<tr><td><b>${esc(r.gameName)}</b> ${esc(r.rulesetName)}</td>${cats.map(c=>{const x=(r.records||{})[c];return `<td>${x?esc(x.text)+(x.attempt?` <small>#${x.attempt.n}</small>`:""):"–"}</td>`}).join("")}</tr>`).join("")}</table>`:`<div class="empty">No records yet.</div>`;
+    $("sRecords").innerHTML=d.records.length?`<table class="rectbl pbtbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${d.records.map(r=>`<tr><td><b>${esc(r.gameName)}</b> ${esc(r.rulesetName)}</td>${cats.map(c=>{const x=(r.records||{})[c];return `<td data-l="${lab[c]}">${x?esc(x.text)+(x.attempt?` <small>#${x.attempt.n}</small>`:""):"–"}</td>`}).join("")}</tr>`).join("")}</table>`:`<div class="empty">No records yet.</div>`;
   }).catch(()=>{});
 }
 pollNow();setInterval(pollNow,10000);
@@ -1667,13 +1713,13 @@ function renderLog(){
    bars($("killers"),s.killers,nar||"Nothing has beaten you yet",true)}
   const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||b.n-a.n);
   const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
-  $("tbl").innerHTML=d.rows.length?`<table><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
-    <td class="num">${r.n}</td><td>${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num">${fmtDate(r.started)}</td>
-    <td><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td>${esc(r.starter||"")}</td><td class="num">${esc(r.level||"")}</td><td class="num">${esc(r.badges||0)}</td>
-    <td>${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
-    <td>${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
-    <td class="num">${fmtTime(r.playtime)}</td><td>${esc(r.notes||"")}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
-    <td style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
+  $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
+    <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${fmtDate(r.started)}</td>
+    <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${esc(r.starter||"")}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
+    <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
+    <td class="ae" data-l="Ended by">${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
+    <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes?"Notes":""}">${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
+    <td class="ax" style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
     :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
 }

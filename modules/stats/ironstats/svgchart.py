@@ -14,11 +14,19 @@ def _clip(text, n=30):
     return text if len(text) <= n else text[:n - 1] + "…"
 
 
+MIN_W = 260   # the phone layout: about 320 wide, so the text stays near its real size in a 390 px window
+
+
 def bars(items, title="", width=None, empty="Nothing to show yet"):
-    """items: [{"label", "count"}]. Returns an SVG document (str)."""
+    """items: [{"label", "count"}]. Returns an SVG document (str).
+
+    width: the default (500) fits a desktop panel. A narrower one (the Stats tab asks for 320 on a phone) gives the
+    labels a smaller share and clips them sooner, so the chart isn't shrunk to unreadable text."""
     items = [i for i in items or [] if i.get("count") is not None]
-    width = width or LABEL_W + BAR_W + 50
-    bar_w = width - LABEL_W - 50
+    width = max(MIN_W, int(width or LABEL_W + BAR_W + 50))
+    label_w = min(LABEL_W, round(width * 0.42))
+    bar_w = width - label_w - 50
+    clip = 30 if label_w >= LABEL_W else max(10, label_w // 7)
     top = 26 if title else PAD
     h = top + max(1, len(items)) * ROW + PAD
     hi = max([i["count"] for i in items] or [0])
@@ -34,12 +42,12 @@ def bars(items, title="", width=None, empty="Nothing to show yet"):
     for k, i in enumerate(items):
         y = top + k * ROW
         w = 0 if not hi else max(2, round(bar_w * i["count"] / hi)) if i["count"] else 0
-        label = _clip(i.get("label", ""))
-        out.append(f'<text x="{LABEL_W - 8}" y="{y + 15}" text-anchor="end" fill="var(--ink, #e9e9ec)">'
+        label = _clip(i.get("label", ""), clip)
+        out.append(f'<text x="{label_w - 8}" y="{y + 15}" text-anchor="end" fill="var(--ink, #e9e9ec)">'
                    f'<title>{escape(str(i.get("label", "")))}</title>{escape(label)}</text>')
-        out.append(f'<rect x="{LABEL_W}" y="{y + 4}" width="{bar_w}" height="{ROW - 8}" rx="3" fill="var(--line, #2e333d)"/>')
+        out.append(f'<rect x="{label_w}" y="{y + 4}" width="{bar_w}" height="{ROW - 8}" rx="3" fill="var(--line, #2e333d)"/>')
         if w:
-            out.append(f'<rect x="{LABEL_W}" y="{y + 4}" width="{w}" height="{ROW - 8}" rx="3" fill="var(--em, #e8702a)"/>')
-        out.append(f'<text x="{LABEL_W + bar_w + 6}" y="{y + 15}" fill="var(--mute, #959aa5)">{i["count"]}</text>')
+            out.append(f'<rect x="{label_w}" y="{y + 4}" width="{w}" height="{ROW - 8}" rx="3" fill="var(--em, #e8702a)"/>')
+        out.append(f'<text x="{label_w + bar_w + 6}" y="{y + 15}" fill="var(--mute, #959aa5)">{i["count"]}</text>')
     out.append("</svg>")
     return "".join(out)
