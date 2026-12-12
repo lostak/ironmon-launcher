@@ -94,6 +94,10 @@ class LogCards(unittest.TestCase):
         self.assertRegex(rules, r"#tbl \.atbl thead\{display:none")
         self.assertRegex(rules, r"#tbl\{overflow:visible")   # no sideways scrolling box from 959 px down
 
+    def test_cause_is_shown_whole(self):
+        self.assertIn('<span class="pill" title="${esc(r.cause)}">', self.row_template())   # hover on the desktop table
+        self.assertIn("#tbl .atbl .ae .pill{white-space:normal}", media(page(), 959))     # wraps in a card
+
     def test_the_table_stays_on_a_wide_window(self):
         html = page()
         outside = style(html)

@@ -565,6 +565,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   #tbl .atbl .as{grid-area:as}#tbl .atbl .al{grid-area:al}#tbl .atbl .ab{grid-area:ab}#tbl .atbl .at{grid-area:at}
   #tbl .atbl .af{grid-area:af}#tbl .atbl .ae{grid-area:ae}#tbl .atbl .ao{grid-area:ao}
   #tbl .atbl .ax{grid-area:ax;display:flex!important;flex-direction:column;gap:8px}
+  #tbl .atbl .ae .pill{white-space:normal}   /* the whole cause, "Status (sleep, para, burn, poison)", not cut off */
   #tbl .atbl .ax .rowbtn{display:block;width:100%;margin:0;min-height:36px;padding:6px 10px}   /* same width in every card, so the columns line up */
   #sProfiles .bar{align-items:start}#sProfiles .pw{display:none}#sProfiles .pc{display:block;color:var(--mute);font-size:12px}
 }
@@ -1732,7 +1733,7 @@ function renderLog(){
     <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${fmtDate(r.started)}</td>
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${esc(r.starter||"")}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
     <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
-    <td class="ae" data-l="Ended by">${r.cause?`<span class="pill">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
+    <td class="ae" data-l="Ended by">${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
     <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes?"Notes":""}">${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
     <td class="ax" style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
     :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
