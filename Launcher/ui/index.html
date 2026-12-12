@@ -506,22 +506,31 @@ td{overflow-wrap:anywhere}
 #tbl td.num:nth-child(3){white-space:normal;min-width:88px}
 #tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
-#tbl .aw .d2{display:none}   /* the start time kept whole, for 960-1279 px only (below) */
-/* Attempt table between 960 and 1279 px: the table needed about 1060 px, so it scrolled sideways (Recap/Edit cut off)
-   and broke names mid-word ("Wingul / l", "Petalbu / rg"). Here the Game column goes (the group heading above the rows
-   already says "Emerald Kaizo"), the cause wraps at its spaces like in the cards, and names only break between words.
-   From 1280 px the table is as it always was. */
+#tbl .aw .d2{display:none}   /* the start time kept whole, from 960 px (below); the cards show the plain text */
+/* Attempt table from 960 px: names break only between words and the start time stays whole. td{overflow-wrap:anywhere}
+   let a squeezed column break "Wingul / l" or "Zigzagoo / n" and the time "Dec 7, 6:46 / AM"; break-word counts whole
+   words as the column's narrowest width, so the table makes room for them. */
+@media(min-width:960px){
+  #tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}
+  #tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}#tbl .atbl td.aw .tm{white-space:nowrap}   /* "Dec 7, / 6:46 AM", never "Dec 7, 6:46 / AM" */
+}
+/* Attempt table between 960 and 1279 px: the table needed about 1060 px, so it scrolled sideways (Recap/Edit cut off).
+   Here the Game column goes (the group heading above the rows already says "Emerald Kaizo") and the cause wraps at its
+   spaces like in the cards. From 1280 px the table keeps every column. */
 @media(min-width:960px) and (max-width:1279px){
   #tbl table.atbl{min-width:0}
   #tbl .atbl th:nth-child(2),#tbl .atbl td.ag{display:none}
-  #tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}
-  #tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}#tbl .atbl td.aw .tm{white-space:nowrap}   /* "Dec 7, / 6:46 AM", never "Dec 7, 6:46 / AM" */
   #tbl .atbl .ae .pill{white-space:normal}
 }
 /* Friends leaderboard: your name and Copy my code, then a friend's code and Add (two rows under 720 px) */
 #sProfiles .pc{display:none}  /* "Emerald Kaizo · 6 attempts"; under 960 px the count gets a line of its own (.pc, no dot) */
 .boardrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.boardrow #bName{width:160px}.boardrow #bCode{flex:1;min-width:220px}
 .go .what{overflow-wrap:anywhere}
+/* Stats, Starters: name and its runs on the left (the counts wrap under the name when narrow), furthest run right */
+.strow{grid-template-columns:max-content minmax(0,1fr) max-content;grid-template-areas:"sn sc v";align-items:baseline}
+.strow .sn{grid-area:sn}.strow .sc{grid-area:sc;color:var(--mute);font-size:12px}.strow .v{grid-area:v;width:auto}.strow .star{color:var(--gold)}
+#sStarters{container-type:inline-size}   /* a narrow panel (a phone, or two panels side by side at 800 px): counts under the name */
+@container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"sn v" "sc sc";row-gap:0}}
 /* breathing room at the top of every page */
 body.embedded main{padding-top:30px}
 main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
@@ -714,6 +723,10 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
       <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="panel"><h3>Starters <span class="note">most picked first</span></h3><div id="sStarters"></div></div>
+      <div class="panel"><h3>Deaths by level <span class="note" id="sLevelNote"></span></h3><div id="sLevels"></div></div>
     </div>
     <div class="panel" style="margin-top:16px"><h3>Personal bests</h3><div id="sRecords"></div></div>
     <div class="panel" style="margin-top:16px"><h3>When you play <span class="note" id="sHeatNote"></span></h3><div id="sHeat"></div></div>
@@ -1874,9 +1887,29 @@ function renderStats(d){
     row("Runs reaching the first badge",`${st.firstBadge?.current??0} in a row (best ${st.firstBadge?.longest??0})`),row("Attempts since your best run",st.attemptsSinceBest??0)].join("");
   const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
+  renderStarters(o);
   renderFunnel(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
+// Starters (compute.starters): how each starter does, the most picked first, with its furthest run on the right
+// and the starter with the furthest run of all marked. Deaths by level (summarize: deathsByLevel, avgDeathLevel).
+function renderStarters(o){
+  const list=o.starters||[],plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  const top=list.reduce((a,x)=>!a||starterRank(x.best)>starterRank(a.best)?x:a,null);
+  $("sStarters").innerHTML=list.length?list.map(x=>{const b=x.best||{},bits=[plural(x.count,"run")];
+      if(x.wins)bits.push(plural(x.wins,"win"));
+      if(x.avgBadges!=null)bits.push(`avg ${x.avgBadges} badge${x.avgBadges===1?"":"s"}`);
+      const where=b.gameName?`${b.gameName} ${b.rulesetName} #${b.n}`:"",star=list.length>1&&x===top;
+      return `<div class="bar strow${star?" top":""}"><span class="sn"><b>${esc(x.name)}</b>${star?' <span class="star" title="Your furthest run started with it">★</span>':""}</span>`
+        +`<span class="sc">${bits.join(" · ")}</span><span class="v" title="${esc(where?"Furthest: "+where:"")}">${esc(bestText(b))}</span></div>`}).join("")
+      +`<p class="note" style="margin:8px 0 0">On the right, each starter's furthest run. The average counts finished runs (deaths and wins).</p>`
+    :`<div class="empty">Once the tracker sees the starter you pick, this shows how far each one gets.</div>`;
+  const lv=o.deathsByLevel||[];
+  $("sLevelNote").textContent=o.avgDeathLevel!=null?`· average Lv ${o.avgDeathLevel}`:"";
+  bars($("sLevels"),lv.map(x=>["Lv "+x.range,x.count]),"No deaths yet");
+}
+// the order the best run is picked by (compute.progress_key): a win, then badges, then big fights beaten, then level
+const starterRank=b=>b?[b.status==="Won"?1:0,b.badges||0,(b.milestones||[]).length,b.level||0,b.trainers||0].reduce((a,v)=>a*1000+Math.min(999,v),0):-1;
 // How far runs get (compute.funnel / wall / form): one game and mode at a time, so with several in view it shows the
 // most played one (byProfile is sorted by attempts)
 function renderFunnel(d){

@@ -251,6 +251,29 @@ def personal_bests(rows):
     return out
 
 
+def starters(rows, n=TOP_N):
+    """How each starter does (the Stats tab's Starters panel): the most picked first. Per starter: attempts, wins,
+    the furthest run (brief, ranked like the best run), its badges and level, and the average badges of its finished
+    runs (deaths and wins; None until one has finished). The same name counts as one starter in every game."""
+    by = {}
+    for r in rows:
+        s = r.get("starter")
+        if not isinstance(s, str) or not s.strip():
+            continue
+        by.setdefault(s.strip(), []).append(r)
+    out = []
+    for name, rs in by.items():
+        best = max(rs, key=progress_key)
+        done = [r.get("badges") or 0 for r in rs if r.get("status") in ("Died", "Won")]
+        out.append({"name": name, "count": len(rs), "wins": sum(r.get("status") == "Won" for r in rs),
+                    "bestBadges": max(r.get("badges") or 0 for r in rs),
+                    "bestLevel": max(r.get("level") or 0 for r in rs),
+                    "finished": len(done), "avgBadges": round(sum(done) / len(done), 1) if done else None,
+                    "best": brief(best)})
+    out.sort(key=lambda e: (-e["count"], tuple(-x for x in progress_key(e["best"])), e["name"].lower()))
+    return out[:n]
+
+
 def summarize(rows, now=None):
     now = now or time.time()
     died = [r for r in rows if r.get("status") == "Died"]
@@ -277,17 +300,7 @@ def summarize(rows, now=None):
             if m.get("name") and m["name"] not in seen:
                 seen.add(m["name"])
                 beaten.append(m["name"])
-    starters = {}
-    for r in rows:
-        s = r.get("starter")
-        if not s:
-            continue
-        e = starters.setdefault(s, {"name": s, "count": 0, "wins": 0, "bestBadges": 0, "bestLevel": 0})
-        e["count"] += 1
-        e["wins"] += r.get("status") == "Won"
-        e["bestBadges"] = max(e["bestBadges"], r.get("badges") or 0)
-        e["bestLevel"] = max(e["bestLevel"], r.get("level") or 0)
-    starter_list = sorted(starters.values(), key=lambda e: (-e["count"], e["name"]))[:TOP_N]
+    starter_list = starters(rows)
 
     return {
         "attempts": len(rows),

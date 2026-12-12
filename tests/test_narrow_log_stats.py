@@ -16,6 +16,12 @@ Then 960 to 1279 px: the desktop table still needed about 1060 px, so it scrolle
 broke names mid-word ("Wingul / l", "Petalbu / rg"). There the Game column goes (the group heading says it), the cause
 wraps at its spaces, names break only between words and the start time stays whole ("Dec 7, / 6:46 AM"). From 1280 px
 and under 960 px the page is pixel-for-pixel the same (screenshots at 390, 800, 959, 1280, 1440 and 1920 px).
+
+Then 1280 px and up: the wide table still broke "Zigzagoo / n" and "Dec 7, 6:46 / AM" at a column edge. The two
+word-boundary rules (names between words, the start time whole) now apply from 960 px up, in a block of their own; the
+Game column, the table's minimum width and the cause pill stay as they were from 1280 px. Under 1280 px nothing moved
+(screenshots at 390, 800, 959, 960, 1100 and 1279 px compared before and after); at 1280, 1440 and 1920 px a script
+found no word or start time split across lines.
 """
 import os
 import re
@@ -33,6 +39,10 @@ def page():
 
 
 MID = "min-width:960px) and (max-width:1279px"           # the desktop table between 960 and 1279 px
+WIDE = "min-width:960px"                                  # the desktop table at any width: word-boundary rules only
+WORDS = "#tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}"
+WHOLE_TIME = ("#tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}"
+              "#tbl .atbl td.aw .tm{white-space:nowrap}")
 
 
 def media_blocks(html, width):
@@ -110,21 +120,29 @@ class LogCards(unittest.TestCase):
     def test_the_table_stays_on_a_wide_window(self):
         html = page()
         outside = style(html)
-        for width in (959, 720, MID):
+        for width in (959, 720, MID, WIDE):
             for block in media_blocks(outside, width):
                 outside = outside.replace(block, "")
-        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card and mid-width rules belong under 1280 px only")
+        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card and table rules belong in their media blocks")
         self.assertIn("#tbl table{min-width:900px}", outside)   # the wide table (QA V1) is untouched
         for m in re.finditer(r"@media\(max-width:(\d+)px\)\{", style(html)):
             if int(m.group(1)) >= 960:
                 block = media(html, int(m.group(1)))
                 self.assertNotRegex(block, r"#tbl|\.atbl|#sProfiles|\.boardrow", "desktop (960 px and up) stays as it was")
-        # the only other query touching the table is 960-1279 px: nothing reaches 1280 px and up
+        # the only other queries touching the table are 960-1279 px and the word-boundary block from 960 px
         for m in re.finditer(r"@media\(([^{]*)\)\{", style(html)):
             q = m.group(1)
             if q.startswith("max-width:") and q[10:-2].isdigit() or "prefers-" in q:
                 continue
-            self.assertEqual(q, MID, "a new media query: check it leaves 1280 px and up alone")
+            self.assertIn(q, (MID, WIDE), "a new media query: check what it does at 1280 px and up")
+
+    def test_wide_table_only_gets_the_word_boundary_rules(self):
+        # 1280 px and up may change in exactly one way: names break between words and the start time stays whole
+        blocks = media_blocks(style(page()), WIDE)
+        self.assertEqual(len(blocks), 1)
+        rules = re.sub(r"/\*.*?\*/", "", blocks[0], flags=re.S)
+        self.assertEqual(re.sub(r"\s+", "", rules), re.sub(r"\s+", "", WORDS + WHOLE_TIME),
+                         "the 960 px and up block is for the word-boundary rules only")
 
 
 class MidWidthTable(unittest.TestCase):
@@ -144,19 +162,23 @@ class MidWidthTable(unittest.TestCase):
         self.assertIn("#tbl table.atbl{min-width:0}", self.rules)
         self.assertIn("#tbl .atbl .ae .pill{white-space:normal}", self.rules)   # the cause was 260 px of nowrap
 
+    def test_only_layout_rules_here(self):
+        # the word-boundary rules live in the 960 px and up block, so 1280 px and up gets them too
+        self.assertNotIn("overflow-wrap", self.rules)
+        self.assertNotIn(".tm", self.rules)
+
     def test_names_break_only_between_words(self):
-        # td{overflow-wrap:anywhere} let a squeezed column break "Wingul / l"; break-word counts whole words as the
-        # column's narrowest width, so the table makes room for them
-        self.assertIn("#tbl .atbl td.as,#tbl .atbl td.af,#tbl .atbl td.ae{overflow-wrap:break-word}", self.rules)
+        # td{overflow-wrap:anywhere} let a squeezed column break "Wingul / l" (960-1279 px) and "Zigzagoo / n" (1280 px
+        # and up); break-word counts whole words as the column's narrowest width, so the table makes room for them
+        self.assertIn(WORDS, media(page(), WIDE))
 
     def test_start_time_stays_whole(self):
         html = page()
         self.assertIn('<td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span>'
                       '<span class="d2">${dateTime(r.started)}</span>`:""}</td>', html)
         self.assertIn('<span class="tm">', html[html.index("const dateTime="):])
-        self.assertIn("#tbl .aw .d2{display:none}", style(html))          # 1280 px and up: the plain text, as before
-        self.assertIn("#tbl .atbl td.aw .d1{display:none}#tbl .atbl td.aw .d2{display:inline}"
-                      "#tbl .atbl td.aw .tm{white-space:nowrap}", self.rules)
+        self.assertIn("#tbl .aw .d2{display:none}", style(html))          # the cards: the plain text, as before
+        self.assertIn(WHOLE_TIME, media(html, WIDE))                        # 960 px and up: never "6:46 / AM"
 
 
 class StatsNarrow(unittest.TestCase):

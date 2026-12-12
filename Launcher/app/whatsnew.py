@@ -8,6 +8,15 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-starters", "title": "New since you last played", "items": [
+        {"title": "How your starters do",
+         "text": "A Starters panel on the Stats tab: every starter you've picked, with its runs, wins, average "
+                 "badges and its furthest run. A star marks the one your best run started with. Next to it, "
+                 "Deaths by level shows the levels your runs end at.", "tab": "stats"},
+        {"title": "Names stay whole on a wide window",
+         "text": "On a wide window the attempt log no longer breaks a starter like \"Zigzagoo / n\" at the column "
+                 "edge, or the start time as \"6:46 / AM\".", "tab": "log"},
+    ]},
     {"id": "2026-12-12-sort", "title": "New since you last played", "items": [
         {"title": "Sort your attempt log",
          "text": "A Sort menu next to the Attempts heading: newest first, furthest first (a win, then badges, then "

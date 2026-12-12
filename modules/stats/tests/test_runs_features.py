@@ -280,5 +280,48 @@ class Endpoints(unittest.TestCase):
                 srv.stop()
 
 
+class Starters(unittest.TestCase):
+    """The Stats tab's Starters panel (2026-12-12): how each starter does, the most picked first."""
+
+    def rows(self):
+        return rows_of(
+            rec("emerald-kaizo", 1, "Died", 1, badges=1, level=18, starter="Mudkip", milestones=["Leader Roxanne"]),
+            rec("emerald-kaizo", 2, "Died", 2, badges=3, level=25, starter="Mudkip"),
+            rec("emerald-kaizo", 3, "Reset", 3, badges=0, level=5, starter="Mudkip"),
+            rec("emerald-kaizo", 4, "Died", 4, badges=0, level=9, starter="Torchic"),
+            rec("emerald-kaizo", 5, "Running", 5, badges=4, level=30, starter="Torchic"),
+            rec("crystal-kaizo", 1, "Won", 6, badges=16, level=60, starter="Cyndaquil"),
+            rec("emerald-kaizo", 6, "Died", 7, badges=0, level=7, starter=None),
+            rec("emerald-kaizo", 7, "Died", 8, badges=0, level=7, starter="  "),
+        )
+
+    def test_most_picked_first_with_the_furthest_run(self):
+        st = compute.starters(self.rows())
+        self.assertEqual([s["name"] for s in st], ["Mudkip", "Torchic", "Cyndaquil"])   # no starter: left out
+        mudkip, torchic, cyndaquil = st
+        self.assertEqual((mudkip["count"], mudkip["wins"], mudkip["finished"]), (3, 0, 2))
+        self.assertEqual(mudkip["best"]["n"], 2)                     # 3 badges beats 1 badge and a big fight
+        self.assertEqual((mudkip["bestBadges"], mudkip["bestLevel"]), (3, 25))
+        self.assertEqual(mudkip["avgBadges"], 2.0)                   # the reset doesn't count: (1 + 3) / 2
+        self.assertEqual(torchic["best"]["n"], 5)                    # a run still going counts for its furthest...
+        self.assertEqual((torchic["finished"], torchic["avgBadges"]), (1, 0.0))   # ...not for the average
+        self.assertEqual((cyndaquil["wins"], cyndaquil["best"]["status"]), (1, "Won"))
+
+    def test_ties_go_to_the_starter_that_got_further(self):
+        rows = rows_of(rec("emerald-kaizo", 1, "Died", 1, badges=1, starter="Ralts"),
+                       rec("emerald-kaizo", 2, "Died", 2, badges=2, starter="Wingull"))
+        self.assertEqual([s["name"] for s in compute.starters(rows)], ["Wingull", "Ralts"])
+
+    def test_no_finished_run_has_no_average(self):
+        st = compute.starters(rows_of(rec("emerald-kaizo", 1, "Running", 1, starter="Treecko")))
+        self.assertIsNone(st[0]["avgBadges"])
+        self.assertEqual(compute.starters([]), [])
+
+    def test_summary_and_dashboard_carry_it(self):
+        self.assertEqual(compute.summarize(self.rows(), NOW)["starters"], compute.starters(self.rows()))
+        self.assertLessEqual(len(compute.starters(rows_of(*[rec("emerald-kaizo", n, "Died", 1, starter=f"Mon{n}")
+                                                             for n in range(1, 20)]))), compute.TOP_N)
+
+
 if __name__ == "__main__":
     unittest.main()
