@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-starter-filter", "title": "New since you last played", "items": [
+        {"title": "See every run with one starter",
+         "text": "Click a starter in the Attempt log, or in the Starters panel on the Stats tab, to see just the "
+                 "runs that started with it. A \"Starter: Mudkip\" chip shows it's on; click its \u00d7 to stop. It "
+                 "works with the search, the result buttons and Sort, and Export CSV saves just those runs.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-12-starters", "title": "New since you last played", "items": [
         {"title": "How your starters do",
          "text": "A Starters panel on the Stats tab: every starter you've picked, with its runs, wins, average "

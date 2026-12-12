@@ -382,7 +382,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/log":
                 return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1",
                                                             q.get("profile") or None, q.get("status") or None,
-                                                            q.get("q") or None, q.get("ended") or None))
+                                                            q.get("q") or None, q.get("ended") or None,
+                                                            q.get("starter") or None))
             if u.path == "/api/nav":
                 try:
                     seq = int(q.get("seq", "-1"))
@@ -531,8 +532,9 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/job":
                 return self.send(200, {**job, "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/export.csv":  # the Log tab's filters (game, ruleset, gen, profile, archived, status,
-                # the search box q and ended) apply
-                f = {k: q.get(k) or None for k in ("game", "ruleset", "gen", "profile", "status", "q", "ended")}
+                # the search box q, ended and starter) apply
+                f = {k: q.get(k) or None for k in ("game", "ruleset", "gen", "profile", "status", "q", "ended",
+                                                   "starter")}
                 f["archived"] = q.get("archived") == "1"
                 data = attempts.export_csv(**f).encode("utf-8-sig")
                 self.send_response(200)
