@@ -5,6 +5,12 @@ squeezed the game names one letter per line and ran past its panel, and the Wher
 to 8 px text. Now under 720 px each attempt is a card, Personal bests is a card per game and the charts fit the panel;
 under 560 px the page asks for the same charts laid out 320 wide. Desktop is pixel-for-pixel the same (screenshots at
 800 and 1280 px compared before and after). These checks keep the pieces from being lost in a later edit.
+
+Later the same day: between 720 and 960 px the table still scrolled sideways (it needs about 1060 px), so from 959 px
+down each attempt is a wide card (number, result and date down the left, Recap and Edit down the right); the phone card
+only rearranges it. "Every game and mode" puts the attempt count on its own line under 960 px instead of breaking it
+anywhere, and the Friends leaderboard's code box gets a whole row under 720 px so its hint isn't cut off. From 960 px
+the page is pixel-for-pixel the same (screenshots at 390, 800, 940 and 1280 px compared before and after).
 """
 import os
 import re
@@ -47,35 +53,59 @@ class LogCards(unittest.TestCase):
         start = html.index('$("tbl").innerHTML=')
         return html[start:html.index("</tbody></table>`", start)]
 
+    def cells(self):
+        row = self.row_template()
+        row = row[row.index('<tr class="${r.id===s.best'):]
+        return re.findall(r'<td class="(?:num )?(a[a-z])"', row)
+
     def test_every_cell_has_a_card_place(self):
-        tpl = self.row_template()
-        self.assertIn('<table class="atbl">', tpl)
-        row = tpl[tpl.index('<tr class="${r.id===s.best'):]
-        cells = re.findall(r'<td class="(?:num )?(a[a-z])"', row)
+        self.assertIn('<table class="atbl">', self.row_template())
+        cells = self.cells()
         self.assertEqual(cells, ["an", "ag", "aw", "ar", "as", "al", "ab", "af", "ae", "at", "ao", "ax"])
-        rules = media(page(), 720)
-        areas = re.search(r"grid-template-areas:([^;]+);", rules).group(1)
+        shared = media(page(), 959)
         for c in set(cells) - {"ag"}:                       # the game is in the group heading above the cards
-            self.assertIn(c, areas)
-            self.assertRegex(rules, r"\.%s\{grid-area:%s" % (c, c))
-        self.assertRegex(rules, r"\.ag\{display:none")
+            self.assertRegex(shared, r"\.%s\{grid-area:%s" % (c, c))
+        self.assertRegex(shared, r"\.ag\{display:none")
+        for width in (959, 720):                            # the mid-size card and the phone card
+            with self.subTest(width=width):
+                areas = re.findall(r"grid-template-areas:([^;]+);", media(page(), width))
+                self.assertEqual(len(areas), 1)
+                self.assertEqual(set(re.findall(r"a[a-z]", areas[0])), set(cells) - {"ag"})
+
+    def test_mid_size_card_lines_up(self):
+        rules = media(page(), 959)
+        tr = re.search(r"#tbl \.atbl tr\{([^}]+)\}", rules).group(1)
+        cols = re.search(r"grid-template-columns:([^;]+);", tr).group(1).split()
+        self.assertEqual(len(cols), 6)
+        self.assertRegex(cols[-1], r"^\d+px$")               # Recap / Add cause: one width in every card
+        self.assertIn('"an as al ab at ax" "ar af af ae ae ax" "aw ao ao ao ao ax"', tr)
+        self.assertRegex(rules, r"#tbl \.atbl \.ax\{grid-area:ax;display:flex!important;flex-direction:column")
+        phone = media(page(), 720)
+        self.assertIn('"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax"', phone)
+        self.assertIn("#tbl .atbl .ax{flex-direction:row;justify-content:flex-end}", phone)
 
     def test_cards_label_their_values(self):
         row = self.row_template()
         for label in ("Starter", "Lv", "Badges", "Furthest", "Ended by", "Time"):
             self.assertIn(f'data-l="{label}"', row)
-        rules = media(page(), 720)
+        rules = media(page(), 959)
         self.assertIn("td[data-l]::before{content:attr(data-l)", rules)
         self.assertIn("td:empty{display:none}", rules)       # no label over nothing
         self.assertRegex(rules, r"#tbl \.atbl thead\{display:none")
-        self.assertRegex(rules, r"#tbl\{overflow:visible")   # no sideways scrolling box
+        self.assertRegex(rules, r"#tbl\{overflow:visible")   # no sideways scrolling box from 959 px down
 
     def test_the_table_stays_on_a_wide_window(self):
-        outside = style(page())
-        for block in media_blocks(outside, 720):
-            outside = outside.replace(block, "")
-        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card rules belong under 720 px only")
+        html = page()
+        outside = style(html)
+        for width in (959, 720):
+            for block in media_blocks(outside, width):
+                outside = outside.replace(block, "")
+        self.assertFalse(re.search(r"\.atbl|\.pbtbl", outside), "card rules belong under 960 px only")
         self.assertIn("#tbl table{min-width:900px}", outside)   # the wide table (QA V1) is untouched
+        for m in re.finditer(r"@media\(max-width:(\d+)px\)\{", style(html)):
+            if int(m.group(1)) >= 960:
+                block = media(html, int(m.group(1)))
+                self.assertNotRegex(block, r"#tbl|\.atbl|#sProfiles|\.boardrow", "desktop (960 px and up) stays as it was")
 
 
 class StatsNarrow(unittest.TestCase):
@@ -136,6 +166,34 @@ class NarrowChartSvg(unittest.TestCase):
         for x, w in re.findall(r'<rect x="(\d+)" y="\d+" width="(\d+)"', narrow):
             self.assertLessEqual(int(x) + int(w), 320 - 40)    # bars end before the count
         self.assertEqual(self.width(svgchart.bars(items, width=100)), svgchart.MIN_W)
+
+
+class StatsSmallBits(unittest.TestCase):
+    def test_profile_count_gets_its_own_line(self):
+        html = page()
+        start = html.index('$("sProfiles").innerHTML=')
+        tpl = html[start:html.index("\n", start)]
+        # desktop text unchanged: "Emerald Kaizo · 6 attempts" (.pw); under 960 px "6 attempts" on its own line (.pc)
+        self.assertIn('</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span>', tpl)
+        outside = style(html)
+        for block in media_blocks(outside, 959):
+            outside = outside.replace(block, "")
+        self.assertIn("#sProfiles .pc{display:none}", outside)
+        rules = media(html, 959)
+        self.assertIn("#sProfiles .pw{display:none}", rules)
+        self.assertIn("#sProfiles .pc{display:block", rules)
+
+    def test_friend_code_box_gets_a_whole_row(self):
+        html = page()
+        self.assertIn('<div class="boardrow"><input id="bName"', html)
+        start = html.index('<div class="boardrow">')
+        row = html[start:html.index("</div>", start)]
+        self.assertNotIn("style=", row)                      # layout in CSS, so a narrow window can change it
+        self.assertIn(".boardrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}", style(html))
+        self.assertIn(".boardrow #bCode{flex:1;min-width:220px}", style(html))
+        rules = media(html, 720)
+        self.assertIn(".boardrow{display:grid;grid-template-columns:minmax(0,1fr) max-content}", rules)
+        self.assertIn(".boardrow #bCode{grid-column:1/-1;min-width:0}", rules)
 
 
 if __name__ == "__main__":

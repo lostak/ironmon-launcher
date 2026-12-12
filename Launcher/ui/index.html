@@ -505,6 +505,9 @@ td{overflow-wrap:anywhere}
 #tbl td.num:nth-child(3){white-space:normal;min-width:88px}
 #tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
+/* Friends leaderboard: your name and Copy my code, then a friend's code and Add (two rows under 720 px) */
+#sProfiles .pc{display:none}  /* "Emerald Kaizo · 6 attempts"; under 960 px the count gets a line of its own (.pc, no dot) */
+.boardrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.boardrow #bName{width:160px}.boardrow #bCode{flex:1;min-width:220px}
 .go .what{overflow-wrap:anywhere}
 /* breathing room at the top of every page */
 body.embedded main{padding-top:30px}
@@ -533,17 +536,19 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   .helpside{position:static;max-height:min(280px,42vh)}
   .helpbody{padding:4px 16px 20px}
 }
-/* Attempt log and Stats on a narrow window or a phone: each attempt is a card (number, result and date on top, then
-   starter, level, badges and time, then furthest, what ended it and notes, with Recap and Edit), Personal bests is one
-   card per game, the charts fit the panel (a 320-wide layout under 560 px) and the What's new card puts its tab button
-   under the text. Desktop and a mid-size window keep the table (which scrolls sideways there). */
-@media(max-width:720px){
+/* Attempt log and Stats on a mid-size window (under 960 px) or a phone: each attempt is a card instead of a table row
+   that scrolled sideways. Mid-size: number, result and date down the left; starter, level, badges and time across the
+   top; furthest and what ended it below; notes last; Recap and Edit down the right. Phone (under 720 px): number,
+   result and date on top, then starter, level, badges and time, then furthest, what ended it and notes, with Recap and
+   Edit across the bottom. Personal bests is one card per game, the charts fit the panel (a 320-wide layout under
+   560 px) and the What's new card puts its tab button under the text. From 960 px the table is as it always was. */
+@media(max-width:959px){
   #tbl{overflow:visible}
   #tbl table.atbl,#tbl .atbl tbody{display:block;min-width:0}
   #tbl .atbl thead{display:none}
   #tbl .atbl tbody{display:grid;gap:8px}
-  #tbl .atbl tr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px 10px;
-    grid-template-areas:"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax";
+  #tbl .atbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.5fr) minmax(0,.6fr) minmax(0,.7fr) 104px;
+    gap:8px 14px;grid-template-areas:"an as al ab at ax" "ar af af ae ae ax" "aw ao ao ao ao ax";
     background:var(--panel);border:2px solid var(--line);padding:10px 12px}
   #tbl .atbl tr.best{border-color:var(--gold)}
   #tbl .atbl tr.grp{display:block;background:none;border:0;padding:10px 0 0}
@@ -556,11 +561,21 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   #tbl .atbl .an{grid-area:an;font-weight:700}#tbl .atbl .an::before{content:"#"}
   #tbl .atbl tr.best .an::after{content:" ★ best";color:var(--gold);font-size:12px}
   #tbl .atbl .ag{display:none!important}
-  #tbl .atbl .ar{grid-area:ar}#tbl .atbl .aw{grid-area:aw;justify-self:end;color:var(--mute);font-size:12px}
+  #tbl .atbl .ar{grid-area:ar}#tbl .atbl .aw{grid-area:aw;color:var(--mute);font-size:12px}
   #tbl .atbl .as{grid-area:as}#tbl .atbl .al{grid-area:al}#tbl .atbl .ab{grid-area:ab}#tbl .atbl .at{grid-area:at}
   #tbl .atbl .af{grid-area:af}#tbl .atbl .ae{grid-area:ae}#tbl .atbl .ao{grid-area:ao}
-  #tbl .atbl .ax{grid-area:ax;display:flex!important;justify-content:flex-end;gap:8px}
-  #tbl .atbl .ax .rowbtn{display:inline-block;width:auto;margin:0;min-height:36px;padding:6px 16px}
+  #tbl .atbl .ax{grid-area:ax;display:flex!important;flex-direction:column;gap:8px}
+  #tbl .atbl .ax .rowbtn{display:block;width:100%;margin:0;min-height:36px;padding:6px 10px}   /* same width in every card, so the columns line up */
+  #sProfiles .bar{align-items:start}#sProfiles .pw{display:none}#sProfiles .pc{display:block;color:var(--mute);font-size:12px}
+}
+@media(max-width:720px){
+  #tbl .atbl tr{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px 10px;
+    grid-template-areas:"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax"}
+  #tbl .atbl .aw{justify-self:end}
+  #tbl .atbl .ax{flex-direction:row;justify-content:flex-end}
+  #tbl .atbl .ax .rowbtn{display:inline-block;width:auto;padding:6px 16px}
+  .boardrow{display:grid;grid-template-columns:minmax(0,1fr) max-content}
+  .boardrow #bName{width:auto}.boardrow #bCode{grid-column:1/-1;min-width:0}.boardrow #bAdd{grid-column:2}
   #sRecords .pbtbl,#sRecords .pbtbl tbody{display:block}
   #sRecords .pbtbl tr:first-child{display:none}
   #sRecords .pbtbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -1830,7 +1845,7 @@ function renderStats(d){
   const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
   bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
   renderFunnel(d);
-  $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b> · ${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}</span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`).join(""):`<div class="empty">No attempts yet</div>`;
+  $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
 // How far runs get (compute.funnel / wall / form): one game and mode at a time, so with several in view it shows the
 // most played one (byProfile is sorted by attempts)
@@ -1883,8 +1898,8 @@ function renderBoard(){
   const tables=d.boards.map(g=>`<div class="rungroup"><div class="k">${esc(g.gameName)} ${esc(g.rulesetName)}</div>
     <table class="rectbl"><tr><th>#</th><th>Player</th><th>Best run</th><th>Attempts</th></tr>${g.rows.map(r=>`<tr${r.me?' style="font-weight:700"':""}><td>${r.place}</td><td>${esc(r.name)}${r.me?" (you)":""}</td><td>${esc(r.text)}</td><td>${r.attempts||""}</td></tr>`).join("")}</table></div>`).join("");
   el.innerHTML=`<p>Swap codes with friends to compare best runs, game by game. No account and no server: a code holds only your name and your bests.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name" style="width:160px"><button id="bMake">Copy my code</button>
-      <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code" style="flex:1;min-width:220px"><button id="bAdd" class="pri">Add</button></div>
+    <div class="boardrow"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name"><button id="bMake">Copy my code</button>
+      <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code"><button id="bAdd" class="pri">Add</button></div>
     ${boardCode?`<div class="note" style="word-break:break-all;margin-top:6px"><code style="user-select:all">${esc(boardCode)}</code></div>`:""}
     ${boardErr?`<div class="note" style="color:var(--hot,#e8372c);margin-top:6px">${esc(boardErr)}</div>`:""}
     ${d.friends.length?`<div class="note" style="margin-top:6px">Friends: ${d.friends.map(n=>`${esc(n)} <a href="#" data-unfriend="${esc(n)}" title="Remove from the board">✕</a>`).join(" · ")}</div>`:""}
