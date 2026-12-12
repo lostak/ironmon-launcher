@@ -7,6 +7,7 @@ imports it from there:
     <temp>\\ironmon-tests-XXXX\\
         Launcher\\           app, ui, lua, assets, tools, ironmon_launcher.pyw  (data\\ starts empty)
         modules\\            rulesets, gen12 (without _src), romtools, stats
+        docs\\               index.json and pages\\ (the Help tab, /api/help)
         Randomizer\\         PokeRandoZX.jar
         ROM\\Emerald\\       a copy of the real Emerald ROM (only if it exists)
         Ironmon-Tracker\\    empty (roll() writes the attempt counter and the seed here)
@@ -70,6 +71,8 @@ class Sandbox:
             p = os.path.join(REAL_ROOT, "modules", m)
             if os.path.isdir(p):
                 _copytree(p, os.path.join(self.root, "modules", m), skip=("_src",))
+        # the Help tab reads docs/ from the install root (server.DOCS_DIR); the build and the updater ship it too
+        _copytree(os.path.join(REAL_ROOT, "docs"), os.path.join(self.root, "docs"))
         jar = os.path.join(REAL_ROOT, "Randomizer", "PokeRandoZX.jar")
         os.makedirs(os.path.join(self.root, "Randomizer"))
         if os.path.exists(jar):

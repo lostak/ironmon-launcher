@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12: the top bar on a narrow window; Help in the test copy
+
+- **Top bar on a narrow window or a phone-sized browser.** At 390 px the seven buttons were squeezed to 28 px each, their labels ran into one another and the whole page scrolled sideways. Under 940 px the name and **Stream mode** now share the first row and the tabs get their own full-width row that scrolls sideways, fades at the edge that has more tabs past it, and keeps the open tab in view when you switch. The page no longer scrolls sideways at 390 px. Wide windows look the same as before (Stream mode still sits right after the tabs). The open tab is marked `aria-current="page"`.
+- **Help on a narrow window:** under 720 px the page list sits above the page (in a short scrolling box) instead of squeezing the page into a one-word-wide column.
+- **`/api/help` was 404 in the test copy, not in the app.** The app, the full and slim builds and the updater all ship `docs/`; the test sandbox didn't copy it, so the Help tab was never covered. The sandbox copies `docs/` now. Tests: test_help (6), test_narrow_header (3).
+
 ## 2026-12-11 (evening): find attempts in the log
 
 - **Attempt log: search box.** Finds attempts by any word in them (starter, lead, furthest, place, who and what ended the run, cause, notes, seed, run name, bosses beaten on the way). Every word must match, case and accents don't matter ("pokemon" finds "Pokémon"), `#12` is attempt 12 and `"two words"` must appear together. **/** jumps to the box, **Esc** clears it. `attempts.matches`.

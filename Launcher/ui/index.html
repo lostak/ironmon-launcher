@@ -34,7 +34,6 @@ header h1 img{width:30px;height:30px}
 nav{display:flex;gap:6px}
 nav button{background:transparent;color:var(--mute);border:0;padding:8px 14px}
 nav button.on{background:var(--soft);color:var(--em2)}
-header .right{margin-left:auto;font-size:13px;opacity:.9}
 main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
 .banner{display:flex;align-items:center;gap:14px;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-bottom:16px}
 .banner.err{background:var(--badbg);border-color:var(--badline)}
@@ -511,13 +510,36 @@ td{overflow-wrap:anywhere}
 body.embedded main{padding-top:30px}
 main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
 .tools{margin-top:28px}
+/* Top bar on a narrow window or a phone: the name and Stream mode on one row, the tabs on a full-width row below
+   that scrolls sideways (fading at an edge with more tabs past it) and keeps the open tab in view. Desktop is unchanged:
+   Stream mode sits right after the tabs. */
+header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;background:transparent;color:var(--mute)}
+@media(max-width:940px){
+  header{flex-wrap:wrap;padding:10px 16px 0;gap:8px 12px}
+  header h1{font-size:17px;min-width:0}header h1 img{width:26px;height:26px}
+  header>.streambtn{margin-left:auto;padding:6px 10px;font-size:12px}
+  nav{order:3;flex:1 0 100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 12px;scroll-padding:0 16px}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;white-space:nowrap;scroll-snap-align:start;min-height:40px}
+  nav.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+  nav.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+  nav.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+}
+/* Help on a phone: the page list (a short scrolling box) above the page instead of a squeezed side column */
+@media(max-width:720px){
+  .helpwrap{grid-template-columns:minmax(0,1fr);gap:14px}
+  .helpside{position:static;max-height:min(280px,42vh)}
+  .helpbody{padding:4px 16px 20px}
+}
 </style>
 </head>
 <body>
 <header>
   <h1 class="brand"><img src="/assets/logo.png" alt="">Ironmon Launcher</h1>
-  <nav><button id="tabPlay" class="on">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabDex">Pokédex</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button><button id="streamBtn" class="streambtn" aria-pressed="false" title="Stream mode: the OBS overlay on, your folder paths hidden, attempt counters for OBS">Stream mode</button></nav>
-  <div class="right" id="hdrRight"></div>
+  <nav id="tabs" aria-label="Sections"><button id="tabPlay" class="on" aria-current="page">Play</button><button id="tabLog">Attempt log</button><button id="tabStats">Stats</button><button id="tabDex">Pokédex</button><button id="tabMods">Mods</button><button id="tabHelp">Help</button></nav>
+  <button id="streamBtn" class="streambtn" aria-pressed="false" title="Stream mode: the OBS overlay on, your folder paths hidden, attempt counters for OBS">Stream mode</button>
 </header>
 <main>
   <div id="bizBanner" class="banner" hidden>
@@ -1721,9 +1743,18 @@ $("f").onsubmit=async e=>{e.preventDefault();
 
 // ---------------------------------------------------------------- tabs + refresh
 function tab(name,fromHost){if(!fromHost&&EMBEDDED)fetch("/api/nav",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current:name})});
-  curTab=name;for(const t of ["play","log","stats","dex","mods","help"]){$(t).hidden=name!==t;$("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("on",name===t)}
+  curTab=name;for(const t of ["play","log","stats","dex","mods","help"]){$(t).hidden=name!==t;const b=$("tab"+t[0].toUpperCase()+t.slice(1));
+    b.classList.toggle("on",name===t);if(name===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
+  showActiveTab();
   if(!$("jobBanner").querySelector(".spin"))showJob("");  // a finished launch's message belongs to the tab it was shown on
   if(name==="log")loadLog();else if(name==="stats")loadStats();else if(name==="dex")loadDex();else if(name==="mods")loadMods();else if(name==="help"){if(!helpPage)showHelp(HELP&&HELP.start)}else loadGames()}
+// narrow window: the tab row scrolls sideways; fade the edge that has more tabs past it and keep the open tab in view
+function navEdges(){const n=$("tabs"),max=n.scrollWidth-n.clientWidth;n.classList.toggle("more-l",n.scrollLeft>2);n.classList.toggle("more-r",n.scrollLeft<max-2)}
+function showActiveTab(){const n=$("tabs"),b=n.querySelector("button.on");if(!b||n.scrollWidth<=n.clientWidth){navEdges();return}
+  const nr=n.getBoundingClientRect(),br=b.getBoundingClientRect(),pad=44,smooth=!matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const dx=br.left<nr.left+pad?br.left-nr.left-pad:br.right>nr.right-pad?br.right-nr.right+pad:0;
+  if(dx)n.scrollBy({left:dx,behavior:smooth?"smooth":"auto"});navEdges()}
+$("tabs").addEventListener("scroll",navEdges,{passive:true});window.addEventListener("resize",showActiveTab);navEdges();
 $("tabPlay").onclick=()=>tab("play");$("tabLog").onclick=()=>tab("log");$("tabStats").onclick=()=>tab("stats");$("tabDex").onclick=()=>tab("dex");$("tabHelp").onclick=()=>tab("help");$("tabMods").onclick=()=>tab("mods");
 
 // ---------------------------------------------------------------- stats (modules/stats)
