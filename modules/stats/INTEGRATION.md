@@ -110,7 +110,7 @@ deathsByBadges: [count with 0 badges, 1, ... 8 or 16]
 deathsByLevel: [{range: "10-19", count}]
 causes, killerTrainers, killerPokemon, deathLocations, endedAfter (furthest big fight before dying),
 milestonesBeaten (how many runs beat each gym/E4/boss), all [{name, count}], most first
-starters: [{name, count, wins, bestBadges, bestLevel}]
+starters: [{name, count, wins, bestBadges, bestLevel, finished, avgBadges, best}]   # most picked first (compute.starters); best = brief of its furthest run, avgBadges over deaths and wins (null until one)
 streaks: {playDays {current, longest, total}, wins {current, longest}, firstBadge {current, longest},
           withoutWin {current, longest}, attemptsSinceBest}
 personalBests: [brief runs that set a new record, oldest first]

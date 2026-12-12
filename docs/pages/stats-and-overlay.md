@@ -38,6 +38,8 @@ The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about
 - **Recent form:** whether your latest finished runs (up to 10) get further than the ones before: average badges and level, side by side. When badges barely moved it goes by level instead. It shows after 6 finished runs of one game.
 - **Deaths by badges:** where runs tend to end.
 - **Who ends runs:** the trainers and Pokemon that beat you most.
+- **Starters:** every starter you've picked, the most picked first: its runs, wins and average badges (deaths and wins only; a reset or a run still going doesn't count), and on the right its furthest run. A ★ marks the starter of your furthest run of all. The same starter counts once across games, so pick a game at the top to see one game alone.
+- **Deaths by level:** how many runs ended in each band of 10 levels, and the average level at a death.
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
 - **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 

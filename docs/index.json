@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "title": "Ironmon help",
- "generated": "2026-12-04",
+ "generated": "2026-12-12",
  "start": "getting-started",
  "link_format": "Links inside pages are '<page>.md' or '<page>.md#<heading id>'; <page> is a key of 'pages'.",
  "sections": [
