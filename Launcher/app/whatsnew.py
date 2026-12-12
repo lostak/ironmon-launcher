@@ -8,6 +8,18 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-day-recap", "title": "New since you last played", "items": [
+        {"title": "Day recap",
+         "text": "A Day recap button in the Today strip: the day's attempts, deaths and wins, time played, your best "
+                 "run, any new personal best and the bosses you beat for the first time, what ended your runs and "
+                 "the starters you picked. \u25c0 \u25b6 go to other days you played, and Copy gives you the recap "
+                 "as text to paste in a chat.", "tab": "play"},
+        {"title": "Stats and the log count the same runs",
+         "text": "A starter, cause or trainer spelled in another case or with accents counts as one everywhere, so "
+                 "clicking it always shows as many runs as the Stats tab says. The Stats tab also says how many "
+                 "archived attempts it leaves out, with a link to them, and each Custom setup gets its own chip in "
+                 "the Attempt log.", "tab": "stats"},
+    ]},
     {"id": "2026-12-12-starter-filter", "title": "New since you last played", "items": [
         {"title": "See every run with one starter",
          "text": "Click a starter in the Attempt log, or in the Starters panel on the Stats tab, to see just the "

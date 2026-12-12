@@ -156,7 +156,7 @@ class MidWidthTable(unittest.TestCase):
         self.assertIn("#tbl .atbl th:nth-child(2),#tbl .atbl td.ag{display:none}", self.rules)
         html = page()
         self.assertIn('<th>#</th><th>Game</th><th>Started</th>', html)      # the 2nd header cell is the Game column
-        self.assertIn("const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?", html)
+        self.assertIn("const groupHead=(r,i)=>i===0||logGroup(rows[i-1])!==logGroup(r)?", html)
 
     def test_no_sideways_scrolling(self):
         self.assertIn("#tbl table.atbl{min-width:0}", self.rules)

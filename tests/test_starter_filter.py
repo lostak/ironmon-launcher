@@ -115,7 +115,8 @@ class StarterFilterPage(unittest.TestCase):
     def test_query_carries_the_starter(self):
         html = page()
         self.assertIn('logS={q:"",status:"",ended:"",starter:""}', html)
-        self.assertEqual(html.count('{q:"",status:"",ended:"",starter:""}'), 2)   # start and Clear search
+        # start, Clear search, and the Stats tab's "see them in the Attempt log" (archived attempts)
+        self.assertEqual(html.count('{q:"",status:"",ended:"",starter:""}'), 3)
         self.assertIn("logS.starter", re.search(r"const logNarrowed=\(\)=>(.*)", html).group(1))
         # logQuery sends every logS key, and the export link is built from the same query
         self.assertIn("Object.entries({...logF,...logS})", html)

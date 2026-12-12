@@ -452,6 +452,7 @@ def view(rec):
         if os.path.exists(path):
             files[key] = os.path.basename(path)
     out["files"] = files
+    out["group"] = group(out)
     return out
 
 
@@ -768,12 +769,23 @@ def started_with(r, name):
     return isinstance(got, str) and _fold(got).strip() == _fold(name).strip()
 
 
+def group(r):
+    """What the attempt is listed and counted under: its profile ("emerald-kaizo", a run's "emerald-kaizo@r4k2q"), or
+    for a Custom attempt the setup it was made with ("emerald-custom:<setup id>"), so two Custom setups never mix.
+    The same key as the stats module's (ironstats.compute.group_key), so a Stats tab chip opens the same attempts."""
+    setup = r.get("setup")
+    if isinstance(setup, dict) and setup.get("id") and catalog.base_ruleset(r.get("ruleset") or "") == "custom":
+        return f"{r.get('game')}-custom:{setup['id']}"
+    return r.get("profile")
+
+
 def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None, starter=None):
-    """The Log tab's filters (also used by the CSV export, so it saves what the tab shows). status: Died, Won, Reset
-    or Running; q: the search box (see matches); ended: what ended the run (see ended_by); starter: the starter
-    picked (see started_with). Raises ValueError for a bad value."""
+    """The Log tab's filters (also used by the CSV export, so it saves what the tab shows). profile: a run's profile or
+    a Custom setup's group (see group); status: Died, Won, Reset or Running; q: the search box (see matches); ended:
+    what ended the run (see ended_by); starter: the starter picked (see started_with). Raises ValueError for a bad
+    value."""
     if profile:
-        rows = [r for r in rows if r.get("profile") == profile]
+        rows = [r for r in rows if r.get("profile") == profile or group(r) == profile]
     if gen:
         try:
             gen = int(gen)
@@ -801,6 +813,16 @@ def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None,
     return list(rows)
 
 
+def archived_count(db=None, game=None, ruleset=None, gen=None, profile=None):
+    """How many attempts are archived ("Reset attempts", an archived run): left out of the log and every stat until
+    the Log tab's Archived chip is picked. With a filter, just those of that game, mode or run (the Stats tab says how
+    many it leaves out of what it shows)."""
+    db = db or ingest()
+    if not any((game, ruleset, gen, profile)):
+        return sum(1 for r in db["attempts"].values() if r.get("archived"))
+    return len(filtered(safe_views(db, True), game, ruleset, gen, profile))
+
+
 def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, status=None, q=None, ended=None,
             starter=None):
     """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run).
@@ -811,12 +833,12 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, sta
     rows = filtered(base, status=status, q=q, ended=ended, starter=starter)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
-    for r in live:
-        c = combos.setdefault(r["profile"], {"profile": r["profile"], "game": r["game"], "ruleset": r["ruleset"],
+    for r in live:  # a chip per run, and per setup for Custom (each setup's name on its own chip)
+        c = combos.setdefault(group(r), {"profile": group(r), "game": r["game"], "ruleset": r["ruleset"],
                                              "gameName": r["gameName"], "rulesetName": r["rulesetName"],
                                              "run": r.get("run"), "runName": r["runName"], "count": 0})
         c["count"] += 1
-    n_archived = sum(1 for r in db["attempts"].values() if r.get("archived"))
+    n_archived = archived_count(db)
     return {"rows": rows, "total": len(base), "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,
             "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db)}
 

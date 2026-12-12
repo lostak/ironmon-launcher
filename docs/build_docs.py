@@ -45,7 +45,7 @@ HAND_PAGES = [
     ("controls", "basics", "Controls", ["keys", "keyboard", "controller", "wasd", "new seed", "j k enter", "tracker buttons", "save state", "rules panel", "rules search", "backtick", "search rules", "change controls", "rebind", "bindings", "gamepad"], "ready"),
     ("speed-and-fullscreen", "basics", "Speed, fullscreen and looks", ["speed", "fast forward", "tab", "fullscreen", "f11", "tracker off", "look", "palette", "frame", "pop out", "screenshot"], "ready"),
     ("custom-ruleset", "rules", "Custom ruleset", ["custom", "pick", "random everything", "no rules", "presets", "options", "randomizer options", "seed options", "party faints"], "ready"),
-    ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "saves backup", "stats", "streaks", "overlay", "obs", "stream"], "ready"),
+    ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "saves backup", "stats", "streaks", "overlay", "obs", "stream", "day recap", "session", "today", "goal", "archived"], "ready"),
     ("mods", "log", "Mods", ["mods", "patch", "ips", "bps", "ups", "extensions", "tracker extension", "smart ai", "faster emerald", "faster firered", "conflict", "legal", "mods folder", "lead follower", "following pokemon", "coverage", "boss level", "level planner", "timeline", "bizhawk add-on"], "ready"),
     ("troubleshooting", "help", "Troubleshooting", ["not responding", "frozen", "tracker disappeared", "lua console", "keys", "randomizer failed", "java", "overlay", "restore", "backup"], "ready"),
 ]

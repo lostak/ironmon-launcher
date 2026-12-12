@@ -333,7 +333,12 @@
     "streaks",
     "overlay",
     "obs",
-    "stream"
+    "stream",
+    "day recap",
+    "session",
+    "today",
+    "goal",
+    "archived"
    ],
    "file": "pages/stats-and-overlay.md",
    "summary": "You don't need to write anything down while you play. The tracker reports your starter, your lead Pokemon and its level, your badges, your location, the trainers you beat and how the run ended. The app turns this into one record per attempt.",
@@ -352,6 +357,11 @@
      "id": "backups",
      "title": "Backups",
      "level": 3
+    },
+    {
+     "id": "today-and-the-day-recap",
+     "title": "Today and the Day recap",
+     "level": 2
     },
     {
      "id": "stats-tab",

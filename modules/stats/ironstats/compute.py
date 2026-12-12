@@ -2,6 +2,7 @@
 import datetime as _dt
 import re
 import time
+import unicodedata
 
 FINISHED = ("Died", "Won", "Reset")
 TOP_N = 8
@@ -36,12 +37,31 @@ def brief(r):
         "milestones": [m.get("name") for m in r.get("milestones") or []]}
 
 
+def fold(text):
+    """The key a name is counted under: no accents, any case, no spaces at the ends ("Flabébé", "flabebe " are one).
+    The launcher's Attempt log filters with the same rule (attempts.started_with / ended_by), so a starter or a cause
+    has the same count in the Stats tab, the Log tab's bars and the log once it's clicked."""
+    text = unicodedata.normalize("NFKD", str(text))
+    return "".join(ch for ch in text if not unicodedata.combining(ch)).casefold().strip()
+
+
+def _spelling(names):
+    """The name to show for one folded group: the spelling used most, then the one seen last (oldest first: the latest)."""
+    seen = {}
+    for i, v in enumerate(names):
+        c, _ = seen.get(v, (0, 0))
+        seen[v] = (c + 1, i)
+    return max(seen, key=lambda v: seen[v])
+
+
 def _count(values, n=TOP_N):
-    counts = {}
+    groups = {}
     for v in values:
+        if isinstance(v, str):
+            v = v.strip()
         if v:
-            counts[v] = counts.get(v, 0) + 1
-    items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+            groups.setdefault(fold(v), []).append(v)
+    items = sorted(((_spelling(vs), len(vs)) for vs in groups.values()), key=lambda kv: (-kv[1], kv[0]))
     return [{"name": k, "count": c} for k, c in items[:n]]
 
 
@@ -254,15 +274,17 @@ def personal_bests(rows):
 def starters(rows, n=TOP_N):
     """How each starter does (the Stats tab's Starters panel): the most picked first. Per starter: attempts, wins,
     the furthest run (brief, ranked like the best run), its badges and level, and the average badges of its finished
-    runs (deaths and wins; None until one has finished). The same name counts as one starter in every game."""
+    runs (deaths and wins; None until one has finished). The same name counts as one starter in every game, in any case
+    or accents (fold), shown as it's spelled most often: the count is what the Attempt log's starter filter finds."""
     by = {}
-    for r in rows:
+    for r in chrono(rows):
         s = r.get("starter")
         if not isinstance(s, str) or not s.strip():
             continue
-        by.setdefault(s.strip(), []).append(r)
+        by.setdefault(fold(s), []).append(r)
     out = []
-    for name, rs in by.items():
+    for rs in by.values():
+        name = _spelling([r["starter"].strip() for r in rs])
         best = max(rs, key=progress_key)
         done = [r.get("badges") or 0 for r in rs if r.get("status") in ("Died", "Won")]
         out.append({"name": name, "count": len(rs), "wins": sum(r.get("status") == "Won" for r in rs),
@@ -546,6 +568,62 @@ def new_pbs(rows, rec):
                         "previousText": pb_text(cat["id"], prev[1]) if prev else None,
                         "previous": (list(prev[0]) if isinstance(prev[0], tuple) else prev[0]) if prev else None,
                         "previousAttempt": prev[1].get("n") if prev else None})
+    return out
+
+
+def pbs_between(rows, start, end):
+    """Personal bests set by the attempts started in [start, end) (a day's recap), per game and ruleset:
+    [{"game", "gameName", "ruleset", "rulesetName", "records": [{"id", "label", "text", "previousText", "attempt"}]}].
+    Each category once, the best of the period against the best before it; a game and ruleset first played in the
+    period sets none (like new_pbs: the first run doesn't flash "new PB" for everything)."""
+    groups = {}
+    for r in chrono(rows):
+        t = r.get("started") or 0
+        if t < end:
+            groups.setdefault(pb_group(r), ([], []))[0 if t < start else 1].append(r)
+    out = []
+    for (g, rs), (before, during) in groups.items():
+        if not before or not during:
+            continue
+        recs = []
+        for cat in PB_CATEGORIES:
+            prev = now = None
+            for r in before:
+                v = _pb_value(cat, r)
+                if _better(cat, v, prev and prev[0]):
+                    prev = (v, r)
+            for r in during:
+                v = _pb_value(cat, r)
+                if _better(cat, v, now and now[0]):
+                    now = (v, r)
+            if now and _better(cat, now[0], prev and prev[0]):
+                recs.append({"id": cat["id"], "label": cat["label"], "text": pb_text(cat["id"], now[1]),
+                             "previousText": pb_text(cat["id"], prev[1]) if prev else None, "attempt": brief(now[1])})
+        if recs:
+            first = during[0]
+            out.append({"game": g, "gameName": first.get("gameName"), "ruleset": rs,
+                        "rulesetName": first.get("rulesetName") if first.get("setup") else logdata_name(rs),
+                        "records": recs})
+    return out
+
+
+def firsts_between(rows, start, end):
+    """Big fights (milestones) beaten for the first time by attempts started in [start, end), per game and ruleset,
+    in the order they were beaten: [{"name", "gameName", "rulesetName", "attempt": brief}]. A game and ruleset first
+    played in the period counts too: every boss is a first then."""
+    seen, out = set(), []
+    for r in chrono(rows):
+        t = r.get("started") or 0
+        if t >= end:
+            break
+        for m in r.get("milestones") or []:
+            key = (pb_group(r), fold(m.get("name") or ""))
+            if not m.get("name") or key in seen:
+                continue
+            seen.add(key)
+            if t >= start:
+                out.append({"name": m["name"], "gameName": r.get("gameName"), "rulesetName": r.get("rulesetName"),
+                            "attempt": brief(r)})
     return out
 
 
