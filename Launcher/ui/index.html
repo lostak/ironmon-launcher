@@ -314,6 +314,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .streambtn[aria-pressed="true"]{background:var(--red,#c33);color:#fff;border-color:var(--red,#c33)}
 .streambtn[aria-pressed="true"]::before{content:"\25CF  "}
 .obsurl{display:flex;gap:8px;align-items:center;margin:4px 0}.obsurl code{flex:1;user-select:all;font-size:12px;word-break:break-all}
+.obsurl .k{flex:none;width:34px}.obsurl button{flex:none;padding:2px 10px;font-size:12px}
 /* Share dialog */
 dialog.share{width:min(640px,94vw)}
 .sharein{padding:18px 20px;display:grid;gap:10px}.sharein h3,.sharein h4{margin:0}.sharein h4{margin-top:8px}
@@ -2079,15 +2080,22 @@ async function loadRuns(){
     +(archived?`<p><a href="#" onclick="showArchivedRuns=!showArchivedRuns;loadRuns();return false">${showArchivedRuns?"Hide":"Show"} ${archived} archived run${archived>1?"s":""}</a></p>`:"");
 }
 async function restoreRun(id){const r=await api("/api/runs/restore",{id});if(r.error){alert(r.error);return}loadRuns()}
+// An OBS address with a Copy button: a streamer pastes it into the Browser Source instead of selecting it by hand
+function obsUrl(k,url){return `<div class="obsurl">${k?`<span class="k">${esc(k)}</span>`:""}<code>${esc(url)}</code><button type="button" data-copyurl="${esc(url)}">Copy</button></div>`}
+const UP_NEXT_NOTE=`<p class="note" style="font-size:12px">While a run is going the overlay shows who you fight next and your record against them. Add <code>&amp;next=0</code> to the address to leave it out.</p>`;
+$("sOverlay").addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-copyurl]");if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copyurl);b.textContent="Copied"}
+  catch(_){const c=b.previousElementSibling,r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Press Ctrl+C"}
+  setTimeout(()=>{b.textContent="Copy"},2000)});
 function renderOverlay(o){
   if(!o.available){$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
   if(STREAM&&STREAM.on){const u=STREAM.urls,f=STREAM.files;
     $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> In OBS add a <b>Browser Source</b> with one of these:</p>
-      <div class="obsurl"><span class="k">Card</span><code>${esc(u.card)}</code></div><div class="obsurl"><span class="k">Bar</span><code>${esc(u.bar)}</code></div>
+      ${obsUrl("Card",u.card)}${obsUrl("Bar",u.bar)}${UP_NEXT_NOTE}
       <p>Or a <b>Text</b> source, "Read from file", for just the counters (kept up to date while you play): ${Object.keys(f).map(k=>`<code>${esc(k)}.txt</code>`).join(", ")} in <a href="#" data-folder="${esc(STREAM.folder)}">this folder</a>.</p>
       <button onclick="setStream(false)">Turn stream mode off</button>`+obsBlock();return}
   $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>
-    <p><code style="user-select:all">${esc(o.url)}?bg=transparent</code></p><button onclick="setOverlay(false)">Turn off</button>`
+    ${obsUrl("",o.url+"?bg=transparent")}${UP_NEXT_NOTE}<button onclick="setOverlay(false)">Turn off</button>`
     :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;
   $("sOverlay").insertAdjacentHTML("beforeend",obsBlock());
 }

@@ -53,6 +53,13 @@ body.clear{background:transparent}
 .pbs.ach{color:var(--gold)}
 .card.flash{animation:pbflash .5s steps(2) 6}
 @keyframes pbflash{50%{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--em2),0 0 0 6px var(--bar),0 0 30px 10px color-mix(in srgb,var(--em2) 60%,transparent)}}
+/* Up next: the run's next big fight and your record against it (?next=0 leaves it out) */
+.next .who{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .who b{font-weight:700}
+.next .sub{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-left:7px}
+.rec{flex:none;font-weight:800;font-size:14px;padding:1px 7px;border:2px solid currentColor;white-space:nowrap;
+  font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rec.g{color:#7ed36f} .rec.y{color:var(--gold)} .rec.r{color:var(--red)} .rec.m{color:var(--mute);font-weight:700}
 .recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
@@ -65,6 +72,8 @@ body.bar .row{margin:0}
 body.bar .lbl{width:auto}
 body.bar .best{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed var(--line)}
 body.bar .foot,body.bar .hide-bar{display:none}
+body.bar .next .who{flex:none;max-width:260px}
+body.bar.no-next .next{display:none}
 </style>
 </head>
 <body>
@@ -74,6 +83,7 @@ const q = new URLSearchParams(location.search);
 if (q.get("bg") === "transparent") document.body.classList.add("clear");
 if (q.get("layout") === "bar") document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
+const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pips = (n, max) => {
@@ -105,6 +115,29 @@ function bestLine(b) {
   if (b.furthest) bits.push(esc(b.furthest));
   return `Best: ${bits.join(" &middot; ")} <span class="mono">(#${b.n})</span>`;
 }
+// "Up next": the next badge's leader (then the Elite Four or the champion) and your record against them in this game
+// and mode, coloured like an HP bar (green from 50%, gold from 25%, red under). Only while a run is going; nothing at
+// all when there's no run, no boss left to name or ?next=0.
+function recClass(rate) { return rate >= 0.5 ? "g" : rate >= 0.25 ? "y" : "r"; }
+function nextHtml(n, r) {
+  if (!SHOW_NEXT || !n || !n.name || !r || r.status !== "Running") return "";
+  const rec = n.fights
+    ? `<span class="rec ${recClass(n.winRate)}">${esc(n.won)}&ndash;${esc(n.lost)} &middot; ${Math.round(100 * n.winRate)}%</span>`
+    : `<span class="rec m">First time</span>`;
+  // "Badge 2" says which fight it is; "Elite Four Phoebe" or "Champion Wallace" already does
+  const sub = n.label && !String(n.name).toLowerCase().startsWith(String(n.label).toLowerCase())
+    ? `<span class="sub hide-bar">${esc(n.label)}</span>` : "";
+  return `<div class="row next"><span class="lbl">Up next</span><span class="who"><b>${esc(n.name)}</b>${sub}</span>${rec}</div>`;
+}
+// The bar is one line: when Up next would push it past the edge of the Browser Source, it leaves Up next out.
+function fitBar() {
+  const b = document.body;
+  if (!b.classList.contains("bar")) return;
+  b.classList.remove("no-next");
+  const card = document.getElementById("card");
+  if (card.querySelector(".next") && card.getBoundingClientRect().right > innerWidth + 0.5) b.classList.add("no-next");
+}
+addEventListener("resize", fitBar);
 function render(d) {
   const r = d.run, card = document.getElementById("card");
   if (!r) { card.innerHTML = `<div class="empty">No attempts logged yet</div>`; return; }
@@ -119,6 +152,7 @@ function render(d) {
       <span style="margin-left:auto">${statusTag(r, d.isBest)}</span></div>
     ${hp != null ? `<div class="row hide-bar"><span class="lbl">HP</span><div class="hp"><i style="width:${hp}%;${hp < 25 ? "background:var(--red)" : hp < 50 ? "background:var(--gold)" : ""}"></i></div></div>` : ""}
     <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
+    ${nextHtml(d.nextBoss, r)}
     ${r.location ? `<div class="row hide-bar"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
     ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
     ${d.newAchievements && d.newAchievements.length ? `<div class="pbs ach hide-bar">Unlocked <span>${d.newAchievements.map(a => esc(a.name)).join(" &middot; ")}</span></div>` : ""}
@@ -126,6 +160,7 @@ function render(d) {
     <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
       <span>Deaths <span class="num">${d.totals.deaths}</span></span>
       <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
+  fitBar();
 }
 // "New PB!" flashes the card once for each record the run breaks, and so does each achievement it unlocks.
 let pbSeen = null;

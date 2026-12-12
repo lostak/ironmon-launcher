@@ -68,11 +68,11 @@ Use the filters at the top to look at one game, mode or run (each Custom setup h
 
 ## Stream overlay
 
-The overlay is a small web page that shows the current run, the attempt number and your best run. It's made for OBS and uses the palette you picked under **Look ▾**.
+The overlay is a small web page that shows the current run, the attempt number and your best run. While a run is going it also shows **Up next**: the next gym leader (then the Elite Four and the champion) and your record against them, like "Leader Brawly 13–5 · 72%", or "First time". It's made for OBS and uses the palette you picked under **Look ▾**.
 
 1. On the **Stats** tab, click **Turn on the overlay**.
-2. In OBS, add a **Browser Source** with the address shown, for example `http://127.0.0.1:47920/?bg=transparent`.
-3. Size it to taste.
+2. In OBS, add a **Browser Source** with the address shown (its **Copy** button copies it), for example `http://127.0.0.1:47920/?bg=transparent`.
+3. Size it to taste: about 560 × 360 fits the card with every line showing. **Make an OBS scene** does this for you.
 
 Options you can add to the address:
 
@@ -81,6 +81,8 @@ Options you can add to the address:
 | `bg=transparent` | No background, for laying over the game |
 | `layout=bar` | One thin strip instead of a card |
 | `scale=1.5` | Bigger text (any number) |
+| `next=0` | No Up next row |
+| `recap=0` | No recap card when a run ends (`recap=40` shows it for 40 seconds instead of 25) |
 
 Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
 

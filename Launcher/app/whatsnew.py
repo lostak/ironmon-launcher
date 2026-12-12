@@ -8,6 +8,16 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-12-overlay-up-next", "title": "New since you last played", "items": [
+        {"title": "Up next on stream",
+         "text": "The stream overlay (card and bar) now shows who you fight next and your record against them, like "
+                 "\"Leader Brawly 13\u20135 \u00b7 72%\", or \"First time\". It hides itself when no run is going. "
+                 "Add &next=0 to the overlay address to leave it out, and stream mode writes it to next.txt for an "
+                 "OBS Text source too.", "tab": "stats"},
+        {"title": "Copy the OBS address",
+         "text": "Each overlay address on the Stats tab has a Copy button, and Make an OBS scene now sizes the "
+                 "overlay card so its last lines are no longer cut off.", "tab": "stats"},
+    ]},
     {"id": "2026-12-12-boss-record", "title": "New since you last played", "items": [
         {"title": "Boss record",
          "text": "A Boss record panel on the Stats tab: your wins and losses against every gym leader, rival and "

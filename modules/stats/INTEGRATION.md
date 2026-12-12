@@ -226,6 +226,10 @@ shows its recap for 25 seconds, even if the next attempt has already started (`?
 turns it off, `?recap=show` keeps the latest finished run's recap up so the card can be sized and placed in OBS).
 A Custom run's title reads "<Game> Custom" with the setup's label on one cut-off line below it (on the card and the
 recap), and its recap ranks it "for this custom setup".
+While a run is going an "Up next" row (`nextBoss` from `/api/current`) names the next badge's leader, then the
+Elite Four and the champion, with your record against them in this game and mode ("13–5 · 72%", coloured like
+an HP bar) or "First time". It's left out with no run going, no boss left to name, or `?next=0`; the bar layout also
+leaves it out when it would push the strip past the edge of the Browser Source.
 
 ## CLI
 

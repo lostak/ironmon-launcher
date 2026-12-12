@@ -2,7 +2,8 @@
 
 On: the stream overlay starts (modules/stats' OverlayServer, a Browser Source), the launcher's page hides personal
 folder paths (C:\\Users\\<name>\\... becomes ~\\...), and plain-text counters are kept up to date for OBS Text
-sources: data/stream/attempt.txt, deaths.txt, best.txt and run.txt. Stays on across restarts until turned off.
+sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt and next.txt (the run's next big fight and your
+record against it, empty with no run going). Stays on across restarts until turned off.
 """
 import json
 import os
@@ -44,7 +45,7 @@ def status():
     url = (ov.get("url") or "http://127.0.0.1:47920/").rstrip("/") + "/"
     return {"on": is_on(), "overlay": ov, "home": home(),
             "urls": {"card": url + "?bg=transparent", "bar": url + "?layout=bar&bg=transparent"},
-            "files": {k: os.path.join(FOLDER, k + ".txt") for k in ("attempt", "deaths", "best", "run")},
+            "files": {k: os.path.join(FOLDER, k + ".txt") for k in ("attempt", "deaths", "best", "run", "next")},
             "folder": FOLDER}
 
 
@@ -72,6 +73,17 @@ def restore():
             core.note_error("stream.restore")
 
 
+def up_next(n):
+    """The overlay's Up next as one line for an OBS Text source: "Up next: Leader Brawly, 13-5 (72%)",
+    "Up next: Tate & Liza, first time", or "" when no run is going or there's no boss left to name (compute.next_boss).
+    Plain ASCII, so any font OBS picks shows it."""
+    if not isinstance(n, dict) or not n.get("name"):
+        return ""
+    if n.get("fights"):
+        return f"Up next: {n['name']}, {n.get('won', 0)}-{n.get('lost', 0)} ({round(100 * (n.get('winRate') or 0))}%)"
+    return f"Up next: {n['name']}, first time"
+
+
 def counters(cur):
     run = (cur or {}).get("run") or {}
     best = (cur or {}).get("best") or {}
@@ -88,6 +100,7 @@ def counters(cur):
         "deaths": f"Deaths {totals.get('deaths', 0)}",
         "best": f"Best: {where(best)}",
         "run": " ".join(x for x in (run.get("gameName"), run.get("rulesetName")) if x) or "",
+        "next": up_next((cur or {}).get("nextBoss")) if run.get("status") == "Running" else "",
     }
 
 
