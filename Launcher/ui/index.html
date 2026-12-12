@@ -96,6 +96,7 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 #tbl .sbtn:focus-visible{outline:2px solid var(--em);outline-offset:2px}
 #sStarters button.bar,#sStarters button.bar:hover,#sStarters button.bar:active:not(:disabled){width:calc(100% + 8px);margin:0 -4px;padding:3px 4px;border:0;
   border-radius:4px;background:transparent;box-shadow:none;transform:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#sArchived{margin:10px 2px 0}
 #sStarters button.bar:hover{background:var(--soft)}#sStarters button.bar:focus-visible{outline:2px solid var(--em);outline-offset:1px}
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
@@ -409,6 +410,16 @@ table.dmt tr.desc td{color:var(--mute);border-bottom:1px solid var(--line);paddi
 .today .goal select,.today .goal input{width:auto;padding:4px 7px;font-size:13px}
 .today .goal input{width:150px}
 .today button{padding:3px 10px;font-size:12px}
+.today .trow .dayopen{margin-left:auto;align-self:center}
+/* Day recap (Play tab, Today strip): one day's play to look back on or paste in a chat (session.day_recap) */
+dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow:auto}.dayrecap .cardhead{gap:8px}.dayrecap .cardhead h3{text-align:center}.dayrecap .cardhead h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.dayrecap .daynav{padding:4px 10px;font-size:13px}.dayrecap .daynav:disabled{visibility:hidden}
+.dayrecap .dsec{display:grid;gap:4px}.dayrecap .dsec>.k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.dayrecap .dpb{border:2px solid var(--gold,#f0b400);padding:6px 10px;font-size:13px}.dayrecap .dpb>b:first-child{color:var(--gold,#f0b400)}
+.dayrecap .dpills{display:flex;flex-wrap:wrap;gap:6px}.dayrecap .dpills span{background:var(--bg);border:1px solid var(--line);padding:2px 9px;font-size:13px}
+.dayrecap .dpills span.first{border-color:var(--gold,#f0b400)}
+#dayEnders .bar{grid-template-columns:minmax(0,13em) minmax(0,1fr) 2em}#dayEnders .bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayrecap .dsec{margin-top:4px}.dayrecap .dbest{font-size:14px}.dayrecap .dbest .note{display:block}
 /* Favorites and nemesis (app/picks.py) */
 .picks{padding:10px 16px;display:grid;gap:7px}
 .picks .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
@@ -722,6 +733,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   <section id="stats" hidden>
     <div class="filters" id="sFilters"></div>
     <div class="kpis" id="sKpis"></div>
+    <p class="note" id="sArchived" hidden></p>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Best runs</h3><div id="sBest"></div></div>
       <div class="panel"><h3>Streaks</h3><div id="sStreaks"></div></div>
@@ -799,6 +811,15 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <div class="acts"><span class="note left" id="cardMsg"></span><button type="button" id="cardCopy">Copy</button>
       <button type="button" id="cardReplay" title="This attempt as a timeline: places, badges, bosses, close calls">Replay</button>
       <button type="button" id="cardLog">Open in the log</button><button type="button" class="pri" id="cardClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="dayDlg" class="dayrecap" aria-labelledby="dayTitle">
+  <div class="cardin">
+    <div class="cardhead"><button type="button" class="daynav" id="dayPrev" title="The day you played before this one" aria-label="Previous day played">◀</button>
+      <h3 id="dayTitle" aria-live="polite">Day recap</h3><button type="button" class="daynav" id="dayNext" title="The next day you played" aria-label="Next day played">▶</button></div>
+    <div id="dayBody"></div>
+    <div class="acts"><span class="note left" id="dayMsg"></span><button type="button" id="dayCopy" title="Copy the recap as text, to paste in a chat">Copy</button><button type="button" class="pri" id="dayClose">Close</button></div>
   </div>
 </dialog>
 
@@ -1339,7 +1360,8 @@ function renderToday(){
   el.innerHTML=`<div class="trow"><span><span class="k">Today</span><span class="v">${fmtDur(t.today)}</span></span>
     <span><span class="k">${t.playing?"This session":"Last session"}</span><span class="v">${fmtDur(t.session)}</span></span>
     <span><span class="k">This week</span><span class="v">${fmtDur(t.week)}</span></span>
-    <span><span class="k">Attempts today</span><span class="v">${t.attemptsToday}</span></span></div>
+    <span><span class="k">Attempts today</span><span class="v">${t.attemptsToday}</span></span>
+    <button type="button" class="dayopen" id="dayOpen" title="Today's attempts, deaths, best run and new personal bests, to look back on or share">Day recap</button></div>
     <div class="goal ${t.goal&&t.goal.met?"met":""}">${goal}</div>`;renderNoteBox();
   if(todayEdit){const k=$("gKind"),i=$("gTarget");const ph=()=>{i.type=["badges","attempts","minutes"].includes(k.value)?"number":"text";
     i.placeholder={beat:"e.g. Roxanne",text:"anything",badges:"badges",attempts:"attempts",minutes:"minutes"}[k.value]};
@@ -1349,11 +1371,44 @@ $("today").addEventListener("click",async e=>{
   const id=e.target.id;if(!id)return;
   if(id==="gNew"||id==="gClear"){todayEdit=true;renderToday();const i=$("gTarget");if(i)i.focus();return}
   if(id==="gCancel"){todayEdit=false;renderToday();return}
+  if(id==="dayOpen"){openDay();return}
   if(id==="gDone"){TODAY=await api("/api/session/goal",{done:true});renderToday();return}
   if(id==="gSet"){const r=await api("/api/session/goal",{goal:{kind:$("gKind").value,target:$("gTarget").value}});
     if(r.error){showJob(`<div class="grow"><b>Couldn't set that goal.</b> ${esc(r.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
     TODAY=r;todayEdit=false;renderToday()}
 });
+// Day recap: one day's play (/api/session/recap: session.day_recap) with the days you played before it, and Copy
+let DAY=null;
+async function openDay(day){
+  let d;try{d=await api("/api/session/recap"+(day?"?day="+encodeURIComponent(day):""))}catch(e){return}
+  if(!d||d.error){showJob(`<div class="grow"><b>No recap.</b> ${esc(d&&d.error||"")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  DAY=d;renderDay();if(!$("dayDlg").open)$("dayDlg").showModal();
+}
+function renderDay(){
+  const d=DAY,plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  $("dayTitle").innerHTML=d.label===d.date?esc(d.date):`${esc(d.label)}<small>${esc(d.date)}</small>`;
+  $("dayPrev").disabled=!d.prev;$("dayNext").disabled=!d.next;$("dayMsg").textContent="";$("dayCopy").disabled=!d.attempts;
+  if(!d.attempts){$("dayBody").innerHTML=`<div class="empty">${d.isToday?"No attempts yet today.":"No attempts on this day."}${d.prev?` <button type="button" id="dayLast">See the last day you played</button>`:""}</div>`;return}
+  const f=(k,v)=>`<div><span class="k">${k}</span>${esc(String(v))}</div>`,b=d.best;
+  const sec=(k,html)=>html?`<div class="dsec"><span class="k">${k}</span>${html}</div>`:"";
+  const pill=(t,c)=>`<span${c?` class="${c}"`:""}>${esc(t)}</span>`;
+  const where=b?(b.status==="Won"?"Won!":[plural(b.badges||0,"badge"),b.furthest,b.level?"Lv "+b.level:""].filter(Boolean).join(" · ")):"";
+  const enders=[...(d.causes||[]),...(d.killers||[])].map(x=>[x.name,x.count]);
+  $("dayBody").innerHTML=`<div class="facts">${f("Attempts",d.attempts)}${f("Deaths",d.deaths)}${f("Wins",d.wins)}${d.played>=60?f("Played",fmtDur(d.played)):d.inGame?f("In-game time",fmtDur(d.inGame)):""}</div>
+    <div class="note">${d.games.map(g=>`${esc(g.name)}${d.games.length>1?` <b>${g.count}</b>`:""}`).join(" · ")}${d.resets?` · ${plural(d.resets,"reset")}`:""}${d.running?" · 1 still going":""}</div>
+    ${sec("Best run",b?`<div class="dbest"><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b>${b.starter?` · ${esc(b.starter)}`:""} · ${esc(where)}${b.status==="Died"&&(b.killerTrainer||b.killerMon)?`<span class="note">Ended by ${esc(b.killerTrainer||b.killerMon)}</span>`:""}</div>`:"")}
+    ${(d.pbs||[]).map(g=>{const r=g.records[0],more=g.records.slice(1).map(x=>x.label.toLowerCase());
+      return `<div class="dpb"><b>New PB</b> · ${esc(g.gameName)} ${esc(g.rulesetName)}: ${esc(r.label.toLowerCase())} <b>${esc(r.text)}</b>${r.previousText?` <span class="note">(was ${esc(r.previousText)})</span>`:""}${more.length?`<div class="note">Also ${esc(more.join(", "))}</div>`:""}</div>`}).join("")}
+    ${sec("First time beating",(d.firsts||[]).length?`<div class="dpills">${d.firsts.map(x=>pill(x.name,"first")).join("")}</div>`:"")}
+    ${sec("What ended runs",enders.length?`<div class="bars" id="dayEnders"></div>`:"")}
+    ${sec("Starters",(d.starters||[]).length?`<div class="dpills">${d.starters.map(x=>pill(`${x.name} ×${x.count}`)).join("")}</div>`:"")}
+    ${d.goal?sec("Today's goal",`<div>${d.goal.met?"✓ ":""}${esc(d.goal.text)}${d.goal.met?" done!":""}</div>`):""}`;
+  if(enders.length)bars($("dayEnders"),enders,"");
+}
+$("dayPrev").onclick=()=>DAY&&DAY.prev&&openDay(DAY.prev);$("dayNext").onclick=()=>DAY&&DAY.next&&openDay(DAY.next);
+$("dayBody").addEventListener("click",e=>{if(e.target.id==="dayLast"&&DAY&&DAY.prev)openDay(DAY.prev)});
+$("dayClose").onclick=()=>$("dayDlg").close();
+$("dayCopy").onclick=async()=>{if(!DAY)return;try{await navigator.clipboard.writeText(DAY.text);$("dayMsg").textContent="Copied: paste it in a chat."}catch(e){$("dayMsg").textContent="Couldn't copy."}};
 $("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
 loadToday();setInterval(loadToday,30000);
 // ---------------------------------------------------------------- favorites (3) and nemesis (1): app/picks.py
@@ -1724,7 +1779,11 @@ $("closeBiz").onclick=async()=>{$("closeBiz").disabled=true;await api("/api/clos
 // the run, the starter). The search row stays when another chip is picked.
 const logQuery=()=>new URLSearchParams(Object.entries({...logF,...logS}).filter(([k,v])=>v)).toString();
 const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended||logS.starter);
-const sameName=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+// one name in any case or accents, the way the server matches a starter or what ended a run (attempts._fold)
+const foldName=a=>String(a||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim();
+const sameName=(a,b)=>foldName(a)===foldName(b);
+// a run's attempts are listed together; a Custom setup's on their own (attempts.group: "emerald-custom:<setup>")
+const logGroup=r=>String(r.group||r.profile||"");
 let logSeq=0;
 async function loadLog(){
   const q=logQuery(),my=++logSeq;
@@ -1737,7 +1796,7 @@ async function loadLog(){
 function bars(el,list,empty,pick){const max=Math.max(1,...list.map(x=>x[1]));el.innerHTML=list.length?list.map(([k,v])=>{
   const inner=`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><span class="v">${v}</span>`;
   if(!pick)return `<div class="bar">${inner}</div>`;
-  const on=logS.ended.toLowerCase()===String(k).toLowerCase();
+  const on=sameName(logS.ended,k);
   return `<button type="button" class="bar${on?" on":""}" data-ended="${esc(k)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show the attempts ${esc(k)} ended`}">${inner}</button>`}).join(""):`<div class="empty">${empty}</div>`}
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
 function renderBackup(){
@@ -1780,8 +1839,8 @@ function renderLog(){
    bars($("trainers"),s.trainers,nar||"Nobody has beaten you yet",true);
    bars($("killers"),s.killers,nar||"Nothing has beaten you yet",true)}
   $("logSort").value=logSort;
-  const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||a.profile.localeCompare(b.profile)||LOG_SORTS[logSort](a,b));
-  const groupHead=(r,i)=>i===0||rows[i-1].profile!==r.profile?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>x.profile===r.profile).length)}</span></td></tr>`:"";
+  const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||logGroup(a).localeCompare(logGroup(b))||LOG_SORTS[logSort](a,b));
+  const groupHead=(r,i)=>i===0||logGroup(rows[i-1])!==logGroup(r)?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>logGroup(x)===logGroup(r)).length)}</span></td></tr>`:"";
   $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
     <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${starterCell(r.starter)}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
@@ -1809,7 +1868,7 @@ $("logStatus").onclick=e=>{const b=e.target.closest("[data-st]");if(b){logS.stat
 $("tbl").addEventListener("click",e=>{const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear);
   const s=e.target.closest("[data-starter]");if(s)filterStarter(s.dataset.starter)});
 for(const id of ["causes","trainers","killers"])$(id).onclick=e=>{const b=e.target.closest("[data-ended]");if(!b)return;
-  logS.ended=logS.ended.toLowerCase()===b.dataset.ended.toLowerCase()?"":b.dataset.ended;loadLog()};
+  logS.ended=sameName(logS.ended,b.dataset.ended)?"":b.dataset.ended;loadLog()};
 // "/" jumps to the Log tab's search box (not while typing somewhere, or with a dialog open)
 document.addEventListener("keydown",e=>{
   if(e.key!=="/"||e.ctrlKey||e.altKey||e.metaKey||$("log").hidden||document.querySelector("dialog[open]"))return;
@@ -1898,6 +1957,8 @@ function renderStats(d){
   const pct=o.winRate==null?"–":Math.round(o.winRate*100)+"%";
   $("sKpis").innerHTML=[["Attempts",o.attempts||0],["Wins",o.wins||0],["Win rate",pct],["Most badges",o.mostBadges??"–"],["Highest level",o.highestLevel??"–"],["Time played",fmtTime(t.playtime)||"–"]]
     .map(([k,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  {const n=d.archivedCount||0,el=$("sArchived");el.hidden=!n;  // the same attempts as the Attempt log: archived ones aren't counted
+   el.innerHTML=n?`Counts your current attempts, like the Attempt log. ${n} archived attempt${n===1?" is":"s are"} left out (Reset attempts or an archived run): <a href="#" id="sShowArchived">see ${n===1?"it":"them"} in the Attempt log</a>.`:""}
   $("sBest").innerHTML=(o.best||[]).length?(o.best||[]).map(runLine).join(""):`<div class="empty">No progress yet: get a badge!</div>`;
   const st=o.streaks||{};const row=(k,v)=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span>${k}</span><span class="v" style="width:auto">${v}</span></div>`;
   $("sStreaks").innerHTML=[row("Days played in a row",`${st.playDays?.current??0} (best ${st.playDays?.longest??0})`),row("Wins in a row",`${st.wins?.current??0} (best ${st.wins?.longest??0})`),
@@ -2023,6 +2084,8 @@ function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted va
   :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card and the counters.</span>`}</div>`}
 async function makeObs(){const r=await api("/api/obs/scene",{});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
+$("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
+  logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 $("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};
 setInterval(()=>{if(!$("log").hidden&&!$("dlg").open)loadLog();else if(!$("play").hidden)api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})},5000);
 loadGames().then(()=>loadLog().catch(()=>{}));

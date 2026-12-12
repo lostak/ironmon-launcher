@@ -322,6 +322,75 @@ class Starters(unittest.TestCase):
         self.assertLessEqual(len(compute.starters(rows_of(*[rec("emerald-kaizo", n, "Died", 1, starter=f"Mon{n}")
                                                              for n in range(1, 20)]))), compute.TOP_N)
 
+    def test_one_starter_in_any_case_or_accents(self):
+        # the Attempt log's starter filter matches the whole name in any case or accents (attempts.started_with), so
+        # the panel counts the same way: one row per starter, its spelling the one used most (then the latest)
+        rows = rows_of(rec("emerald-kaizo", 1, "Died", 1, starter="Mudkip"), rec("emerald-kaizo", 2, "Died", 2, starter="mudkip "),
+                       rec("emerald-kaizo", 3, "Died", 3, starter="Mudkip"), rec("emerald-kaizo", 4, "Died", 4, starter="Flabébé"),
+                       rec("emerald-kaizo", 5, "Died", 5, starter="FLABEBE"))
+        st = {s["name"]: s["count"] for s in compute.starters(rows)}
+        self.assertEqual(st, {"Mudkip": 3, "FLABEBE": 2})
+        self.assertEqual(compute.fold(" Flabébé "), compute.fold("flabebe"))
+
+
+class SameNameCounts(unittest.TestCase):
+    def test_causes_and_killers_in_any_case_or_accents(self):
+        # the Log tab's "What ends runs" / "Deadliest" bars, counted the way a click on one filters the log (ended_by)
+        rows = rows_of(rec("emerald-kaizo", 1, "Died", 1, cause="Crit", killerTrainer="Leader Brawly", killerMon="Makuhita (Lv 19)"),
+                       rec("emerald-kaizo", 2, "Died", 2, cause="crit", killerTrainer="LEADER BRAWLY", killerMon="makuhita"),
+                       rec("emerald-kaizo", 3, "Died", 3, cause="Crit ", killerTrainer="Leader Brawly", killerMon="Flabébé (Lv 5)"),
+                       rec("emerald-kaizo", 4, "Died", 4, cause="Misplay", killerMon="Flabebe"))
+        s = compute.summarize(rows, NOW)
+        self.assertEqual(s["causes"][:2], [{"name": "Crit", "count": 3}, {"name": "Misplay", "count": 1}])
+        self.assertEqual(s["killerTrainers"], [{"name": "Leader Brawly", "count": 3}])
+        # a tie between two spellings shows the latest one
+        self.assertEqual({k["name"]: k["count"] for k in s["killerPokemon"]}, {"makuhita": 2, "Flabebe": 2})
+
+
+class OneDay(unittest.TestCase):
+    """pbs_between / firsts_between: what a day's recap (the launcher's Day recap) says was new that day."""
+
+    def rows(self):
+        return rows_of(rec("emerald-kaizo", 1, "Died", 1, badges=1, level=15, milestones=["Roxanne"]),
+                       rec("emerald-kaizo", 2, "Died", 2, badges=2, level=22, milestones=["Roxanne", "Brawly"]),
+                       rec("emerald-kaizo@4K2Q", 1, "Died", 2, badges=1, level=25, milestones=["roxanne"]),
+                       rec("crystal-kaizo", 1, "Died", 2, badges=1, level=12, milestones=["Falkner"]))
+
+    def test_pbs_of_a_day_against_the_days_before(self):
+        rows, day2 = self.rows(), compute.chrono(self.rows())[1]["started"]
+        start, end = day2 - 3600, day2 + 20 * 3600
+        out = compute.pbs_between(rows, start, end)
+        self.assertEqual([(g["game"], g["ruleset"]) for g in out], [("emerald", "kaizo")])   # Crystal: its first day
+        recs = {r["id"]: r for r in out[0]["records"]}
+        self.assertEqual((recs["furthest"]["previousText"], recs["furthest"]["attempt"]["n"]),
+                         ("1 badge · Lv 15", 2))
+        self.assertEqual(recs["level"]["text"], "Lv 25")            # the best of the day, from another run of it
+        self.assertEqual(compute.pbs_between(rows, 0, start), [])
+
+    def test_bosses_beaten_for_the_first_time(self):
+        rows, day2 = self.rows(), compute.chrono(self.rows())[1]["started"]
+        firsts = compute.firsts_between(rows, day2 - 3600, day2 + 20 * 3600)
+        self.assertEqual([f["name"] for f in firsts], ["Falkner", "Brawly"])   # "roxanne" was beaten the day before
+
+
+class ArchivedAttempts(unittest.TestCase):
+    def test_the_log_reader_leaves_archived_attempts_out(self):
+        # "Reset attempts" or archiving a run keeps the attempts with "archived": the launcher's log leaves them out,
+        # and so do the stats and the overlay (python -m ironstats too), so their counts agree
+        db = {"attempts": {r["id"]: r for r in (rec("emerald-kaizo", 1, "Died", 1, starter="Mudkip"),
+                                                  dict(rec("emerald-kaizo", 2, "Died", 2, starter="Mudkip"), archived=NOW),
+                                                  rec("emerald-kaizo", 3, "Won", 3, starter="Treecko"))}}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "attempts.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            self.assertEqual(sorted(r["n"] for r in logdata.AttemptLog(path).load()), [1, 3])
+            self.assertEqual(len(logdata.AttemptLog(path, include_archived=True).load()), 3)
+            s = ironstats.Stats(path, os.path.join(d, "state.json"), os.path.join(d, "theme.json"), event_paths=[])
+            o = s.dashboard()["overall"]
+            self.assertEqual(o["attempts"], 2)
+            self.assertEqual({x["name"]: x["count"] for x in o["starters"]}, {"Mudkip": 1, "Treecko": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

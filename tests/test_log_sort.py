@@ -42,9 +42,11 @@ class SortPicker(unittest.TestCase):
         self.assertIn('logSort=LOG_SORTS[e.target.value]?e.target.value:"new";localStorage.setItem("ironmon.logSort",logSort)', html)
 
     def test_sorting_stays_inside_each_group(self):
-        # game, mode and run first, so every group heading appears once; the picked order only within a group
+        # game, mode and run (or Custom setup) first, so every group heading appears once; the picked order only
+        # within a group
         self.assertIn("a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)"
-                      "||a.profile.localeCompare(b.profile)||LOG_SORTS[logSort](a,b)", page())
+                      "||logGroup(a).localeCompare(logGroup(b))||LOG_SORTS[logSort](a,b)", page())
+        self.assertIn('const logGroup=r=>String(r.group||r.profile||"");', page())
 
     def test_furthest_ranks_like_the_best_run(self):
         far = re.search(r"far:\(a,b\)=>(.*?),\n\s*long:", sorts_block(page()), re.S).group(1)

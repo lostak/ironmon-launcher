@@ -180,3 +180,132 @@ def status(rows, now=None):
             "playing": _last_tick[0] is not None, "goal": out_goal,
             "attemptsToday": len(_attempts_today(rows, now)), "suggest": suggest(rows, now),
             "kinds": [{"id": k, "label": v.replace("{target}", "…")} for k, v in KINDS.items()]}
+
+
+# ---------------------------------------------------------------- day recap: one day's play, to look back on or share
+DAY_RE = r"^\d{4}-\d{2}-\d{2}$"
+
+
+def _day_start(day):
+    """Local midnight at the start of day ("YYYY-MM-DD"), as a timestamp. ValueError for a bad day."""
+    return time.mktime(time.strptime(day, "%Y-%m-%d") [:8] + (-1,))
+
+
+def _date_label(day, now):
+    """"Sat, Dec 12" (and the year when it isn't this year's)."""
+    t = time.strptime(day, "%Y-%m-%d")
+    label = time.strftime("%a, %b ", t) + str(t.tm_mday)
+    return label + (time.strftime(", %Y", t) if t.tm_year != time.localtime(now).tm_year else "")
+
+
+def _day_label(day, now):
+    if day == today(now):
+        return "Today"
+    if day == today(now - 86400):
+        return "Yesterday"
+    return _date_label(day, now)
+
+
+def _clock(sec):
+    sec = int(sec or 0)
+    h, m = sec // 3600, sec % 3600 // 60
+    return f"{h}h {m:02d}m" if h else f"{m}m"
+
+
+def _plural(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def day_recap(rows, day=None, now=None, compute=None):
+    """One day's play: what the Play tab's Day recap shows and copies for a chat. rows: every current attempt (the
+    log's views, archived ones left out like everywhere else); day: "YYYY-MM-DD" (default today, or the last day
+    with attempts); compute: ironstats.compute for the personal bests, first-time bosses and what ended runs (None:
+    just the counts). ValueError for a day that isn't a date."""
+    import re
+    now = time.time() if now is None else now
+    played_days = sorted({today(r["started"]) for r in rows if isinstance(r.get("started"), (int, float))})
+    if day is None:
+        day = today(now) if today(now) in played_days or not played_days else played_days[-1]
+    if not isinstance(day, str) or not re.match(DAY_RE, day):
+        raise ValueError("day must be a date like 2026-12-12.")
+    try:
+        start = _day_start(day)
+    except (ValueError, OverflowError):
+        raise ValueError("day must be a date like 2026-12-12.") from None
+    end = _day_start(today(start + 36 * 3600))          # the next local midnight (a 23 or 25 hour day too)
+    mine = sorted((r for r in rows if isinstance(r.get("started"), (int, float)) and today(r["started"]) == day),
+                  key=lambda r: (r["started"], r.get("n") or 0))
+    count = lambda st: sum(r.get("status") == st for r in mine)
+    games = {}
+    for r in mine:
+        k = f"{r.get('gameName')} {r.get('rulesetName')}"
+        games[k] = games.get(k, 0) + 1
+    key = compute.progress_key if compute else (lambda r: ((r.get("status") == "Won"), r.get("badges") or 0,
+                                                           len(r.get("milestones") or []), r.get("level") or 0))
+    best = max(mine, key=key) if mine else None
+    out = {
+        "day": day, "label": _day_label(day, now), "date": _date_label(day, now), "isToday": day == today(now),
+        "prev": max((d for d in played_days if d < day), default=None),
+        "next": min((d for d in played_days if d > day), default=None),
+        "attempts": len(mine), "deaths": count("Died"), "wins": count("Won"), "resets": count("Reset"),
+        "running": count("Running"), "played": round(load()["days"].get(day, 0)),
+        "inGame": sum(r["playtime"] for r in mine if isinstance(r.get("playtime"), (int, float))),
+        "games": [{"name": k, "count": v} for k, v in sorted(games.items(), key=lambda kv: -kv[1])],
+        "best": None, "pbs": [], "firsts": [], "causes": [], "killers": [], "starters": [], "avgDeathLevel": None,
+        "goal": None,
+    }
+    if best and key(best) > key({}):
+        out["best"] = {k: best.get(k) for k in ("id", "n", "gameName", "rulesetName", "status", "starter", "badges",
+                                                "level", "furthest", "location", "killerTrainer", "killerMon")}
+    if compute and mine:
+        s = compute.summarize(mine, now)
+        out["causes"] = [x for x in s["causes"] if x["name"] != "Not recorded"][:3]
+        out["killers"] = s["killerTrainers"][:3]
+        out["starters"] = [{"name": x["name"], "count": x["count"]} for x in s["starters"]][:5]
+        out["avgDeathLevel"] = s["avgDeathLevel"]
+        slim = lambda a: {k: a.get(k) for k in ("id", "n")} if a else None   # which attempt; the page needs no more
+        out["pbs"] = [dict(g, records=[dict(x, attempt=slim(x["attempt"])) for x in g["records"]])
+                      for g in compute.pbs_between(rows, start, end)]
+        out["firsts"] = [dict(x, attempt=slim(x["attempt"])) for x in compute.firsts_between(rows, start, end)]
+    if out["isToday"]:
+        g = status(rows, now).get("goal")
+        out["goal"] = {"text": g["text"], "met": g["met"]} if g else None
+    out["text"] = recap_text(out)
+    return out
+
+
+def recap_text(o):
+    """The day recap as plain lines, to paste in a chat or a stream title."""
+    if not o["attempts"]:
+        return f"Ironmon · {o['date']}: no attempts."
+    lines = [f"Ironmon day recap · {o['date']}"]
+    games = ", ".join(f"{g['name']} {g['count']}" for g in o["games"]) if len(o["games"]) > 1 else o["games"][0]["name"]
+    lines.append(f"{_plural(o['attempts'], 'attempt')} ({games})" + (f" · {_clock(o['played'])} played" if o["played"]
+                                                                       >= 60 else ""))
+    tally = [_plural(o["deaths"], "death"), _plural(o["wins"], "win")] + (
+        [_plural(o["resets"], "reset")] if o["resets"] else [])
+    lines.append(" · ".join(tally))
+    b = o["best"]
+    if b:
+        where = "Won!" if b["status"] == "Won" else " · ".join(
+            x for x in (_plural(b["badges"] or 0, "badge"), b.get("furthest"), f"Lv {b['level']}" if b.get("level")
+                        else None) if x)
+        lines.append(f"Best: {b['gameName']} {b['rulesetName']} #{b['n']}" + (f" · {b['starter']}" if b.get("starter")
+                                                                              else "") + f" · {where}")
+    for g in o["pbs"]:
+        r = g["records"][0]
+        more = [x["label"].lower() for x in g["records"][1:]]
+        lines.append(f"New PB ({g['gameName']} {g['rulesetName']}): {r['label'].lower()} {r['text']}"
+                     + (f" (was {r['previousText']})" if r.get("previousText") else "")
+                     + (f"; also {', '.join(more)}" if more else ""))
+    if o["firsts"]:
+        lines.append("First time beating: " + ", ".join(f["name"] for f in o["firsts"][:6])
+                     + (f" + {len(o['firsts']) - 6} more" if len(o["firsts"]) > 6 else ""))
+    enders = [f"{x['name']} ({x['count']})" for x in (o["causes"] or [])[:2] + (o["killers"] or [])[:2]]
+    if enders:
+        lines.append("Ended by: " + ", ".join(enders))
+    if o["starters"]:
+        lines.append("Starters: " + ", ".join(f"{x['name']} ×{x['count']}" for x in o["starters"]))
+    if o.get("goal"):
+        lines.append(f"Goal: {o['goal']['text']}" + (" ✓" if o["goal"]["met"] else " (not yet)"))
+    return "\n".join(lines)

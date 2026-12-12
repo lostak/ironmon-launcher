@@ -31,6 +31,23 @@ Gym Leaders, the Elite Four, your rival and other bosses you beat are listed as 
 
 The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about 20 seconds after each change, and a dated copy is kept for each of the last 30 days. The latest in-game save of every game goes there too, in `saves\`. **Open backup folder** at the bottom of the log goes there.
 
+## Today and the Day recap
+
+The **Today** strip on the Play tab counts the time a game has been open today, this session and this week, and the attempts you started today. You can set one goal for the day ("Reach 3 badges", "Beat Roxanne", "Play 10 attempts"); it's ticked off from the attempt log on its own.
+
+**Day recap** opens a summary of the day: attempts, deaths and wins, the time played, your best run, any **New PB** you set (against your best before that day, per game and mode; the first day you play a mode sets none), the bosses you beat for the first time, what ended your runs and the starters you picked, plus today's goal. **◀** and **▶** go to the days you played before and after (with no attempts yet today it opens your last day of play). **Copy** puts it on the clipboard as plain text, ready to paste in a chat or under a stream:
+
+```
+Ironmon day recap · Sat, Dec 12
+8 attempts (Emerald Kaizo 6, FireRed Standard 2) · 2h 14m played
+7 deaths · 0 wins · 1 reset
+Best: Emerald Kaizo #18 · Torchic · 5 badges · Leader Norman · Lv 44
+New PB (Emerald Kaizo): furthest run 5 badges · Leader Norman · Lv 44 (was 4 badges · Leader Flannery · Lv 36)
+First time beating: Leader Norman, Leader Brock
+```
+
+A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
+
 ## Stats tab
 
 - **Best runs:** your furthest attempts. A win ranks first, then the most badges, then the most big fights beaten, then level.
@@ -44,7 +61,7 @@ The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
 - **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 
-Use the filters at the top to look at one game, mode or run. Archived runs leave the totals; their attempts are under **Archived** on the Attempt log.
+Use the filters at the top to look at one game, mode or run (each Custom setup has its own). The Stats tab counts the same attempts as the Attempt log: archived ones (**Reset attempts**, an archived run) leave the totals, and a line under the numbers says how many it leaves out, with a link to them under **Archived** on the Attempt log. A starter, a cause or a trainer typed in another case or with accents ("mudkip", "Flabébé") counts as one, the way the log's filters match it, so clicking one always shows as many runs as the panel says.
 
 ## Stream overlay
 

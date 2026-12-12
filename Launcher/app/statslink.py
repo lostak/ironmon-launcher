@@ -8,33 +8,6 @@ _stats = None
 _overlay = None
 
 
-def _current_only(ironstats, path):
-    """ironstats' attempt-log reader, minus attempts archived by "Reset attempts": the dashboard and the
-    stream overlay count the current run of attempts, like the launcher's own log does."""
-    import json
-    from ironstats import logdata
-
-    class CurrentLog(logdata.AttemptLog):
-        def load(self):
-            try:
-                mtime = os.stat(self.path).st_mtime_ns
-            except OSError:
-                self._rows, self._mtime = [], None
-                return self._rows
-            if mtime != self._mtime:
-                try:
-                    with open(self.path, encoding="utf-8-sig") as f:   # a BOM from a hand edit is fine
-                        db = json.load(f)
-                except (OSError, ValueError):
-                    return self._rows
-                recs = db.get("attempts") if isinstance(db, dict) else db
-                recs = recs.values() if isinstance(recs, dict) else (recs if isinstance(recs, list) else [])
-                self._rows = [logdata.view(r) for r in recs if isinstance(r, dict) and not r.get("archived")]
-                self._mtime = mtime
-            return self._rows
-    return CurrentLog(path)
-
-
 def stats():
     global _stats
     if _stats is None:
@@ -43,8 +16,7 @@ def stats():
             if path not in sys.path:
                 sys.path.insert(0, path)
             import ironstats
-            _stats = ironstats.Stats()
-            _stats.log = _current_only(ironstats, _stats.log.path)
+            _stats = ironstats.Stats()   # its log leaves archived attempts out, like the Attempt log (QA Q18)
         except Exception:
             _stats = False
     return _stats or None

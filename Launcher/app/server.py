@@ -321,8 +321,14 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/", "/index.html"):
                 return self.send(200, UI_HTML, "text/html; charset=utf-8")
             if u.path == "/api/stats":
-                attempts.ingest()
+                db = attempts.ingest()
                 d = statslink.dashboard(q)
+                if d is not None:  # the Stats tab says how many archived attempts it leaves out, like the log does
+                    try:
+                        d["archivedCount"] = attempts.archived_count(db, *(q.get(k) for k in ("game", "ruleset",
+                                                                                            "gen", "profile")))
+                    except ValueError:
+                        d["archivedCount"] = 0
                 return self.send(200 if d is not None else 404, d or {"error": "stats module not found"})
             if u.path == "/api/stream":
                 from . import stream
@@ -452,6 +458,13 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/session":  # the play timer and today's goal
                 from . import session
                 return self.send(200, session.status(attempts.safe_views(attempts.load())))
+            if u.path == "/api/session/recap":  # ?day=YYYY-MM-DD: one day's play (Play tab, Day recap); default today
+                from . import session
+                try:
+                    return self.send(200, session.day_recap(attempts.safe_views(attempts.ingest()), q.get("day") or None,
+                                                            compute=statslink.compute()))
+                except ValueError as e:
+                    raise BadRequest(str(e))
             if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
                 return self.send(200, bindings_view())
             if u.path == "/api/notes/previous":  # ?id= the notes of the last attempt before it, for the Play tab

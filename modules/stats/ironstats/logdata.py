@@ -66,10 +66,14 @@ def view(rec):
 
 
 class AttemptLog:
-    """Cached reader: load() re-reads the file only when it changed on disk."""
+    """Cached reader: load() re-reads the file only when it changed on disk. Attempts archived by the launcher's
+    "Reset attempts" or by archiving a run (a record with "archived") are left out, as the launcher's Attempt log
+    leaves them out until "Archived" is picked: the stats, the overlay and the log count the same attempts.
+    include_archived=True reads them too."""
 
-    def __init__(self, path=DEFAULT_LOG):
+    def __init__(self, path=DEFAULT_LOG, include_archived=False):
         self.path = path
+        self.include_archived = include_archived
         self._mtime = None
         self._rows = []
 
@@ -87,7 +91,7 @@ class AttemptLog:
                 return self._rows  # mid-write; keep the last good copy
             att = db.get("attempts") if isinstance(db, dict) else None
             recs = att.values() if isinstance(att, dict) else att if isinstance(att, list) else []
-            self._rows = [view(r) for r in recs if isinstance(r, dict)]
+            self._rows = [view(r) for r in recs if isinstance(r, dict) and (self.include_archived or not r.get("archived"))]
             self._mtime = mtime
         return self._rows
 
