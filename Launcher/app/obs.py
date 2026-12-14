@@ -21,7 +21,8 @@ CARD = (560, 440)
 FILE_NAME = "Ironmon OBS scene.json"
 # What the Stats tab's overlay builder picked (2026-12-14), as the overlay's own query: only these pass, each name once,
 # and layout never does (the scene's source is the card).
-_OPTION = re.compile(r"bg=transparent|next=0|progress=(?:0|badges|level)|scale=(?:0\.75|1\.25|1\.5|2)|recap=(?:0|10|40|60)")
+_OPTION = re.compile(r"bg=transparent|next=0|progress=(?:0|badges|level)|scale=(?:0\.75|1\.25|1\.5|2)|recap=(?:0|10|40|60)"
+                     r"|cheer=(?:0|8|20|30)")
 
 
 def _esc(s):

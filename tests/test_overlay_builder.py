@@ -82,9 +82,10 @@ class Address(unittest.TestCase):
 
     def test_bad_stored_picks_fall_back_to_the_defaults(self):
         bad = json.dumps({"layout": "huge", "bg": "no", "next": 0, "prog": None, "progBy": "<x>", "scale": "9",
-                          "recap": "-1", "extra": "&evil=1"})
+                          "recap": "-1", "cheer": "15", "extra": "&evil=1"})
         got = self.run_js('ovOpts, ovQuery(ovOpts), ovClean(null), ovClean("x"), ovClean([1])', stored=bad)
-        d = {"layout": "card", "bg": True, "next": True, "prog": True, "progBy": "", "scale": "1", "recap": "25"}
+        d = {"layout": "card", "bg": True, "next": True, "prog": True, "progBy": "", "scale": "1", "recap": "25",
+             "cheer": "12"}
         self.assertEqual(got, [d, "bg=transparent", d, d, d])
         self.assertEqual(self.run_js("ovOpts", stored="{not json")[0], d)
         kept = json.dumps({"layout": "bar", "bg": False, "next": False, "prog": False, "progBy": "level",
@@ -111,7 +112,7 @@ class OverlayReadsThem(unittest.TestCase):
     def test_names_and_values(self):
         js, page = builder_js(), read(*OVERLAY)
         names = set(re.findall(r'p\.push\("(\w+)=', js))
-        self.assertEqual(names, {"layout", "bg", "scale", "next", "progress", "recap"})
+        self.assertEqual(names, {"layout", "bg", "scale", "next", "progress", "recap", "cheer"})
         for n in names:
             self.assertIn(f'q.get("{n}")', page, n)
         self.assertIn('q.get("layout") === "bar"', page)
@@ -149,14 +150,14 @@ class Panel(unittest.TestCase):
 
     def test_live_preview_and_copy(self):
         b = self.block("function overlayBuilder(base){")
-        self.assertIn('<iframe id="ovFrame" src="${esc(url)}"', b)
+        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo))}"', b)   # the address, or Show a win
         self.assertIn('data-copyurl="${esc(url)}"', b)
         self.assertIn("Copy address", b)
         self.assertIn("${w} × ${h}", b)                               # the Browser Source size for OBS
         self.assertIn('.ovprev.clear{background:repeating-conic-gradient', self.html)   # see-through shows as a checkerboard
         s = self.block("function ovSet(k,v){")
         self.assertIn("localStorage.setItem(OV_KEY", s)
-        self.assertIn("f.src=url", s)                                  # the frame is pointed, not rebuilt
+        self.assertIn("f.src=furl", s)                                 # the frame is pointed, not rebuilt
         self.assertIn("dataset.copyurl=url", s)
 
     def test_a_stats_reload_keeps_the_preview(self):

@@ -84,6 +84,40 @@ html.clear,html.clear body{background:transparent}
 .pplot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .pplot polyline{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;
   filter:drop-shadow(0 0 1.5px var(--bar))}
+/* The celebration when the run beats a big fight (compute.milestone): the badge (or Elite Four, Champion, Rival) in big
+   gold letters, who fell, and what makes it special: the first time any attempt beat them, further than any run before,
+   your record against them now. It shows for ?cheer= seconds after the win (12; 0 turns it off). */
+.cheer{position:relative;margin:0 0 10px;padding:9px 12px 8px;text-align:center;border:2px solid var(--gold);overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gold) 24%,transparent),transparent 72%),var(--bar);
+  box-shadow:0 0 16px 2px color-mix(in srgb,var(--gold) 40%,transparent)}
+.cheer>div{position:relative;z-index:1}
+.cheer.pop{animation:cheerin .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes cheerin{0%{transform:scale(.55);opacity:0}100%{transform:none;opacity:1}}
+.cheer .big{font-weight:900;font-size:27px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);line-height:1.1;
+  text-shadow:0 0 10px color-mix(in srgb,var(--gold) 65%,transparent),0 2px 0 var(--bar)}
+.cheer .big::before,.cheer .big::after{content:"\2605";display:inline-block;font-size:.55em;vertical-align:.3em;margin:0 .55em;
+  animation:twinkle 1s steps(2) infinite}
+.cheer .big::after{animation-delay:-.5s}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.7)}}
+.cheer .who{font-size:15px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cheer .who b{font-weight:800}.cheer .who span{color:var(--mute);font-weight:600}
+.cheer .chips{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.cheer .chip{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border:2px solid currentColor;
+  white-space:nowrap}
+.cheer .chip.first{color:var(--gold);animation:blink 1s steps(2) infinite}
+.cheer .chip.far{color:var(--em2)}
+.cheer .chip.rec{letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.cheer .chip.pre{color:var(--mute)}
+/* pixel sparks drifting up from the bottom edge, 2 s each so a redraw (every 2 s) never makes them jump */
+.cheer .spark{position:absolute;bottom:-6px;width:4px;height:4px;background:var(--gold);opacity:0;pointer-events:none;
+  box-shadow:0 0 6px var(--gold);animation:spark 2s linear infinite}
+.cheer .spark:nth-child(1){left:8%}.cheer .spark:nth-child(2){left:22%;animation-delay:-.7s}
+.cheer .spark:nth-child(3){left:41%;animation-delay:-1.3s}.cheer .spark:nth-child(4){left:59%;animation-delay:-.3s}
+.cheer .spark:nth-child(5){left:77%;animation-delay:-1s}.cheer .spark:nth-child(6){left:92%;animation-delay:-1.6s}
+@keyframes spark{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+/* while it shows, the card keeps its size in OBS: Up next (the next fight is a few seconds away), Where and Progress
+   step aside and come back after it */
+.card.cheering .next,.card.cheering .where,.card.cheering .prog{display:none}
 .recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
@@ -106,6 +140,14 @@ body.bar .pc:nth-last-child(n+21){display:none}
 body.bar .pin{width:min(100%,calc(min(var(--n),20) * 8px))}
 body.bar .pc.pb i::before{display:none}
 body.bar.no-prog .prog{display:none}
+/* the bar's celebration sits after the attempt number on one line: the badge, who fell, first time or furthest ever */
+body.bar .cheer{margin:0;padding:2px 10px;display:flex;align-items:center;gap:10px;text-align:left;flex:none}
+body.bar .cheer .big{font-size:18px;letter-spacing:.1em}
+body.bar .cheer .big::before{margin-left:0}
+body.bar .cheer .who{margin:0;max-width:240px}
+body.bar .cheer .chips{margin:0;flex-wrap:nowrap}
+body.bar .cheer .chip.rec,body.bar .cheer .spark{display:none}
+body.bar.no-best .best,body.bar.no-chips .cheer .chips{display:none}
 </style>
 </head>
 <body>
@@ -119,6 +161,11 @@ const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").to
 // ?progress=0 (or off) leaves the Progress strip out; ?progress=badges or =level picks what its columns measure
 const PROG_OPT = (q.get("progress") || "").toLowerCase();
 const SHOW_PROG = !["0", "off", "no", "false"].includes(PROG_OPT);
+// ?cheer=0 (or off) turns the celebration off, ?cheer=20 shows it for 20 seconds after the win (12 by default, 120 at
+// most), and ?cheer=show keeps showing the run's latest one (or a made-up one marked Preview) to place the card in OBS
+const CHEER_OPT = (q.get("cheer") || "").toLowerCase();
+const CHEER_SHOW = CHEER_OPT === "show";
+const CHEER_S = ["0", "off", "no", "false"].includes(CHEER_OPT) ? 0 : +CHEER_OPT > 0 ? Math.min(+CHEER_OPT, 120) : 12;
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pips = (n, max) => {
@@ -196,14 +243,44 @@ function progHtml(p, r, isBest) {
     + (pts.length > 1 ? `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}"/></svg>` : "")
     + `</div></div></div>`;
 }
-// The bar is one line: when it would run past the edge of the Browser Source it leaves Progress out, then Up next.
+// The celebration (compute.milestone, in /api/current as "milestone"): the run's latest big fight won, for CHEER_S
+// seconds after the tracker saw the win. ?cheer=show keeps it up; with nothing beaten yet it makes one up from who's up
+// next (as if you'd just beaten them) and marks it Preview, so the card can be sized before the first gym.
+function cheerFor(d) {
+  const r = d.run;
+  if (!CHEER_S || !r || r.status !== "Running") return null;
+  const m = d.milestone, now = d.generated || Date.now() / 1000;
+  if (m && (CHEER_SHOW || (now - m.t > -5 && now - m.t < CHEER_S))) return m;
+  if (!CHEER_SHOW) return null;
+  const n = d.nextBoss;
+  return {id: "preview", preview: true, label: n ? n.label : "Badge 1", badge: n ? n.badge : 1, name: n ? n.name : "Gym Leader",
+          first: !(n && n.won), furthest: false, won: n ? n.won + 1 : 1, lost: n ? n.lost : 0};
+}
+let cheerPopped = null;
+function cheerHtml(m) {
+  if (!m) return "";
+  const pop = cheerPopped !== m.id;   // the pop-in plays once per win, not on every redraw
+  cheerPopped = m.id;
+  const fights = (m.won || 0) + (m.lost || 0);
+  const chips = [m.preview ? `<span class="chip pre">Preview</span>` : "",
+    m.first ? `<span class="chip first">First time ever</span>` : "",
+    m.furthest ? `<span class="chip far">Furthest ever</span>` : "",
+    fights > 1 ? `<span class="chip rec ${recClass(m.won / fights)}">Record ${esc(m.won)}&ndash;${esc(m.lost)}</span>` : ""
+  ].join("");
+  return `<div class="cheer${pop ? " pop" : ""}" role="status">${"<i class=\"spark\"></i>".repeat(6)}`
+    + `<div class="big">${m.badge ? `Badge ${esc(m.badge)}` : esc(m.label)}</div>`
+    + `<div class="who"><b>${esc(m.name)}</b> <span>defeated</span></div>`
+    + (chips ? `<div class="chips">${chips}</div>` : "") + `</div>`;
+}
+// The bar is one line: when it would run past the edge of the Browser Source it leaves Progress out, then Up next;
+// during a celebration then the Best line, then the celebration's chips (the badge and who fell always stay).
 function fitBar() {
   const b = document.body;
   if (!b.classList.contains("bar")) return;
-  b.classList.remove("no-next", "no-prog");
+  const steps = [[".prog", "no-prog"], [".next", "no-next"], [".cheer", "no-best"], [".cheer .chips", "no-chips"]];
+  b.classList.remove(...steps.map(x => x[1]));
   const card = document.getElementById("card"), over = () => card.getBoundingClientRect().right > innerWidth + 0.5;
-  if (card.querySelector(".prog") && over()) b.classList.add("no-prog");
-  if (card.querySelector(".next") && over()) b.classList.add("no-next");
+  for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) b.classList.add(cls);
 }
 addEventListener("resize", fitBar);
 function render(d) {
@@ -212,16 +289,20 @@ function render(d) {
   const gen = r.gen || 3, maxBadges = gen === 2 ? 16 : 8;
   const mon = r.lead || r.starter;
   const hp = (r.hp != null && r.maxHp) ? Math.max(0, Math.min(100, 100 * r.hp / r.maxHp)) : null;
+  const cheer = cheerFor(d);
+  if (cheer && cheerPopped !== cheer.id) flash();
+  card.classList.toggle("cheering", !!cheer);
   card.innerHTML = `
     <div class="top">${titleHtml(r)}
       <span class="att num"><small>ATTEMPT</small>${esc(r.n)}</span></div>
+    ${cheerHtml(cheer)}
     <div class="row"><span class="lbl">Ironmon</span>
       <span class="mon">${mon ? esc(mon) : "&mdash;"}</span>${r.level ? `<span class="lv num">Lv${esc(r.level)}</span>` : ""}
       <span style="margin-left:auto">${statusTag(r, d.isBest)}</span></div>
     ${hp != null ? `<div class="row hide-bar"><span class="lbl">HP</span><div class="hp"><i style="width:${hp}%;${hp < 25 ? "background:var(--red)" : hp < 50 ? "background:var(--gold)" : ""}"></i></div></div>` : ""}
     <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
     ${nextHtml(d.nextBoss, r)}
-    ${r.location ? `<div class="row hide-bar"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
+    ${r.location ? `<div class="row hide-bar where"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
     ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
     ${d.newAchievements && d.newAchievements.length ? `<div class="pbs ach hide-bar">Unlocked <span>${d.newAchievements.map(a => esc(a.name)).join(" &middot; ")}</span></div>` : ""}
     <div class="best">${bestLine(d.best)}</div>
@@ -238,10 +319,11 @@ function flashOnNewPb(d) {
     .map(p => `${d.run && d.run.id}:${p.id}`));
   const fresh = pbSeen && [...ids].some(i => !pbSeen.has(i));
   pbSeen = ids;
-  if (fresh) {
-    const c = document.getElementById("card");
-    c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
-  }
+  if (fresh) flash();
+}
+function flash() {
+  const c = document.getElementById("card");
+  c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
 }
 // When a run ends, the card shows its recap for a while (?recap=0 turns this off, ?recap=40 sets the seconds).
 // ?recap=show keeps showing the latest finished run's recap, to size and place the card in OBS.
