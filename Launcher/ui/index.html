@@ -483,6 +483,16 @@ dialog.chk,dialog.bk{width:min(720px,96vw)}
 .bklist li{grid-template-columns:minmax(0,1fr) auto auto}
 .bklist .n{font:13px var(--mono);white-space:nowrap;align-self:center;text-align:right}
 .bklist .n small{display:block;color:var(--mute);font-size:11px}
+.jobdet{margin-top:6px}.jobdet summary{cursor:pointer;color:var(--mute);font-size:13px}
+.jobdet pre{margin:6px 0;max-height:9em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px var(--mono);background:var(--bg);border:1px solid var(--line);padding:6px 8px}
+.bkimp{border:2px solid var(--hot);background:var(--bg);padding:12px 14px;display:grid;gap:8px}
+.bkimp h4{margin:0;overflow-wrap:anywhere}.bkimp p{margin:0}
+.bkparts li{grid-template-columns:24px minmax(0,1fr)}
+.bkparts li input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--hot)}
+.bkparts li label{display:contents;cursor:pointer;font-weight:400;font-size:14px;color:var(--ink)}.bkparts li.off{opacity:.6}
+.bkimp .games{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.bkimp .games span{font:12px var(--mono);border:1px solid var(--line);padding:1px 6px;white-space:nowrap}
+.bkimp .err{color:var(--hpr);font-weight:600}
 @media (max-width:560px){
   .chklist li{grid-template-columns:22px minmax(0,1fr)}.chklist .a{grid-column:2;justify-content:flex-start}
   .bklist li{grid-template-columns:minmax(0,1fr) auto}.bklist .a{grid-column:1/-1;justify-content:flex-start}
@@ -893,6 +903,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
 <dialog id="bkDlg" class="bk" aria-labelledby="bkTitle">
   <div class="chkin">
     <h3 id="bkTitle">Backups</h3>
+    <input type="file" id="bkFile" accept=".zip,application/zip" hidden aria-label="Backup zip to restore">
     <div id="bkBody"><div class="note">Loading…</div></div>
     <div class="acts"><span class="note left" id="bkMsg" role="status"></span><button type="button" class="pri" id="bkClose">Close</button></div>
   </div>
@@ -1477,6 +1488,7 @@ function chkAction(i){
   if(a.kind==="setup")return`<button type="button" class="pri" data-chk="setup" title="Setup.bat opens in its own window and asks before each download">Run Setup</button>`;
   if(a.kind==="url")return`<button type="button" class="pri" data-chkurl="${esc(a.url)}">${esc(a.label||"Open the page")}</button>`;
   if(a.kind==="backup")return`<button type="button" data-chk="backups">Backups…</button>`;
+  if(a.kind==="restorezip")return`<button type="button" data-chk="restorezip" title="Pick a zip made with Download a backup: you see what's in it before anything changes">Restore a backup…</button>`;
   return"";
 }
 function chkItem(i){
@@ -1511,6 +1523,7 @@ document.addEventListener("click",async e=>{
   const k=b.dataset.chk;
   if(k==="open"){openSetupCheck();return}
   if(k==="backups"){openBackups();return}
+  if(k==="restorezip"){await openBackups();const p=$("bkPick");if(p){p.scrollIntoView({block:"nearest"});p.focus()}return}
   if(k==="sortroms"){b.disabled=true;const r=await api("/api/setup/sort-roms",{});
     const moved=(r.moved||[]).map(m=>`${m.file} → ROM\\${m.game}`),skip=(r.skipped||[]).map(s=>`${s.file}: ${s.why}`);
     $("chkMsg").textContent=(moved.length?"Moved "+moved.join(", ")+". ":"")+(skip.length?"Left alone: "+skip.join("; ")+".":"")||"Nothing to move.";
@@ -1521,7 +1534,10 @@ document.addEventListener("click",async e=>{
 // ---------------------------------------------------------------- Backups (backup.restore_points): where they go, a
 // backup zip to keep somewhere else, and any copy of the attempt log to put back (the log as it is now is kept first).
 let BK=null;
-const BK_KIND={latest:"Latest copy",daily:"Daily snapshot",nightly:"Nightly snapshot (zip)",zip:"Backup zip",undo:"Your log before a restore"};
+const BK_KIND={latest:"Latest copy",daily:"Daily snapshot",nightly:"Nightly snapshot (zip)",zip:"Backup zip",undo:"Your log before a restore",import:"Before you restored a backup zip"};
+let IMP=null,IMP_ERR="",IMP_BUSY="";   // a backup zip picked to restore (backup.inspect_upload's preview), or why it can't be
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 async function openBackups(){
   if($("chkDlg").open)$("chkDlg").close();
   if(!$("bkDlg").open)$("bkDlg").showModal();
@@ -1536,29 +1552,89 @@ function renderBackups(){
   const d=BK,pts=d.points||[],folder=`<a href="#" data-folder="${esc(d.folder)}">the backup folder</a>`;
   let h=d.onedrive?`<p class="bkwhere">Your attempt log, its events and your in-game saves are copied to OneDrive (${folder}) a few seconds after each change, with a snapshot every day.${d.last?` Last copy: <b>${esc(fmtDate(d.last))}</b>.`:""}</p>`
     :`<p class="bkwhere warn"><b>Your backups stay on this PC</b> (${folder}): OneDrive isn't set up, so a disk failure would take them with it. Download a backup now and then and keep it on another drive.</p>`;
-  h+=`<div class="bkbtns"><button type="button" id="bkNow">Back up now</button><a href="/api/backup/download" id="bkZip" download><button type="button" tabindex="-1">Download a backup (.zip)</button></a></div>`;
+  h+=`<div class="bkbtns"><button type="button" id="bkNow">Back up now</button><a href="/api/backup/download" id="bkZip" download><button type="button" tabindex="-1">Download a backup (.zip)</button></a><button type="button" id="bkPick" title="A zip made with Download a backup, or a nightly snapshot: you see what's in it before anything changes">Restore from a backup zip…</button></div>`;
+  h+=impHtml();
   h+=`<h4>Put your attempt log back<span class="note">${d.current} attempt${d.current===1?"":"s"} in it now</span></h4>`;
   if(!pts.length)h+=`<div class="note">No copies yet. The first one is made a few seconds after your next attempt, or with Back up now.</div>`;
   else h+=`<div class="note">If attempts went missing or an edit went wrong, pick the copy to go back to. The log as it is now is kept and listed here, so you can undo it. Attempts played after the copy come back from the tracker's events; notes and edits made since don't.</div>
-    <ul class="chklist bklist">${pts.map(p=>{const diff=p.attempts-d.current;
-      return`<li><span class="t"><b>${esc(fmtDate(p.at))}</b><span class="d">${esc(BK_KIND[p.kind]||p.kind)}</span></span>
-      <span class="n">${p.attempts} attempt${p.attempts===1?"":"s"}<small>${diff?(diff>0?"+":"−")+Math.abs(diff)+" vs now":"same as now"}</small></span>
-      <span class="a"><button type="button" data-bkput="${esc(p.id)}" data-bkwhen="${esc(fmtDate(p.at))}">Put back</button></span></li>`}).join("")}</ul>`;
+    <ul class="chklist bklist">${pts.map(p=>{const diff=p.attempts-d.current,imp=p.kind==="import";
+      const kind=imp?(p.why==="undo"?"Before you undid a restore":`Before you restored ${p.from||"a backup zip"}`):(BK_KIND[p.kind]||p.kind);
+      const n=p.attempts===null||p.attempts===undefined?`${plural(p.files||0,"file")}<small>log not changed</small>`
+        :`${plural(p.attempts,"attempt")}<small>${diff?(diff>0?"+":"−")+Math.abs(diff)+" vs now":"same as now"}</small>`;
+      return`<li><span class="t"><b>${esc(fmtDate(p.at))}</b><span class="d">${esc(kind)}${imp?` · ${esc(plural(p.files||0,"file"))}, put back all at once`:""}</span></span>
+      <span class="n">${n}</span>
+      <span class="a"><button type="button" data-bkput="${esc(p.id)}" data-bkwhen="${esc(fmtDate(p.at))}" data-bkkind="${esc(p.kind)}" data-bkfiles="${p.files||0}">${imp?"Undo it":"Put back"}</button></span></li>`}).join("")}</ul>`;
   $("bkBody").innerHTML=h;
 }
+// ---------------------------------------------------------------- Restore from a backup zip: pick it, see what's in it,
+// pick the parts. Nothing changes until Restore; every file it changes is kept first and listed above (Undo it).
+const IMP_PART={log:"Attempt log",settings:"Settings",saves:"In-game saves"};
+function impPart(k,p){
+  if(k==="log")return`${plural(p.attempts,"attempt")}${p.newest?`, the last one played ${esc(fmtDate(p.newest))}`:""}${p.events?`, with the tracker's events`:""}`
+    +(p.games&&p.games.length?`<span class="games">${p.games.map(g=>`<span>${esc(g.name)} ${g.attempts}</span>`).join("")}</span>`:"");
+  if(k==="settings")return esc((p.names||[]).join(", "))||plural(p.files,"file");
+  const sys=(p.systems||[]).length?` (${esc(p.systems.join(", "))})`:"";
+  return`${plural(p.saves||0,"save")} and ${plural(p.states||0,"savestate")}${sys}`;
+}
+function impHtml(){
+  if(IMP_BUSY)return`<section class="bkimp" aria-live="polite"><span class="note"><span class="spin"></span>${esc(IMP_BUSY)}</span></section>`;
+  if(IMP_ERR)return`<section class="bkimp" role="alert"><p class="err">${esc(IMP_ERR)}</p><div class="bkbtns"><button type="button" id="bkPick2">Pick another zip…</button><button type="button" id="bkImpCancel">Close</button></div></section>`;
+  if(!IMP)return"";
+  const d=IMP,keys=["log","settings","saves"].filter(k=>d.parts[k]);
+  const rows=keys.map(k=>{const p=d.parts[k],rep=p.replaces?`It replaces ${k==="log"?`your log (${plural(d.current,"attempt")} now) and its events`:plural(p.replaces,"file")+" of yours"}; ${p.replaces===1&&k!=="log"?"it's":"they're"} kept first.`:"Nothing of yours is replaced.";
+    return`<li><label><input type="checkbox" data-imppart="${k}" checked><span class="t"><b>${IMP_PART[k]}</b><span class="d">${impPart(k,p)}</span><span class="f">${esc(rep)}</span></span></label></li>`}).join("");
+  return`<section class="bkimp" aria-labelledby="bkImpT"><h4 id="bkImpT" tabindex="-1">Restore from ${esc(d.name)}${helpQ("log.importzip","restoring a backup zip")}</h4>
+    <p class="note">${d.made?`Made ${esc(fmtDate(d.made))} · `:""}${fmtSize(d.size)}${d.skipped?` · ${plural(d.skipped,"file")} that aren't part of a launcher backup are left out`:""}</p>
+    <ul class="chklist bkparts">${rows}</ul>
+    <p class="note">Nothing has changed yet. Every file this writes over is kept first, so you can undo it from the list below (<b>Before you restored a backup zip</b>). Close the game first if it's open.</p>
+    <div class="bkbtns"><button type="button" class="pri" id="bkImpGo">Restore</button><button type="button" id="bkImpCancel">Cancel</button></div></section>`;
+}
+function impReset(){if(IMP)api("/api/backup/import/cancel",{}).catch(()=>{});IMP=null;IMP_ERR="";IMP_BUSY=""}
+const IMP_MAX=256*1024*1024;
+$("bkFile").addEventListener("change",()=>{const f=$("bkFile").files[0];$("bkFile").value="";if(!f)return;
+  impReset();
+  if(!/\.zip$/i.test(f.name)){IMP_ERR=`${f.name} isn't a zip. Pick the .zip that Download a backup made.`;renderBackups();return}
+  if(f.size>IMP_MAX){IMP_ERR=`${f.name} is over 256 MB, more than a launcher backup ever is.`;renderBackups();return}
+  IMP_BUSY=`Checking ${f.name}…`;renderBackups();
+  const rd=new FileReader();
+  rd.onerror=()=>{IMP_BUSY="";IMP_ERR="That file couldn't be read.";renderBackups()};
+  rd.onload=async()=>{let r;try{r=await api("/api/backup/import/inspect",{file:rd.result,name:f.name})}catch(e){r={error:"The launcher didn't answer. Is it still running?"}}
+    IMP_BUSY="";if(r.error)IMP_ERR=r.error;else IMP=r;renderBackups();
+    const t=$(IMP?"bkImpT":"bkPick2");if(t){t.scrollIntoView({block:"nearest"});t.focus()}};
+  rd.readAsDataURL(f)});
+$("bkDlg").addEventListener("change",e=>{const c=e.target.closest&&e.target.closest("[data-imppart]");if(!c)return;
+  c.closest("li").classList.toggle("off",!c.checked);
+  const any=[...document.querySelectorAll("[data-imppart]")].some(x=>x.checked);$("bkImpGo").disabled=!any});
+$("bkDlg").addEventListener("close",impReset);
 $("bkClose").onclick=()=>$("bkDlg").close();
 document.addEventListener("click",async e=>{
-  const t=e.target.closest&&e.target.closest("#bkNow,[data-bkput],#backupOpen");if(!t)return;
+  const t=e.target.closest&&e.target.closest("#bkNow,[data-bkput],#backupOpen,#bkPick,#bkPick2,#bkImpGo,#bkImpCancel");if(!t)return;
   e.preventDefault();
   if(t.id==="backupOpen"){openBackups();return}
+  if(t.id==="bkPick"||t.id==="bkPick2"){$("bkFile").click();return}
+  if(t.id==="bkImpCancel"){impReset();renderBackups();$("bkPick").focus();return}
+  if(t.id==="bkImpGo"){
+    const parts=[...document.querySelectorAll("[data-imppart]")].filter(x=>x.checked).map(x=>x.dataset.imppart);if(!parts.length)return;
+    const name=IMP.name,token=IMP.token;IMP=null;IMP_BUSY=`Restoring ${name}…`;renderBackups();
+    let r;try{r=await api("/api/backup/import",{token,parts})}catch(e){r={error:"The launcher didn't answer. Is it still running?"}}
+    IMP_BUSY="";
+    if(r.error){IMP_ERR=r.error;await loadBackups();$("bkMsg").textContent="";return}
+    await loadBackups();
+    $("bkMsg").textContent=`Restored from ${name}: ${plural(r.written,"file")} written`+(r.replaced?`, and the ${plural(r.replaced,"file")} it replaced are kept (Undo it, in the list)`:"")+"."
+      +(parts.includes("log")?` Your log has ${plural(r.now,"attempt")} now (it had ${r.before}).`:"");
+    if(!$("log").hidden)loadLog();loadGames();return}
   if(t.id==="bkNow"){t.disabled=true;t.textContent="Backing up…";const r=await api("/api/backup/now",{});
     if(r.backup&&G){G.backup=r.backup;renderBackup()}
     await loadBackups();$("bkMsg").textContent=r.ok?"Backed up: the log, every save and a snapshot zip.":"Couldn't make the snapshot. Details are in the launcher log.";return}
-  const id=t.dataset.bkput;
-  if(!armed(`Put back the attempt log from ${t.dataset.bkwhen}? The log as it is now is kept, so you can undo this from Backups.`))return;
+  const id=t.dataset.bkput,isImp=t.dataset.bkkind==="import";
+  if(!armed(isImp?`Put back the ${plural(+t.dataset.bkfiles||0,"file")} this restore changed, as they were on ${t.dataset.bkwhen}? What's there now is kept, so you can redo it from Backups.`
+    :`Put back the attempt log from ${t.dataset.bkwhen}? The log as it is now is kept, so you can undo this from Backups.`))return;
   const r=await api("/api/backup/restore",{id});
   if(r.error){$("bkMsg").textContent=r.error;await loadBackups();return}
   await loadBackups();
+  if(r.kind==="import"){const did=[r.written?`${plural(r.written,"file")} put back as ${r.written===1?"it was":"they were"}`:"",r.removed?`${r.removed===1?"the file":"the "+r.removed+" files"} it had added ${r.removed===1?"is":"are"} gone`:""].filter(Boolean);
+    $("bkMsg").textContent=`Undone: ${did.join(", and ")||"nothing needed changing"}. Your log has ${plural(r.now,"attempt")} now.`;
+    if(!$("log").hidden)loadLog();loadGames();return}
   $("bkMsg").textContent=`Put back. Your log has ${r.now} attempt${r.now===1?"":"s"} now (it had ${r.before})`+(r.now>r.attempts?`: ${r.now-r.attempts} played after the copy came back from the tracker's events.`:".");
   if(!$("log").hidden)loadLog();
 });
@@ -1992,13 +2068,23 @@ async function doLaunch(game,ruleset,newSeed,run=null){
   if(r.status===409){showJob("Already working on a launch…");return}
   pollJob();
 }
+// A launch error: what went wrong and what to do, then (randomizer failures, core.randomizer_error) its last lines of
+// output folded away under Details, with Copy for asking for help.
+function jobErrHtml(msg){
+  const m=String(msg||""),i=m.indexOf("\nDetails:\n"),head=i<0?m:m.slice(0,i),det=i<0?"":m.slice(i+10);
+  return`${esc(head).replace(/\n/g,"<br>")}${helpQ(errorCtx(m),"what to do")}`
+    +(det?`<details class="jobdet"><summary>Details</summary><pre>${esc(det)}</pre><button type="button" class="ghost rowbtn" data-copydet>Copy</button></details>`:"");
+}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-copydet]");if(!b)return;
+  const d=b.closest("details"),text=(d.closest(".grow")||d).innerText.replace(/\s*Copy\s*$/,"");
+  try{await navigator.clipboard.writeText(text);b.textContent="Copied"}catch(x){b.textContent="Select and copy"}});
 function showJob(html,cls="ok"){const b=$("jobBanner");b.className="banner "+cls;b.innerHTML=html;b.hidden=!html}
 async function pollJob(){
   const j=await api("/api/job");
   if(j.running){showJob(`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
   if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
   if(j.error&&JOBKIND==="update"){JOBKIND="";showJob(`<div class="grow"><b>Couldn't update.</b> ${esc(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
-  if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${esc(j.error).replace(/\n/g,"<br>")}${helpQ(errorCtx(j.error),"what to do")}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
+  if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${jobErrHtml(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
   if(j.result&&j.result.version){showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart the launcher to finish. Your old version is kept in case you want to go back.</div><button onclick="showJob('')">OK</button>`);loadUpdate();return}
   if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
   loadGames();
@@ -2554,6 +2640,7 @@ function needCtx(kind,state){
 }
 function errorCtx(msg){
   const m=String(msg||"").toLowerCase();
+  if(m.startsWith("the randomizer failed"))return "error.randomizer_failed";
   if(m.includes("java"))return "error.java";
   if(m.includes("patch"))return "error.wrong_patch";
   if(m.includes("rom"))return "error.wrong_rom";

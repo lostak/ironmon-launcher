@@ -8,6 +8,19 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-restore-zip-randomizer", "title": "New since you last played", "items": [
+        {"title": "Restore from a backup zip",
+         "text": "New PC, or a fresh copy of the launcher? Backups\u2026 at the bottom of the Attempt log has Restore "
+                 "from a backup zip\u2026: pick the zip Download a backup made and you see what's in it (how many "
+                 "attempts, which games, your settings and saves) before anything changes. Untick what you don't "
+                 "want, press Restore, and everything it writes over is kept so Undo it puts it all back.",
+         "tab": "log"},
+        {"title": "Clearer randomizer errors",
+         "text": "When a seed can't be made, the message now says what went wrong and what to do (Java short of "
+                 "memory, Java too old, a full disk, a file OneDrive or an antivirus is holding), with the technical "
+                 "lines under Details. A PC that can't spare 4.5 GB for the randomizer now gets its seed with less, "
+                 "and a randomizer that hangs is stopped after 10 minutes.", "tab": "play"},
+    ]},
     {"id": "2026-12-14-setup-check-backups", "title": "New since you last played", "items": [
         {"title": "Setup check",
          "text": "Check setup\u2026 under the game picker looks at everything the launcher needs, any time: BizHawk, "

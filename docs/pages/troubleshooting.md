@@ -37,10 +37,16 @@ The app won't start another game while BizHawk is running. Click **Close BizHawk
 
 ## "The randomizer failed"
 
-The message shows the randomizer's last lines.
+The first line says what went wrong and what to do. **Details** under it shows the randomizer's last lines, and **Copy** copies them for asking for help.
 
-- **Java wasn't found:** install 64-bit Java. If you just installed it, restart the PC once.
-- **Out of memory:** the randomizer reserves about 4.5 GB. Close other big programs and try again.
+- **Java couldn't set aside enough memory:** the randomizer asks Java for about 4.5 GB. When a PC can't spare that, the launcher tries again with 2 GB and then 1 GB on its own, which is plenty for a seed. If even that fails, close other big programs (a browser with many tabs, OBS). It can also mean your Java is the 32-bit kind: install 64-bit Java 21 (**Check setup…**, then **Get Java**).
+- **It ran out of memory:** close other big programs and try again.
+- **Your Java is too old:** install Java 21 (**Check setup…**, then **Get Java**).
+- **Its file is missing or damaged:** run the Setup check (**Check setup…** on the Play tab) to get the randomizer back.
+- **The disk is full:** free some space on the drive the Ironmon folder is on.
+- **Windows wouldn't let it write the new ROM:** another program has the file open, often OneDrive syncing or an antivirus scan. Wait a moment and try again. If it keeps happening, pause OneDrive or let your antivirus trust the Ironmon folder.
+- **It didn't finish in 10 minutes:** a seed usually takes under a minute, so the launcher stopped it. Close other big programs and try again.
+- **Java wasn't found or couldn't be started:** install 64-bit Java 21. If you just installed it, restart the PC once.
 - **A settings or ROM problem:** check the ruleset's readiness messages. See [What the readiness messages mean](readiness.md).
 
 ## "doesn't look like Pokemon ..." or "Wrong ROM?"
@@ -79,7 +85,17 @@ To put an earlier copy back, open the **Attempt log** tab and click **Backups…
 
 Attempts you played after the copy was made come back from the tracker's event files. Notes and edits made after it don't. The Attempt log says what happened for a week.
 
-**Download a backup (.zip)** saves the log, its events, the launcher's settings and every in-game save and savestate as one zip, to keep on another drive or take to a new PC. To put back only the log from such a zip, drop it in the backup folder and it shows up in Backups. The zip's `README.txt` says where everything goes on a new PC.
+**Download a backup (.zip)** saves the log, its events, the launcher's settings and every in-game save and savestate as one zip, to keep on another drive or take to a new PC.
+
+## Moving to a new PC, or restoring a backup zip
+
+On the new PC (or a fresh copy of the launcher), open **Backups…** at the bottom of the **Attempt log** tab and click **Restore from a backup zip…** (the Setup check offers it too while your log is empty). Pick the zip that **Download a backup** made, or a nightly snapshot from the backup folder.
+
+1. The launcher checks the zip and shows what's in it before anything changes: how many attempts the log holds and for which games, the settings (your runs, controls, Custom setups and the like) and the in-game saves and savestates. Each part says whether it replaces something of yours.
+2. Untick what you don't want (only the saves, say) and click **Restore**. Close the game first if it's open.
+3. Every file the restore writes over is kept first, and the list below shows it as **Before you restored a backup zip**. **Undo it** puts every one of those files back and takes away the ones the restore added. An undo is kept the same way, so it can be redone.
+
+A zip that isn't a launcher backup, is damaged, or has a file that could land outside its folders is refused and nothing changes. Files in it that aren't part of a backup are left out. A zip you unzipped and zipped again (everything inside one folder) works too.
 
 ## Something's missing or a game won't start
 

@@ -47,7 +47,7 @@ HAND_PAGES = [
     ("custom-ruleset", "rules", "Custom ruleset", ["custom", "pick", "random everything", "no rules", "presets", "options", "randomizer options", "seed options", "party faints"], "ready"),
     ("stats-and-overlay", "log", "Attempt log, stats and the stream overlay", ["log", "attempts", "cause", "recap", "csv", "backup", "saves backup", "stats", "streaks", "overlay", "obs", "stream", "day recap", "session", "today", "goal", "archived"], "ready"),
     ("mods", "log", "Mods", ["mods", "patch", "ips", "bps", "ups", "extensions", "tracker extension", "smart ai", "faster emerald", "faster firered", "conflict", "legal", "mods folder", "lead follower", "following pokemon", "coverage", "boss level", "level planner", "timeline", "bizhawk add-on"], "ready"),
-    ("troubleshooting", "help", "Troubleshooting", ["not responding", "frozen", "tracker disappeared", "lua console", "keys", "randomizer failed", "java", "overlay", "restore", "backup"], "ready"),
+    ("troubleshooting", "help", "Troubleshooting", ["not responding", "frozen", "tracker disappeared", "lua console", "keys", "randomizer failed", "java", "memory", "overlay", "restore", "backup", "new pc", "backup zip", "import", "undo restore"], "ready"),
 ]
 SECTIONS = [("basics", "Basics"), ("rules", "Rulesets"), ("log", "Log, stats and mods"), ("help", "Troubleshooting")]
 
@@ -80,6 +80,7 @@ CONTEXTS = {
     "error.wrong_patch": "troubleshooting#a-patch-is-for-a-different-revision-of-your-rom",
     "log": "stats-and-overlay#attempt-log-tab", "log.cause": "stats-and-overlay#attempt-log-tab",
     "log.backup": "stats-and-overlay#backups", "log.restore": "troubleshooting#getting-the-attempt-log-back",
+    "log.importzip": "troubleshooting#moving-to-a-new-pc-or-restoring-a-backup-zip",
     "stats": "stats-and-overlay#stats-tab", "stats.overlay": "stats-and-overlay#stream-overlay",
     "mods": "mods",
 }

@@ -230,7 +230,8 @@ class BackupsPage(unittest.TestCase):
                     'href="/api/backup/download"', "on this PC only", 'data-bkput="${esc(p.id)}"',
                     'aria-labelledby="bkTitle"'):
             self.assertIn(bit, html)
-        self.assertIn("if(!armed(`Put back the attempt log", html)   # asks first
+        self.assertIn("if(!armed(isImp?", html)   # asks first
+        self.assertIn(":`Put back the attempt log from ${t.dataset.bkwhen}?", html)
 
 
 if __name__ == "__main__":
