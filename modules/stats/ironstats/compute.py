@@ -862,6 +862,84 @@ def firsts_between(rows, start, end):
     return out
 
 
+STREAM_GAP = 2 * 3600   # a longer break between attempts starts a new stream (stream_session)
+STREAM_SHOWN = 30       # attempts the stream recap's Progress strip draws (the latest of the stream)
+
+
+def _last_active(r):
+    return r.get("ended") or r.get("lastSeen") or r.get("started") or 0
+
+
+def stream_session(rows, now=None, gap=STREAM_GAP):
+    """The latest stretch of play, for the stream overlay's Stream recap card (?show=stream, 2026-12-14): the attempts
+    started since the last break longer than `gap` (between one attempt's last moment and the next one's start), every
+    game and mode. Meant for an ending scene, so it doesn't need a calendar day: a stream past midnight is one stream.
+    None with no attempts.
+
+    {"start", "end": first start and last moment, "live": played within `gap` of now, "attempts", "deaths", "wins",
+     "resets", "running": brief of the attempt going now (or None), "games": [{"name", "count"}] most played first,
+     "best": brief of the furthest attempt (progress_key; None if none got anywhere), "bossWins": big fights beaten,
+     "pbs": pbs_between (records set during the stream, per game and mode), "firsts": firsts_between (big fights
+     beaten for the first time ever), "killers": the trainers that ended the most runs [{"name", "count"}] (top 3),
+     "progress": overlay_progress-like columns of the stream's attempts that are over in its most played game and mode
+     (pb: a new best against every attempt before it, not only the stream's), or None}"""
+    now = now or time.time()
+    ordered = [r for r in chrono(rows) if r.get("started")]
+    if not ordered:
+        return None
+    upto, m = [], 0          # upto[j]: the last moment of any attempt before ordered[j + 1]
+    for r in ordered:
+        m = max(m, _last_active(r))
+        upto.append(m)
+    i = len(ordered) - 1
+    while i > 0 and ordered[i]["started"] - upto[i - 1] <= gap:
+        i -= 1
+    mine = ordered[i:]
+    start, end = mine[0]["started"], max(_last_active(r) for r in mine)
+    count = lambda st: sum(r.get("status") == st for r in mine)
+    games = {}
+    for r in mine:
+        k = f"{r.get('gameName') or r.get('game') or '?'} {r.get('rulesetName') or ''}".strip()
+        games[k] = games.get(k, 0) + 1
+    best = _best(mine)
+    running = max((r for r in mine if r.get("status") == "Running"), key=_last_active, default=None)
+    # the stream's most played game and mode (the latest one played on a tie) for the Progress strip
+    groups = {}
+    for j, r in enumerate(mine):
+        c, _ = groups.get(group_key(r), (0, 0))
+        groups[group_key(r)] = (c + 1, j)
+    top = max(groups, key=lambda g: groups[g])
+    p = progress([r for r in rows if group_key(r) == top], limit=10 ** 9)
+    prog = None
+    if p:
+        runs = [x for x in p["runs"] if (x.get("started") or 0) >= start][-STREAM_SHOWN:]
+        if runs:
+            keep = ("n", "status", "badges", "level", "pb", "avgBadges", "avgLevel")
+            done = sum(1 for x in p["runs"] if (x.get("started") or 0) >= start)
+            got = sum(1 for x in runs if x["badges"] or x["status"] == "Won")
+            prog = {"runs": [{k: x.get(k) for k in keep} for x in runs], "total": done, "cap": p["cap"],
+                    "pbs": sum(1 for x in p["runs"] if x["pb"] and (x.get("started") or 0) >= start),
+                    "by": "badges" if got * 4 >= len(runs) else "level",
+                    "group": top, "running": bool(running and group_key(running) == top)}
+    return {
+        "start": start, "end": end, "live": now - end <= gap,
+        "attempts": len(mine), "deaths": count("Died"), "wins": count("Won"), "resets": count("Reset"),
+        "running": brief(running),
+        "games": [{"name": k, "count": v} for k, v in sorted(games.items(), key=lambda kv: -kv[1])],
+        "best": brief(best),
+        "bossWins": sum(1 for r in mine for m in r.get("milestones") or []
+                        if isinstance(m, dict) and m.get("group") in BOSS_GROUPS),
+        "pbs": [dict(g, records=[dict(x, attempt={k: (x.get("attempt") or {}).get(k) for k in ("id", "n")})
+                                 for x in g["records"]]) for g in pbs_between(rows, start, end + 1)],
+        "firsts": [{"name": f["name"], "gameName": f["gameName"], "rulesetName": f["rulesetName"],
+                    "n": (f.get("attempt") or {}).get("n")} for f in firsts_between(rows, start, end + 1)],
+        "killers": [{"name": x["name"], "count": x["count"]}
+                    for x in _count((r.get("killerTrainer") for r in mine if r.get("status") == "Died"), n=3)],
+        "progress": prog,
+        "generated": int(now),
+    }
+
+
 def clock(seconds):
     """3725 -> '1:02:05'; None -> ''."""
     if seconds is None:

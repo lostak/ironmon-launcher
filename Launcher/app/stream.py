@@ -2,17 +2,23 @@
 
 On: the stream overlay starts (modules/stats' OverlayServer, a Browser Source), the launcher's page hides personal
 folder paths (C:\\Users\\<name>\\... becomes ~\\...), and plain-text counters are kept up to date for OBS Text
-sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt and next.txt (the run's next big fight and your
-record against it, empty with no run going). Stays on across restarts until turned off.
+sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt, next.txt (the run's next big fight and your
+record against it, empty with no run going) and cheer.txt (the overlay's celebration of a big win as one line for
+CHEER_SECONDS after it, empty the rest of the time). Stays on across restarts until turned off.
 """
 import json
 import os
 import threading
+import time
 
 from . import core, statslink
 
 STORE = os.path.join(core.DATA, "stream.json")
 FOLDER = os.path.join(core.DATA, "stream")
+FILES = ("attempt", "deaths", "best", "run", "next", "cheer")
+# cheer.txt holds the celebration this long after the win: a little longer than the overlay's 12 seconds, as the files
+# are rewritten every few seconds (host.every_few_seconds), so it shows for about as long as the card's
+CHEER_SECONDS = 20
 _lock = threading.Lock()
 _last = {}
 
@@ -45,7 +51,7 @@ def status():
     url = (ov.get("url") or "http://127.0.0.1:47920/").rstrip("/") + "/"
     return {"on": is_on(), "overlay": ov, "home": home(),
             "urls": {"card": url + "?bg=transparent", "bar": url + "?layout=bar&bg=transparent"},
-            "files": {k: os.path.join(FOLDER, k + ".txt") for k in ("attempt", "deaths", "best", "run", "next")},
+            "files": {k: os.path.join(FOLDER, k + ".txt") for k in FILES},
             "folder": FOLDER}
 
 
@@ -84,6 +90,25 @@ def up_next(n):
     return f"Up next: {n['name']}, first time"
 
 
+def cheer(m, now=None):
+    """The overlay's celebration (compute.milestone) as one line for an OBS Text source, for CHEER_SECONDS after the
+    win: "Badge 3: Leader Wattson defeated! First time ever, furthest ever", "Elite Four Sidney defeated! Record 4-2",
+    "" before or after that, or with no big fight beaten yet. Plain ASCII, like up_next."""
+    if not isinstance(m, dict) or not m.get("name"):
+        return ""
+    now = time.time() if now is None else now
+    age = now - (m.get("t") or 0)
+    if not -5 < age < CHEER_SECONDS:
+        return ""
+    big = f"Badge {m['badge']}" if m.get("badge") else str(m.get("label") or "")
+    name = str(m["name"])
+    head = f"{name} defeated!" if not big or name.lower().startswith(big.lower()) else f"{big}: {name} defeated!"
+    won, lost = m.get("won") or 0, m.get("lost") or 0
+    extra = ", ".join(x for x, on in (("first time ever", m.get("first")), ("furthest ever", m.get("furthest")),
+                                      (f"record {won}-{lost}", won + lost > 1)) if on)
+    return f"{head} {extra[0].upper()}{extra[1:]}" if extra else head
+
+
 def counters(cur):
     run = (cur or {}).get("run") or {}
     best = (cur or {}).get("best") or {}
@@ -101,6 +126,8 @@ def counters(cur):
         "best": f"Best: {where(best)}",
         "run": " ".join(x for x in (run.get("gameName"), run.get("rulesetName")) if x) or "",
         "next": up_next((cur or {}).get("nextBoss")) if run.get("status") == "Running" else "",
+        "cheer": cheer((cur or {}).get("milestone"), (cur or {}).get("generated")) if run.get("status") == "Running"
+        else "",
     }
 
 

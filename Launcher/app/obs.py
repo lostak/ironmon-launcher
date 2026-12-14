@@ -3,7 +3,10 @@ Import), holding an "Ironmon" scene with:
   - the game: a Window Capture of BizHawk (matched by EmuHawk.exe, so a new game or a new attempt keeps working),
     which shows the tracker beside the game;
   - the stream overlay card (a Browser Source on modules/stats' overlay, which stream mode starts);
-  - Text sources reading the counters stream mode keeps (attempt, deaths, best, up next), off at first: tick them on.
+  - Text sources reading the counters stream mode keeps (attempt, deaths, best, up next, a big win), off at first:
+    tick them on;
+  - the Stream recap card (the overlay's ?show=stream: the latest stretch of play), hidden in the middle of the screen
+    for an ending scene: tick it on when you wrap up.
 No obs-websocket: that needs OBS's own password, which the launcher never asks for. Nothing is sent anywhere.
 """
 import json
@@ -64,8 +67,16 @@ def card_size(query):
     return round(CARD[0] * k), round((CARD[1] - (80 if opts.get("progress") == "0" else 0)) * k)
 
 
+def recap_url(overlay_url):
+    """The Stream recap card's address from the card's: the same background and size, show=stream."""
+    base, _, query = str(overlay_url).partition("?")
+    keep = [p for p in card_query(query).split("&") if p.startswith(("bg=", "scale="))]
+    return base + "?" + "&".join(keep + ["show=stream"])
+
+
 def collection(overlay_url, text_files, size=CARD):
-    """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}; size: the card's."""
+    """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}; size: the card's.
+    The Stream recap card gets the card's background and size, and the height of a card with every line."""
     W, H = CANVAS
     game = _source("window_capture", "BizHawk (game + tracker)", {
         "window": ":".join([_esc("Pokemon - BizHawk"), "", _esc("EmuHawk.exe")]),
@@ -75,6 +86,11 @@ def collection(overlay_url, text_files, size=CARD):
     card = _source("browser_source", "Ironmon overlay card", {
         "url": overlay_url, "width": size[0], "height": size[1], "fps": 30, "reroute_audio": False,
         "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
+    k = float(dict(p.split("=", 1) for p in card_query(overlay_url.partition("?")[2]).split("&") if p).get("scale", 1))
+    rsize = (round(CARD[0] * k), round(CARD[1] * k))
+    recap = _source("browser_source", "Ironmon stream recap", {
+        "url": recap_url(overlay_url), "width": rsize[0], "height": rsize[1], "fps": 30, "reroute_audio": False,
+        "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {
@@ -83,9 +99,10 @@ def collection(overlay_url, text_files, size=CARD):
     items = [_item(game, 1, 0, 0, W, H), _item(card, 2, W - size[0] - 24, 24, *size)]
     for i, t in enumerate(texts):
         items.append(_item(t, 3 + i, 24, H - 80 - 64 * (len(texts) - 1 - i), 700, 60, visible=False))
+    items.append(_item(recap, len(items) + 1, (W - rsize[0]) // 2, (H - rsize[1]) // 2, *rsize, visible=False))
     scene = _source("scene", "Ironmon", {"items": items, "id_counter": len(items) + 1, "custom_size": False})
     return {"name": "Ironmon", "current_scene": "Ironmon", "current_program_scene": "Ironmon",
-            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts, "groups": [],
+            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts + [recap], "groups": [],
             "transitions": [], "current_transition": "Fade", "transition_duration": 300, "quick_transitions": [],
             "saved_projectors": [], "preview_locked": False, "scaling_enabled": False, "scaling_level": 0,
             "scaling_off_x": 0.0, "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": W, "y": H}}
@@ -96,7 +113,7 @@ def write_scene(query=None):
     builder picked (card_query); None keeps the plain ?bg=transparent card."""
     from . import stream
     st = stream.status()
-    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next") if k in st["files"]}
+    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer") if k in st["files"]}
     if query is None:
         d = collection(st["urls"]["card"], files)
     else:

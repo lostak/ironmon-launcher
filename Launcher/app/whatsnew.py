@@ -8,6 +8,18 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-stream-recap", "title": "New since you last played", "items": [
+        {"title": "Stream recap",
+         "text": "A second overlay card for the end of a stream: your attempts, deaths, the big fights you beat and "
+                 "how long you played since your last break of 2 hours, your best run, new PBs and the bosses you "
+                 "beat for the first time. Press Show the recap in the Stream overlay panel to see it, and copy its "
+                 "address into a Browser Source in your ending scene. Make an OBS scene adds it too, hidden.",
+         "tab": "stats"},
+        {"title": "Big wins as text, and a card that always fits",
+         "text": "Stream mode writes a big win to cheer.txt for an OBS Text source (\"Badge 3: Leader Wattson "
+                 "defeated! First time ever\") for about 20 seconds. The overlay card no longer gets its bottom edge "
+                 "cut off when a run sets several new PBs at once.", "tab": "stats"},
+    ]},
     {"id": "2026-12-14-overlay-cheer", "title": "New since you last played", "items": [
         {"title": "Celebrate a big win on stream",
          "text": "When your run beats a gym leader, the Elite Four, the champion or a rival, the stream overlay "

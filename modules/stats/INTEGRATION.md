@@ -73,8 +73,9 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 
 | route | returns |
 |---|---|
-| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`) |
+| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card) |
 | `GET /api/current` | `current()` below |
+| `GET /api/session` | `compute.stream_session()`: the latest stretch of play (no break over 2 hours), for the Stream recap card; `null` with no attempts |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/achievements` | `achievements()` below |
 | `GET /api/replay?id=` | `replay()` below; no id: the latest attempt; 404 for an unknown id |
@@ -252,6 +253,13 @@ gold letters, who fell, and First time ever / Furthest ever / Record chips; Up n
 the card keeps its size, and the bar drops Progress, Up next, the Best line and then the chips when it runs out of room.
 `?cheer=20` sets the seconds (120 at most), `?cheer=0` turns it off and `?cheer=show` keeps the latest one up (or a
 made-up one from `nextBoss` marked Preview) to place the card in OBS.
+The New PB line stops at two lines and an achievement line at one; when the card still runs past the bottom of its
+Browser Source (`innerHeight`), `fitCard` leaves out Where, then the second PB line, then Progress's caption.
+`?show=stream` shows the Stream recap card instead (`/api/session`, `compute.stream_session`): the attempts since the
+last break over 2 hours (`STREAM_GAP`), every game: attempts, deaths (wins, if any), big fights won and the time
+played, the best run, `pbs_between` and `firsts_between` over the stream, the two trainers that ended the most runs and
+a Progress strip of the stream's attempts in its most played game and mode (new bests against every attempt before).
+"This stream" while it's live, "Last stream" with the date and times after a 2-hour break.
 
 ## CLI
 

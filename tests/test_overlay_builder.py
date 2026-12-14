@@ -112,7 +112,7 @@ class OverlayReadsThem(unittest.TestCase):
     def test_names_and_values(self):
         js, page = builder_js(), read(*OVERLAY)
         names = set(re.findall(r'p\.push\("(\w+)=', js))
-        self.assertEqual(names, {"layout", "bg", "scale", "next", "progress", "recap", "cheer"})
+        self.assertEqual(names, {"layout", "bg", "scale", "next", "progress", "recap", "cheer", "show"})
         for n in names:
             self.assertIn(f'q.get("{n}")', page, n)
         self.assertIn('q.get("layout") === "bar"', page)
@@ -150,7 +150,7 @@ class Panel(unittest.TestCase):
 
     def test_live_preview_and_copy(self):
         b = self.block("function overlayBuilder(base){")
-        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo))}"', b)   # the address, or Show a win
+        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec))}"', b)   # the address, Show a win or the Stream recap
         self.assertIn('data-copyurl="${esc(url)}"', b)
         self.assertIn("Copy address", b)
         self.assertIn("${w} × ${h}", b)                               # the Browser Source size for OBS

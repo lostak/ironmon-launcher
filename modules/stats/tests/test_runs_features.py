@@ -635,7 +635,7 @@ class OverlayProgress(unittest.TestCase):
                 self.assertEqual([(x["n"], x["status"], x["pb"]) for x in p["runs"]], [(1, "Died", True), (2, "Reset", False)])
                 self.assertEqual((p["pbs"], p["since"], p["by"]), (1, 1, "badges"))
                 with urllib.request.urlopen(url + "?progress=0", timeout=5) as r:
-                    self.assertIn(b"function progHtml(p, r, isBest)", r.read())
+                    self.assertIn(b"function progHtml(p, r, isBest, caption)", r.read())
             finally:
                 srv.stop()
 
@@ -733,3 +733,117 @@ class Milestone(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def stream_run(n, status, start, minutes=20, beaten=(), killer=None, profile="emerald-kaizo", group="Gym", **kw):
+    """An attempt started at `start` (a timestamp) that lasted `minutes`, its big fights beaten along the way."""
+    r = rec(profile, n, status, 1, badges=sum(1 for _ in beaten) if group == "Gym" else 0,
+            level=10 + 5 * len(beaten), killerTrainer=killer, **kw)
+    r.update(started=start, lastSeen=start + 60 * minutes, ended=None if status == "Running" else start + 60 * minutes)
+    r["milestones"] = [{"name": m, "group": group, "t": start + 60 * (i + 1)} for i, m in enumerate(beaten)]
+    return logdata.view(r)
+
+
+class StreamSession(unittest.TestCase):
+    """compute.stream_session: the latest stretch of play for the overlay's Stream recap card (?show=stream)."""
+    H = 3600
+
+    def history(self):
+        """Last week: 5 attempts, the best one 1 badge (Roxanne). Tonight from NOW - 3 h: 4 attempts and one going."""
+        old = NOW - 7 * 86400
+        rows = [stream_run(i + 1, "Died", old + i * 1800, beaten=["Leader Roxanne"] if i == 2 else (),
+                           killer="Leader Roxanne") for i in range(5)]
+        t = NOW - 3 * self.H
+        rows += [stream_run(6, "Died", t, killer="Leader Roxanne"),
+                 stream_run(7, "Died", t + 30 * 60, beaten=["Leader Roxanne"], killer="Leader Brawly"),
+                 stream_run(8, "Reset", t + 60 * 60, minutes=5),
+                 stream_run(9, "Died", t + 70 * 60, beaten=["Leader Roxanne", "Leader Brawly"], killer="Leader Wattson"),
+                 stream_run(10, "Running", t + 120 * 60, minutes=50, beaten=["Leader Roxanne"])]
+        return rows
+
+    def test_tonight_only(self):
+        s = compute.stream_session(self.history(), now=NOW)
+        self.assertEqual((s["start"], s["live"], s["attempts"], s["deaths"], s["wins"], s["resets"]),
+                         (NOW - 3 * self.H, True, 5, 3, 0, 1))
+        self.assertEqual(s["end"], NOW - 3 * self.H + 170 * 60)              # the run going now was seen last
+        self.assertEqual(s["running"]["n"], 10)
+        self.assertEqual(s["games"], [{"name": "Emerald Kaizo", "count": 5}])
+        self.assertEqual(s["bossWins"], 1 + 2 + 1)
+        self.assertEqual(s["best"]["n"], 9)                                  # 2 badges: further than every other
+        self.assertEqual([f["name"] for f in s["firsts"]], ["Leader Brawly"])   # Roxanne was beaten last week
+        self.assertEqual([(f["n"], f["gameName"]) for f in s["firsts"]], [(9, "Emerald")])
+        recs = {x["id"]: x for x in s["pbs"][0]["records"]}
+        self.assertEqual((recs["badges"]["text"], recs["badges"]["previousText"], recs["badges"]["attempt"]),
+                         ("2", "1", {"id": "emerald-kaizo#9", "n": 9}))
+        self.assertEqual(s["killers"], [{"name": "Leader Brawly", "count": 1}, {"name": "Leader Roxanne", "count": 1},
+                                        {"name": "Leader Wattson", "count": 1}])
+
+    def test_progress_strip_of_the_stream(self):
+        p = compute.stream_session(self.history(), now=NOW)["progress"]
+        self.assertEqual([(x["n"], x["status"], x["pb"]) for x in p["runs"]],
+                         [(6, "Died", False), (7, "Died", False), (8, "Reset", False), (9, "Died", True)])
+        # a new best against every attempt before it (attempt 7 only ties last week's 1 badge), only the stream's
+        self.assertEqual((p["total"], p["pbs"], p["cap"], p["by"], p["running"]), (4, 1, 8, "badges", True))
+
+    def test_a_break_of_more_than_two_hours_starts_a_new_stream(self):
+        t = NOW - 10 * self.H
+        rows = [stream_run(1, "Died", t), stream_run(2, "Died", t + 20 * 60 + 2 * self.H)]   # a break of exactly 2 h
+        self.assertEqual(compute.stream_session(rows, now=NOW)["attempts"], 2)
+        rows.append(stream_run(3, "Died", t + 40 * 60 + 4 * self.H + 1))                    # 2 h and a second
+        s = compute.stream_session(rows, now=NOW)
+        self.assertEqual((s["attempts"], s["start"]), (1, rows[2]["started"]))
+
+    def test_a_long_run_bridges_the_gap(self):
+        t = NOW - 6 * self.H
+        rows = [stream_run(1, "Died", t, minutes=200), stream_run(2, "Died", t + 10 * 60, minutes=5),
+                stream_run(3, "Died", t + 4 * self.H)]                       # 3h20 run: 40 min before attempt 3
+        self.assertEqual(compute.stream_session(rows, now=NOW)["attempts"], 3)
+
+    def test_last_stream_and_past_midnight(self):
+        t = NOW - 30 * self.H                                                 # yesterday, 14:00 to past midnight
+        rows = [stream_run(i + 1, "Died", t + i * 3 * 3600 + 0, minutes=170) for i in range(4)]
+        s = compute.stream_session(rows, now=NOW)
+        self.assertEqual((s["attempts"], s["live"]), (4, False))             # one stream across midnight, over now
+
+    def test_several_games_and_nothing(self):
+        t = NOW - self.H
+        rows = [stream_run(1, "Died", t, profile="crystal-kaizo"), stream_run(2, "Died", t + 600),
+                stream_run(3, "Died", t + 1200), stream_run(4, "Running", t + 1800, profile="crystal-kaizo")]
+        s = compute.stream_session(rows, now=NOW)
+        self.assertEqual([g["count"] for g in s["games"]], [2, 2])
+        self.assertEqual(s["progress"]["group"], "crystal-kaizo")            # a tie: the one played last
+        self.assertIsNone(compute.stream_session([], now=NOW))
+        self.assertIsNone(compute.stream_session([{"id": "x", "status": "Died"}], now=NOW))
+
+    def test_api_session_with_live_values(self):
+        db = {"version": 1, "offsets": {}, "attempts": {}}
+        now = __import__("time").time()
+        for r in (stream_run(1, "Died", now - 1800, beaten=["Leader Roxanne"]), stream_run(2, "Running", now - 600)):
+            db["attempts"][r["id"]] = {k: v for k, v in r.items()}
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "attempts.json")
+            with open(log, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            stats = ironstats.Stats(log, os.path.join(d, "s.json"), os.path.join(d, "t.json"))
+            stats.set_live({"profile": "emerald-kaizo", "n": 2, "badges": 2, "level": 30})
+            srv = ironstats.OverlayServer(stats, port=0)
+            url = srv.start()
+            try:
+                with urllib.request.urlopen(url + "api/session", timeout=5) as r:
+                    s = json.load(r)
+                self.assertEqual((s["attempts"], s["live"], s["running"]["badges"], s["best"]["n"]), (2, True, 2, 2))
+                with urllib.request.urlopen(url + "?show=stream", timeout=5) as r:
+                    page = r.read()
+                self.assertIn(b'fetch("/api/session"', page)
+                self.assertIn(b"function streamHtml(s)", page)
+            finally:
+                srv.stop()
+        with tempfile.TemporaryDirectory() as d:                              # no log yet: null, not an error
+            srv = ironstats.OverlayServer(ironstats.Stats(os.path.join(d, "a.json"), os.path.join(d, "s.json"),
+                                                          os.path.join(d, "t.json")), port=0)
+            url = srv.start()
+            try:
+                with urllib.request.urlopen(url + "api/session", timeout=5) as r:
+                    self.assertIsNone(json.load(r))
+            finally:
+                srv.stop()
