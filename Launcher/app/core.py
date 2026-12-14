@@ -1290,6 +1290,217 @@ def setup_checks():
     return {"steps": steps, "done": all(s["done"] for s in steps), "roms": [g["name"] for g in roms]}
 
 
+# ---------------------------------------------------------------- Setup check (2026-12-14): everything, any time
+SETUP_BAT = os.path.join(ROOT, "Setup.bat")   # the slim build's setup (modules/packaging/payload); not in a git clone
+JAVA_URL = "https://adoptium.net/temurin/releases/?os=windows&package=jre&version=21"
+
+
+def _rom_files(folder):
+    """ROM-like files directly in a folder (not its subfolders), by name."""
+    try:
+        names = sorted(os.listdir(folder), key=str.lower)
+    except OSError:
+        return []
+    return [os.path.join(folder, n) for n in names
+            if os.path.splitext(n)[1].lower() in ROM_EXTS and os.path.isfile(os.path.join(folder, n))]
+
+
+def misplaced_roms(rt=None):
+    """ROMs sitting in the wrong folder: straight in ROM\\, or in another game's folder (an Emerald in ROM\\FireRed).
+    The launcher only looks in a game's own folder, so these are never found. [{path, game, name, status, to}]:
+    `to` is the folder it belongs in. ROM\\Hacks and any other folder are left alone."""
+    rt = rt or romtools()
+    if not rt:
+        return []
+    out = []
+    folders = [ROMS] + [game_folder(g["id"]) for g in catalog.GAMES]
+    for folder in folders:
+        for path in _rom_files(folder):
+            try:
+                info = rt.identify(path)
+            except Exception:
+                continue
+            gid = info.get("game")
+            if gid not in catalog.GAME:
+                continue
+            to = game_folder(gid)
+            if os.path.normcase(os.path.abspath(folder)) == os.path.normcase(os.path.abspath(to)):
+                continue
+            out.append({"path": path, "game": gid, "name": catalog.GAME[gid]["name"], "status": info.get("status"),
+                        "to": to})
+    return out
+
+
+def sort_roms():
+    """The Setup check's "Put them in the right folders": moves each clean ROM found by misplaced_roms into its game's
+    folder. Only clean ROMs, only inside ROM\\, never over a file of the same name, never deleting anything.
+    {moved: [{file, game, to}], skipped: [{file, why}]}."""
+    moved, skipped = [], []
+    for m in misplaced_roms():
+        name = os.path.basename(m["path"])
+        if m["status"] != "clean":
+            skipped.append({"file": name, "why": f"it isn't a clean {m['name']} ROM, so it was left where it is"})
+            continue
+        dst = os.path.join(m["to"], name)
+        if os.path.exists(dst):
+            skipped.append({"file": name, "why": f"ROM\\{m['name']} already has a file called {name}"})
+            continue
+        try:
+            os.makedirs(m["to"], exist_ok=True)
+            shutil.move(m["path"], dst)
+        except OSError as e:
+            skipped.append({"file": name, "why": f"it couldn't be moved ({e.strerror or e})"})
+            continue
+        moved.append({"file": name, "game": m["name"], "to": m["to"]})
+        _log(f"Setup check: moved {name} into ROM\\{m['name']}.")
+    return {"moved": moved, "skipped": skipped}
+
+
+def _short(path):
+    """A path for a report someone else may read: the home folder as %USERPROFILE%."""
+    home = os.path.expanduser("~")
+    if path and home and len(home) > 3 and os.path.normcase(path).startswith(os.path.normcase(home)):
+        return "%USERPROFILE%" + path[len(home):]
+    return path
+
+
+def setup_report():
+    """Setup check: every tool, every game's ROM and the player's data, each with what's wrong and a fix (a one-click
+    fix where it's safe). Unlike the Getting started card it's there any time (a game that stopped starting after an
+    update, a new ROM that isn't found). File checks and ROM identification (cached) only; never downloads anything.
+
+    {ready, canPlay: [game names], summary, problems, groups: [{id, title, items: [{id, label, state, detail, fix,
+    action?}]}], text}. state: ok | missing (blocks every run) | warn (worth fixing) | none (nothing there, fine).
+    action: {kind: open, path} | {kind: setup} | {kind: sortroms} | {kind: url, url} | {kind: backup}."""
+    from . import attempts, backup
+    rt = romtools()
+    setup = {"kind": "setup"} if os.path.exists(SETUP_BAT) else None
+    rebuild = "Run Setup.bat to fetch it again." if setup else "Rebuild the ready-to-run copy (modules\\packaging\\build.py)."
+    java = java_path()
+    tools = [
+        {"id": "bizhawk", "label": "BizHawk (the emulator)", "state": "ok" if os.path.exists(EMUHAWK) else "missing",
+         "detail": EMUHAWK if os.path.exists(EMUHAWK) else "EmuHawk.exe isn't in the BizHawk folder.",
+         "fix": "" if os.path.exists(EMUHAWK) else "Every game needs it. " + rebuild},
+        {"id": "tracker", "label": "Ironmon Tracker", "state": "ok" if os.path.exists(TRACKER_LUA) else "missing",
+         "detail": TRACKER_LUA if os.path.exists(TRACKER_LUA) else "Ironmon-Tracker.lua isn't in the Ironmon-Tracker folder.",
+         "fix": "" if os.path.exists(TRACKER_LUA) else "Runs are logged through it. " + rebuild},
+        {"id": "randomizer", "label": "Randomizer ZX", "state": "ok" if os.path.exists(JAR) else "missing",
+         "detail": JAR if os.path.exists(JAR) else "PokeRandoZX.jar isn't in the Randomizer folder.",
+         "fix": "" if os.path.exists(JAR) else "Every ruleset but Original makes its seed with it. " + rebuild},
+        {"id": "java", "label": "Java (runs the randomizer)", "state": "ok" if java else "missing",
+         "detail": java or "No Java found (the Java folder, PATH, or C:\\Program Files).",
+         "fix": "" if java else ("Every ruleset but Original needs it. "
+                                 + ("Run Setup.bat (it offers a portable Java in this folder), or install "
+                                    if setup else "Install ") + "a 64-bit Java 17 or newer (Temurin JRE 21)."),
+         "action": None if java else (setup or {"kind": "url", "url": JAVA_URL, "label": "Get Java"})},
+    ]
+    for t in tools:
+        if t["state"] == "missing" and t["id"] != "java" and setup:
+            t["action"] = setup
+
+    roms, can_play = [], []
+    for g in catalog.GAMES:
+        folder = game_folder(g["id"])
+        try:
+            hits = rt.find_roms(folder, g["id"]) if rt else []
+        except Exception:
+            hits = []
+        rel = f"ROM\\{g['name']}"
+        if hits and hits[0].get("status") == "clean":
+            can_play.append(g["name"])
+            h = hits[0]
+            roms.append({"id": "rom:" + g["id"], "label": g["name"], "state": "ok",
+                         "detail": f"{os.path.basename(h['path'])}: {h.get('name') or g['name']} (checked clean)",
+                         "fix": "", "action": {"kind": "open", "path": folder}})
+        elif hits:
+            h = hits[0]
+            why = " ".join(h.get("problems") or []) or {"patched": "It's already patched."}.get(h.get("status"), "")
+            roms.append({"id": "rom:" + g["id"], "label": g["name"], "state": "warn",
+                         "detail": f"{os.path.basename(h['path'])}: {why or 'not a clean copy'}",
+                         "fix": f"Put an unmodified English {g['name']} ROM in {rel}.",
+                         "action": {"kind": "open", "path": folder}})
+        else:
+            roms.append({"id": "rom:" + g["id"], "label": g["name"], "state": "none", "detail": "No ROM yet.",
+                         "fix": f"To play {g['name']}, put a ROM you own in {rel} (any file name).",
+                         "action": {"kind": "open", "path": folder}})
+    for m in misplaced_roms(rt):
+        where = "ROM" if os.path.normcase(os.path.dirname(m["path"])) == os.path.normcase(ROMS) \
+            else "ROM\\" + os.path.basename(os.path.dirname(m["path"]))
+        clean = m["status"] == "clean"
+        roms.append({"id": "misplaced:" + os.path.basename(m["path"]), "label": f"{m['name']} ROM in the wrong folder",
+                     "state": "warn",
+                     "detail": f"{os.path.basename(m['path'])} is in {where}; the launcher only looks in ROM\\{m['name']}.",
+                     "fix": "" if clean else "It isn't a clean copy either, so move it yourself if you want it.",
+                     "action": {"kind": "sortroms"} if clean else {"kind": "open", "path": os.path.dirname(m["path"])}})
+
+    try:
+        n = len(attempts.load()["attempts"])
+        log = {"id": "log", "label": "Attempt log", "state": "ok",
+               "detail": f"{n} attempt{'s' if n != 1 else ''} logged." if n else "Empty: your first attempt starts it.",
+               "fix": ""}
+    except Exception:
+        note_error("core.setup_report log")
+        log = {"id": "log", "label": "Attempt log", "state": "warn", "detail": "It couldn't be read.",
+               "fix": "Details are in Launcher\\data\\launcher.log."}
+    bs = backup.status()
+    last = time.strftime("%b %d, %H:%M", time.localtime(bs["last"])) if bs.get("last") else None
+    if bs.get("onedrive"):
+        bk = {"id": "backup", "label": "Backups", "state": "ok",
+              "detail": f"To OneDrive, last {last}." if last else "To OneDrive (nothing backed up yet).",
+              "fix": "", "action": {"kind": "backup"}}
+    else:
+        bk = {"id": "backup", "label": "Backups", "state": "warn",
+              "detail": "On this PC only: OneDrive isn't set up, so a disk failure would take your log with it.",
+              "fix": "Set up OneDrive (with its Desktop folder) and backups go there. Until then, use Download a "
+                     "backup now and then and keep the zip on another drive.", "action": {"kind": "backup"}}
+    data = [log, bk]
+
+    groups = [{"id": "tools", "title": "Tools", "items": tools},
+              {"id": "roms", "title": "Your ROMs", "items": roms},
+              {"id": "data", "title": "Your data", "items": data}]
+    problems = [i for g in groups for i in g["items"] if i["state"] in ("missing", "warn")]
+    short = {"bizhawk": "BizHawk", "tracker": "the Ironmon Tracker", "randomizer": "the randomizer", "java": "Java"}
+    gone = [short[t["id"]] for t in tools if t["state"] != "ok"]
+    gone_play = [n for n in gone if n in ("BizHawk", "the Ironmon Tracker")]
+    gone_seed = [n for n in gone if n not in gone_play]
+
+    def are(names):
+        return f"{_join(names)} {'is' if len(names) == 1 else 'are'} missing"
+    if not gone and can_play:
+        summary = f"Ready to play {_join(can_play)}."
+    elif gone_play:
+        summary = f"{are(gone_play)[0].upper()}{are(gone_play)[1:]}, so no game can start yet."
+    elif not can_play:
+        moved = any((i.get("action") or {}).get("kind") == "sortroms" for i in roms)
+        summary = ("A ROM is in the wrong folder: Move it below." if moved else "Add a ROM of your own to play.") \
+            + (f" Also, {are(gone_seed)}." if gone_seed else "")
+    else:
+        summary = f"Only Original runs can start ({_join(can_play)}): {are(gone_seed)}."
+    lines = [f"Ironmon setup check ({time.strftime('%Y-%m-%d %H:%M')})", summary]
+    marks = {"ok": "[ok]", "missing": "[MISSING]", "warn": "[check]", "none": "[-]"}
+    for g in groups:
+        lines.append("")
+        lines.append(g["title"])
+        for i in g["items"]:
+            lines.append(f"  {marks[i['state']]} {i['label']}: {_short(i['detail'])}")
+    return {"ready": bool(not gone and can_play), "canPlay": can_play, "summary": summary, "problems": len(problems),
+            "romsFolder": ROMS,
+            "groups": groups, "text": "\n".join(lines)}
+
+
+def _join(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def run_setup():
+    """Opens the slim build's Setup.bat in its own console window: it asks before each download, from each tool's
+    official page, hash-checked. False when there's no Setup.bat (a git clone or the full build)."""
+    if not os.path.exists(SETUP_BAT):
+        return False
+    os.startfile(SETUP_BAT)
+    return True
+
+
 def game_status():
     """Everything the UI needs to draw the pickers."""
     out = []

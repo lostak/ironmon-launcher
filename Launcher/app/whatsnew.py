@@ -8,6 +8,18 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-setup-check-backups", "title": "New since you last played", "items": [
+        {"title": "Setup check",
+         "text": "Check setup\u2026 under the game picker looks at everything the launcher needs, any time: BizHawk, "
+                 "the Tracker, the randomizer, Java, a ROM for each game and your backups. It says exactly what's "
+                 "missing and how to fix it, finds a ROM sitting in the wrong folder and moves it for you, and "
+                 "Copy report gives you the whole check as text for asking for help.", "tab": "play"},
+        {"title": "Put your attempt log back, or take a backup with you",
+         "text": "Backups\u2026 at the bottom of the Attempt log lists every copy of your log with its date and "
+                 "number of attempts. Put back makes one your log again, and the log you had is kept so you can "
+                 "undo it. Download a backup saves your log, settings and saves as one zip to keep somewhere else.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-14-stream-recap", "title": "New since you last played", "items": [
         {"title": "Stream recap",
          "text": "A second overlay card for the end of a stream: your attempts, deaths, the big fights you beat and "

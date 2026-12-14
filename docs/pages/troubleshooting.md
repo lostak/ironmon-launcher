@@ -69,8 +69,24 @@ The tracker saves its settings when BizHawk closes, and that overwrites `Setting
 
 ## Getting the attempt log back
 
-The log is backed up to `OneDrive\Desktop\Ironmon\Attempt log backup`, with a dated copy for each of the last 30 days in `daily\`. To restore:
+The log is backed up a few seconds after every change, with a dated copy for each of the last 30 days and a snapshot zip for each of the last 14. The copies go to `OneDrive\Desktop\Ironmon\Attempt log backup` when OneDrive is set up on this PC, and to `Launcher\data\backup` when it isn't (then they're on this PC only, so download a backup now and then and keep it on another drive).
 
-1. Close the Ironmon window.
-2. Copy `attempts.json`, or a dated copy renamed to `attempts.json`, into `C:\Users\<you>\Ironmon\Launcher\data\`.
-3. Start the app again.
+To put an earlier copy back, open the **Attempt log** tab and click **Backups…** at the bottom right (or **Backups…** in the Setup check):
+
+1. Each copy is listed with its date, what kind it is and how many attempts it holds ("21 attempts, −3 vs now").
+2. Click **Put back** on the one you want, then click again to go ahead.
+3. The log as it was a moment ago is kept and listed at the top as **Your log before a restore**, so you can undo it the same way.
+
+Attempts you played after the copy was made come back from the tracker's event files. Notes and edits made after it don't. The Attempt log says what happened for a week.
+
+**Download a backup (.zip)** saves the log, its events, the launcher's settings and every in-game save and savestate as one zip, to keep on another drive or take to a new PC. To put back only the log from such a zip, drop it in the backup folder and it shows up in Backups. The zip's `README.txt` says where everything goes on a new PC.
+
+## Something's missing or a game won't start
+
+Click **Check setup…** under the game picker on the Play tab (or **Check everything** on the Getting started card). The Setup check looks at everything the launcher needs, any time, and says what's wrong and how to fix it:
+
+- **Tools:** BizHawk, the Ironmon Tracker, Randomizer ZX and Java, each on its own line. When one is missing and your copy has `Setup.bat`, **Run Setup** opens it in its own window; it asks before each download. With no Java, **Get Java** opens the Temurin download page. Original runs work without the randomizer and Java.
+- **Your ROMs:** each game with a clean ROM, a ROM that isn't a clean copy (and why), or none yet. A ROM in the wrong folder (an Emerald ROM in `ROM\FireRed`, or straight in `ROM\`) is found too: **Move it** puts a clean one in its game's folder. Nothing is deleted or written over, and a ROM that isn't clean is left where it is.
+- **Your data:** how many attempts are in your log, and where your backups go.
+
+**Copy report** copies the check as text, with your home folder shown as `%USERPROFILE%`, for asking for help. **Check again** looks again after you've fixed something.

@@ -58,8 +58,8 @@ def run():
     with _lock:
         _timer = None
         try:
-            if not os.path.isdir(ONEDRIVE):
-                return False
+            # With no OneDrive the copies go to Launcher/data/backup (DEST): the daily snapshots still guard against a
+            # damaged log or a bad edit, and the Setup check says they're on this PC only.
             log = os.path.join(core.DATA, "attempts.json")
             if os.path.exists(log) and not good_log(_read(log)):
                 log = None  # damaged: never let it replace the good copies (attempts.load sets it aside)
@@ -128,9 +128,18 @@ def soon():
             _timer.start()
 
 
+def on_onedrive():
+    """True when the backups go to OneDrive (off this PC), False when they stay in Launcher/data/backup."""
+    try:
+        return os.path.commonpath([os.path.abspath(DEST), os.path.abspath(ONEDRIVE)]) == os.path.abspath(ONEDRIVE)
+    except ValueError:  # another drive
+        return False
+
+
 def status():
     p = os.path.join(DEST, "attempts.json")
-    return {"folder": DEST, "last": int(os.path.getmtime(p)) if os.path.exists(p) else None, "nightly": last_nightly()}
+    return {"folder": DEST, "last": int(os.path.getmtime(p)) if os.path.exists(p) else None, "nightly": last_nightly(),
+            "onedrive": on_onedrive()}
 
 
 def nightly_files():
@@ -192,3 +201,123 @@ def start_nightly(every=1800):
             nightly()
             time.sleep(every)
     threading.Thread(target=loop, daemon=True, name="nightly-backup").start()
+
+
+# ---------------------------------------------------------------- Backups dialog (2026-12-14): put a copy back, or take one
+UNDO_GLOB = "attempts.before-restore-*.json"   # in Launcher/data: the log as it was before each restore
+KEEP_UNDO = 10
+
+
+def _read_point(path):
+    """The attempt log inside a backup file (a .json copy or a nightly .zip), or None."""
+    if path.lower().endswith(".zip"):
+        try:
+            with zipfile.ZipFile(path) as z:
+                return json.loads(z.read("data/attempts.json").decode("utf-8-sig"))
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            return None
+    return _read(path)
+
+
+def restore_points():
+    """Every copy of the attempt log that can be put back, newest first: the latest copy, the daily snapshots, the
+    nightly zips, and the log as it was before an earlier restore (to undo it). A copy that can't be read is left out.
+    [{id, kind, at, attempts}]: `id` is the only thing the page sends back (never a path)."""
+    found = [("latest", os.path.join(DEST, "attempts.json"))]
+    found += [("daily", p) for p in glob.glob(os.path.join(DEST, "daily", "attempts-*.json"))]
+    found += [("nightly", p) for p in glob.glob(os.path.join(DEST, "nightly", "ironmon-*.zip"))]
+    found += [("zip", p) for p in glob.glob(os.path.join(DEST, "*.zip"))]   # a downloaded backup dropped back in
+    found += [("undo", p) for p in glob.glob(os.path.join(core.DATA, UNDO_GLOB))]
+    out = []
+    for kind, path in found:
+        if not os.path.isfile(path):
+            continue
+        n = _count_cached(path)
+        if n is None:
+            continue
+        pid = "undo/" + os.path.basename(path) if kind == "undo" else \
+            os.path.relpath(path, DEST).replace(os.sep, "/")
+        out.append({"id": pid, "kind": kind, "at": int(os.path.getmtime(path)), "attempts": n,
+                    "_path": path})
+    out.sort(key=lambda p: (p["at"], p["kind"] == "latest"), reverse=True)
+    return out
+
+
+_COUNTS = {}
+
+
+def _count_cached(path):
+    """count() of the log in a backup file, or None when it can't be read; remembered by path, size and time."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_size, st.st_mtime_ns)
+    if key not in _COUNTS:
+        db = _read_point(path)
+        _COUNTS[key] = count(db) if good_log(db) else None
+    return _COUNTS[key]
+
+
+def count(db):
+    """Attempts in a log, leaving out archived ones like the Attempt log does."""
+    return sum(1 for a in db["attempts"].values() if isinstance(a, dict) and not a.get("archived"))
+
+
+def restore(point_id):
+    """Puts the attempt log back from one of restore_points(). The log as it is now is kept first (Launcher/data/
+    attempts.before-restore-<time>.json, itself a restore point, so a restore can be undone); attempts played since
+    the copy come back from the tracker's events on the next read, as after a damaged file. Raises ValueError for an
+    unknown id or a copy that can't be read. {attempts, before, kept}."""
+    from . import attempts
+    point = next((p for p in restore_points() if p["id"] == point_id), None)
+    if point is None:
+        raise ValueError("That backup isn't there any more. Open Backups again to see what can be put back.")
+    db = _read_point(point["_path"])
+    if not good_log(db):
+        raise ValueError("That backup can't be read.")
+    with attempts._lock:
+        cur = attempts.LOG_FILE
+        before = _read(cur)
+        kept = None
+        if os.path.exists(cur):
+            stem = time.strftime("attempts.before-restore-%Y%m%d-%H%M%S")
+            kept = os.path.join(core.DATA, stem + ".json")
+            n = 2
+            while os.path.exists(kept):   # two restores in one second: never write over a kept log
+                kept = os.path.join(core.DATA, f"{stem}-{n}.json")
+                n += 1
+            shutil.copy2(cur, kept)
+        db.pop("recovered", None)
+        db["recovered"] = {"at": int(time.time()), "from": point_id, "backupTime": point["at"], "manual": True,
+                           "kept": os.path.basename(kept) if kept else None}
+        db.setdefault("offsets", {})
+        core.save_json(cur, db)
+    for old in sorted(glob.glob(os.path.join(core.DATA, UNDO_GLOB)))[:-KEEP_UNDO]:
+        if old != kept:
+            os.remove(old)
+    core._log(f"attempts.json: put back from {point_id} ({count(db)} attempts) at the player's request; "
+              f"the log before it is kept as {os.path.basename(kept) if kept else '(none)'}.")
+    return {"attempts": count(db), "before": count(before) if good_log(before) else 0,
+            "kept": os.path.basename(kept) if kept else None}
+
+
+def download_zip():
+    """A backup zip to keep somewhere else (another drive, a new PC): the same files as the nightly snapshot (the log,
+    its events, the launcher's settings, every in-game save and savestate), made now. Returns the zip's bytes."""
+    import io
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for src, name in nightly_files():
+            try:
+                z.write(src, name)
+            except OSError:  # a save being written right now
+                pass
+        z.writestr("README.txt", "Ironmon Launcher backup, made " + time.strftime("%Y-%m-%d %H:%M") + ".\r\n\r\n"
+                   "data\\   the attempt log (attempts.json), its tracker events and the launcher's settings\r\n"
+                   "saves\\  the in-game saves (BizHawk SaveRAM), by system\r\n"
+                   "states\\ BizHawk savestates, by system\r\n\r\n"
+                   "To use it on another PC: close the launcher, copy what's in data\\ into Launcher\\data and what's in\r\n"
+                   "saves\\ and states\\ into the BizHawk folder, then start it again. To put back only the attempt\r\n"
+                   "log, drop this zip in the backup folder and pick it under Attempt log > Backups.\r\n")
+    return buf.getvalue()
