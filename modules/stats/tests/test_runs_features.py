@@ -570,5 +570,75 @@ class Progress(unittest.TestCase):
         self.assertEqual(compute.dashboard(rows, profile="emerald-kaizo")["overall"]["progress"]["pbs"], 3)
 
 
+class OverlayProgress(unittest.TestCase):
+    """compute.overlay_progress: the Progress chart cut down for the stream overlay, in current() (2026-12-14)."""
+
+    def rows(self, plan, profile="emerald-kaizo"):
+        recs = []
+        for n, (st, b, lv) in enumerate(plan, start=1):
+            r = rec(profile, n, st, 1, badges=b, level=lv, starter="Mudkip")
+            r["started"] += n * 3600                                         # one an hour, in order
+            r["lastSeen"] = r["started"] + 1800
+            r["ended"] = None if st == "Running" else r["lastSeen"]
+            recs.append(r)
+        return rows_of(*recs)
+
+    def test_only_what_a_column_needs(self):
+        rows = Progress().rows()
+        o = compute.overlay_progress(rows)
+        full = compute.progress(rows)
+        self.assertEqual({k: o[k] for k in ("total", "cap", "pbs", "since")}, {k: full[k] for k in ("total", "cap", "pbs", "since")})
+        self.assertEqual(set(o["runs"][0]), {"n", "status", "badges", "level", "pb", "avgBadges", "avgLevel"})
+        self.assertEqual([r["pb"] for r in o["runs"]], [r["pb"] for r in full["runs"]])
+        self.assertNotIn("starter", json.dumps(o))                         # nothing a player typed goes on stream here
+
+    def test_the_latest_30(self):
+        rows = self.rows([("Died", n // 10, 5 + n) for n in range(45)])
+        o = compute.overlay_progress(rows)
+        self.assertEqual((compute.OVERLAY_PROGRESS, len(o["runs"]), o["total"]), (30, 30, 45))
+        self.assertEqual((o["runs"][0]["n"], o["runs"][-1]["n"]), (16, 45))
+        self.assertEqual(len(compute.overlay_progress(rows, limit=10)["runs"]), 10)
+
+    def test_badges_once_a_quarter_earned_one(self):
+        early = [("Died", 0, 9)] * 7 + [("Died", 1, 15)]                    # 1 of 8 with a badge: level says more
+        self.assertEqual(compute.overlay_progress(self.rows(early))["by"], "level")
+        self.assertEqual(compute.overlay_progress(self.rows(early + [("Died", 1, 16)] * 2))["by"], "badges")   # 3 of 10
+        self.assertEqual(compute.overlay_progress(self.rows([("Won", 8, 60)] + [("Died", 0, 9)] * 3))["by"], "badges")
+
+    def test_none_like_progress(self):
+        self.assertIsNone(compute.overlay_progress([]))
+        self.assertIsNone(compute.overlay_progress(self.rows([("Running", 1, 12)])))
+
+    def test_current_carries_the_run_s_game_and_mode_only(self):
+        rows = self.rows([("Died", 0, 9), ("Died", 1, 15), ("Running", 1, 18)]) \
+            + self.rows([("Died", 3, 30)] * 4, profile="crystal-kaizo")
+        cur = compute.current(rows, state={"last": {"game": "emerald", "ruleset": "kaizo"}})
+        self.assertEqual((cur["run"]["n"], cur["progress"]["total"], cur["progress"]["cap"]), (3, 2, 8))
+        self.assertIsNone(compute.current([])["progress"])
+        first = compute.current(self.rows([("Running", 0, 5)]))
+        self.assertIsNone(first["progress"])                                 # nothing over yet
+
+    def test_the_overlay_gets_it(self):
+        db = {"version": 1, "offsets": {}, "attempts": {}}
+        for r in (rec("emerald-kaizo", 1, "Died", 1, 1, level=14), rec("emerald-kaizo", 2, "Reset", 2, level=6),
+                  rec("emerald-kaizo", 3, "Running", 3, 2, level=20)):
+            db["attempts"][r["id"]] = r
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "attempts.json")
+            with open(log, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            srv = ironstats.OverlayServer(ironstats.Stats(log, os.path.join(d, "s.json"), os.path.join(d, "t.json")), port=0)
+            url = srv.start()
+            try:
+                with urllib.request.urlopen(url + "api/current", timeout=5) as r:
+                    p = json.load(r)["progress"]
+                self.assertEqual([(x["n"], x["status"], x["pb"]) for x in p["runs"]], [(1, "Died", True), (2, "Reset", False)])
+                self.assertEqual((p["pbs"], p["since"], p["by"]), (1, 1, "badges"))
+                with urllib.request.urlopen(url + "?progress=0", timeout=5) as r:
+                    self.assertIn(b"function progHtml(p, r, isBest)", r.read())
+            finally:
+                srv.stop()
+
+
 if __name__ == "__main__":
     unittest.main()

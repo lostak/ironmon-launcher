@@ -8,6 +8,17 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-overlay-progress", "title": "New since you last played", "items": [
+        {"title": "Progress on stream",
+         "text": "The stream overlay card now shows your last 30 attempts as a small Progress chart under your best run: "
+                 "new bests in gold, wins green, the run you're playing now as an outlined column at the end, and a "
+                 "line for the average of your last 5. The bar layout shows a smaller strip when there's room. Add "
+                 "&progress=0 to the overlay address to leave it out.", "tab": "stats"},
+        {"title": "A clear background on stream",
+         "text": "The overlay address with bg=transparent is now see-through all around the card, where it used to "
+                 "leave a dark box over the game. Make an OBS scene again for a card tall enough for the new chart.",
+         "tab": "stats"},
+    ]},
     {"id": "2026-12-12-progress", "title": "New since you last played", "items": [
         {"title": "Progress chart",
          "text": "A Progress chart on the Stats tab: every attempt side by side, oldest on the left, as a column of "
