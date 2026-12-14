@@ -1,7 +1,9 @@
 """Local HTTP server: the stream overlay page plus a small JSON API. Binds to 127.0.0.1 only.
 
 GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent  &scale=1.25  &next=0 (no Up next)
-                       &progress=0 (no Progress strip; =badges or =level picks what it measures))
+                       &progress=0 (no Progress strip; =badges or =level picks what it measures)  &cheer=0 (no
+                       celebration of a big win)  &show=stream (the Stream recap card instead of the run, for an
+                       ending scene))
 GET  /api/current      current run, attempt number, best for that game+mode, today's tally
 GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<unix>)
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
@@ -10,6 +12,7 @@ GET  /api/chart/<name>.svg   deathsByLocation | deathsByBadge | endedAfter as an
                             ?w=320 lays it out 320 wide (260-1200; default 500)
 GET  /api/achievements every achievement, unlocked or not, with progress
 GET  /api/replay       one attempt's timeline of moments (?id=<attempt id>; default: the latest attempt)
+GET  /api/session      the latest stretch of play (no break over 2 hours), for the Stream recap card; null with none
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
 POST /api/live         JSON with fresher values for the current run (profile, n, lead, level, hp, maxHp, badges, location)
 DELETE /api/live       forget pushed values
@@ -67,6 +70,16 @@ class Stats:
 
     def achievements(self):
         return _ach.achievements(self.rows())
+
+    def session(self):
+        """The latest stretch of play for the overlay's Stream recap card (compute.stream_session), with the run going
+        now brought up to date from the pushed live values like current()."""
+        rows, live = self.rows(), self.live or {}
+        if live.get("profile") and live.get("n") is not None:
+            fresh = {k: live[k] for k in ("level", "badges", "playtime", "status") if live.get(k) is not None}
+            rows = [{**r, **fresh} if r.get("status") == "Running" and r.get("profile") == live["profile"]
+                    and r.get("n") == live["n"] else r for r in rows]
+        return compute.stream_session(rows)
 
     def replay(self, rec_id=None):
         """The replay of an attempt; no id: the latest one. None for an unknown id."""
@@ -169,6 +182,8 @@ def make_handler(stats):
                     return self.send(200, rp) if rp else self.send(404, {"error": "no such attempt"})
                 if u.path == "/api/theme":
                     return self.send(200, stats.theme())
+                if u.path == "/api/session":
+                    return self.send(200, stats.session())
                 return self.send(404, {"error": "not found"})
             except Exception as e:  # never kill the server over one bad request
                 return self.send(500, {"error": str(e)})

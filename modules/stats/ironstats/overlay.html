@@ -53,6 +53,10 @@ html.clear,html.clear body{background:transparent}
 .pbs{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--em2)}
 .pbs span{color:var(--ink);letter-spacing:.02em;text-transform:none;font-weight:600}
 .pbs.ach{color:var(--gold)}
+/* at most two lines of new PBs and one of achievements, so the card keeps its 560 x 440 Browser Source (fitCard) */
+.pbs{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pbs.ach,.card.fit-pb .pbs{-webkit-line-clamp:1}
+.card.fit-where .where,.card.fit-cap .prog .row{display:none}
 .card.flash{animation:pbflash .5s steps(2) 6}
 @keyframes pbflash{50%{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--em2),0 0 0 6px var(--bar),0 0 30px 10px color-mix(in srgb,var(--em2) 60%,transparent)}}
 /* Up next: the run's next big fight and your record against it (?next=0 leaves it out) */
@@ -118,6 +122,16 @@ html.clear,html.clear body{background:transparent}
 /* while it shows, the card keeps its size in OBS: Up next (the next fight is a few seconds away), Where and Progress
    step aside and come back after it */
 .card.cheering .next,.card.cheering .where,.card.cheering .prog{display:none}
+/* Stream recap (?show=stream, compute.stream_session): the latest stretch of play as one card for an ending scene */
+.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:6px;margin:2px 0 10px}
+.sgrid div{background:var(--bar);border:2px solid var(--line);padding:5px 4px 4px;text-align:center}
+.sgrid .num{display:block;font-size:22px;font-weight:800;line-height:1.1;white-space:nowrap}
+.sgrid small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-top:2px}
+.sgrid .g .num{color:var(--gold)}.sgrid .d .num{color:var(--red)}
+.srow .lbl{width:78px;white-space:nowrap}
+.srow .who{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .who b{font-weight:800}.srow .who .m{color:var(--mute)}
+.stag{margin-left:auto;flex:none}
 .recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
@@ -148,6 +162,11 @@ body.bar .cheer .who{margin:0;max-width:240px}
 body.bar .cheer .chips{margin:0;flex-wrap:nowrap}
 body.bar .cheer .chip.rec,body.bar .cheer .spark{display:none}
 body.bar.no-best .best,body.bar.no-chips .cheer .chips{display:none}
+/* the Stream recap as a bar: the title, the four numbers and the best run on one line, then the Progress strip */
+body.bar .sgrid{margin:0;display:flex;gap:6px}
+body.bar .sgrid div{display:flex;align-items:baseline;gap:5px;padding:2px 7px}
+body.bar .sgrid .num{font-size:17px}body.bar .sgrid small{margin:0}
+body.bar .srow .who{max-width:340px}
 </style>
 </head>
 <body>
@@ -165,6 +184,8 @@ const SHOW_PROG = !["0", "off", "no", "false"].includes(PROG_OPT);
 // most), and ?cheer=show keeps showing the run's latest one (or a made-up one marked Preview) to place the card in OBS
 const CHEER_OPT = (q.get("cheer") || "").toLowerCase();
 const CHEER_SHOW = CHEER_OPT === "show";
+// ?show=stream: the Stream recap card (the latest stretch of play, /api/session) instead of the run, for an ending scene
+const SHOW_STREAM = ["stream", "session"].includes((q.get("show") || "").toLowerCase());
 const CHEER_S = ["0", "off", "no", "false"].includes(CHEER_OPT) ? 0 : +CHEER_OPT > 0 ? Math.min(+CHEER_OPT, 120) : 12;
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -226,7 +247,7 @@ function progScale(p, by, live) {
   const top = won ? cap + 1 : Math.min(cap, most + 1);
   return {top, val: r => r.status === "Won" ? top : Math.min(r.badges || 0, cap), avg: r => r.avgBadges};
 }
-function progHtml(p, r, isBest) {
+function progHtml(p, r, isBest, caption) {
   if (!SHOW_PROG || !p || !(p.runs || []).length) return "";
   const by = PROG_OPT === "level" || PROG_OPT === "badges" ? PROG_OPT : p.by === "level" ? "level" : "badges";
   const live = r && r.status === "Running" ? {status: "Running", badges: r.badges || 0, level: r.level || 0, now: true} : null;
@@ -238,7 +259,7 @@ function progHtml(p, r, isBest) {
   const col = x => `<span class="pc ${esc(x.status)}${x.pb || (x.now && isBest) ? " pb" : ""}${x.now ? " now" : ""}">`
     + `<i style="height:${(100 - y(sc.val(x))).toFixed(2)}%"></i></span>`;
   return `<div class="prog"><div class="row"><span class="lbl">Progress</span>`
-    + `<span class="pn">${shown} &middot; <b class="g">${esc(p.pbs)}</b> new best${p.pbs === 1 ? "" : "s"}${since}</span></div>`
+    + `<span class="pn">${caption || `${shown} &middot; <b class="g">${esc(p.pbs)}</b> new best${p.pbs === 1 ? "" : "s"}${since}`}</span></div>`
     + `<div class="pplot"><div class="pin" style="--n:${n}"><div class="pcols">${cols.map(col).join("")}</div>`
     + (pts.length > 1 ? `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}"/></svg>` : "")
     + `</div></div></div>`;
@@ -283,6 +304,62 @@ function fitBar() {
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) b.classList.add(cls);
 }
 addEventListener("resize", fitBar);
+// The card in its Browser Source (560 x 440 at scale 1): when every line shows and a long one wraps it could run past
+// the bottom, so it leaves out what matters least, in turn: Where, the second line of new PBs, Progress's caption.
+function fitCard() {
+  const card = document.getElementById("card");
+  if (document.body.classList.contains("bar") || !card) return;
+  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"]];
+  card.classList.remove(...steps.map(x => x[1]));
+  const over = () => card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5;   // + the 6 px stepped border
+  for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) card.classList.add(cls);
+}
+addEventListener("resize", fitCard);
+// The Stream recap (?show=stream): the latest stretch of play (no break over 2 hours, compute.stream_session), for an
+// ending scene or a "last stream" card: how many attempts, deaths, big fights won and how long, the best run, new PBs,
+// bosses beaten for the first time, who ended the most runs and the stream's attempts as a Progress strip.
+const hm = t => new Date(t * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+function span(sec) {
+  const m = Math.max(0, Math.round(sec / 60));
+  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
+}
+function streamHtml(s) {
+  const day = new Date(s.start * 1000).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+  const when = s.live ? `Since ${hm(s.start)}` : `${day} &middot; ${hm(s.start)}&ndash;${hm(s.end)}`;
+  const games = s.games.length > 1 ? `${s.games.length} games` : esc(s.games[0] ? s.games[0].name : "");
+  const cells = [["Attempts", s.attempts, ""], s.wins ? ["Wins", s.wins, "g"] : ["Deaths", s.deaths, "d"],
+                 ["Boss wins", s.bossWins, "g"], ["Played", span(s.end - s.start), ""]];
+  const b = s.best;
+  const where = !b ? "" : b.status === "Won" ? "<b>Won!</b>"
+    : [`<b>${esc(b.badges || 0)}</b> badge${b.badges === 1 ? "" : "s"}`, b.furthest ? esc(b.furthest) : "",
+       b.level ? `Lv ${esc(b.level)}` : ""].filter(Boolean).join(" &middot; ");
+  const bestRow = b ? `<div class="row srow"><span class="lbl">Best</span><span class="who"><span class="m mono">#${esc(b.n)}</span> ${where}`
+    + `${b.starter ? ` <span class="m">&middot; ${esc(b.starter)}</span>` : ""}${s.games.length > 1 ? ` <span class="m">(${esc(b.gameName)})</span>` : ""}</span>`
+    + (b.status === "Won" || b.status === "Running" ? `<span class="stag">${statusTag(b, false)}</span>` : "") + `</div>` : "";
+  // the first record of each game and mode in full ("Furthest run 3 badges · Leader Wattson (was 2 badges)"), the rest by name
+  const recs = s.pbs.map(g => { const [x, ...more] = g.records;
+    return `${esc(x.label)} ${esc(x.text)}${x.previousText ? ` (was ${esc(x.previousText)})` : ""}`
+      + (more.length ? `; also ${more.map(m => esc(m.label.toLowerCase())).join(", ")}` : ""); });
+  const pbs = recs.length ? `<div class="pbs hide-bar">New PB! <span>${recs.join(" &middot; ")}</span></div>` : "";
+  const firsts = s.firsts.length ? `<div class="pbs ach hide-bar">First time beating <span>${s.firsts.map(f => esc(f.name)).join(" &middot; ")}</span></div>` : "";
+  const killers = s.killers.length ? `<div class="row srow hide-bar"><span class="lbl">Ended by</span><span class="who">`
+    + s.killers.slice(0, 2).map(k => `${esc(k.name)} <span class="m">&times;${esc(k.count)}</span>`).join(" &middot; ") + `</span></div>` : "";
+  const p = s.progress, live = p && p.running && s.running ? s.running : null;
+  // the run going now counts as a new best once it's the furthest ever (its column is gold-edged, like the run card's)
+  const livePb = !!live && s.pbs.some(g => g.records.some(x => x.id === "furthest" && x.attempt && x.attempt.id === live.id));
+  const nb = p ? p.pbs + (livePb ? 1 : 0) : 0;
+  const cap = p ? `${p.total} run${p.total === 1 ? "" : "s"} over${live ? " + 1 going" : ""} &middot; <b class="g">${esc(nb)}</b> new best${nb === 1 ? "" : "s"}` : "";
+  return `<div class="top"><span class="tw"><span class="title">${s.live ? "This stream" : "Last stream"}</span>`
+    + `<span class="setup">${games} &middot; ${when}</span></span>`
+    + (s.live && s.running && !(b && b.id === s.running.id) ? `<span class="att"><span class="tag run">Live</span></span>` : "") + `</div>`
+    + `<div class="sgrid">${cells.map(([l, v, c]) => `<div class="${c}"><span class="num">${esc(v)}</span><small>${l}</small></div>`).join("")}</div>`
+    + bestRow + pbs + firsts + killers + progHtml(p, live, livePb, cap);
+}
+function renderStream(s) {
+  const card = document.getElementById("card");
+  card.innerHTML = s && s.attempts ? streamHtml(s) : `<div class="empty">No attempts logged yet</div>`;
+  fitBar(); fitCard();
+}
 function render(d) {
   const r = d.run, card = document.getElementById("card");
   if (!r) { card.innerHTML = `<div class="empty">No attempts logged yet</div>`; return; }
@@ -310,7 +387,7 @@ function render(d) {
     <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
       <span>Deaths <span class="num">${d.totals.deaths}</span></span>
       <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
-  fitBar();
+  fitBar(); fitCard();
 }
 // "New PB!" flashes the card once for each record the run breaks, and so does each achievement it unlocks.
 let pbSeen = null;
@@ -341,6 +418,7 @@ function renderRecap(c) {
 }
 async function tick() {
   try {
+    if (SHOW_STREAM) return renderStream(await (await fetch("/api/session", {cache: "no-store"})).json());
     if (RECAP_SHOW) {
       const res = await fetch("/api/recap", {cache: "no-store"});
       const c = res.ok ? await res.json() : null;

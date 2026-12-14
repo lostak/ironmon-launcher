@@ -88,7 +88,20 @@ You never need to type an address by hand, but these are the options the switche
 | `progress=0` | No Progress strip (`progress=level` or `progress=badges` picks what its columns measure; by default badges once a quarter of the runs drawn earned one, level before that) |
 | `recap=0` | No recap card when a run ends (`recap=40` shows it for 40 seconds instead of 25) |
 | `cheer=0` | No celebration when the run beats a big fight (`cheer=20` shows it for 20 seconds instead of 12; `cheer=show` keeps it up, to place the card in OBS) |
+| `show=stream` | The **Stream recap** card instead of the run (see below) |
 
 Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
+
+The card keeps to its 560 × 440 Browser Source with every line showing: a **New PB** line stops at two lines and an achievement line at one, and if a long line still doesn't fit (a Custom run's setup under the title, say) the card leaves out **Where**, then the second PB line, then Progress's caption.
+
+### Stream recap
+
+A second card for the end of a stream (or a "last time" card at the start of the next one): **This stream** with your attempts, deaths, the big fights you beat and how long you played, your **best run**, any **New PB** you set, the bosses you beat for the **first time ever**, the trainers that ended the most runs, and the stream's attempts as a Progress strip. A stream is everything since your last break of 2 hours or more, so a stream past midnight is one stream. Once you've stopped for 2 hours it says **Last stream** with the date and times.
+
+In the Stream overlay panel, **Show the recap** puts it in the preview, and its own address is under the overlay's, with a **Copy** button: add it as a second **Browser Source** (560 × 440, bigger with Size) in your ending scene. **Make an OBS scene** adds it to the Ironmon scene, hidden in the middle of the screen: tick it on when you wrap up.
+
+### Text sources
+
+Stream mode keeps a few one-line text files up to date in `data\stream\` for OBS **Text** sources ("Read from file"): `attempt.txt`, `deaths.txt`, `best.txt`, `run.txt`, `next.txt` (who's up next and your record) and `cheer.txt`, which holds the celebration for about 20 seconds after a big win ("Badge 3: Leader Wattson defeated! First time ever, furthest ever") and is empty the rest of the time. **Make an OBS scene** adds them as hidden Text sources.
 
 The overlay only works on this PC, and only while it's turned on. Turn it off from the same panel. It updates whenever the tracker logs something, such as a level-up, a badge or a battle.
