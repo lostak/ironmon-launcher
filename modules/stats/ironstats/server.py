@@ -1,6 +1,7 @@
 """Local HTTP server: the stream overlay page plus a small JSON API. Binds to 127.0.0.1 only.
 
-GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent  &scale=1.25  &next=0 (no Up next))
+GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent  &scale=1.25  &next=0 (no Up next)
+                       &progress=0 (no Progress strip; =badges or =level picks what it measures))
 GET  /api/current      current run, attempt number, best for that game+mode, today's tally
 GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<unix>)
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)

@@ -73,7 +73,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 
 | route | returns |
 |---|---|
-| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5` |
+| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0` |
 | `GET /api/current` | `current()` below |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/achievements` | `achievements()` below |
@@ -131,6 +131,10 @@ Killer Pokemon drop the "(Lv N)" suffix so the same species groups together.
 (`{id, n, status, ended}` of the latest run of that game and ruleset to end, still there after the next attempt starts).
 `nextBoss` (compute.next_boss) is the running attempt's next big fight and your record against it in that game and
 mode: `{label: "Badge 2" | "Elite Four" | "Champion", name, badge, won, lost, fights, winRate}`, or null.
+`progress` (compute.overlay_progress) is the Progress chart cut down for the overlay: `{runs: [{n, status, badges, level,
+pb, avgBadges, avgLevel}], total, cap, pbs, since, by}`, the latest 30 attempts of the run's game and mode that are
+over (`total` counts them all), `by` `"badges"` once a quarter of those earned one (or won) and `"level"` before; null
+until an attempt is over.
 
 ### Custom setups
 
@@ -231,6 +235,13 @@ While a run is going an "Up next" row (`nextBoss` from `/api/current`) names the
 Elite Four and the champion, with your record against them in this game and mode ("13–5 · 72%", coloured like
 an HP bar) or "First time". It's left out with no run going, no boss left to name, or `?next=0`; the bar layout also
 leaves it out when it would push the strip past the edge of the Browser Source.
+Under the best line a **Progress** strip (`progress` from `/api/current`) draws those attempts as columns of how far each
+got (gold and a dot for a new best, green a win, grey a reset, red a death), the run going now as an outlined column at the
+right end (gold-edged while `isBest`), and the average of the last 5 as a line, with "Last 30 · 8 new bests · newest 3
+runs ago" above it. 50 px tall and at most 18 px a column, so it reads at stream size. `?progress=0` leaves it out and
+`?progress=badges` / `=level` picks the measure. The bar shows the latest 20 as a small strip with no caption and drops
+it first (before Up next) when the strip would run past the edge. `?bg=transparent` clears the page's own background
+as well as the body's, so only the card covers the game.
 
 ## CLI
 

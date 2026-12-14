@@ -297,6 +297,24 @@ def progress(rows, limit=PROGRESS_SHOWN, window=PROGRESS_AVG):
     return {"runs": out[-limit:], "total": len(out), "cap": _badge_cap(done[0]), "pbs": pbs, "since": since}
 
 
+OVERLAY_PROGRESS = 30   # attempts the stream overlay's Progress strip draws (the latest)
+
+
+def overlay_progress(rows, limit=OVERLAY_PROGRESS):
+    """The Progress chart cut down for the stream overlay (current()["progress"]): the latest `limit` attempts that are
+    over, with only what a column needs, and "by": what the columns measure, "badges" once a quarter of the attempts
+    drawn earned one (or won) and "level" before that, like the Stats tab's chart with no pick. None like progress().
+    {"runs": [{"n", "status", "badges", "level", "pb", "avgBadges", "avgLevel"}], "total", "cap", "pbs", "since", "by"}"""
+    p = progress(rows, limit=limit)
+    if not p:
+        return None
+    keep = ("n", "status", "badges", "level", "pb", "avgBadges", "avgLevel")
+    runs = [{k: r.get(k) for k in keep} for r in p["runs"]]
+    got = sum(1 for r in runs if r["badges"] or r["status"] == "Won")
+    return {**{k: p[k] for k in ("total", "cap", "pbs", "since")}, "runs": runs,
+            "by": "badges" if got * 4 >= len(runs) else "level"}
+
+
 # ---------------------------------------------------------------- boss record
 BOSS_GROUPS = ("Gym", "Elite 4", "Rival", "Boss")   # the tracker's big fights (attempts.MILESTONE_GROUPS)
 # A death to a trainer whose name starts with one of these is a big fight even before any run has beaten it (older
@@ -602,6 +620,8 @@ def current(rows, state=None, live=None, now=None):
         # the run's next big fight and your record against it (the Play tab's "Up next" line)
         "nextBoss": next_boss(same, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
         if run else None,
+        # every attempt of this game and mode that's over, for the overlay's Progress strip (overlay_progress)
+        "progress": overlay_progress(same) if run else None,
         "isBest": bool(run and best and run.get("id") == best.get("id") and progress_key(run) > (0, 0, 0, 0, 0)),
         "totals": {"attempts": len(same), "wins": sum(r.get("status") == "Won" for r in same),
                    "deaths": sum(r.get("status") == "Died" for r in same)},

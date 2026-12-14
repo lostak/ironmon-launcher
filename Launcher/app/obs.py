@@ -15,7 +15,8 @@ from . import core
 CANVAS = (1920, 1080)
 # The card's Browser Source. 240 tall cut off its footer once the HP row (or Up next, or a New PB line) showed:
 # the card is about 260 tall in a run with HP and Up next, and up to about 340 with a New PB and an achievement line.
-CARD = (560, 360)
+# The Progress strip (2026-12-14) adds about 80: up to about 420 with every line showing.
+CARD = (560, 440)
 FILE_NAME = "Ironmon OBS scene.json"
 
 
@@ -50,7 +51,7 @@ def collection(overlay_url, text_files):
         "cursor": False, "client_area": True})
     card = _source("browser_source", "Ironmon overlay card", {
         "url": overlay_url, "width": CARD[0], "height": CARD[1], "fps": 30, "reroute_audio": False,
-        "shutdown": False, "restart_when_active": False, "css": "body { background-color: rgba(0,0,0,0); }"})
+        "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {

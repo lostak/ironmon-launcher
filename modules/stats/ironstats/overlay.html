@@ -12,7 +12,9 @@
 }
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--bg);color:var(--ink);font:15px/1.35 "Segoe UI",system-ui,sans-serif}
-body.clear{background:transparent}
+/* ?bg=transparent: the page itself as well as the body, or the page's own background (html) still paints the whole
+   Browser Source dark around the card */
+html.clear,html.clear body{background:transparent}
 .num,.mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-variant-numeric:tabular-nums}
 .wrap{padding:12px;transform:scale(var(--scale));transform-origin:top left;width:max-content}
 
@@ -60,6 +62,28 @@ body.clear{background:transparent}
 .rec{flex:none;font-weight:800;font-size:14px;padding:1px 7px;border:2px solid currentColor;white-space:nowrap;
   font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .rec.g{color:#7ed36f} .rec.y{color:var(--gold)} .rec.r{color:var(--red)} .rec.m{color:var(--mute);font-weight:700}
+/* Progress: the latest attempts that are over as columns of how far they got (the Stats tab's Progress chart, cut down
+   for stream size): gold with a dot for a new best, green a win, grey a reset, red a death, the run going now as an
+   outlined column at the right end, and the average of the last 5 as a line. ?progress=0 leaves it out. */
+.prog{margin-top:10px;padding-top:8px;border-top:2px dashed var(--line)}
+.prog .row{margin:0 0 6px}.prog .lbl{width:auto}
+.prog .pn{flex:1;min-width:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.prog .pn b{color:var(--ink);font-weight:800}.prog .pn b.g{color:var(--gold)}
+.pplot{position:relative;height:50px;border-bottom:2px solid var(--line)}
+.pin{position:absolute;top:0;bottom:0;right:0;width:min(100%,calc(var(--n) * 18px))}   /* a few attempts: right-aligned, no wider than 18 px */
+.pcols{position:absolute;inset:0;display:flex;align-items:flex-end}
+.pc{flex:1 1 0;height:100%;padding:0 1px;display:flex;align-items:flex-end;position:relative}
+.pc i{display:block;width:100%;min-height:3px;background:color-mix(in srgb,var(--red) 80%,var(--panel))}
+.pc.Won i{background:#7ed36f}.pc.Reset i{background:color-mix(in srgb,var(--mute) 50%,var(--panel))}
+.pc.pb:not(.Won) i{background:var(--gold);box-shadow:0 0 6px color-mix(in srgb,var(--gold) 60%,transparent)}
+.pc.pb i::before{content:"";position:absolute;left:50%;width:6px;height:6px;margin:-10px 0 0 -3px;border-radius:50%;background:var(--gold)}
+.pc.now i,.pc.now.pb:not(.Won) i{background:color-mix(in srgb,var(--em) 25%,transparent);box-shadow:inset 0 0 0 2px var(--em2);
+  animation:pnow 1.6s ease-in-out infinite}
+.pc.now.pb:not(.Won) i{background:color-mix(in srgb,var(--gold) 25%,transparent);box-shadow:inset 0 0 0 2px var(--gold)}
+@keyframes pnow{50%{opacity:.55}}
+.pplot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pplot polyline{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;
+  filter:drop-shadow(0 0 1.5px var(--bar))}
 .recap h2{font-size:17px;margin:2px 0 8px;line-height:1.25}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
@@ -74,16 +98,27 @@ body.bar .best{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed v
 body.bar .foot,body.bar .hide-bar{display:none}
 body.bar .next .who{flex:none;max-width:260px}
 body.bar.no-next .next{display:none}
+/* the bar's Progress is a small strip of the latest 20 columns, no caption or line; it goes first when space runs out */
+body.bar .prog{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed var(--line)}
+body.bar .prog .row,body.bar .pplot svg{display:none}
+body.bar .pplot{width:120px;height:28px}
+body.bar .pc:nth-last-child(n+21){display:none}
+body.bar .pin{width:min(100%,calc(min(var(--n),20) * 8px))}
+body.bar .pc.pb i::before{display:none}
+body.bar.no-prog .prog{display:none}
 </style>
 </head>
 <body>
 <div class="wrap"><div class="card" id="card"><div class="empty">Waiting for the attempt log...</div></div></div>
 <script>
 const q = new URLSearchParams(location.search);
-if (q.get("bg") === "transparent") document.body.classList.add("clear");
+if (q.get("bg") === "transparent") document.documentElement.classList.add("clear");
 if (q.get("layout") === "bar") document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
 const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
+// ?progress=0 (or off) leaves the Progress strip out; ?progress=badges or =level picks what its columns measure
+const PROG_OPT = (q.get("progress") || "").toLowerCase();
+const SHOW_PROG = !["0", "off", "no", "false"].includes(PROG_OPT);
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pips = (n, max) => {
@@ -129,13 +164,46 @@ function nextHtml(n, r) {
     ? `<span class="sub hide-bar">${esc(n.label)}</span>` : "";
   return `<div class="row next"><span class="lbl">Up next</span><span class="who"><b>${esc(n.name)}</b>${sub}</span>${rec}</div>`;
 }
-// The bar is one line: when Up next would push it past the edge of the Browser Source, it leaves Up next out.
+// Progress (compute.overlay_progress): the latest attempts of this game and mode that are over, oldest on the left, as
+// columns of how far each got, by badges (a win on a row of its own at the top) or by level, whichever the server
+// picked ("by") unless ?progress= names one. The run going now is an outlined column at the right end, gold-edged
+// while it's your best. The line is the average of the last 5, column i's point at x = i + 0.5 of n, like the
+// launcher's chart. Nothing until an attempt is over.
+function progScale(p, by, live) {
+  const runs = live ? [...p.runs, live] : p.runs, cap = p.cap || 8;
+  if (by === "level") {
+    const top = Math.max(10, Math.ceil(Math.max(0, ...runs.map(r => r.level || 0)) / 10) * 10);
+    return {top, val: r => r.level || 0, avg: r => r.avgLevel};
+  }
+  const won = runs.some(r => r.status === "Won"), most = Math.max(0, ...runs.map(r => r.badges || 0));
+  const top = won ? cap + 1 : Math.min(cap, most + 1);
+  return {top, val: r => r.status === "Won" ? top : Math.min(r.badges || 0, cap), avg: r => r.avgBadges};
+}
+function progHtml(p, r, isBest) {
+  if (!SHOW_PROG || !p || !(p.runs || []).length) return "";
+  const by = PROG_OPT === "level" || PROG_OPT === "badges" ? PROG_OPT : p.by === "level" ? "level" : "badges";
+  const live = r && r.status === "Running" ? {status: "Running", badges: r.badges || 0, level: r.level || 0, now: true} : null;
+  const sc = progScale(p, by, live), cols = live ? [...p.runs, live] : p.runs, n = cols.length;
+  const y = v => 100 - Math.min(v, sc.top) / sc.top * 100;
+  const pts = p.runs.map((x, i) => [i, sc.avg(x)]).filter(([, v]) => v != null).map(([i, v]) => `${i + .5},${y(v).toFixed(2)}`);
+  const shown = p.total > p.runs.length ? `Last ${p.runs.length}` : `${p.total} run${p.total === 1 ? "" : "s"}`;
+  const since = !p.pbs ? "" : p.since ? ` &middot; newest <b>${esc(p.since)}</b> run${p.since === 1 ? "" : "s"} ago` : " &middot; newest: last run";
+  const col = x => `<span class="pc ${esc(x.status)}${x.pb || (x.now && isBest) ? " pb" : ""}${x.now ? " now" : ""}">`
+    + `<i style="height:${(100 - y(sc.val(x))).toFixed(2)}%"></i></span>`;
+  return `<div class="prog"><div class="row"><span class="lbl">Progress</span>`
+    + `<span class="pn">${shown} &middot; <b class="g">${esc(p.pbs)}</b> new best${p.pbs === 1 ? "" : "s"}${since}</span></div>`
+    + `<div class="pplot"><div class="pin" style="--n:${n}"><div class="pcols">${cols.map(col).join("")}</div>`
+    + (pts.length > 1 ? `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}"/></svg>` : "")
+    + `</div></div></div>`;
+}
+// The bar is one line: when it would run past the edge of the Browser Source it leaves Progress out, then Up next.
 function fitBar() {
   const b = document.body;
   if (!b.classList.contains("bar")) return;
-  b.classList.remove("no-next");
-  const card = document.getElementById("card");
-  if (card.querySelector(".next") && card.getBoundingClientRect().right > innerWidth + 0.5) b.classList.add("no-next");
+  b.classList.remove("no-next", "no-prog");
+  const card = document.getElementById("card"), over = () => card.getBoundingClientRect().right > innerWidth + 0.5;
+  if (card.querySelector(".prog") && over()) b.classList.add("no-prog");
+  if (card.querySelector(".next") && over()) b.classList.add("no-next");
 }
 addEventListener("resize", fitBar);
 function render(d) {
@@ -157,6 +225,7 @@ function render(d) {
     ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
     ${d.newAchievements && d.newAchievements.length ? `<div class="pbs ach hide-bar">Unlocked <span>${d.newAchievements.map(a => esc(a.name)).join(" &middot; ")}</span></div>` : ""}
     <div class="best">${bestLine(d.best)}</div>
+    ${progHtml(d.progress, r, d.isBest)}
     <div class="foot"><span>Today <span class="num">${d.today.attempts}</span></span>
       <span>Deaths <span class="num">${d.totals.deaths}</span></span>
       <span>Wins <span class="num">${d.totals.wins}</span></span></div>`;
