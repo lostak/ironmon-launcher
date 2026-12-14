@@ -468,9 +468,14 @@
     "keys",
     "randomizer failed",
     "java",
+    "memory",
     "overlay",
     "restore",
-    "backup"
+    "backup",
+    "new pc",
+    "backup zip",
+    "import",
+    "undo restore"
    ],
    "file": "pages/troubleshooting.md",
    "summary": "Usually it's busy, not broken. Give it up to a minute before you do anything.",
@@ -533,6 +538,11 @@
     {
      "id": "getting-the-attempt-log-back",
      "title": "Getting the attempt log back",
+     "level": 2
+    },
+    {
+     "id": "moving-to-a-new-pc-or-restoring-a-backup-zip",
+     "title": "Moving to a new PC, or restoring a backup zip",
      "level": 2
     },
     {
@@ -1153,6 +1163,7 @@
   "log.cause": "stats-and-overlay#attempt-log-tab",
   "log.backup": "stats-and-overlay#backups",
   "log.restore": "troubleshooting#getting-the-attempt-log-back",
+  "log.importzip": "troubleshooting#moving-to-a-new-pc-or-restoring-a-backup-zip",
   "stats": "stats-and-overlay#stats-tab",
   "stats.overlay": "stats-and-overlay#stream-overlay",
   "mods": "mods",

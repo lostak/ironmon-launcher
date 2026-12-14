@@ -31,7 +31,7 @@ Gym Leaders, the Elite Four, your rival and other bosses you beat are listed as 
 
 The attempt log is copied to `OneDrive\Desktop\Ironmon\Attempt log backup` about 20 seconds after each change, and a dated copy is kept for each of the last 30 days. The latest in-game save of every game goes there too, in `saves\`. With no OneDrive on this PC the copies go to `Launcher\data\backup` instead, and the line at the bottom of the log says "on this PC only". **Open backup folder** at the bottom of the log goes there.
 
-**Backups…** next to it lists every copy of your log with its date and attempt count: **Put back** makes one your log again (the log as it was is kept, so you can undo it), and **Download a backup (.zip)** saves everything as one zip to keep somewhere else. See [Getting the attempt log back](troubleshooting.md#getting-the-attempt-log-back).
+**Backups…** next to it lists every copy of your log with its date and attempt count: **Put back** makes one your log again (the log as it was is kept, so you can undo it), **Download a backup (.zip)** saves everything as one zip to keep somewhere else, and **Restore from a backup zip…** brings such a zip back (on a new PC, say): it shows what's in it first, and what it writes over is kept so you can undo it. See [Getting the attempt log back](troubleshooting.md#getting-the-attempt-log-back) and [Moving to a new PC](troubleshooting.md#moving-to-a-new-pc-or-restoring-a-backup-zip).
 
 ## Today and the Day recap
 

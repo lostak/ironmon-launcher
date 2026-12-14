@@ -776,6 +776,28 @@ class Handler(BaseHTTPRequestHandler):
                 attempts.ingest()  # attempts played since the copy come back from the tracker's events now
                 res["now"] = backup.count(attempts.load())
                 return self.send(200, res)
+            if u.path == "/api/backup/import/inspect":  # {file: data URL, name}: check a backup zip, change nothing
+                import base64
+                try:
+                    data = base64.b64decode(str(b.get("file") or "").split(",")[-1], validate=True)
+                except ValueError:
+                    raise BadRequest("That file couldn't be read.")
+                try:
+                    return self.send(200, backup.inspect_upload(data, b.get("name")))
+                except backup.ImportProblem as e:
+                    raise BadRequest(str(e))
+            if u.path == "/api/backup/import":  # {token, parts}: restore what /inspect checked (the files it changes kept)
+                try:
+                    res = backup.import_pending(b.get("token"), [p for p in (b.get("parts") or []) if isinstance(p, str)])
+                except backup.ImportProblem as e:
+                    return self.send(409, {"error": str(e)})
+                attempts.ingest()
+                res["now"] = backup.count(attempts.load())
+                backup.soon()   # the restored log and saves go to the backup folder too
+                return self.send(200, res)
+            if u.path == "/api/backup/import/cancel":  # the dialog was closed: forget the zip that was checked
+                backup.discard_pending()
+                return self.send(200, {"ok": True})
             if u.path == "/api/backup/now":  # the log, the saves and today's snapshot zip, right away
                 backup.run()
                 path = backup.nightly(force=True)

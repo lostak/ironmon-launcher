@@ -404,20 +404,106 @@ def write_rnqs(path, settings_string):
     return path
 
 
+RANDOMIZER_HEAPS = ("4608M", "2048M", "1024M")   # Java's memory for the randomizer: less, when a PC can't spare it
+RANDOMIZER_TIMEOUT = 600                          # seconds: a seed takes under a minute; a hung Java is stopped
+
+# (words in the randomizer's output, what went wrong, what to do), first match wins. Plain words for the errors players
+# actually hit (2026-12-14: the bare last lines of a Java error told nobody what to do).
+RANDOMIZER_PROBLEMS = (
+    (("could not reserve enough space", "invalid maximum heap size", "too small initial heap",
+      "error occurred during initialization of vm"),
+     "Java couldn't set aside enough memory for it.",
+     "Close other big programs (a browser with many tabs, OBS) and try again. If it keeps happening, your Java may be "
+     "the 32-bit kind: install 64-bit Java 21 (Check setup\u2026 on the Play tab, then Get Java)."),
+    (("outofmemoryerror", "java heap space"),
+     "It ran out of memory.",
+     "Close other big programs (a browser with many tabs, OBS) and try again."),
+    (("unsupportedclassversionerror", "compiled by a more recent version"),
+     "Your Java is too old for it.",
+     "Install Java 21 (Check setup\u2026 on the Play tab, then Get Java), then try again."),
+    (("unable to access jarfile", "invalid or corrupt jarfile", "no main manifest attribute", "zipexception",
+      "classnotfoundexception", "noclassdeffounderror"),
+     "Its file (Randomizer\\PokeRandoZX.jar) is missing or damaged.",
+     "Run the Setup check (Check setup\u2026 on the Play tab) to get it back."),
+    (("not enough space on the disk", "no space left on device", "disk full", "there is not enough space"),
+     "The disk is full, so the new seed couldn't be written.",
+     "Free some space on the drive the Ironmon folder is on, then try again."),
+    (("being used by another process", "accessdeniedexception", "access is denied", "permission denied"),
+     "Windows wouldn't let it write the new ROM.",
+     "Another program has the file open, often OneDrive syncing or an antivirus scan. Wait a moment and try again; "
+     "if it keeps happening, pause OneDrive or let your antivirus trust the Ironmon folder."),
+    (("a fatal error has been detected by the java runtime", "hs_err_pid"),
+     "Java crashed while making the seed.",
+     "Try again. If it crashes every time, reinstall Java 21 (Check setup\u2026 on the Play tab, then Get Java)."),
+    (("invalid settings", "settings file is not", "unsupported settings", "settings string is from"),
+     "It didn't accept this ruleset's settings.",
+     "Make sure the launcher is up to date (Updates on the Play tab), as its settings and its randomizer go together."),
+    (("could not load rom", "unsupported rom", "invalid rom", "not a valid rom", "rom could not be", "unreadable rom",
+      "error loading rom"),
+     "It couldn't read the ROM.",
+     "Run the Setup check (Check setup\u2026 on the Play tab): it says whether the ROM in this game's folder is a clean "
+     "copy."),
+)
+
+
+def explain_randomizer(out):
+    """(what went wrong, what to do) for the randomizer's output, or None for a failure without a known cause."""
+    low = (out or "").lower()
+    for words, what, fix in RANDOMIZER_PROBLEMS:
+        if any(w in low for w in words):
+            return what, fix
+    return None
+
+
+def _heap_problem(out):
+    return explain_randomizer(out) == explain_randomizer("could not reserve enough space")
+
+
+def randomizer_error(out, what=None, fix=None):
+    """The LaunchError for a randomizer run that failed: what went wrong and what to do on the first line, then
+    "Details:" and the output's last lines (the page shows those folded away)."""
+    known = (what, fix) if what else explain_randomizer(out)
+    tail = "\n".join((out or "").strip().splitlines()[-6:])
+    head = f"The randomizer failed. {known[0]} {known[1]}" if known else \
+        "The randomizer failed, and it didn't say why. Try again; if it happens every time, Copy report in the " \
+        "Setup check (Check setup\u2026 on the Play tab) and ask for help with it and the details below."
+    return LaunchError(head + (f"\nDetails:\n{tail}" if tail else ""))
+
+
 def run_randomizer(settings_path, rom_in, rom_out, log=True):
     java = java_path()
     if not java:
         raise LaunchError("Java wasn't found. Restart your PC once after installing Java, then try again.")
     if os.path.exists(rom_out):
-        os.remove(rom_out)
-    cmd = [java, "-Xmx4608M", "-jar", JAR, "cli", "-s", settings_path, "-i", rom_in, "-o", rom_out]
-    if log:
-        cmd.append("-l")
-    p = subprocess.run(cmd, capture_output=True, text=True, creationflags=NO_WINDOW, cwd=os.path.dirname(JAR))
-    out = (p.stdout or "") + (p.stderr or "")
-    if "Randomized successfully" not in out or not os.path.exists(rom_out):
-        tail = "\n".join(out.strip().splitlines()[-6:])
-        raise LaunchError(f"The randomizer failed.\n{tail}")
+        try:
+            os.remove(rom_out)
+        except OSError as e:
+            p = RANDOMIZER_PROBLEMS[5]
+            raise randomizer_error(f"{os.path.basename(rom_out)}: {e}", p[1], p[2])
+    out = ""
+    for heap in RANDOMIZER_HEAPS:
+        cmd = [java, f"-Xmx{heap}", "-jar", JAR, "cli", "-s", settings_path, "-i", rom_in, "-o", rom_out]
+        if log:
+            cmd.append("-l")
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True, creationflags=NO_WINDOW, cwd=os.path.dirname(JAR),
+                               timeout=RANDOMIZER_TIMEOUT)
+        except subprocess.TimeoutExpired as e:
+            raise randomizer_error(str(e.output or ""), f"It didn't finish in {RANDOMIZER_TIMEOUT // 60} minutes, so it "
+                                   "was stopped.", "A seed usually takes under a minute: close other big programs and "
+                                   "try again.")
+        except OSError as e:
+            raise randomizer_error(str(e), "Java couldn't be started.",
+                                   "Reinstall Java 21 (Check setup\u2026 on the Play tab, then Get Java), then try again.")
+        out = (p.stdout or "") + (p.stderr or "")
+        if "Randomized successfully" in out and os.path.exists(rom_out):
+            if heap != RANDOMIZER_HEAPS[0]:
+                _log(f"Randomizer: ran with -Xmx{heap}; Java couldn't reserve more memory on this PC.")
+            return
+        if not _heap_problem(out):
+            break
+        _log(f"Randomizer: Java couldn't reserve -Xmx{heap}; trying with less memory.")
+    raise randomizer_error(out)
 
 
 def read_seed(log_path):
@@ -1437,7 +1523,8 @@ def setup_report():
         n = len(attempts.load()["attempts"])
         log = {"id": "log", "label": "Attempt log", "state": "ok",
                "detail": f"{n} attempt{'s' if n != 1 else ''} logged." if n else "Empty: your first attempt starts it.",
-               "fix": ""}
+               "fix": "" if n else "New PC or a fresh copy? Restore from a backup zip brings your log, settings and "
+                                   "saves back.", **({} if n else {"action": {"kind": "restorezip"}})}
     except Exception:
         note_error("core.setup_report log")
         log = {"id": "log", "label": "Attempt log", "state": "warn", "detail": "It couldn't be read.",

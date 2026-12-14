@@ -61,6 +61,14 @@ def recovered_notice(db, now=None):
     if (now or time.time()) - r["at"] > RECOVERED_SHOWN:
         return None
     when = time.strftime("%b %d %H:%M", time.localtime(r["backupTime"])) if r.get("backupTime") else "the latest backup"
+    if r.get("imported"):  # restored from a backup zip the player picked (backup.import_pending)
+        when = time.strftime("%b %d %H:%M", time.localtime(r["backupTime"])) if r.get("backupTime") else None
+        return (f"The attempt log was restored from {r['imported']}{f' (made {when})' if when else ''}, as you asked. "
+                "Everything it changed was kept first: pick \"Before you restored a backup zip\" under Backups to "
+                "undo it.")
+    if r.get("undone"):  # a restore from a backup zip was undone (backup.undo_import)
+        return ("A restore from a backup zip was undone, as you asked: every file it changed is back as it was. What "
+                "the undo changed is kept too, under Backups, so it can be redone.")
     if r.get("manual"):  # put back from Backups by the player (backup.restore)
         kept = f" The log as it was before is kept as {r['kept']}: pick it under Backups to undo this." if r.get("kept") else ""
         return (f"The attempt log was put back from the backup of {when}, as you asked. Attempts played after that came "
