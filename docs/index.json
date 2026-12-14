@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "title": "Ironmon help",
- "generated": "2026-12-12",
+ "generated": "2026-12-14",
  "start": "getting-started",
  "link_format": "Links inside pages are '<page>.md' or '<page>.md#<heading id>'; <page> is a key of 'pages'.",
  "sections": [
@@ -372,6 +372,16 @@
      "id": "stream-overlay",
      "title": "Stream overlay",
      "level": 2
+    },
+    {
+     "id": "stream-recap",
+     "title": "Stream recap",
+     "level": 3
+    },
+    {
+     "id": "text-sources",
+     "title": "Text sources",
+     "level": 3
     }
    ]
   },
@@ -523,6 +533,11 @@
     {
      "id": "getting-the-attempt-log-back",
      "title": "Getting the attempt log back",
+     "level": 2
+    },
+    {
+     "id": "somethings-missing-or-a-game-wont-start",
+     "title": "Something's missing or a game won't start",
      "level": 2
     }
    ]

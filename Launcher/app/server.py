@@ -382,6 +382,21 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if u.path == "/api/setup":  # the Getting started card (core.setup_checks)
                 return self.send(200, core.setup_checks())
+            if u.path == "/api/setup/check":  # the Setup check dialog: every tool, ROM and data item (core.setup_report)
+                return self.send(200, core.setup_report())
+            if u.path == "/api/backups":  # the Backups dialog: where they go and every copy of the log to put back
+                points = [{k: v for k, v in p.items() if k != "_path"} for p in backup.restore_points()]  # ids, no paths
+                return self.send(200, dict(backup.status(), current=backup.count(attempts.load()), points=points))
+            if u.path == "/api/backup/download":  # a backup zip made now, to keep somewhere else
+                data = backup.download_zip()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition",
+                                 f'attachment; filename="ironmon-backup-{time.strftime("%Y-%m-%d")}.zip"')
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return self.wfile.write(data)
             if u.path == "/api/runs":
                 return self.send(200, {"runs": core.list_runs(q.get("game") or None, q.get("ruleset") or None,
                                                               q.get("archived") == "1")})
@@ -745,6 +760,22 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     raise BadRequest(str(e))
                 return self.send(200, favpicks.status())
+            if u.path == "/api/setup/sort-roms":  # the Setup check's one-click fix: misplaced clean ROMs to their folder
+                return self.send(200, core.sort_roms())
+            if u.path == "/api/setup/run":  # the Setup check: open the slim build's Setup.bat (it asks before each step)
+                ok = core.run_setup()
+                return self.send(200 if ok else 404, {"ok": ok} if ok else {"error": "There's no Setup.bat in this copy."})
+            if u.path == "/api/backup/restore":  # {id}: put the attempt log back from one of /api/backups' points
+                pid = b.get("id")
+                if not isinstance(pid, str) or not pid or len(pid) > 200:
+                    return self.send(400, {"error": "Which backup?"})
+                try:
+                    res = backup.restore(pid)
+                except ValueError as e:
+                    return self.send(404, {"error": str(e)})
+                attempts.ingest()  # attempts played since the copy come back from the tracker's events now
+                res["now"] = backup.count(attempts.load())
+                return self.send(200, res)
             if u.path == "/api/backup/now":  # the log, the saves and today's snapshot zip, right away
                 backup.run()
                 path = backup.nightly(force=True)

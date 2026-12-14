@@ -61,6 +61,10 @@ def recovered_notice(db, now=None):
     if (now or time.time()) - r["at"] > RECOVERED_SHOWN:
         return None
     when = time.strftime("%b %d %H:%M", time.localtime(r["backupTime"])) if r.get("backupTime") else "the latest backup"
+    if r.get("manual"):  # put back from Backups by the player (backup.restore)
+        kept = f" The log as it was before is kept as {r['kept']}: pick it under Backups to undo this." if r.get("kept") else ""
+        return (f"The attempt log was put back from the backup of {when}, as you asked. Attempts played after that came "
+                f"back from the tracker's events; notes or edits made since then are not in it.{kept}")
     return (f"The attempt log file was damaged, so it was put back from {when} ({r.get('from')}). Anything logged "
             "after that came back from the tracker's events; notes or edits made since then may be missing. "
             "The damaged file was kept in Launcher\\data.")

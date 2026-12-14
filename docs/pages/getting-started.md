@@ -16,6 +16,8 @@ Everything the app needs lives in the Ironmon folder (`C:\Users\<you>\Ironmon`):
 
 The app never downloads games. You supply your own.
 
+Not sure everything is there? **Check setup…** under the game picker on the Play tab checks every tool, every game's ROM and your backups, and fixes what it safely can. See [Troubleshooting](troubleshooting.md).
+
 ## 1. Add your ROMs
 
 Put each game in its own folder under `ROM\`:
@@ -60,7 +62,7 @@ Click a run's chip, then **Continue** to pick up where you left off. Only one ga
 
 - **Every new seed starts blank:** the old save is moved aside as `.previous`, and an older `.previous` gets a date stamp. No save is ever deleted. This matters most for **Original**, where the save is the whole playthrough.
 - **Saves are written while you play:** BizHawk normally writes your in-game save only when the game closes. The app writes it as soon as you save in the game, so a crash or a power cut doesn't lose your progress.
-- **Backed up:** the OneDrive backup (see [Attempt log, stats and the stream overlay](stats-and-overlay.md)) includes the latest save of every game.
+- **Backed up:** the OneDrive backup (see [Attempt log, stats and the stream overlay](stats-and-overlay.md)) includes the latest save of every game. **Backups…** on the Attempt log tab downloads all of it as one zip, or puts an earlier copy of your log back (see [Troubleshooting](troubleshooting.md)).
 
 The game opens in the **Game** tab of the Ironmon window. For Gen 3 the Ironmon Tracker sits on the right.
 

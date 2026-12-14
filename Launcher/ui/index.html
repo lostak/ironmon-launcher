@@ -232,7 +232,7 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
 .csum{margin:4px 0 0}
 .chip .x{margin-left:6px;opacity:.7}
 /* Controls panel: one row per button, a key box and a controller box, conflicts in red */
-.keysbar{display:flex;justify-content:flex-end;margin-top:8px}
+.keysbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
 dialog.ctl{width:min(860px,96vw)}
 .ctlin{padding:18px 20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
 .ctlin h3{margin:0}
@@ -455,10 +455,39 @@ table.dmt tr.desc td{color:var(--mute);border-bottom:1px solid var(--line);paddi
 .hack .note{grid-column:1/-1}.hack .pill.ok{border-color:var(--hpg);color:var(--hpg);background:transparent}
 /* Getting started (first-time players): core.setup_checks */
 .setup{margin-bottom:14px;display:grid;gap:6px}.setup h3{margin:0 0 4px;display:flex;align-items:center;gap:10px}
-.setup h3 .grow{flex:1}.setup ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.setup h3{flex-wrap:wrap}.setup h3 .grow{flex:1 1 auto;white-space:nowrap}.setup h3 .sbtns{display:flex;gap:6px;margin-left:auto}.setup ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .setup li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:14px}
 .setup li .m{font:700 15px var(--mono);text-align:center;color:var(--mute)}.setup li.ok .m{color:var(--good,var(--em))}
 .setup li.ok b{color:var(--mute);text-decoration:line-through}.setup li .note{display:block;margin-top:2px}
+/* Setup check (core.setup_report) and Backups (backup.restore_points): two dialogs, any time */
+dialog.chk,dialog.bk{width:min(720px,96vw)}
+.chkin{padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-height:88vh}
+#chkBody,#bkBody{overflow:auto;min-height:0;display:grid;gap:10px;padding-right:4px;margin-right:-4px}
+.chkin h3{margin:0}.chkin h4{margin:4px 0 0;display:flex;gap:10px;align-items:baseline;font-size:14px}
+.chkin h4 .note{font-weight:400}
+.chksum{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;margin:0}
+.chksum .m{font:700 16px var(--mono);width:26px;height:26px;display:grid;place-items:center;border:2px solid var(--line);flex:none}
+.chksum.ok .m{border-color:var(--hpg);color:var(--hpg)}.chksum.bad .m{border-color:var(--hpr);color:var(--hpr)}
+.chklist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.chklist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:start;background:var(--bg);border:1px solid var(--line);padding:8px 10px;font-size:14px}
+.chklist .m{font:700 15px var(--mono);text-align:center;color:var(--mute);line-height:1.3}
+.chklist li.ok .m{color:var(--hpg)}.chklist li.missing .m{color:var(--hpr)}.chklist li.warn .m{color:var(--hpy)}
+.chklist li.missing{border-color:var(--badline)}.chklist li.warn{border-color:var(--warnline)}
+.chklist .t{min-width:0}.chklist .t b{display:block}
+.chklist .d{display:block;color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.chklist .f{display:block;font-size:13px;margin-top:2px}
+.chklist .a{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:center}
+.chklist .a button{padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.bkwhere{font-size:14px;margin:0}.bkwhere.warn{border:1px solid var(--warnline);background:var(--warnbg);padding:8px 10px}
+.bkbtns{display:flex;gap:8px;flex-wrap:wrap}
+.bklist li{grid-template-columns:minmax(0,1fr) auto auto}
+.bklist .n{font:13px var(--mono);white-space:nowrap;align-self:center;text-align:right}
+.bklist .n small{display:block;color:var(--mute);font-size:11px}
+@media (max-width:560px){
+  .chklist li{grid-template-columns:22px minmax(0,1fr)}.chklist .a{grid-column:2;justify-content:flex-start}
+  .bklist li{grid-template-columns:minmax(0,1fr) auto}.bklist .a{grid-column:1/-1;justify-content:flex-start}
+  .chkin{padding:14px;max-height:92vh}.chkin .acts{flex-wrap:wrap}.chkin .acts .left{flex-basis:100%}
+}
 .pbflash{background:var(--hot,var(--gold));color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
 @keyframes pbpulse{50%{transform:scale(1.12)}}
 .today .note-in{display:flex;gap:6px;align-items:center}.today .note-in input{flex:1;padding:4px 8px;font-size:13px}
@@ -742,7 +771,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
       <span><kbd>Enter</kbd> Start &nbsp; <kbd>Space</kbd> Select</span>
       <span style="grid-column:1/-1">New seed after a death: hold <kbd>J</kbd>+<kbd>K</kbd>+<kbd>Enter</kbd> in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>
     </div>
-    <div class="keysbar"><button id="ctlBtn" title="Change the keyboard keys and controller buttons">Change controls…</button></div>
+    <div class="keysbar"><button id="chkBtn" title="Is everything there? BizHawk, the Tracker, the randomizer, Java, your ROMs and your backups, with a fix for anything missing">Check setup…</button><button id="ctlBtn" title="Change the keyboard keys and controller buttons">Change controls…</button></div>
   </section>
 
   <!-- LOG -->
@@ -851,6 +880,22 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
       <button type="submit" class="pri" id="saveBtn">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="chkDlg" class="chk" aria-labelledby="chkTitle">
+  <div class="chkin">
+    <h3 id="chkTitle">Setup check</h3>
+    <div id="chkBody" aria-live="polite"><div class="note">Checking…</div></div>
+    <div class="acts"><span class="note left" id="chkMsg" role="status"></span><button type="button" id="chkCopy" title="The check as text, for asking for help (your home folder shows as %USERPROFILE%)">Copy report</button><button type="button" id="chkAgain">Check again</button><button type="button" class="pri" id="chkClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="bkDlg" class="bk" aria-labelledby="bkTitle">
+  <div class="chkin">
+    <h3 id="bkTitle">Backups</h3>
+    <div id="bkBody"><div class="note">Loading…</div></div>
+    <div class="acts"><span class="note left" id="bkMsg" role="status"></span><button type="button" class="pri" id="bkClose">Close</button></div>
+  </div>
 </dialog>
 
 <dialog id="ctlDlg" class="ctl" aria-labelledby="ctlTitle">
@@ -1024,6 +1069,7 @@ function renderGo(){
   html+=`</div>`;
   for(const n of r.needs){can=false;html+=n.fix!==undefined?`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${linkify(n.fix)}${helpQ(needCtx(n.kind,n.error),n.label)}</div>`
     :`<div class="needs"><span class="pill warn">${esc(n.label)}</span> ${esc(n.why)} ${n.error==="wrong_version"?"The patch in the folder is for a different ROM revision. ":""}Get it from ${n.link?`<a href="${esc(n.link)}" target="_blank">this page</a>`:"the gist"}, then drop the file into <a href="#" data-folder="${esc(game.folder)}">the ${esc(game.name)} folder</a>.</div>`}
+  if(!can)html+=`<div class="note" style="margin-top:6px">Not sure what's missing? <a href="#" data-chk="open">Run the Setup check</a>: it looks at everything and fixes what it safely can.</div>`;
   if(r.id==="superkaizo")html+=`<div class="note" style="margin-top:6px">Super Kaizo rules: <a href="${G.links.superKaizo}" target="_blank">iateyourpie's ruleset</a></div>`;
   html+=`</div>`;
   const busy=G.bizhawkRunning;
@@ -1402,12 +1448,120 @@ async function loadSetup(){
   if(!d||!d.steps||d.done){el.innerHTML="";return}
   const next=d.steps.find(s=>!s.done);
   el.innerHTML=`<section class="panel setup" aria-labelledby="setupTitle"><h3 id="setupTitle"><span class="grow">Getting started</span>
-    <button type="button" class="ghost rowbtn" id="setupHide" title="Hide this card for good">Hide</button></h3>
+    <span class="sbtns"><button type="button" class="ghost rowbtn" data-chk="open" title="Every tool, every game's ROM and your backups, with a fix for anything missing">Check everything</button><button type="button" class="ghost rowbtn" id="setupHide" title="Hide this card for good (Check setup… under the game picker stays)">Hide</button></span></h3>
     <ol>${d.steps.map(s=>`<li class="${s.done?"ok":""}" ${s===next?'aria-current="step"':""}><span class="m" aria-hidden="true">${s.done?"✓":s===next?"→":"○"}</span>
       <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>`:""}</span>`}</span></li>`).join("")}</ol></section>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="setupHide"){localStorage.setItem(SETUP_HIDE,"1");loadSetup()}});
 loadSetup();setInterval(()=>{if(!$("play").hidden&&$("setupBox").innerHTML)loadSetup()},10000);
+// ---------------------------------------------------------------- Setup check (core.setup_report): every tool, every
+// game's ROM and your data, any time (not only before the first attempt), each with a fix and, where it's safe, a button
+// that does it: open the folder, move a ROM that's in the wrong folder, run Setup.bat, get Java, Backups.
+let CHK=null;
+const CHK_MARK={ok:"✓",missing:"✕",warn:"!",none:"○"},CHK_SAY={ok:"OK",missing:"Missing",warn:"Check this",none:"Nothing yet"};
+async function openSetupCheck(){
+  if(!$("chkDlg").open)$("chkDlg").showModal();
+  $("chkMsg").textContent="";await loadSetupCheck();
+}
+async function loadSetupCheck(){
+  $("chkBody").setAttribute("aria-busy","true");
+  try{CHK=await api("/api/setup/check")}catch(e){CHK=null}
+  $("chkBody").removeAttribute("aria-busy");
+  if(!CHK||CHK.error){$("chkBody").innerHTML=`<div class="note">The check couldn't run. Details are in the launcher log.</div>`;return}
+  renderSetupCheck();
+}
+function chkAction(i){
+  const a=i.action;if(!a)return"";
+  if(a.kind==="open")return`<button type="button" data-chkopen="${esc(a.path)}" title="${esc(maskText(a.path))}">Open folder</button>`;
+  if(a.kind==="sortroms")return`<button type="button" class="pri" data-chk="sortroms" title="Moves it into its game's folder. Nothing is deleted or written over.">Move it</button>`;
+  if(a.kind==="setup")return`<button type="button" class="pri" data-chk="setup" title="Setup.bat opens in its own window and asks before each download">Run Setup</button>`;
+  if(a.kind==="url")return`<button type="button" class="pri" data-chkurl="${esc(a.url)}">${esc(a.label||"Open the page")}</button>`;
+  if(a.kind==="backup")return`<button type="button" data-chk="backups">Backups…</button>`;
+  return"";
+}
+function chkItem(i){
+  return`<li class="${esc(i.state)}"><span class="m" aria-hidden="true">${CHK_MARK[i.state]||"○"}</span>
+    <span class="t"><b>${esc(i.label)}<span class="visually-hidden">: ${CHK_SAY[i.state]||""}</span></b><span class="d">${esc(maskText(i.detail))}</span>${i.fix?`<span class="f">${esc(i.fix)}</span>`:""}</span>
+    <span class="a">${chkAction(i)}</span></li>`;
+}
+function renderSetupCheck(){
+  const d=CHK,bad=d.groups.some(g=>g.items.some(i=>i.state==="missing"));
+  let h=`<p class="chksum ${d.ready?"ok":bad?"bad":""}"><span class="m" aria-hidden="true">${d.ready?"✓":bad?"✕":"!"}</span><span>${esc(d.summary)}${d.problems?` <span class="note">${d.problems} thing${d.problems>1?"s":""} to look at below.</span>`:""}</span></p>`;
+  for(const g of d.groups){
+    let items=g.items,extra="",head="";
+    if(g.id==="roms"){  // a game with no ROM is fine (you need one game, not all eleven): one line for all of them
+      const none=items.filter(i=>i.state==="none"),have=items.filter(i=>i.state==="ok").length;
+      items=items.filter(i=>i.state!=="none").sort((a,b)=>(a.state==="ok")-(b.state==="ok"));  // problems first
+      head=`<span class="note">${have} of ${have+none.length+items.filter(i=>i.state==="warn"&&i.id.startsWith("rom:")).length} games</span>`;
+      if(none.length)extra=`<li class="none"><span class="m" aria-hidden="true">○</span><span class="t"><b>No ROM yet</b><span class="d">${esc(none.map(i=>i.label).join(", "))}</span><span class="f">To play one, put a ROM you own in its folder under ROM (any file name). The launcher checks it and never downloads ROMs.</span></span><span class="a"><button type="button" data-chkopen="${esc(d.romsFolder||"")}">Open the ROM folder</button></span></li>`;
+    }
+    h+=`<h4>${esc(g.title)}${head}</h4><ul class="chklist">${items.map(chkItem).join("")}${extra}</ul>`;
+  }
+  $("chkBody").innerHTML=h;
+}
+$("chkBtn").onclick=openSetupCheck;
+$("chkClose").onclick=()=>$("chkDlg").close();
+$("chkAgain").onclick=async()=>{$("chkMsg").textContent="Checking…";await loadSetupCheck();$("chkMsg").textContent="Checked again just now.";loadGames()};
+$("chkCopy").onclick=async()=>{if(!CHK)return;try{await navigator.clipboard.writeText(CHK.text);$("chkMsg").textContent="Copied: paste it where you're asking for help."}catch(e){$("chkMsg").textContent="Couldn't copy."}};
+document.addEventListener("click",async e=>{
+  const b=e.target.closest&&e.target.closest("[data-chkopen],[data-chk],[data-chkurl]");if(!b)return;
+  e.preventDefault();
+  if(b.dataset.chkopen!==undefined){if(b.dataset.chkopen)openFolder(b.dataset.chkopen);return}
+  if(b.dataset.chkurl){openUrl(b.dataset.chkurl);return}
+  const k=b.dataset.chk;
+  if(k==="open"){openSetupCheck();return}
+  if(k==="backups"){openBackups();return}
+  if(k==="sortroms"){b.disabled=true;const r=await api("/api/setup/sort-roms",{});
+    const moved=(r.moved||[]).map(m=>`${m.file} → ROM\\${m.game}`),skip=(r.skipped||[]).map(s=>`${s.file}: ${s.why}`);
+    $("chkMsg").textContent=(moved.length?"Moved "+moved.join(", ")+". ":"")+(skip.length?"Left alone: "+skip.join("; ")+".":"")||"Nothing to move.";
+    await loadSetupCheck();loadGames();return}
+  if(k==="setup"){if(!armed("Run Setup? Setup.bat opens in its own window and asks before each download (from each tool's official page, hash-checked). Click Check again when it's done."))return;
+    const r=await api("/api/setup/run",{});$("chkMsg").textContent=r.ok?"Setup is open in its own window. Click Check again when it's done.":(r.error||"Couldn't start Setup.");return}
+});
+// ---------------------------------------------------------------- Backups (backup.restore_points): where they go, a
+// backup zip to keep somewhere else, and any copy of the attempt log to put back (the log as it is now is kept first).
+let BK=null;
+const BK_KIND={latest:"Latest copy",daily:"Daily snapshot",nightly:"Nightly snapshot (zip)",zip:"Backup zip",undo:"Your log before a restore"};
+async function openBackups(){
+  if($("chkDlg").open)$("chkDlg").close();
+  if(!$("bkDlg").open)$("bkDlg").showModal();
+  $("bkMsg").textContent="";await loadBackups();
+}
+async function loadBackups(){
+  try{BK=await api("/api/backups")}catch(e){BK=null}
+  if(!BK||BK.error){$("bkBody").innerHTML=`<div class="note">The backups couldn't be read. Details are in the launcher log.</div>`;return}
+  renderBackups();
+}
+function renderBackups(){
+  const d=BK,pts=d.points||[],folder=`<a href="#" data-folder="${esc(d.folder)}">the backup folder</a>`;
+  let h=d.onedrive?`<p class="bkwhere">Your attempt log, its events and your in-game saves are copied to OneDrive (${folder}) a few seconds after each change, with a snapshot every day.${d.last?` Last copy: <b>${esc(fmtDate(d.last))}</b>.`:""}</p>`
+    :`<p class="bkwhere warn"><b>Your backups stay on this PC</b> (${folder}): OneDrive isn't set up, so a disk failure would take them with it. Download a backup now and then and keep it on another drive.</p>`;
+  h+=`<div class="bkbtns"><button type="button" id="bkNow">Back up now</button><a href="/api/backup/download" id="bkZip" download><button type="button" tabindex="-1">Download a backup (.zip)</button></a></div>`;
+  h+=`<h4>Put your attempt log back<span class="note">${d.current} attempt${d.current===1?"":"s"} in it now</span></h4>`;
+  if(!pts.length)h+=`<div class="note">No copies yet. The first one is made a few seconds after your next attempt, or with Back up now.</div>`;
+  else h+=`<div class="note">If attempts went missing or an edit went wrong, pick the copy to go back to. The log as it is now is kept and listed here, so you can undo it. Attempts played after the copy come back from the tracker's events; notes and edits made since don't.</div>
+    <ul class="chklist bklist">${pts.map(p=>{const diff=p.attempts-d.current;
+      return`<li><span class="t"><b>${esc(fmtDate(p.at))}</b><span class="d">${esc(BK_KIND[p.kind]||p.kind)}</span></span>
+      <span class="n">${p.attempts} attempt${p.attempts===1?"":"s"}<small>${diff?(diff>0?"+":"−")+Math.abs(diff)+" vs now":"same as now"}</small></span>
+      <span class="a"><button type="button" data-bkput="${esc(p.id)}" data-bkwhen="${esc(fmtDate(p.at))}">Put back</button></span></li>`}).join("")}</ul>`;
+  $("bkBody").innerHTML=h;
+}
+$("bkClose").onclick=()=>$("bkDlg").close();
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("#bkNow,[data-bkput],#backupOpen");if(!t)return;
+  e.preventDefault();
+  if(t.id==="backupOpen"){openBackups();return}
+  if(t.id==="bkNow"){t.disabled=true;t.textContent="Backing up…";const r=await api("/api/backup/now",{});
+    if(r.backup&&G){G.backup=r.backup;renderBackup()}
+    await loadBackups();$("bkMsg").textContent=r.ok?"Backed up: the log, every save and a snapshot zip.":"Couldn't make the snapshot. Details are in the launcher log.";return}
+  const id=t.dataset.bkput;
+  if(!armed(`Put back the attempt log from ${t.dataset.bkwhen}? The log as it is now is kept, so you can undo this from Backups.`))return;
+  const r=await api("/api/backup/restore",{id});
+  if(r.error){$("bkMsg").textContent=r.error;await loadBackups();return}
+  await loadBackups();
+  $("bkMsg").textContent=`Put back. Your log has ${r.now} attempt${r.now===1?"":"s"} now (it had ${r.before})`+(r.now>r.attempts?`: ${r.now-r.attempts} played after the copy came back from the tracker's events.`:".");
+  if(!$("log").hidden)loadLog();
+});
 // ---------------------------------------------------------------- Today: play time (while a game is open) and a goal
 let TODAY=null,todayEdit=false;
 function fmtDur(s){s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`}
@@ -1878,7 +2032,8 @@ function bars(el,list,empty,pick){const max=Math.max(1,...list.map(x=>x[1]));el.
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
 function renderBackup(){
   if(G&&G.backup){const n=G.backup.nightly;
-    $("backupNote").innerHTML=`Backed up to OneDrive${G.backup.last?" "+fmtDate(G.backup.last):""}${n?` · nightly snapshot ${fmtDate(n.at)} (${n.count} kept)`:""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a> · <a href="#" id="backupNow">back up now</a>`}
+    const h=`Backed up ${G.backup.onedrive?"to OneDrive":"on this PC only"}${G.backup.last?" "+fmtDate(G.backup.last):""}${n?` · nightly snapshot ${fmtDate(n.at)} (${n.count} kept)`:""}: <a href="#" data-folder="${esc(G.backup.folder)}">open backup folder</a> · <a href="#" id="backupNow">back up now</a> · <a href="#" id="backupOpen" title="Download a backup, or put the attempt log back from an earlier copy">Backups…</a>`;
+    if($("backupNote").dataset.h!==h){$("backupNote").innerHTML=h;$("backupNote").dataset.h=h}}  // unchanged: keep keyboard focus on its links
 }
 // A run of its own for every one-off seed adds up (30+ chips): the busiest runs, the picked one and "+ N more".
 const LOG_CHIPS=8;let logChipsAll=false;
