@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-14: set up the stream overlay with switches and a live preview
+
+- **Stats tab: overlay builder.** Once the overlay is on (or stream mode), the Stream overlay panel has switches for everything the overlay page reads from its address: Layout (Card or Bar), Transparent background, Up next, Progress and what it counts (Auto, Badges, Level), Size (`scale` 0.75 to 2) and the recap card when a run ends (off, 10, 25, 40 seconds or a minute). Only options that differ from the overlay's defaults go in the address, in a fixed order, so the plain one is still `?bg=transparent`. The picks are remembered (`ironmon.overlayOpts`).
+- **Live preview.** The real overlay in a frame at the Browser Source size it needs (560 × 440 for the card, 360 tall without Progress, 1920 × 80 for the bar, all grown by Size), shrunk to fit the panel, over a checkerboard while the background is transparent. Changing a switch only points the frame at the new address; reloading the Stats tab (a filter click) keeps it as it is.
+- **Copy address** (one click) and the size to give the source in OBS under it. Stream mode shows the same builder in place of the separate Card and Bar addresses.
+- **Make an OBS scene** uses your picks for its card (`obs.card_query` keeps only the known options, never `layout`) and sizes the source for them (`obs.card_size`).
+- The Stream overlay panel has the Stats tab's full width now (Discord moved next to Every game and mode). Help explains the switches; What's new.
+- `modules/stats/docs/overlay-card.png` and `overlay-bar.png` show the overlay as it is now (HP, Up next, Progress), drawn from made-up Emerald Kaizo attempts.
+- Checked in Playwright with made-up attempts at 1280 and 390 px: no sideways scrolling, no console errors, Copy puts the address on the clipboard, keyboard focus stays on the switch you toggled. Tests: test_overlay_builder (new).
+
 ## 2026-12-14: Progress on the stream overlay; a really transparent background
 
 - **Stream overlay: Progress.** Under the best line the card draws the latest 30 attempts of the run's game and mode that are over, oldest on the left, as columns of how far each got, like the Stats tab's Progress chart (#16) cut down for stream size: a new best is gold with a dot over it, a win green, a reset grey, a death red, and the run going now is an outlined column at the right end (orange, gold-edged while it's your best) that grows as you play. A blue line is the average of the last 5. Above it: "Last 30 · 8 new bests · newest 3 runs ago" ("newest: last run" when the latest set one). It's 50 px tall, a column is never wider than 18 px (a few attempts sit at the right, next to the run going now), and the caption is 12.5 px, so it reads in a 560-wide Browser Source. Badges or level like the Stats tab with no pick: badges once a quarter of the runs drawn earned one. `?progress=0` leaves it out; `?progress=badges` or `=level` picks the measure.

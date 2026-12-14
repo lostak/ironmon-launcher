@@ -103,15 +103,16 @@ class Overlay(unittest.TestCase):
 
 
 class Panel(unittest.TestCase):
-    def test_copy_buttons_and_up_next_note(self):
+    def test_copy_button_and_up_next_switch(self):
+        # since 2026-12-14 the overlay builder: one address that follows the switches, with a Copy button, in the plain
+        # overlay panel and in stream mode alike (tests/test_overlay_builder.py covers it in full)
         html = read("Launcher", "ui", "index.html")
         fn = block(html, "function renderOverlay(o){")
-        self.assertEqual(len(re.findall(r'obsUrl\("(Card|Bar)?",', fn)), 3)   # card, bar, and the plain overlay address
-        self.assertEqual(fn.count("${UP_NEXT_NOTE}"), 2)
-        self.assertIn('data-copyurl="${esc(url)}"', block(html, "function obsUrl(k,url){"))
+        self.assertEqual(fn.count("${overlayBuilder(base)}"), 2)
+        self.assertIn('data-copyurl="${esc(url)}"', html)
         self.assertIn("navigator.clipboard.writeText(b.dataset.copyurl)", html)
-        self.assertIn("&amp;next=0", html)
-
+        self.assertIn('ovSwitch("next","Up next"', html)
+        self.assertIn('p.push("next=0")', html)
 
 if __name__ == "__main__":
     unittest.main()

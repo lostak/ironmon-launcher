@@ -716,7 +716,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, save_replay_card(str(b.get("id") or ""), str(b.get("png") or "")))
             if u.path == "/api/obs/scene":  # writes an OBS scene collection to import (app/obs.py)
                 from . import obs
-                return self.send(200, obs.write_scene())
+                q = b.get("query")   # the Stats tab's overlay picks; obs.card_query keeps only known options
+                return self.send(200, obs.write_scene(q if isinstance(q, str) else None))
             if u.path == "/api/board":  # {action: "code", name} | {action: "add", code} | {action: "remove", name}
                 from . import board
                 try:
