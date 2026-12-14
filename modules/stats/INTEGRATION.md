@@ -73,7 +73,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 
 | route | returns |
 |---|---|
-| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0` |
+| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`) |
 | `GET /api/current` | `current()` below |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/achievements` | `achievements()` below |
@@ -135,6 +135,11 @@ mode: `{label: "Badge 2" | "Elite Four" | "Champion", name, badge, won, lost, fi
 pb, avgBadges, avgLevel}], total, cap, pbs, since, by}`, the latest 30 attempts of the run's game and mode that are
 over (`total` counts them all), `by` `"badges"` once a quarter of those earned one (or won) and `"level"` before; null
 until an attempt is over.
+`milestone` (compute.milestone) is the latest big fight the running attempt beat, for the overlay's celebration:
+`{id: "<attempt id>:<index>", name, group, label: "Badge 3" | "Elite Four" | "Champion" | "Rival" | "Boss", badge, t,
+count, first, furthest, won, lost}`; `first`: no attempt of the game and mode (pb_group) beat that trainer before `t`;
+`furthest`: the run has beaten more big fights than any earlier attempt; `won`/`lost`: the record like `nextBoss`'s.
+Null with no run going or no big fight beaten yet.
 
 ### Custom setups
 
@@ -242,6 +247,11 @@ runs ago" above it. 50 px tall and at most 18 px a column, so it reads at stream
 `?progress=badges` / `=level` picks the measure. The bar shows the latest 20 as a small strip with no caption and drops
 it first (before Up next) when the strip would run past the edge. `?bg=transparent` clears the page's own background
 as well as the body's, so only the card covers the game.
+When the run beats a big fight (`milestone`), the card celebrates for 12 seconds after `t`: the badge or label in big
+gold letters, who fell, and First time ever / Furthest ever / Record chips; Up next, Where and Progress step aside so
+the card keeps its size, and the bar drops Progress, Up next, the Best line and then the chips when it runs out of room.
+`?cheer=20` sets the seconds (120 at most), `?cheer=0` turns it off and `?cheer=show` keeps the latest one up (or a
+made-up one from `nextBoss` marked Preview) to place the card in OBS.
 
 ## CLI
 

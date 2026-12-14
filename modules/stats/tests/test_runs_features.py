@@ -640,5 +640,96 @@ class OverlayProgress(unittest.TestCase):
                 srv.stop()
 
 
+def cheer_run(n, status, day, beaten=(), **kw):
+    """boss_run with each big fight beaten a minute after the one before it (the celebration goes by when)."""
+    r = boss_run(n, status, day, beaten, **kw)
+    for i, m in enumerate(r["milestones"]):
+        m["t"] = r["started"] + 60 * (i + 1)
+    return r
+
+
+class Milestone(unittest.TestCase):
+    """compute.milestone: the latest big fight a running run beat, for the overlay's celebration (2026-12-14)."""
+
+    def test_badge_first_time_and_new_territory(self):
+        rows = [cheer_run(1, "Died", 1, ["Leader Roxanne"], killer="Leader Brawly"),
+                cheer_run(2, "Died", 2, ["Leader Roxanne"], killer="Leader Brawly"),
+                cheer_run(3, "Running", 3, ["Leader Roxanne", "LEADER BRAWLY"])]
+        m = compute.milestone(rows, rows[-1])
+        self.assertEqual(m, {"id": "emerald-kaizo#3:1", "name": "LEADER BRAWLY", "group": "Gym", "label": "Badge 2",
+                             "badge": 2, "t": rows[-1]["started"] + 120, "count": 2, "first": True, "furthest": True,
+                             "won": 1, "lost": 2})
+        self.assertEqual(compute.current(rows)["milestone"], m)
+
+    def test_a_boss_beaten_before_is_not_a_first(self):
+        rows = [cheer_run(1, "Died", 1, ["Leader Roxanne", "Leader Brawly"], killer="Leader Wattson"),
+                cheer_run(2, "Running", 2, ["leader roxanne"])]
+        m = compute.milestone(rows, rows[-1])
+        self.assertEqual((m["label"], m["first"], m["furthest"], m["won"], m["lost"], m["count"]),
+                         ("Badge 1", False, False, 2, 0, 1))
+
+    def test_first_attempt_has_firsts_but_nothing_to_be_further_than(self):
+        rows = [cheer_run(1, "Running", 1, ["Leader Roxanne"])]
+        m = compute.milestone(rows, rows[0])
+        self.assertEqual((m["first"], m["furthest"]), (True, False))
+
+    def test_a_rival_twice_and_the_other_labels(self):
+        may = ("Rival May", "Rival")
+        rows = [cheer_run(1, "Running", 1, [may, "Leader Roxanne", may])]
+        m = compute.milestone(rows, rows[0])
+        self.assertEqual((m["label"], m["badge"], m["first"], m["won"]), ("Rival", None, False, 2))
+        e4 = [("Elite Four Sidney", "Elite 4"), ("Champion Wallace", "Boss"), ("Maxie", "Boss")]
+        for upto, label in ((1, "Elite Four"), (2, "Champion"), (3, "Boss")):
+            r = cheer_run(2, "Running", 2, e4[:upto], badges=8)
+            self.assertEqual(compute.milestone([r], r)["label"], label)
+
+    def test_parallel_runs_share_firsts_but_only_by_when(self):
+        # a parallel run (emerald-kaizo@4K2Q) beat Brawly first: not a first here; one that beats him later doesn't count
+        other = cheer_run(1, "Died", 1, ["Leader Roxanne", "Leader Brawly"], game="emerald-kaizo@4K2Q",
+                          killer="Leader Wattson")
+        run = cheer_run(1, "Running", 2, ["Leader Roxanne", "Leader Brawly"])
+        self.assertFalse(compute.milestone([other, run], run)["first"])
+        later = cheer_run(2, "Died", 4, ["Leader Roxanne", "Leader Brawly"], game="emerald-kaizo@4K2Q",
+                          killer="Leader Wattson")
+        self.assertTrue(compute.milestone([later, run], run)["first"])
+        crystal = cheer_run(1, "Died", 1, ["Leader Falkner", "Leader Bugsy", "Leader Whitney"], game="crystal-kaizo",
+                            killer="Leader Morty")
+        self.assertEqual(compute.milestone([crystal, run], run)["first"], True)   # another game's runs don't count
+        self.assertFalse(compute.milestone([crystal, run], run)["furthest"])      # nor make this run "further"
+
+    def test_nothing_to_celebrate(self):
+        self.assertIsNone(compute.milestone([], None))
+        r = cheer_run(1, "Running", 1)
+        self.assertIsNone(compute.milestone([r], r))                         # no big fight yet
+        r = cheer_run(1, "Died", 1, ["Leader Roxanne"], killer="Leader Brawly")
+        self.assertIsNone(compute.milestone([r], r))                         # over: the recap card takes it from here
+        r = cheer_run(1, "Running", 1, ["Youngster Calvin"], group="Trainer")
+        self.assertIsNone(compute.milestone([r], r))                         # not a big fight
+        self.assertIsNone(compute.current([])["milestone"])
+
+    def test_the_overlay_gets_it(self):
+        db = {"version": 1, "offsets": {}, "attempts": {}}
+        a = rec("emerald-kaizo", 1, "Died", 1, 1, killerTrainer="Leader Brawly", milestones=["Leader Roxanne"])
+        b = rec("emerald-kaizo", 2, "Running", 2, 2, milestones=["Leader Roxanne", "Leader Brawly"])
+        b["milestones"][1]["t"] += 60
+        for r in (a, b):
+            db["attempts"][r["id"]] = r
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "attempts.json")
+            with open(log, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            srv = ironstats.OverlayServer(ironstats.Stats(log, os.path.join(d, "s.json"), os.path.join(d, "t.json")), port=0)
+            url = srv.start()
+            try:
+                with urllib.request.urlopen(url + "api/current", timeout=5) as r:
+                    m = json.load(r)["milestone"]
+                self.assertEqual((m["name"], m["label"], m["first"], m["furthest"], m["won"], m["lost"]),
+                                 ("Leader Brawly", "Badge 2", True, True, 1, 1))
+                with urllib.request.urlopen(url + "?cheer=0", timeout=5) as r:
+                    self.assertIn(b"function cheerHtml(", r.read())
+            finally:
+                srv.stop()
+
+
 if __name__ == "__main__":
     unittest.main()

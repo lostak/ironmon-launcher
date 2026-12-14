@@ -432,6 +432,58 @@ def next_boss(rows, run):
             "winRate": round(won / (won + lost), 4) if won + lost else None}
 
 
+def milestone(rows, run):
+    """The latest big fight a run in progress beat, for the stream overlay's celebration (2026-12-14):
+    {"id", "name", "group", "label", "badge", "t", "count", "first", "furthest", "won", "lost"} or None.
+
+    id:       "<attempt id>:<index>", so the overlay celebrates each win once
+    label:    "Badge 3" for a gym leader (the run's 3rd gym win), "Elite Four", "Champion", "Rival" or "Boss"
+    t:        when it was beaten (the tracker's time); the overlay shows it for a few seconds after that
+    count:    big fights this run has beaten so far
+    first:    no attempt of this game and mode (parallel runs included: pb_group) beat this trainer before, and this run
+              hadn't either (a rival fought three times is a first once)
+    furthest: this run has now beaten more big fights than any earlier attempt of the game and mode (new territory);
+              never on the first attempt, which has nothing to be further than
+    won/lost: your record against this trainer with this win counted, in this game and mode like Up next (bosses())
+    None when the run isn't running or hasn't beaten a big fight yet. rows: the attempt log (any games)."""
+    if not run or run.get("status") != "Running":
+        return None
+    ms = [m for m in run.get("milestones") or []
+          if isinstance(m, dict) and m.get("name") and m.get("group") in BOSS_GROUPS]
+    if not ms:
+        return None
+    m, i = ms[-1], len(ms) - 1
+    key, group, t = fold(m["name"]), pb_group(run), m.get("t") or 0
+    others = [r for r in rows if pb_group(r) == group and r.get("id") != run.get("id")]
+    beat_before = any(fold(x.get("name") or "") == key and (x.get("t") or 0) < t
+                      for r in others for x in r.get("milestones") or [] if isinstance(x, dict))
+    first = not beat_before and all(fold(x["name"]) != key for x in ms[:-1])
+    earlier = [r for r in others if ((r.get("started") or 0), r.get("n") or 0)
+               < ((run.get("started") or 0), run.get("n") or 0)]
+    most = max((sum(1 for x in r.get("milestones") or [] if isinstance(x, dict) and x.get("group") in BOSS_GROUPS)
+                for r in earlier), default=None)
+    g = m["group"]
+    badge = None
+    if g == "Gym":
+        gyms = []
+        for x in ms:
+            if x["group"] == "Gym" and fold(x["name"]) not in gyms:
+                gyms.append(fold(x["name"]))
+        badge = gyms.index(key) + 1
+        label = f"Badge {badge}"
+    elif g == "Elite 4":
+        label = "Elite Four"
+    elif g == "Boss":
+        label = "Champion" if key.startswith("champion") else "Boss"
+    else:
+        label = "Rival"
+    same = [r for r in rows if group_key(r) == group_key(run)]   # the record Up next showed before the fight
+    rec = next((b for b in bosses(same) if fold(b["name"]) == key), None)
+    return {"id": f"{run.get('id')}:{i}", "name": str(m["name"]).strip(), "group": g, "label": label, "badge": badge,
+            "t": t, "count": len(ms), "first": first, "furthest": most is not None and len(ms) > most,
+            "won": rec["won"] if rec else 1, "lost": rec["lost"] if rec else 0}
+
+
 # ---------------------------------------------------------------- the summary
 def personal_bests(rows):
     """Attempts that pushed the record further, oldest first (attempts with no progress at all are skipped)."""
@@ -619,6 +671,9 @@ def current(rows, state=None, live=None, now=None):
                       "ended": last_ended.get("ended")} if last_ended else None,
         # the run's next big fight and your record against it (the Play tab's "Up next" line)
         "nextBoss": next_boss(same, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
+        if run else None,
+        # the latest big fight the run beat, for the overlay's celebration (milestone)
+        "milestone": milestone(rows, {**run, **{k: cur[k] for k in ("status",) if cur.get(k) is not None}})
         if run else None,
         # every attempt of this game and mode that's over, for the overlay's Progress strip (overlay_progress)
         "progress": overlay_progress(same) if run else None,

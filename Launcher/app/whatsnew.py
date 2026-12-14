@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-overlay-cheer", "title": "New since you last played", "items": [
+        {"title": "Celebrate a big win on stream",
+         "text": "When your run beats a gym leader, the Elite Four, the champion or a rival, the stream overlay "
+                 "celebrates for a few seconds: the badge in big gold letters, who you beat, and \"First time ever\" "
+                 "or \"Furthest ever\" when it's a first for you. Pick how long it shows (or Off) under Celebrate a "
+                 "big win in the Stream overlay panel, and press Show a win to see it in the preview.", "tab": "stats"},
+    ]},
     {"id": "2026-12-14-overlay-builder", "title": "New since you last played", "items": [
         {"title": "Set up the overlay with switches",
          "text": "The Stream overlay panel on the Stats tab now has switches for what the overlay shows: card or "

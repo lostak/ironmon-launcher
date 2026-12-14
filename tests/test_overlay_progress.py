@@ -138,8 +138,9 @@ class Overlay(unittest.TestCase):
 
     def test_the_bar_drops_progress_before_up_next(self):
         fn = block(self.html, "function fitBar() {")
-        self.assertLess(fn.index('add("no-prog")'), fn.index('add("no-next")'))
-        self.assertIn('remove("no-next", "no-prog")', fn)
+        # one list of steps, tried in order until the bar fits (a celebration adds two more after these, 2026-12-14)
+        self.assertIn('[[".prog", "no-prog"], [".next", "no-next"],', fn)
+        self.assertIn("b.classList.remove(...steps.map(x => x[1]))", fn)
         self.assertIn("body.bar.no-prog .prog{display:none}", self.html)
         self.assertIn("body.bar .pc:nth-last-child(n+21){display:none}", self.html)        # the latest 20 in a bar
 
