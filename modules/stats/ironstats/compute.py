@@ -672,6 +672,9 @@ def current(rows, state=None, live=None, now=None):
         # the run's next big fight and your record against it (the Play tab's "Up next" line)
         "nextBoss": next_boss(same, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
         if run else None,
+        # the run's badge splits against your fastest (the Play tab's Pace line)
+        "pace": pace(rows, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
+        if run else None,
         # the latest big fight the run beat, for the overlay's celebration (milestone)
         "milestone": milestone(rows, {**run, **{k: cur[k] for k in ("status",) if cur.get(k) is not None}})
         if run else None,
@@ -697,6 +700,29 @@ PB_CATEGORIES = [
     {"id": "fastestWin", "label": "Fastest win", "low": True,
      "value": lambda r: r.get("playtime") if r.get("status") == "Won" and r.get("playtime") else None},
 ]
+SPLIT_MAX = 16  # Gold, Silver and Crystal have 16 badges
+
+
+def split_time(r, badge):
+    """In-game seconds the attempt took to earn its badge-th badge (the launcher's attempts.note_split), or None."""
+    s = r.get("splits")
+    v = s.get(str(badge)) if isinstance(s, dict) else None
+    pt = v.get("pt") if isinstance(v, dict) else None
+    return pt if isinstance(pt, (int, float)) and not isinstance(pt, bool) and pt > 0 else None
+
+
+# Badge splits: fastest to each badge. Records like the rest; a new one only counts as a new PB against an earlier
+# time to the same badge (the first run to get there sets "Most badges" instead), and only the deepest one shows.
+SPLIT_CATEGORIES = [{"id": f"split{k}", "label": f"Fastest to badge {k}", "low": True, "badge": k,
+                     "value": (lambda r, k=k: split_time(r, k))} for k in range(1, SPLIT_MAX + 1)]
+PB_CATEGORIES += SPLIT_CATEGORIES
+
+
+def _split_pbs(found):
+    """Of the new PBs found, the other records and only the deepest badge split that beat an earlier time."""
+    splits = [x for x in found if x["id"].startswith("split") and x.get("previousText") is not None]
+    rest = [x for x in found if not x["id"].startswith("split")]
+    return rest + splits[-1:]
 
 
 def base_ruleset(rs):
@@ -731,6 +757,8 @@ def pb_text(cat_id, r):
         return " · ".join(parts)
     if cat_id in ("playtime", "fastestWin"):
         return clock(r.get("playtime"))
+    if cat_id.startswith("split"):
+        return clock(split_time(r, int(cat_id[5:])))
     if cat_id == "level":
         return f"Lv {r.get('level')}"
     return str(r.get(cat_id) or 0)
@@ -757,20 +785,62 @@ def records(rows, game=None, ruleset=None):
     for (g, rs), items in groups.items():
         recs = {}
         for cat in PB_CATEGORIES:
-            best = None
+            best = prev = None
             for r in items:
                 v = _pb_value(cat, r)
                 if _better(cat, v, best and best[0]):
-                    best = (v, r)
+                    best, prev = (v, r), best
             if best:
-                v = best[0]
+                v, r = best
                 recs[cat["id"]] = {"label": cat["label"], "value": list(v) if isinstance(v, tuple) else v,
-                                   "text": pb_text(cat["id"], best[1]), "attempt": brief(best[1])}
+                                   "text": pb_text(cat["id"], r), "attempt": brief(r), "set": record_set(cat, r),
+                                   # the record it broke, for "was 0:58:10 (#30)" next to a new one
+                                   "previous": {"text": pb_text(cat["id"], prev[1]), "n": prev[1].get("n")}
+                                   if prev else None}
         out.append({"game": g, "gameName": items[0].get("gameName"), "ruleset": rs,
                     "rulesetName": items[0].get("rulesetName") if items[0].get("setup") else logdata_name(rs),
                     "setup": items[0].get("setup"), "attempts": len(items), "records": recs})
     out.sort(key=lambda o: -o["attempts"])
     return out
+
+
+def record_set(cat, r):
+    """When attempt r set its record in category cat: the moment it earned the badge for a split, else when the
+    attempt ended (or was last seen, for one still going)."""
+    if cat.get("badge"):
+        v = (r.get("splits") or {}).get(str(cat["badge"])) or {}
+        if isinstance(v.get("t"), (int, float)) and v["t"]:
+            return int(v["t"])
+    return int(r.get("ended") or r.get("lastSeen") or r.get("started") or 0) or None
+
+
+def pace(rows, run):
+    """A run that's going against your badge splits (the Play tab's Pace line): its latest badge's time against the
+    fastest any other attempt of its game and ruleset got there, and the fastest time to the next badge.
+    {"badge", "time", "best", "bestAttempt", "delta" (seconds, minus is ahead), "next": {"badge", "best", "attempt"}}
+    with "badge" None before the first one; None when the run is over or there's no time to compare with."""
+    if not run or run.get("status") != "Running":
+        return None
+    others = [r for r in rows if pb_group(r) == pb_group(run) and r.get("id") != run.get("id")]
+
+    def fastest(badge):
+        best = None
+        for r in others:
+            v = split_time(r, badge)
+            if v is not None and (best is None or (v, r.get("n") or 0) < (best[0], best[1].get("n") or 0)):
+                best = (v, r)
+        return best
+
+    have = run.get("badges") or 0
+    k = have if have and split_time(run, have) is not None else None   # no time for a badge it jumped to
+    mine, best = (split_time(run, k), fastest(k)) if k else (None, None)
+    nxt = fastest(have + 1)
+    if not best and not nxt:
+        return None
+    return {"badge": k, "time": mine, "best": best[0] if best else None,
+            "bestAttempt": best[1].get("n") if best else None,
+            "delta": int(mine - best[0]) if best else None,
+            "next": {"badge": have + 1, "best": nxt[0], "attempt": nxt[1].get("n")} if nxt else None}
 
 
 def logdata_name(rs):
@@ -803,7 +873,7 @@ def new_pbs(rows, rec):
                         "previousText": pb_text(cat["id"], prev[1]) if prev else None,
                         "previous": (list(prev[0]) if isinstance(prev[0], tuple) else prev[0]) if prev else None,
                         "previousAttempt": prev[1].get("n") if prev else None})
-    return out
+    return _split_pbs(out)
 
 
 def pbs_between(rows, start, end):
@@ -834,6 +904,7 @@ def pbs_between(rows, start, end):
             if now and _better(cat, now[0], prev and prev[0]):
                 recs.append({"id": cat["id"], "label": cat["label"], "text": pb_text(cat["id"], now[1]),
                              "previousText": pb_text(cat["id"], prev[1]) if prev else None, "attempt": brief(now[1])})
+        recs = _split_pbs(recs)
         if recs:
             first = during[0]
             out.append({"game": g, "gameName": first.get("gameName"), "ruleset": rs,

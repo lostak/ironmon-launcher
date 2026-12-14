@@ -8,6 +8,16 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-badge-splits", "title": "New since you last played", "items": [
+        {"title": "Fastest to each badge",
+         "text": "Personal bests on the Stats tab now keeps your quickest in-game time to every badge for each game "
+                 "and mode, like speedrun splits, and marks any record you set this week in gold with what it "
+                 "beat. Runs you've already played get their times too.", "tab": "stats"},
+        {"title": "Pace while you play",
+         "text": "When you earn a badge, the Play tab's scoreboard says how far ahead or behind your fastest time "
+                 "to it you are, and the time to beat for the next one. Beating it is a New PB on the run card "
+                 "and the stream overlay.", "tab": "play"},
+    ]},
     {"id": "2026-12-14-restore-zip-randomizer", "title": "New since you last played", "items": [
         {"title": "Restore from a backup zip",
          "text": "New PC, or a fresh copy of the launcher? Backups\u2026 at the bottom of the Attempt log has Restore "
