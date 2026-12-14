@@ -8,6 +8,7 @@ No obs-websocket: that needs OBS's own password, which the launcher never asks f
 """
 import json
 import os
+import re
 import uuid
 
 from . import core
@@ -18,6 +19,9 @@ CANVAS = (1920, 1080)
 # The Progress strip (2026-12-14) adds about 80: up to about 420 with every line showing.
 CARD = (560, 440)
 FILE_NAME = "Ironmon OBS scene.json"
+# What the Stats tab's overlay builder picked (2026-12-14), as the overlay's own query: only these pass, each name once,
+# and layout never does (the scene's source is the card).
+_OPTION = re.compile(r"bg=transparent|next=0|progress=(?:0|badges|level)|scale=(?:0\.75|1\.25|1\.5|2)|recap=(?:0|10|40|60)")
 
 
 def _esc(s):
@@ -41,8 +45,26 @@ def _item(src, n, x, y, w, h, visible=True):
             "show_transition": {"duration": 0}, "hide_transition": {"duration": 0}, "private_settings": {}}
 
 
-def collection(overlay_url, text_files):
-    """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}."""
+def card_query(query):
+    """The overlay options the scene's card keeps from the builder's query ("bg=transparent&next=0"): known ones only."""
+    seen, keep = set(), []
+    for part in str(query or "").lstrip("?").split("&"):
+        name = part.split("=")[0]
+        if _OPTION.fullmatch(part) and name not in seen:
+            seen.add(name)
+            keep.append(part)
+    return "&".join(keep)
+
+
+def card_size(query):
+    """The card's Browser Source for these options: CARD grown by scale=, 80 shorter with no Progress strip."""
+    opts = dict(p.split("=", 1) for p in card_query(query).split("&") if p)
+    k = float(opts.get("scale", 1))
+    return round(CARD[0] * k), round((CARD[1] - (80 if opts.get("progress") == "0" else 0)) * k)
+
+
+def collection(overlay_url, text_files, size=CARD):
+    """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}; size: the card's."""
     W, H = CANVAS
     game = _source("window_capture", "BizHawk (game + tracker)", {
         "window": ":".join([_esc("Pokemon - BizHawk"), "", _esc("EmuHawk.exe")]),
@@ -50,14 +72,14 @@ def collection(overlay_url, text_files):
         "method": 2,              # Windows 10+ capture: works while other windows overlap it
         "cursor": False, "client_area": True})
     card = _source("browser_source", "Ironmon overlay card", {
-        "url": overlay_url, "width": CARD[0], "height": CARD[1], "fps": 30, "reroute_audio": False,
+        "url": overlay_url, "width": size[0], "height": size[1], "fps": 30, "reroute_audio": False,
         "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {
             "read_from_file": True, "file": path, "font": {"face": "Consolas", "size": 48, "style": "Bold", "flags": 1},
             "outline": True, "outline_size": 4, "outline_color": 4278190080, "color": 4294967295}))
-    items = [_item(game, 1, 0, 0, W, H), _item(card, 2, W - CARD[0] - 24, 24, *CARD)]
+    items = [_item(game, 1, 0, 0, W, H), _item(card, 2, W - size[0] - 24, 24, *size)]
     for i, t in enumerate(texts):
         items.append(_item(t, 3 + i, 24, H - 80 - 64 * (len(texts) - 1 - i), 700, 60, visible=False))
     scene = _source("scene", "Ironmon", {"items": items, "id_counter": len(items) + 1, "custom_size": False})
@@ -68,12 +90,17 @@ def collection(overlay_url, text_files):
             "scaling_off_x": 0.0, "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": W, "y": H}}
 
 
-def write_scene():
-    """Writes the collection to data/stream and returns {path, folder}."""
+def write_scene(query=None):
+    """Writes the collection to data/stream and returns {path, folder}. query: the overlay options the Stats tab's
+    builder picked (card_query); None keeps the plain ?bg=transparent card."""
     from . import stream
     st = stream.status()
     files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next") if k in st["files"]}
-    d = collection(st["urls"]["card"], files)
+    if query is None:
+        d = collection(st["urls"]["card"], files)
+    else:
+        q = card_query(query)
+        d = collection(st["urls"]["card"].split("?")[0] + ("?" + q if q else ""), files, card_size(q))
     os.makedirs(stream.FOLDER, exist_ok=True)
     for path in files.values():   # OBS shows an error for a missing file: make them now, stream mode fills them
         if not os.path.exists(path):

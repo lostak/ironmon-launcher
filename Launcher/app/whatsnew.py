@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-14-overlay-builder", "title": "New since you last played", "items": [
+        {"title": "Set up the overlay with switches",
+         "text": "The Stream overlay panel on the Stats tab now has switches for what the overlay shows: card or "
+                 "bar, a transparent background, Up next, Progress (by badges or level), the size and the recap "
+                 "card. A live preview shows the overlay as you change them, and Copy address gives you the address "
+                 "for OBS, so you never edit it by hand. Make an OBS scene uses your picks too.", "tab": "stats"},
+    ]},
     {"id": "2026-12-14-overlay-progress", "title": "New since you last played", "items": [
         {"title": "Progress on stream",
          "text": "The stream overlay card now shows your last 30 attempts as a small Progress chart under your best run: "

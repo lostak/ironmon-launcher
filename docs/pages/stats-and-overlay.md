@@ -72,10 +72,10 @@ Use the filters at the top to look at one game, mode or run (each Custom setup h
 The overlay is a small web page that shows the current run, the attempt number and your best run. While a run is going it also shows **Up next**: the next gym leader (then the Elite Four and the champion) and your record against them, like "Leader Brawly 13–5 · 72%", or "First time". Under your best run, **Progress** shows your last 30 attempts of that game and mode as columns of how far each got, like the Progress chart on the Stats tab: gold for a new best, green for a win, grey for a reset, red for a death, an outlined column at the right end for the run you're playing now (gold-edged while it's your best), and a blue line for the average of your last 5. The caption says how many new bests you've set and how many runs ago the newest was, so viewers can see the grind paying off. It shows once an attempt is over. It's made for OBS and uses the palette you picked under **Look ▾**.
 
 1. On the **Stats** tab, click **Turn on the overlay**.
-2. In OBS, add a **Browser Source** with the address shown (its **Copy** button copies it), for example `http://127.0.0.1:47920/?bg=transparent`.
-3. Size it to taste: about 560 × 440 fits the card with every line showing. **Make an OBS scene** does this for you.
+2. Pick what it shows with the switches next to the live preview: **Card** or **Bar**, a **transparent background**, **Up next**, **Progress** (and whether it counts badges or level), the **size**, and how long the **recap card** stays up when a run ends. The preview is the real overlay with your current run, and your picks are remembered.
+3. Click **Copy address** and paste it into a **Browser Source** in OBS. The panel says what size to make the source, for example 560 × 440 for the card with every line showing. **Make an OBS scene** does this for you, with the card set up the way you picked.
 
-Options you can add to the address:
+You never need to type an address by hand, but these are the options the switches put in it:
 
 | Option | Effect |
 | --- | --- |

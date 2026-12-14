@@ -342,6 +342,24 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .streambtn[aria-pressed="true"]::before{content:"\25CF  "}
 .obsurl{display:flex;gap:8px;align-items:center;margin:4px 0}.obsurl code{flex:1;user-select:all;font-size:12px;word-break:break-all}
 .obsurl .k{flex:none;width:34px}.obsurl button{flex:none;padding:2px 10px;font-size:12px}
+/* Overlay builder (Stats tab): switches for what the overlay shows, a live preview of it and the address to copy */
+.ovb{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,562px);gap:18px;align-items:start;margin:8px 0 4px}
+.ovb.bar{grid-template-columns:minmax(0,1fr)}.ovb.bar .ovctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:0 28px}
+.ovctl .crow{min-height:34px;margin:4px 0}
+.ovctl .ovl{display:block;min-width:0;font-size:14px;font-weight:600;color:var(--ink);cursor:default}
+.ovctl .ovl small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:1px}
+.ovctl .crow select{width:auto}
+.ovseg{display:flex;gap:4px;flex:none}.ovseg .chip{padding:3px 10px;font-size:12px}
+.ovprev{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#0b0d10;min-height:60px}
+/* see-through: a checkerboard behind the card, like an image editor, so you can tell what OBS will lay over the game */
+.ovprev.clear{background:repeating-conic-gradient(#2a2d33 0 25%,#1d2025 0 50%) 0 0/16px 16px}
+.ovprev iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:transparent;pointer-events:none}
+.ovprev .cap{position:absolute;right:6px;bottom:4px;font-size:11px;color:#c9ccd3;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px;pointer-events:none}
+.ovurl{margin-top:10px;flex-wrap:wrap}.ovurl code{flex:1 1 240px}.ovurl .k{width:auto;font-size:12px;font-weight:600;color:var(--mute)}.ovurl code{font-size:13px}
+.ovurl button{padding:5px 14px;font-size:13px}
+.ovsize{font-size:12px;margin:0 0 8px}
+.sw input:focus-visible+span{outline:2px solid var(--em);outline-offset:2px}
+@media(max-width:900px){.ovb{grid-template-columns:minmax(0,1fr)}}
 /* Share dialog */
 dialog.share{width:min(640px,94vw)}
 .sharein{padding:18px 20px;display:grid;gap:10px}.sharein h3,.sharein h4{margin:0}.sharein h4{margin-top:8px}
@@ -802,10 +820,10 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <div class="panel" style="margin-top:16px"><h3>Runs</h3><div id="sRuns"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Every game and mode</h3><div id="sProfiles"></div></div>
-      <div class="panel"><h3>Stream overlay</h3><div id="sOverlay"></div></div>
+      <div class="panel"><h3>Discord</h3><div id="sDiscord"></div></div>
     </div>
+    <div class="panel" style="margin-top:16px"><h3>Stream overlay</h3><div id="sOverlay"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Friends leaderboard</h3><div id="sBoard"></div></div>
-    <div class="panel" style="margin-top:16px"><h3>Discord</h3><div id="sDiscord"></div></div>
   </section>
 </main>
 
@@ -2150,22 +2168,90 @@ async function loadRuns(){
 async function restoreRun(id){const r=await api("/api/runs/restore",{id});if(r.error){alert(r.error);return}loadRuns()}
 // An OBS address with a Copy button: a streamer pastes it into the Browser Source instead of selecting it by hand
 function obsUrl(k,url){return `<div class="obsurl">${k?`<span class="k">${esc(k)}</span>`:""}<code>${esc(url)}</code><button type="button" data-copyurl="${esc(url)}">Copy</button></div>`}
-const UP_NEXT_NOTE=`<p class="note" style="font-size:12px">While a run is going the overlay shows who you fight next and your record against them, and under your best run a <b>Progress</b> strip of your last 30 attempts (new bests in gold). Add <code>&amp;next=0</code> or <code>&amp;progress=0</code> to the address to leave either out.</p>`;
+// Overlay builder: what the stream overlay shows, as switches and pickers instead of ?options typed into the address.
+// The address follows every change (Copy takes it, Make an OBS scene uses it) and the preview is the overlay itself.
+// Only options that differ from the overlay's own defaults go in the address, so the plain one stays ?bg=transparent.
+const OV_KEY="ironmon.overlayOpts";
+const OV_DEF={layout:"card",bg:true,next:true,prog:true,progBy:"",scale:"1",recap:"25"};
+const OV_SCALES=[["0.75","Small"],["1","Normal"],["1.25","Large"],["1.5","Larger"],["2","Huge"]];
+const OV_RECAPS=[["0","Off"],["10","10 seconds"],["25","25 seconds"],["40","40 seconds"],["60","1 minute"]];
+function ovClean(o){const r={...OV_DEF};o=o&&typeof o==="object"?o:{};
+  if(o.layout==="bar")r.layout="bar";
+  for(const k of ["bg","next","prog"])if(o[k]===false)r[k]=false;
+  if(o.progBy==="badges"||o.progBy==="level")r.progBy=o.progBy;
+  if(OV_SCALES.some(([v])=>v===String(o.scale)))r.scale=String(o.scale);
+  if(OV_RECAPS.some(([v])=>v===String(o.recap)))r.recap=String(o.recap);
+  return r}
+let ovOpts=(()=>{try{return ovClean(JSON.parse(localStorage.getItem(OV_KEY)||"{}"))}catch(_){return ovClean({})}})();
+// the query the overlay page reads (modules/stats/ironstats/overlay.html), in a fixed order; card: true leaves layout out
+function ovQuery(o,card){o=ovClean(o);const p=[];
+  if(o.layout==="bar"&&!card)p.push("layout=bar");
+  if(o.bg)p.push("bg=transparent");
+  if(o.scale!=="1")p.push("scale="+o.scale);
+  if(!o.next)p.push("next=0");
+  if(!o.prog)p.push("progress=0");else if(o.progBy)p.push("progress="+o.progBy);
+  if(o.recap!=="25")p.push("recap="+o.recap);
+  return p.join("&")}
+function overlayUrl(base,o){const q=ovQuery(o);
+  return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+(q?"?"+q:"")}
+// The Browser Source size it needs in OBS: the card with every line showing (HP, Up next, a New PB line and Progress),
+// or a strip across a 1080p canvas; both grow with Size.
+function ovSize(o){o=ovClean(o);const k=+o.scale;
+  return o.layout==="bar"?[1920,Math.round(80*k)]:[Math.round(560*k),Math.round((o.prog?440:360)*k)]}
+let ovBase="";
+function ovSeg(k,items,cur,dis){return `<div class="ovseg" role="group">${items.map(([v,l])=>`<button type="button" class="chip${cur===v?" on":""}" data-ov="${k}" data-v="${v}" aria-pressed="${cur===v}"${dis?" disabled":""}>${l}</button>`).join("")}</div>`}
+function ovSwitch(k,label,sub){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}<small>${sub}</small></label><label class="sw"><input id="ov_${k}" type="checkbox" role="switch" data-ov="${k}"${ovOpts[k]?" checked":""}><span></span></label></div>`}
+function ovSelect(k,label,items){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}</label><select id="ov_${k}" data-ov="${k}">${items.map(([v,l])=>`<option value="${v}"${ovOpts[k]===v?" selected":""}>${l}${v===OV_DEF[k]?" (default)":""}</option>`).join("")}</select></div>`}
+function overlayBuilder(base){
+  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o);
+  return `<div class="ovb${o.layout==="bar"?" bar":""}" id="ovB"><div class="ovctl">
+    <div class="crow"><span class="ovl">Layout<small>${o.layout==="bar"?"one strip for the bottom of the screen":"a card for a corner of the screen"}</small></span>${ovSeg("layout",[["card","Card"],["bar","Bar"]],o.layout)}</div>
+    ${ovSwitch("bg","Transparent background","only the card shows over the game")}
+    ${ovSwitch("next","Up next","who you fight next and your record")}
+    ${ovSwitch("prog","Progress","your last 30 attempts under your best run")}
+    <div class="crow${o.prog?"":" off"}"><span class="ovl">Progress by<small>Auto: level until your runs start earning badges</small></span>${ovSeg("progBy",[["","Auto"],["badges","Badges"],["level","Level"]],o.progBy,!o.prog)}</div>
+    ${ovSelect("scale","Size",OV_SCALES)}
+    ${ovSelect("recap","Recap card when a run ends",OV_RECAPS)}
+    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(url)}" title="Overlay preview" tabindex="-1" width="${w}" height="${h}"></iframe><span class="cap">Live preview</span></div></div>
+    <div class="obsurl ovurl"><span class="k">Address</span><code>${esc(url)}</code><button type="button" class="pri" data-copyurl="${esc(url)}" data-label="Copy address">Copy address</button></div><p class="note ovsize" id="ovSize">In OBS: a <b>Browser Source</b> of <b>${w} × ${h}</b>.</p>`}
+// The preview is the real overlay at its OBS size, shrunk to fit the panel
+function ovFit(){const box=$("ovPrev"),f=$("ovFrame");if(!box||!f)return;
+  const [w,h]=ovSize(ovOpts),k=Math.min(1,(box.clientWidth||w)/w);
+  f.width=w;f.height=h;f.style.transform=`scale(${k})`;box.style.height=Math.ceil(h*k)+"px"}
+window.addEventListener("resize",ovFit);
+function ovSet(k,v){ovOpts=ovClean({...ovOpts,[k]:v});try{localStorage.setItem(OV_KEY,JSON.stringify(ovOpts))}catch(_){}
+  const b=$("ovB");if(!b)return;
+  const focus=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.ov:null;
+  const tmp=document.createElement("div");tmp.innerHTML=overlayBuilder(ovBase);
+  // swap the controls, the address and the size; the preview frame is kept and only pointed at the new address
+  b.querySelector(".ovctl").replaceWith(tmp.querySelector(".ovctl"));b.className=tmp.querySelector(".ovb").className;
+  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame");if(f&&f.getAttribute("src")!==url)f.src=url;
+  $("ovPrev").classList.toggle("clear",ovOpts.bg);
+  const u=$("sOverlay").querySelector(".ovurl");if(u){u.querySelector("code").textContent=url;u.querySelector("button").dataset.copyurl=url}
+  $("ovSize").innerHTML=tmp.querySelector("#ovSize").innerHTML;ovFit();
+  if(focus){const el=b.querySelector(`[data-ov="${focus}"]${focus==="layout"||focus==="progBy"?`[data-v="${CSS.escape(String(v))}"]`:""}`);if(el)el.focus()}}
+$("sOverlay").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.ov;if(!k)return;
+  ovSet(k,e.target.type==="checkbox"?e.target.checked:e.target.value)});
 $("sOverlay").addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-copyurl]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copyurl);b.textContent="Copied"}
   catch(_){const c=b.previousElementSibling,r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Press Ctrl+C"}
-  setTimeout(()=>{b.textContent="Copy"},2000)});
+  setTimeout(()=>{b.textContent=b.dataset.label||"Copy"},2000)});
+$("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ov]");if(b)ovSet(b.dataset.ov,b.dataset.v)});
+let ovShown="";
 function renderOverlay(o){
-  if(!o.available){$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
-  if(STREAM&&STREAM.on){const u=STREAM.urls,f=STREAM.files;
-    $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> In OBS add a <b>Browser Source</b> with one of these:</p>
-      ${obsUrl("Card",u.card)}${obsUrl("Bar",u.bar)}${UP_NEXT_NOTE}
+  if(!o.available){ovShown="";$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
+  const stream=!!(STREAM&&STREAM.on),base=(stream&&STREAM.overlay&&STREAM.overlay.url)||o.url||"";
+  // the Stats tab reloads on every filter click: keep the panel (and the preview) as it is when nothing it shows changed
+  const key=JSON.stringify([stream,o.on,base,!!OBS_DONE]);if(key===ovShown&&$("ovB"))return;ovShown=key;
+  if(stream){const f=STREAM.files;
+    $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> Pick what the overlay shows, then copy its address into a <b>Browser Source</b> in OBS:</p>
+      ${overlayBuilder(base)}
       <p>Or a <b>Text</b> source, "Read from file", for just the counters (kept up to date while you play): ${Object.keys(f).map(k=>`<code>${esc(k)}.txt</code>`).join(", ")} in <a href="#" data-folder="${esc(STREAM.folder)}">this folder</a>.</p>
-      <button onclick="setStream(false)">Turn stream mode off</button>`+obsBlock();return}
-  $("sOverlay").innerHTML=o.on?`<p>The overlay is on. In OBS add a <b>Browser Source</b> with this address (transparent background):</p>
-    ${obsUrl("",o.url+"?bg=transparent")}${UP_NEXT_NOTE}<button onclick="setOverlay(false)">Turn off</button>`
-    :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;
-  $("sOverlay").insertAdjacentHTML("beforeend",obsBlock());
+      <button onclick="setStream(false)">Turn stream mode off</button>`+obsBlock();ovFit();return}
+  $("sOverlay").innerHTML=o.on?`<p>The overlay is on. Pick what it shows, then copy its address into a <b>Browser Source</b> in OBS:</p>
+    ${overlayBuilder(base)}<button onclick="setOverlay(false)">Turn off</button>`
+    :`<p>Show your current run, attempt number and best run on stream. It follows the look you pick on the Game tab. Once it's on you can pick what it shows and see it here.</p><button class="pri" onclick="setOverlay(true)">Turn on the overlay</button>`;
+  $("sOverlay").insertAdjacentHTML("beforeend",obsBlock());ovFit();
 }
 // Friend leaderboard (app/board.py): swap personal-best codes, no server
 let BOARD=null,boardCode="",boardErr="";
@@ -2212,9 +2298,9 @@ loadDiscord();setInterval(()=>{if(!$("stats").hidden)loadDiscord()},10000);
 // One-click OBS scene (app/obs.py): a scene collection file to import once
 let OBS_DONE=null;
 function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted var(--line);padding-top:10px"><button onclick="makeObs()">Make an OBS scene</button>
-  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card (turn stream mode on for it) and the counters as text (hidden: tick them on).</div>`
+  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it) and the counters as text (hidden: tick them on).</div>`
   :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card and the counters.</span>`}</div>`}
-async function makeObs(){const r=await api("/api/obs/scene",{});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
+async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true)});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
   logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};

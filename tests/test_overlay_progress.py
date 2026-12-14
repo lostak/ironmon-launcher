@@ -171,7 +171,10 @@ class SceneAndDocs(unittest.TestCase):
         self.assertIn("| `progress=0` |", page)
         self.assertIn("560 × 440", page)
         self.assertIn("`?progress=0`", read("modules", "stats", "INTEGRATION.md"))
-        self.assertIn("&amp;progress=0", read("Launcher", "ui", "index.html"))
+        # the Stats tab's overlay builder (2026-12-14) has a switch for it instead of a note to edit the address
+        html = read("Launcher", "ui", "index.html")
+        self.assertIn('ovSwitch("prog","Progress"', html)
+        self.assertIn('p.push("progress=0")', html)
 
 
 if __name__ == "__main__":
