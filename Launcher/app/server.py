@@ -353,6 +353,7 @@ class Handler(BaseHTTPRequestHandler):
                 d = statslink.replay(q.get("id"))
                 return self.send(200 if d else 404, d or {"error": "No replay for that attempt."})
             if u.path == "/api/records":
+                attempts.ingest()   # a badge earned a moment ago counts (the Play tab asks as a run's line redraws)
                 d = statslink.records(q.get("game"), q.get("ruleset"))
                 if d is None:
                     return self.send(404, {"error": "stats module not found"})

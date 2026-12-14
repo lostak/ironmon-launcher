@@ -21,7 +21,8 @@ _lock = threading.RLock()
 
 
 def _blank():
-    return {"version": 1, "attempts": {}, "offsets": {}}
+    # a new log is built from the events with its splits (apply_event): no backfill_splits pass to do
+    return {"version": 1, "attempts": {}, "offsets": {}, "splitsFilled": SPLITS_FILLED}
 
 
 def load():
@@ -232,6 +233,59 @@ def clean_event(ev):
     return ev
 
 
+def note_split(rec, badges, playtime, t):
+    """Badge splits (the Stats tab's Personal bests: fastest to each badge; the Play tab's pace line): the in-game
+    time ("pt", seconds) and the moment ("t") a run's badge count went up by one, as {"1": {"pt", "t"}, ...}.
+    Only a step of exactly one counts: a jump (from 0 to 3, an attempt the launcher first saw mid-run) would stamp
+    badges earned earlier with a later time, so they get none. A badge keeps the first time it was earned."""
+    old = rec.get("badges") or 0
+    if badges != old + 1 or isinstance(playtime, bool) or not isinstance(playtime, (int, float)) or playtime <= 0:
+        return
+    splits = rec.get("splits") if isinstance(rec.get("splits"), dict) else {}
+    splits.setdefault(str(badges), {"pt": int(playtime), "t": t})
+    rec["splits"] = splits
+
+
+SPLITS_FILLED = 1  # db["splitsFilled"]: the one pass that gives attempts logged before splits existed theirs
+
+
+def backfill_splits(db, paths=None):
+    """Badge splits for attempts logged before they were kept, worked out from the tracker's event files (they're
+    never trimmed), once per log. A badge that already has its split keeps it; attempts whose events are gone (a log
+    restored on another PC) are left as they are. Returns the ids given splits."""
+    paths = paths or (core.TRACKER_EVENTS, core.GB_EVENTS)
+    seen = {}  # id -> {"badges", "splits"}
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as f:
+            for line in f:
+                try:
+                    ev = clean_event(json.loads(line.decode("utf-8", "replace")))
+                except ValueError:
+                    continue
+                if not ev or not isinstance(ev.get("badges"), int):
+                    continue
+                pid, n = resolve_profile(ev.get("profile")), ev.get("attempt")
+                if not pid or not isinstance(n, int):
+                    continue
+                s = seen.setdefault(f"{pid}#{n}", {"badges": 0})   # an attempt starts at 0, as in apply_event
+                note_split(s, ev["badges"], ev.get("playtime"), ev.get("t") or 0)
+                s["badges"] = max(s["badges"], ev["badges"])
+    changed = []
+    for key, rec in db["attempts"].items():
+        s = seen.get(key)
+        if not s or not s.get("splits"):
+            continue
+        have = rec.get("splits") if isinstance(rec.get("splits"), dict) else {}
+        add = {k: v for k, v in s["splits"].items() if k not in have}
+        if add:
+            rec["splits"] = {**have, **add}
+            changed.append(key)
+    db["splitsFilled"] = SPLITS_FILLED
+    return changed
+
+
 def apply_event(db, ev):
     ev = clean_event(ev)
     if ev is None:
@@ -254,6 +308,7 @@ def apply_event(db, ev):
         if lead.get("level"):
             rec["level"] = lead["level"]
     if isinstance(ev.get("badges"), int):
+        note_split(rec, ev["badges"], ev.get("playtime"), t)
         rec["badges"] = max(rec["badges"] or 0, ev["badges"])
     if ev.get("team") and rec["status"] == "Running":  # the team as the run ended (kept after the game over)
         rec["team"] = ev["team"]
@@ -368,6 +423,13 @@ def ingest():
                     continue
             db["offsets"][path] = off + end
             changed = True
+        if db.get("splitsFilled") != SPLITS_FILLED:
+            try:
+                backfill_splits(db)
+            except OSError:
+                core.note_error("attempts.backfill_splits")
+            else:
+                changed = True
         if changed:
             save(db)
         if rolls:

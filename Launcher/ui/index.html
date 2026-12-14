@@ -143,6 +143,10 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
   align-items:baseline;padding:8px 0 6px;border-bottom:3px dotted var(--line);font-size:13px}
 .score .nextboss .k{grid-area:k}.score .nextboss .who{grid-area:who;overflow-wrap:anywhere}.score .nextboss b{color:var(--ink)}
 .score .nextboss .rec{grid-area:rec;font-variant-numeric:tabular-nums;font-weight:700}
+.score .pace{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"k rec" "who who";gap:2px 8px;
+  align-items:baseline;padding:6px 0;border-bottom:3px dotted var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.score .pace .k{grid-area:k}.score .pace .who{grid-area:who;overflow-wrap:anywhere;color:var(--mute)}.score .pace b{color:var(--ink)}
+.score .pace .rec{grid-area:rec;font-weight:700}.score .pace small{color:var(--mute)}
 .cols-chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
 .cols-chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
 .cols-chart .c i{display:block;width:100%;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
@@ -336,6 +340,18 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .charts img{width:100%;height:auto;background:var(--bg);border-radius:6px}
 .rectbl{width:100%;border-collapse:collapse;font-size:13px}.rectbl td,.rectbl th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
 .rectbl th{color:var(--mute);font-weight:600;font-size:11px;text-transform:uppercase}
+/* Personal bests: a record set in the last 7 days is gold, with what it beat; badge splits under each game */
+#sRecords .pbv{font-variant-numeric:tabular-nums}#sRecords .pbv small,#sRecords .sp small,#sRecords .was small{color:var(--mute)}
+#sRecords .fresh{color:var(--gold);font-weight:700}
+.newtag{display:inline-block;font:700 9.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 5px;border-radius:3px;
+  color:var(--bg);background:var(--gold);vertical-align:1px;font-style:normal}
+#sRecords .was{display:block;font-size:11.5px;color:var(--mute)}
+#sRecords tr.pbsplits td{padding:2px 8px 10px;font-size:12px}#sRecords tr:has(+ tr.pbsplits) td{border-bottom:0}
+#sRecords .pbsplits .k{display:block;color:var(--mute);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+#sRecords .spl{display:flex;flex-wrap:wrap;gap:4px 6px}
+#sRecords .sp{display:inline-flex;gap:5px;align-items:baseline;padding:2px 7px;border:1px solid var(--line);border-radius:4px;background:var(--soft);font-variant-numeric:tabular-nums}
+#sRecords .sp b{color:var(--mute);font:700 10.5px var(--mono)}#sRecords .sp b::before{content:"B"}
+#sRecords .sp.fresh{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:color-mix(in srgb,var(--gold) 12%,var(--soft))}
 /* Stream mode */
 .streambtn{margin-left:auto}
 .streambtn[aria-pressed="true"]{background:var(--red,#c33);color:#fff;border-color:var(--red,#c33)}
@@ -725,6 +741,8 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   #sRecords .pbtbl tr:first-child{display:none}
   #sRecords .pbtbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
   #sRecords .pbtbl tr:last-child{border-bottom:0}
+  #sRecords .pbtbl tr:has(+ tr.pbsplits){border-bottom:0;padding-bottom:4px}#sRecords .pbtbl tr.pbsplits{padding-top:0}
+  #sRecords .pbtbl tr.pbsplits td{padding:0}
   #sRecords .pbtbl td{display:block;padding:0;border:0}
   #sRecords .pbtbl td:nth-child(-n+2){grid-column:1/-1}
   #sRecords .pbtbl td[data-l]::before{content:attr(data-l);display:block;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
@@ -1754,7 +1772,7 @@ async function pollNow(){
     if(le.ended&&Date.now()/1000-le.ended<900&&!document.querySelector("dialog[open]"))openCard(le.id);
   }
   renderNoteBox();
-  renderNextBoss();
+  renderNextBoss();renderPace();
 }
 async function openCard(id){
   let r;try{r=await api("/api/recap?id="+encodeURIComponent(id))}catch(e){return}
@@ -1906,10 +1924,30 @@ function renderStatsExtras(){
   let game=null,ruleset=null;if(statsF.profile){const p=statsF.profile.split("@")[0],i=p.indexOf("-");game=p.slice(0,i);ruleset=p.slice(i+1)}
   api("/api/records"+(game?`?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`:"")).then(d=>{
     if(!d||!d.records){$("sRecords").innerHTML=`<div class="empty">No records yet.</div>`;return}
-    const cats=["furthest","badges","level","trainers","playtime","fastestWin"];
-    const lab={furthest:"Furthest",badges:"Badges",level:"Level",trainers:"Trainers",playtime:"Longest run",fastestWin:"Fastest win"};
-    $("sRecords").innerHTML=d.records.length?`<table class="rectbl pbtbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${d.records.map(r=>`<tr><td><b>${esc(r.gameName)}</b> ${esc(r.rulesetName)}</td>${cats.map(c=>{const x=(r.records||{})[c];return `<td data-l="${lab[c]}">${x?esc(x.text)+(x.attempt?` <small>#${x.attempt.n}</small>`:""):"–"}</td>`}).join("")}</tr>`).join("")}</table>`:`<div class="empty">No records yet.</div>`;
+    renderRecords(d.records);
   }).catch(()=>{});
+}
+// Personal bests (compute.records): the best in each category per game and mode, and the fastest in-game time to
+// each badge (badge splits). A record set in the last 7 days is gold with a New tag and what it beat ("was ... #30").
+const PB_FRESH=7*86400;
+function pbFresh(x){return x&&x.set&&Date.now()/1000-x.set<PB_FRESH}
+function pbTip(x,label){const bits=[`${label}: ${x.text}`];if(x.attempt)bits.push(`set by attempt #${x.attempt.n}`+(x.set?` on ${fmtDate(x.set)}`:""));
+  if(x.previous)bits.push(`it beat ${x.previous.text} (#${x.previous.n})`);return bits.join(", ")}
+function renderRecords(list){
+  const cats=["furthest","badges","level","trainers","playtime","fastestWin"];
+  const lab={furthest:"Furthest",badges:"Badges",level:"Level",trainers:"Trainers",playtime:"Longest run",fastestWin:"Fastest win"};
+  if(!(list||[]).length){$("sRecords").innerHTML=`<div class="empty">No records yet.</div>`;return}
+  let fresh=0;
+  const cell=(x,label)=>{if(!x)return"–";const f=pbFresh(x);if(f)fresh++;
+    return `<span class="pbv${f?" fresh":""}" title="${esc(pbTip(x,label))}">${esc(x.text)}${x.attempt?` <small>#${x.attempt.n}</small>`:""}${f?` <em class="newtag">New</em>`:""}</span>`
+      +(f&&x.previous?`<span class="was">was ${esc(x.previous.text)} <small>#${x.previous.n}</small></span>`:"")};
+  const splitRow=r=>{const sp=Object.keys(r.records||{}).filter(k=>/^split\d+$/.test(k)).sort((a,b)=>a.slice(5)-b.slice(5));
+    if(!sp.length)return"";
+    return `<tr class="pbsplits"><td colspan="${cats.length+1}"><span class="k">Fastest to each badge</span><span class="spl">${sp.map(k=>{const x=r.records[k],f=pbFresh(x);if(f)fresh++;
+      return `<span class="sp${f?" fresh":""}" title="${esc(pbTip(x,x.label))}"><b>${esc(k.slice(5))}</b>${esc(x.text)}${x.attempt?`<small>#${x.attempt.n}</small>`:""}</span>`}).join("")}</span></td></tr>`};
+  const rows=list.map(r=>`<tr><td><b>${esc(r.gameName)}</b> ${esc(r.rulesetName)}</td>${cats.map(c=>`<td data-l="${lab[c]}">${cell((r.records||{})[c],lab[c])}</td>`).join("")}</tr>${splitRow(r)}`).join("");
+  $("sRecords").innerHTML=`<table class="rectbl pbtbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${rows}</table>`
+    +`<p class="note" style="margin:8px 0 0">${fresh?`<span class="newtag">New</span> marks a record set in the last 7 days. `:""}Fastest to each badge counts in-game time from the start of the attempt; the # is the attempt that set it.</p>`;
 }
 pollNow();setInterval(pollNow,10000);
 // ---------------------------------------------------------------- version check (QA U1)
@@ -2023,9 +2061,10 @@ async function renderScore(game,r,profile){
     <div class="srow"><span class="k">Best badges</span><span class="v blue" data-pix="4">${s.mostBadges||0}</span></div>
     <div class="pips" title="${run?"Badges this run":"Best badges"}"><span class="k">${run?"This run":"Best"}</span>${Array.from({length:maxB},(_,i)=>`<i class="${i<badges?"on":""}"></i>`).join("")}${run&&run.level?`<span class="lv">Lv ${run.level}</span>`:""}</div>
     <div class="nextboss" id="nextBoss" aria-live="polite" hidden></div>
+    <div class="pace" id="paceLine" hidden></div>
     ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
   renderPbs(game.id,r.id,key);
-  renderNextBoss();
+  renderNextBoss();renderPace();
 }
 // "Up next" on the scoreboard: the live run's next big fight (the next badge's leader, then the Elite Four) and your
 // record against it in this game and mode (compute.next_boss, from /api/now every 10 s). Only for the run picked here.
@@ -2036,6 +2075,22 @@ function renderNextBoss(){
   const rec=n.fights?`<span class="rec ${{hpg:"g",hpy:"y",hpr:"r"}[hpClass(n.winRate)]}" title="Your record against ${esc(n.name)} in this game and mode: ${n.won} won, ${n.lost} lost">${n.won}–${n.lost} · ${Math.round(n.winRate*100)}%</span>`
     :`<span class="rec m" title="No run of this game and mode has fought ${esc(n.name)} yet">first time</span>`;
   el.innerHTML=`<span class="k">Up next</span>${rec}<span class="who">${esc(n.label)}: <b>${esc(n.name)}</b></span>`;el.hidden=false;
+}
+// "Pace" on the scoreboard (compute.pace, /api/now): the live run's latest badge in in-game time against the fastest
+// any attempt of this game and mode got there, and the time to beat for the next badge. Only for the run picked here.
+const clockT=s=>{s=Math.max(0,Math.round(s||0));return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+const gapT=s=>{s=Math.abs(Math.round(s));return s>=3600?clockT(s):`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+function renderPace(){
+  const el=$("paceLine");if(!el)return;
+  const p=NOW&&NOW.pace,live=NOW&&NOW.run&&NOW.run.status==="Running"&&NOW.profile===scoreKey;
+  if(!p||!live){el.hidden=true;el.innerHTML="";return}
+  let lead="",line="";
+  if(p.badge&&p.best!=null){const d=p.delta,cls=d<0?"g":d>0?"r":"m";
+    lead=`<span class="rec ${cls}" title="Badge ${p.badge} at ${clockT(p.time)} in-game; your fastest before was ${clockT(p.best)} (#${p.bestAttempt})">${d<0?"▲ "+gapT(d)+" ahead":d>0?"▼ "+gapT(d)+" behind":"● dead even"}</span>`;
+    line=`Badge ${p.badge} at <b>${clockT(p.time)}</b> · best ${clockT(p.best)} <small>#${p.bestAttempt}</small>`}
+  else if(p.badge)line=`Badge ${p.badge} at <b>${clockT(p.time)}</b>`;
+  const nx=p.next?`<span class="nx">Badge ${p.next.badge} to beat: <b>${clockT(p.next.best)}</b> <small>#${p.next.attempt}</small></span>`:"";
+  el.innerHTML=`<span class="k">Pace</span>${lead}<span class="who">${line}${line&&nx?" · ":""}${nx}</span>`;el.hidden=false;
 }
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
 async function resetAttempts(game,ruleset,run=null){

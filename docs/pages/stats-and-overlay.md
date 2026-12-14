@@ -52,6 +52,8 @@ A day runs from midnight to midnight, so a session past midnight is split over t
 
 While a run is going, the scoreboard on the Play tab shows **Up next**: the leader of the next badge (then, with every badge, the next Elite Four member or the champion this run hasn't beaten) and your record against them in this game and mode, such as **11–5 · 69%**, green from 50%, yellow from 25%, red under. "First time" means no run of yours has fought them yet. It updates every few seconds as you play.
 
+Under it, **Pace** compares the run with your badge times: when you earn a badge it says how far **ahead** (green) or **behind** (red) you are of your fastest time to that badge in this game and mode ("▲ 3:22 ahead · Badge 3 at 0:32:20 · best 0:35:42 #22"), and the time to beat for the next one ("Badge 4 to beat: 0:53:57 #22"). It's in-game time, so pausing or a break between sessions doesn't count against you. Beating your fastest time to a badge shows as a **New PB** on the run card, the Day recap and the stream overlay (the furthest badge only, so one run doesn't fill the line with eight of them).
+
 ## Stats tab
 
 - **Best runs:** your furthest attempts. A win ranks first, then the most badges, then the most big fights beaten, then level.
@@ -64,6 +66,7 @@ While a run is going, the scoreboard on the Play tab shows **Up next**: the lead
 - **Who ends runs:** the trainers and Pokemon that beat you most.
 - **Starters:** every starter you've picked, the most picked first: its runs, wins and average badges (deaths and wins only; a reset or a run still going doesn't count), and on the right its furthest run. A ★ marks the starter of your furthest run of all. The same starter counts once across games, so pick a game at the top to see one game alone. Click a starter to open the Attempt log on just its runs (in the game picked here, or every game).
 - **Deaths by level:** how many runs ended in each band of 10 levels, and the average level at a death.
+- **Personal bests:** your record in each category for every game and mode: furthest run, most badges, highest level, most trainers beaten, longest run and fastest win, each with the attempt that set it. Under each game, **Fastest to each badge** gives the quickest in-game time to badge 1, 2, 3 and on (B1 0:10:34 #20), counted from the start of the attempt, like splits in a speedrun. A record set in the last 7 days is gold with a **New** tag, and the record it beat is under it ("was Lv 32 #1"). Parallel runs of a game and mode share their records; each Custom setup has its own. Badge times are kept from the tracker's events, so runs played before this was added get theirs too, as long as their events are still on this PC.
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
 - **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 

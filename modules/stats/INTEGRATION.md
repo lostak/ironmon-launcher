@@ -154,12 +154,22 @@ Rows without a setup stay grouped by profile.
 ### Personal bests: `records()`, `new_pbs()`
 
 Per game and ruleset; parallel runs (`kaizo@4K2Q`) count toward their ruleset. Categories: `furthest` (won, then
-badges, big fights, level, trainers), `badges`, `level`, `trainers`, `playtime` (longest run) and `fastestWin`
-(lowest play time among wins).
+badges, big fights, level, trainers), `badges`, `level`, `trainers`, `playtime` (longest run), `fastestWin`
+(lowest play time among wins) and `split1` ... `split16`, the fastest to each badge ("Fastest to badge 3").
 ```
-records(): [{game, gameName, ruleset, rulesetName, attempts, records: {cat: {label, value, text, attempt: brief}}}]
+records(): [{game, gameName, ruleset, rulesetName, attempts,
+             records: {cat: {label, value, text, attempt: brief, set, previous: {text, n} | null}}}]
 new_pbs(): [{id, label, value, text, previous, previousText, previousAttempt}]   strictly better; [] for a first attempt
 ```
+`set` is when the record was set (the moment the badge was earned for a split, else when the attempt ended);
+`previous` is the record it beat. **Badge splits** come from the record's `splits`, which the launcher keeps
+(`attempts.note_split`): `{"1": {"pt": in-game seconds, "t": unix time}, ...}`, a badge only when the count went up by
+one. `compute.split_time(r, badge)` reads one. In `new_pbs()` and `pbs_between()` a split only counts against an
+earlier time to the same badge (the first run to get there is "Most badges"), and only the deepest one is listed.
+
+`current()["pace"]` (compute.pace) is the running attempt against those splits: `{badge, time, best, bestAttempt,
+delta (seconds, minus is ahead), next: {badge, best, attempt} | null}`, `badge` null before the first badge or when
+the run has no time for its latest one; null when the run is over or there's nothing to compare with.
 
 ### Death recap: `recap()`
 
