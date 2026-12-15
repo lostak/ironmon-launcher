@@ -858,6 +858,22 @@ def _best(rows):
     return b if b and progress_key(b) > (0, 0, 0, 0, 0) else None
 
 
+def pick_run(rows, state=None, live=None):
+    """(run, profile): the attempt the overlay is about, in the game and mode pushed live or played last (state.json's
+    "last"), the one going now before the latest one; (None, that profile) with no attempts."""
+    profile = None
+    if live and live.get("profile"):
+        profile = live["profile"]
+    elif state and (state.get("last") or {}).get("game"):
+        profile = f"{state['last']['game']}-{state['last']['ruleset']}"
+    cands = [r for r in rows if not profile or r.get("profile") == profile] or rows
+    if not cands:
+        return None, profile
+    running = [r for r in cands if r.get("status") == "Running"]
+    run = max(running or cands, key=lambda r: (r.get("lastSeen") or r.get("started") or 0, r.get("n") or 0))
+    return run, run.get("profile")
+
+
 def current(rows, state=None, live=None, now=None):
     """The run in progress (or the latest one), its attempt number, the record for its game+mode, and today's tally.
 
@@ -865,18 +881,7 @@ def current(rows, state=None, live=None, now=None):
     live:  optional dict pushed by the app with fresher values (lead, level, hp, badges, location...).
     """
     now = now or time.time()
-    profile = None
-    if live and live.get("profile"):
-        profile = live["profile"]
-    elif state and (state.get("last") or {}).get("game"):
-        profile = f"{state['last']['game']}-{state['last']['ruleset']}"
-    cands = [r for r in rows if not profile or r.get("profile") == profile] or rows
-    run = None
-    if cands:
-        running = [r for r in cands if r.get("status") == "Running"]
-        pool = running or cands
-        run = max(pool, key=lambda r: (r.get("lastSeen") or r.get("started") or 0, r.get("n") or 0))
-        profile = run.get("profile")
+    run, profile = pick_run(rows, state, live)
     group = group_key(run) if run else profile
     same = [r for r in rows if group_key(r) == group] if run else [r for r in rows if r.get("profile") == profile]
     best = _best(same)
@@ -1240,6 +1245,98 @@ def stream_session(rows, now=None, gap=STREAM_GAP):
         "progress": prog,
         "generated": int(now),
     }
+
+
+# ---------------------------------------------------------------- the overlay's Personal bests card
+PB_RECENT = 300   # seconds after a run ends that the PB card still calls the records it set new (its recap moment)
+# the order the card's "New PB!" names a run's new records in: the one that matters most first
+PB_NEW_ORDER = ("furthest", "fastestWin", "split", "playtime", "badges", "level", "trainers")
+
+
+def has_tag(r, name):
+    """True when the attempt carries the tag name: the whole tag in any case or accents, spaces squeezed and a leading #
+    ignored ("race" is not "race practice"). The launcher's Attempt log filters with the same rule (attempts.has_tag)."""
+    want = fold(" ".join(str(name or "").split()).lstrip("#"))
+    tags = r.get("tags")
+    return bool(want) and isinstance(tags, list) and any(
+        isinstance(t, str) and fold(" ".join(t.split()).lstrip("#")) == want for t in tags)
+
+
+def _new_rank(x):
+    cid = x.get("id") or ""
+    k = "split" if cid.startswith("split") else cid
+    return PB_NEW_ORDER.index(k) if k in PB_NEW_ORDER else len(PB_NEW_ORDER)
+
+
+def pb_card(rows, run=None, tag=None, game=None, ruleset=None, now=None):
+    """The stream overlay's Personal bests card (?show=pb, 2026-12-15): the records of one game and mode, for a
+    "my PBs" scene. It follows `run` (the attempt the overlay is about, pick_run), else the attempt played last;
+    game (and ruleset) pin it to one, the game's latest played mode when only game is given. tag keeps only the
+    attempts with that tag (has_tag): "my race PBs". Records go by pb_group like records() (a parallel run counts
+    with its ruleset, a Custom setup is its own).
+
+    {"game", "gameName", "ruleset", "rulesetName", "setup", "tag" (as spelled on the latest attempt with it, or None),
+     "attempts", "wins", "deaths", "dayStreak" (days played in a row up to today or yesterday), "sinceBest" (attempts
+     since the furthest run), "furthest", "longest", "fastestWin": {"text", "value", "n", "id", "status", "previous",
+     "new"} or None, "splits": [{"badge", "text", "value", "n", "id", "previous", "new"}] (fastest to each badge,
+     in badge order), "run": {"id", "n", "status"} of the attempt whose records are new (going now, or over less than
+     PB_RECENT ago) or None, "newPbs": new_pbs of that attempt (furthest first, PB_NEW_ORDER; with a new furthest run
+    its most badges, highest level and most trainers left out, as part of it), "generated"}.
+    "new" marks a record that attempt set by beating an earlier one (a first attempt of a game and mode sets none,
+    like new_pbs). "attempts" is 0 with nothing to show (no attempts, or none with the tag)."""
+    now = now or time.time()
+    want = " ".join(str(tag or "").split()).lstrip("#").strip() or None
+    if game:
+        pool = [r for r in rows if r.get("game") == game
+                and (not ruleset or ruleset in (pb_group(r)[1], base_ruleset(r.get("ruleset"))))]
+        anchor = max(pool, key=_last_active, default=None)
+    else:
+        anchor = run or max(rows, key=_last_active, default=None)
+    key = pb_group(anchor) if anchor else None
+    mine = [r for r in chrono(rows) if key and pb_group(r) == key]
+    tagged = [r for r in mine if has_tag(r, want)] if want else mine
+    spelled = want
+    if want:
+        for r in tagged:      # oldest first: the latest attempt's spelling wins
+            spelled = next(t for t in r["tags"] if isinstance(t, str) and has_tag({"tags": [t]}, want)).strip()
+    head = (tagged or mine or [anchor or {}])[-1]
+    out = {"game": key[0] if key else game, "gameName": head.get("gameName"),
+           "ruleset": key[1] if key else ruleset,
+           "rulesetName": head.get("rulesetName") if head.get("setup") or not key else logdata_name(key[1]),
+           "setup": head.get("setup"), "tag": spelled, "attempts": len(tagged),
+           "wins": sum(r.get("status") == "Won" for r in tagged),
+           "deaths": sum(r.get("status") == "Died" for r in tagged),
+           "dayStreak": 0, "sinceBest": 0, "furthest": None, "longest": None, "fastestWin": None, "splits": [],
+           "run": None, "newPbs": [], "generated": int(now)}
+    if not tagged:
+        return out
+    st = streaks(tagged, now)
+    out["dayStreak"], out["sinceBest"] = st["playDays"]["current"], st["attemptsSinceBest"]
+    # the attempt whose records count as new: the run the overlay is about when it's in here, else the latest one
+    subject = next((r for r in tagged if run and r.get("id") == run.get("id")), None) or tagged[-1]
+    if not (subject.get("status") == "Running" or (subject.get("ended") and now - subject["ended"] <= PB_RECENT)):
+        subject = None
+    fresh = sorted(new_pbs(tagged, subject), key=_new_rank) if subject else []
+    new_ids = {x["id"] for x in fresh}
+    if "furthest" in new_ids:   # the furthest run says it: more badges, a higher level, more trainers are part of it
+        fresh = [x for x in fresh if x["id"] not in ("badges", "level", "trainers")]
+    recs = records(tagged)[0]["records"]
+
+    def entry(cid):
+        x = recs.get(cid)
+        if not x:
+            return None
+        a = x.get("attempt") or {}
+        is_new = bool(subject and a.get("id") == subject.get("id") and x.get("previous")
+                      and (cid in new_ids or cid.startswith("split")))
+        return {"text": x["text"], "value": x["value"], "n": a.get("n"), "id": a.get("id"), "status": a.get("status"),
+                "previous": x.get("previous"), "new": is_new}
+
+    out.update(furthest=entry("furthest"), longest=entry("playtime"), fastestWin=entry("fastestWin"),
+               splits=[dict(entry(c["id"]), badge=c["badge"]) for c in SPLIT_CATEGORIES if c["id"] in recs],
+               run={k: subject.get(k) for k in ("id", "n", "status")} if subject else None,
+               newPbs=[{k: x.get(k) for k in ("id", "label", "text", "previousText", "previousAttempt")} for x in fresh])
+    return out
 
 
 def clock(seconds):

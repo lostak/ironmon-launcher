@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-pb-card", "title": "New since you last played", "items": [
+        {"title": "Your PBs on stream",
+         "text": "A Personal bests card for OBS: your furthest and longest run, fastest win and fastest time to each "
+                 "badge, with \"New PB!\" popping in the moment your run beats one. Pick a tag for your race PBs. "
+                 "Stats tab, Stream overlay: Show PBs, then Copy. Stream mode also writes pb.txt for a Text source.",
+         "tab": "stats"},
+    ]},
     {"id": "2026-12-15-tags", "title": "New since you last played", "items": [
         {"title": "Tag your runs",
          "text": "Label an attempt race, seed of the week, practice, bad seed or anything you like: on the Play tab "

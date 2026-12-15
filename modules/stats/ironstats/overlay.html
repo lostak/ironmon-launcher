@@ -141,6 +141,36 @@ html.clear,html.clear body{background:transparent}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
 
+/* Personal bests (?show=pb, compute.pb_card): the records of the game and mode you play (or ?game= &ruleset=), among
+   the attempts with a tag (?tag=race) or all: furthest and longest run, fastest win, fastest to each badge, and the
+   counts. A record the run going now just set is gold with NEW; the moment it's set a "New PB!" banner pops in (the
+   celebration's look) for ?cheer= seconds. A card only: ?layout=bar doesn't apply to it. */
+.pbrow .lbl{width:86px;white-space:nowrap;letter-spacing:.12em}
+/* one line: when a long furthest run ("5 badges · Leader Tate & Liza · Lv 41") doesn't fit, its grey end gives way first */
+.pbrow .who{flex:1;min-width:0;font-size:14.5px;display:flex;align-items:baseline;white-space:nowrap}
+.pbrow .who b{font-weight:800;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbrow .m{color:var(--mute);font-size:12.5px;flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbrow .n{flex:none;color:var(--mute);font-size:12.5px}
+.nw{flex:none;font-size:10px;font-weight:800;letter-spacing:.14em;padding:1px 6px;border:2px solid var(--gold);color:var(--gold);
+  animation:blink 1s steps(2) infinite}
+.pbrow.new .who b{color:var(--gold);text-shadow:0 0 8px color-mix(in srgb,var(--gold) 45%,transparent)}
+.pbsp{margin:8px 0 8px;padding-top:7px;border-top:2px dashed var(--line)}
+.pbsp .row{margin:0 0 6px}.pbsp .lbl{width:auto}
+.pbsp .cap{margin-left:auto;font-size:11.5px;color:var(--mute);white-space:nowrap}
+.spg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sp{background:var(--bar);border:2px solid var(--line);padding:3px 5px 2px;display:flex;align-items:baseline;justify-content:center;
+  gap:5px;white-space:nowrap;overflow:hidden}
+.sp small{font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--mute)}
+.sp .num{font-size:13.5px;font-weight:700}
+.sp.new{border-color:var(--gold);box-shadow:0 0 6px color-mix(in srgb,var(--gold) 50%,transparent)}.sp.new .num{color:var(--gold)}
+.pbcard .sgrid{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pbcard .sgrid small{letter-spacing:.08em;white-space:nowrap}
+/* the banner: "New PB!", the record, what it beat, and the other records the run set as chips that wrap */
+.pbcard .cheer .was{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbcard .cheer .chips{flex-wrap:wrap}
+.card.fit-early .sp.early,.card.fit-win .pbwin,.card.fit-spcap .pbsp .cap,.card.fit-pbchips .cheer .chips,
+.card.fit-was .cheer .was,.card.fit-long .pblong{display:none}
+
 /* bar layout: one strip for the bottom of the screen */
 body.bar .card{width:auto;display:flex;align-items:center;gap:18px;padding:8px 14px}
 body.bar .top{border:0;margin:0;padding:0}
@@ -181,7 +211,9 @@ body.bar .srow .who{max-width:340px}
 <script>
 const q = new URLSearchParams(location.search);
 if (q.get("bg") === "transparent") document.documentElement.classList.add("clear");
-if (q.get("layout") === "bar") document.body.classList.add("bar");
+// ?show=pb: the Personal bests card (/api/pbcard) instead of the run, for a "my PBs" scene; a card in any layout
+const SHOW_PB = ["pb", "pbs"].includes((q.get("show") || "").toLowerCase());
+if (q.get("layout") === "bar" && !SHOW_PB) document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
 const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
 // ?pace=1 adds the Pace line (off unless asked for: Ironmon is about surviving, and not every streamer races the clock)
@@ -338,11 +370,13 @@ function fitBar() {
 addEventListener("resize", fitBar);
 // The card in its Browser Source (560 x 440 at scale 1): when every line shows and a long one wraps it could run past
 // the bottom, so it leaves out what matters least, in turn: Where, the second line of new PBs, Progress's caption,
-// then Pace (?pace=1 adds a line the 440 never grew for).
+// then Pace (?pace=1 adds a line the 440 never grew for); on the Personal bests card the first of 16 badge times
+// (Gold, Silver, Crystal: the latest 8 stay), the splits' caption, Fastest win, then while "New PB!" shows its chips,
+// its "was" line and the Longest row.
 function fitCard() {
   const card = document.getElementById("card");
   if (document.body.classList.contains("bar") || !card) return;
-  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]];
+  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]].concat(PB_FIT);
   card.classList.remove(...steps.map(x => x[1]));
   const over = () => card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5;   // + the 6 px stepped border
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) card.classList.add(cls);
@@ -392,6 +426,81 @@ function renderStream(s) {
   const card = document.getElementById("card");
   card.innerHTML = s && s.attempts ? streamHtml(s) : `<div class="empty">No attempts logged yet</div>`;
   fitBar(); fitCard();
+}
+// The Personal bests card (?show=pb): the records of the game and mode you play now among the attempts with ?tag= (or
+// all), from /api/pbcard. A record the run going now set by beating an earlier one is gold with NEW, and the moment a
+// new one shows up the "New PB!" banner pops in for CHEER_S seconds (cheer=0: never; cheer=show: always, made up and
+// marked Preview when the run has none, to place the card in OBS) and the card flashes.
+const PB_ARGS = ["tag", "game", "ruleset"].filter(k => (q.get(k) || "").trim())
+  .map(k => `${k}=${encodeURIComponent(q.get(k).trim())}`).join("&");
+// what the Personal bests card leaves out, in turn, when it would run past the bottom of its Browser Source (fitCard)
+const PB_FIT = [[".sp.early", "fit-early"], [".pbsp .cap", "fit-spcap"], [".pbwin", "fit-win"],
+                [".pbcard .cheer .chips", "fit-pbchips"], [".pbcard .cheer .was", "fit-was"], [".pblong", "fit-long"]];
+const pbSince = {};      // "run id:record id" -> when this page first saw it (seconds)
+let pbKnown = null;
+function pbBanner(d, now) {
+  const fresh = d.newPbs || [], keys = fresh.map(x => `${d.run && d.run.id}:${x.id}`);
+  const isNew = keys.filter(k => !(k in pbSince));
+  for (const k of isNew) pbSince[k] = now;
+  if (pbKnown !== null && isNew.length) flash();      // not on the first look: only when one shows up while watching
+  pbKnown = keys;
+  if (!CHEER_S) return null;
+  const latest = Math.max(0, ...keys.map(k => pbSince[k]));
+  if (fresh.length && (CHEER_SHOW || now - latest < CHEER_S)) return {...fresh[0], id: keys.join(","), also: fresh.slice(1)};
+  if (!CHEER_SHOW) return null;
+  const f = d.furthest;
+  return {id: "preview", preview: true, label: "Furthest run", text: f ? f.text : "3 badges", also: [],
+          previousText: f && f.previous ? f.previous.text : null, previousAttempt: f && f.previous ? f.previous.n : null};
+}
+function pbBannerHtml(b) {
+  if (!b) return "";
+  const pop = cheerPopped !== b.id;
+  cheerPopped = b.id;
+  const also = b.also.slice(0, 2).map(x => `<span class="chip far">+ ${esc(x.label)}</span>`).join("")
+    + (b.also.length > 2 ? `<span class="chip far">+ ${b.also.length - 2} more</span>` : "");
+  const chips = (b.preview ? `<span class="chip pre">Preview</span>` : "") + also;
+  return `<div class="cheer${pop ? " pop" : ""}" role="status">${"<i class=\"spark\"></i>".repeat(6)}`
+    + `<div class="big">New PB!</div><div class="who"><b>${esc(b.label)}</b> <span>${esc(b.text)}</span></div>`
+    + (b.previousText ? `<div class="was">was ${esc(b.previousText)}${b.previousAttempt ? ` (#${esc(b.previousAttempt)})` : ""}</div>` : "")
+    + (chips ? `<div class="chips">${chips}</div>` : "") + `</div>`;
+}
+// a record's text with its first two parts bold ("5 badges · Leader Norman") and the rest grey (" · Lv 38")
+function pbText(t) {
+  const parts = String(t ?? "").split(" \u00b7 ");
+  return `<b>${esc(parts.slice(0, 2).join(" \u00b7 "))}</b>${parts.length > 2 ? `<span class="m">&nbsp;&middot; ${esc(parts.slice(2).join(" \u00b7 "))}</span>` : ""}`;
+}
+function pbRow(cls, label, x) {
+  if (!x) return "";
+  return `<div class="row pbrow ${cls}${x.new ? " new" : ""}"><span class="lbl">${label}</span>`
+    + `<span class="who" title="${esc(x.text)}">${pbText(x.text)}</span>`
+    + (x.new ? `<span class="nw">NEW</span>` : x.n != null ? `<span class="n mono">#${esc(x.n)}</span>` : "") + `</div>`;
+}
+function pbHtml(d, now) {
+  const scope = d.gameName ? `${esc(d.gameName)} ${d.setup ? "Custom" : esc(d.rulesetName || "")}`.trim() : "";
+  const top = `<div class="top"><span class="tw"><span class="title">Personal bests</span>`
+    + `<span class="setup">${[scope, d.tag ? `#${esc(d.tag)}` : "", d.setup ? esc(d.setup.label) : ""].filter(Boolean).join(" &middot; ")}</span></span>`
+    + (d.run && d.run.status === "Running" ? `<span class="att"><span class="tag run">Live</span></span>` : "") + `</div>`;
+  if (!d.attempts)
+    return top + `<div class="empty">${d.tag ? `No attempts tagged &ldquo;${esc(d.tag)}&rdquo; yet` : "No attempts logged yet"}</div>`;
+  const sp = d.splits || [], early = Math.max(0, sp.length - 8);   // 16 badges: the latest 8 stay when space runs out
+  const spHtml = sp.length ? `<div class="pbsp"><div class="row"><span class="lbl">Fastest to each badge</span>`
+    + `<span class="cap">in-game time</span></div><div class="spg">`
+    + sp.map((x, i) => `<span class="sp${x.new ? " new" : ""}${i < early ? " early" : ""}" title="#${esc(x.n)}"><small>B${esc(x.badge)}</small><span class="num">${esc(x.text)}</span></span>`).join("")
+    + `</div></div>` : "";
+  const f = d.furthest, won = d.wins ? ["Wins", d.wins, "g"] : ["Deaths", d.deaths, "d"];
+  const cells = [["Attempts", d.attempts, ""], won, ["Day streak", d.dayStreak, ""], ["Since best", d.sinceBest, ""]];
+  return top + pbBannerHtml(pbBanner(d, now))
+    + (f ? pbRow("", "Furthest", f) : `<div class="row pbrow"><span class="lbl">Furthest</span><span class="who m">No progress yet: get a badge!</span></div>`)
+    + pbRow("pblong", "Longest", d.longest)
+    + pbRow("pbwin", "Fastest win", d.fastestWin)
+    + (spHtml || `<div class="pbsp"></div>`)
+    + `<div class="sgrid">${cells.map(([l, v, c]) => `<div class="${c}"><span class="num">${esc(v)}</span><small>${l}</small></div>`).join("")}</div>`;
+}
+function renderPb(d) {
+  const card = document.getElementById("card");
+  card.classList.add("pbcard");
+  card.innerHTML = d ? pbHtml(d, Date.now() / 1000) : `<div class="empty">No attempts logged yet</div>`;
+  fitCard();
 }
 function render(d) {
   const r = d.run, card = document.getElementById("card");
@@ -452,6 +561,7 @@ function renderRecap(c) {
 }
 async function tick() {
   try {
+    if (SHOW_PB) return renderPb(await (await fetch("/api/pbcard" + (PB_ARGS ? "?" + PB_ARGS : ""), {cache: "no-store"})).json());
     if (SHOW_STREAM) return renderStream(await (await fetch("/api/session", {cache: "no-store"})).json());
     if (RECAP_SHOW) {
       const res = await fetch("/api/recap", {cache: "no-store"});

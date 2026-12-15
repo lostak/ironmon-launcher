@@ -4,8 +4,9 @@ On: the stream overlay starts (modules/stats' OverlayServer, a Browser Source), 
 folder paths (C:\\Users\\<name>\\... becomes ~\\...), and plain-text counters are kept up to date for OBS Text
 sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt, next.txt (the run's next big fight and your
 record against it, empty with no run going), cheer.txt (the overlay's celebration of a big win as one line for
-CHEER_SECONDS after it, empty the rest of the time) and pace.txt (the run's latest badge against your fastest to it,
-empty with no run going or no time to compare). Stays on across restarts until turned off.
+CHEER_SECONDS after it, empty the rest of the time), pace.txt (the run's latest badge against your fastest to it,
+empty with no run going or no time to compare) and pb.txt (your furthest run, or "NEW PB! ..." while the latest run
+has broken a record). Stays on across restarts until turned off.
 """
 import json
 import os
@@ -16,7 +17,7 @@ from . import core, statslink
 
 STORE = os.path.join(core.DATA, "stream.json")
 FOLDER = os.path.join(core.DATA, "stream")
-FILES = ("attempt", "deaths", "best", "run", "next", "cheer", "pace")
+FILES = ("attempt", "deaths", "best", "run", "next", "cheer", "pace", "pb")
 # cheer.txt holds the celebration this long after the win: a little longer than the overlay's 12 seconds, as the files
 # are rewritten every few seconds (host.every_few_seconds), so it shows for about as long as the card's
 CHEER_SECONDS = 20
@@ -156,6 +157,39 @@ def pace_line(p):
     return f"Pace: {line}" if line else ""
 
 
+# the record pb.txt names when the latest run broke several: the one that matters most (like the overlay's PB card)
+_PB_FIRST = ("furthest", "fastestWin", "split", "playtime")
+
+
+def _plain(text):
+    return str(text or "").replace(" \u00b7 ", ", ").replace("\u00b7", ",")
+
+
+def pb_line(cur):
+    """Your personal best for an OBS Text source (pb.txt): "NEW PB! Furthest run: 5 badges, Leader Norman, Lv 38 (was
+    4 badges, Leader Flannery, Lv 34)" while the latest attempt has broken a record (current()'s newPbs, until the next
+    attempt starts), else the furthest run of the game and mode: "PB: 5 badges, Leader Norman, Lv 38 (#132)",
+    "PB: Won! (#77)", or "" before any run got anywhere. Commas for the overlay's dots, like the other files."""
+    if not isinstance(cur, dict):
+        return ""
+    new = [x for x in cur.get("newPbs") or [] if isinstance(x, dict) and x.get("label") and x.get("text")]
+    if new:
+        rank = lambda x: next((i for i, k in enumerate(_PB_FIRST) if str(x.get("id") or "").startswith(k)), len(_PB_FIRST))
+        x = min(new, key=rank)
+        was = f" (was {_plain(x['previousText'])})" if x.get("previousText") else ""
+        return f"NEW PB! {x['label']}: {_plain(x['text'])}{was}"
+    b = cur.get("best")
+    if not isinstance(b, dict) or not b:
+        return ""
+    n = f" (#{b['n']})" if b.get("n") is not None else ""
+    if b.get("status") == "Won":
+        return f"PB: Won!{n}"
+    k = b.get("badges") or 0
+    parts = [f"{k} badge{'' if k == 1 else 's'}"] + ([str(b["furthest"])] if b.get("furthest") else []) \
+        + ([f"Lv {b['level']}"] if b.get("level") else [])
+    return f"PB: {', '.join(parts)}{n}"
+
+
 def counters(cur):
     run = (cur or {}).get("run") or {}
     best = (cur or {}).get("best") or {}
@@ -176,6 +210,7 @@ def counters(cur):
         "cheer": cheer((cur or {}).get("milestone"), (cur or {}).get("generated")) if run.get("status") == "Running"
         else "",
         "pace": pace_line((cur or {}).get("pace")) if run.get("status") == "Running" else "",
+        "pb": pb_line(cur),
     }
 
 

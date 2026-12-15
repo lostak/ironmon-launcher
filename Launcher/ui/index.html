@@ -409,7 +409,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .ovctl .ovl{display:block;min-width:0;font-size:14px;font-weight:600;color:var(--ink);cursor:default}
 .ovctl .ovl small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:1px}
 .ovctl .crow select{width:auto}
-.ovctl .crow #ovDemo,.ovctl .crow #ovRec{flex:none;white-space:nowrap}
+.ovctl .crow #ovDemo,.ovctl .crow #ovRec,.ovctl .crow #ovPbB{flex:none;white-space:nowrap}
 .ovseg{display:flex;gap:4px;flex:none}.ovseg .chip{padding:3px 10px;font-size:12px}
 .ovprev{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#0b0d10;min-height:60px}
 /* see-through: a checkerboard behind the card, like an image editor, so you can tell what OBS will lay over the game */
@@ -2900,7 +2900,7 @@ function obsUrl(k,url){return `<div class="obsurl">${k?`<span class="k">${esc(k)
 // Only options that differ from the overlay's own defaults go in the address, so the plain one stays ?bg=transparent.
 const OV_KEY="ironmon.overlayOpts";
 // Pace is off unless picked: Ironmon is about surviving, the clock is a side race some streamers don't want on screen
-const OV_DEF={layout:"card",bg:true,next:true,pace:false,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12"};
+const OV_DEF={layout:"card",bg:true,next:true,pace:false,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12",pbFor:"",pbTag:""};
 const OV_SCALES=[["0.75","Small"],["1","Normal"],["1.25","Large"],["1.5","Larger"],["2","Huge"]];
 const OV_RECAPS=[["0","Off"],["10","10 seconds"],["25","25 seconds"],["40","40 seconds"],["60","1 minute"]];
 const OV_CHEERS=[["0","Off"],["8","8 seconds"],["12","12 seconds"],["20","20 seconds"],["30","30 seconds"]];
@@ -2912,6 +2912,9 @@ function ovClean(o){const r={...OV_DEF};o=o&&typeof o==="object"?o:{};
   if(OV_SCALES.some(([v])=>v===String(o.scale)))r.scale=String(o.scale);
   if(OV_RECAPS.some(([v])=>v===String(o.recap)))r.recap=String(o.recap);
   if(OV_CHEERS.some(([v])=>v===String(o.cheer)))r.cheer=String(o.cheer);
+  // the Personal bests card's picks: "game|ruleset" ("" follows what you play) and a tag ("" every attempt)
+  if(typeof o.pbFor==="string"&&/^[a-z0-9]{1,24}\|[A-Za-z0-9:_.-]{1,60}$/.test(o.pbFor))r.pbFor=o.pbFor;
+  if(typeof o.pbTag==="string"){const t=o.pbTag.split(/\s+/).join(" ").trim();if(t.length<=24&&!/[\x00-\x1f\x7f]/.test(t))r.pbTag=t}
   return r}
 let ovOpts=(()=>{try{return ovClean(JSON.parse(localStorage.getItem(OV_KEY)||"{}"))}catch(_){return ovClean({})}})();
 // the query the overlay page reads (modules/stats/ironstats/overlay.html), in a fixed order; card: true leaves layout out
@@ -2938,15 +2941,36 @@ function ovSize(o){o=ovClean(o);const k=+o.scale;
 function ovStreamUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
   p.push("show=stream");return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
 function ovStreamSize(o){const k=+ovClean(o).scale;return [Math.round(560*k),Math.round(440*k)]}
-function ovFrameUrl(base,o,demo,rec){o=ovClean(o);if(rec)return ovStreamUrl(base,o);if(!demo||o.cheer==="0")return overlayUrl(base,o);
+// The Personal bests card (the overlay's ?show=pb): furthest and longest run, fastest to each badge and the counts of the
+// game and mode you play (or the one picked) among the attempts with the tag picked; "New PB!" pops in when the run
+// sets one. Its own Browser Source like the Stream recap, with the card's background, size and celebration seconds.
+function ovPbQuery(o){o=ovClean(o);const p=[];if(o.pbTag)p.push("tag="+encodeURIComponent(o.pbTag));
+  if(o.pbFor){const [g,r]=o.pbFor.split("|");p.push("game="+g,"ruleset="+encodeURIComponent(r).replace(/%3A/g,":"))}
+  return p.join("&")}
+function ovPbUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
+  if(o.cheer!=="12")p.push("cheer="+o.cheer);p.push("show=pb");const pq=ovPbQuery(o);if(pq)p.push(pq);
+  return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
+function ovFrameUrl(base,o,demo,rec,pb){o=ovClean(o);if(rec)return ovStreamUrl(base,o);
+  if(pb)return demo&&o.cheer!=="0"?ovPbUrl(base,{...o,cheer:"12"})+"&cheer=show":ovPbUrl(base,o);
+  if(!demo||o.cheer==="0")return overlayUrl(base,o);
   const u=overlayUrl(base,{...o,cheer:"12"});return u+(u.includes("?")?"&":"?")+"cheer=show"}
-let ovBase="",ovDemo=false,ovRec=false;
-const ovPrevSize=()=>ovRec?ovStreamSize(ovOpts):ovSize(ovOpts);
+let ovBase="",ovDemo=false,ovRec=false,ovPb=false;
+// what the PB card's pickers offer: the games and modes with attempts (/api/records) and the tags in use (/api/tags)
+let OV_PB_MODES=[],OV_PB_TAGS=[];
+const ovPrevSize=()=>ovRec||ovPb?ovStreamSize(ovOpts):ovSize(ovOpts);
+function ovPbPickers(o){
+  const modes=OV_PB_MODES.map(m=>[m.game+"|"+m.ruleset,`${m.gameName} ${m.rulesetName}`]);
+  if(o.pbFor&&!modes.some(([v])=>v===o.pbFor))modes.push([o.pbFor,o.pbFor.replace("|"," ")+" (no attempts)"]);
+  const tags=OV_PB_TAGS.map(t=>[t.name,`${t.name} (${t.count})`]);
+  if(o.pbTag&&!tags.some(([v])=>v.toLowerCase()===o.pbTag.toLowerCase()))tags.push([o.pbTag,o.pbTag+" (none yet)"]);
+  const sel=(k,label,sub,items)=>`<div class="crow"><label class="ovl" for="ov_${k}">${label}<small>${sub}</small></label><select id="ov_${k}" data-ov="${k}">${items.map(([v,l])=>`<option value="${esc(v)}"${o[k]===v?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`;
+  return sel("pbFor","PBs for","the Personal bests card's game and mode",[["","The game I'm playing"]].concat(modes))
+    +sel("pbTag","Only attempts tagged","e.g. race: your race PBs",[["","Any attempt"]].concat(tags))}
 function ovSeg(k,items,cur,dis){return `<div class="ovseg" role="group">${items.map(([v,l])=>`<button type="button" class="chip${cur===v?" on":""}" data-ov="${k}" data-v="${v}" aria-pressed="${cur===v}"${dis?" disabled":""}>${l}</button>`).join("")}</div>`}
 function ovSwitch(k,label,sub){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}<small>${sub}</small></label><label class="sw"><input id="ov_${k}" type="checkbox" role="switch" data-ov="${k}"${ovOpts[k]?" checked":""}><span></span></label></div>`}
 function ovSelect(k,label,items){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}</label><select id="ov_${k}" data-ov="${k}">${items.map(([v,l])=>`<option value="${v}"${ovOpts[k]===v?" selected":""}>${l}${v===OV_DEF[k]?" (default)":""}</option>`).join("")}</select></div>`}
 function overlayBuilder(base){
-  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o);
+  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o),purl=ovPbUrl(base,o);
   return `<div class="ovb${o.layout==="bar"?" bar":""}" id="ovB"><div class="ovctl">
     <div class="crow"><span class="ovl">Layout<small>${o.layout==="bar"?"one strip for the bottom of the screen":"a card for a corner of the screen"}</small></span>${ovSeg("layout",[["card","Card"],["bar","Bar"]],o.layout)}</div>
     ${ovSwitch("bg","Transparent background","only the card shows over the game")}
@@ -2957,11 +2981,14 @@ function overlayBuilder(base){
     ${ovSelect("scale","Size",OV_SCALES)}
     ${ovSelect("recap","Recap card when a run ends",OV_RECAPS)}
     ${ovSelect("cheer","Celebrate a big win",OV_CHEERS)}
-    <div class="crow${o.cheer==="0"?" off":""}"><span class="ovl">Try it<small>how beating a gym leader, the Elite Four, the champion or a rival looks</small></span><button type="button" id="ovDemo" data-ovdemo aria-pressed="${ovDemo&&o.cheer!=="0"}"${o.cheer==="0"?" disabled":""}>${ovDemo&&o.cheer!=="0"?"Back to live":"Show a win"}</button></div>
+    <div class="crow${o.cheer==="0"?" off":""}"><span class="ovl">Try it<small>${ovPb?"how the Personal bests card looks when your run sets a new PB":"how beating a gym leader, the Elite Four, the champion or a rival looks"}</small></span><button type="button" id="ovDemo" data-ovdemo aria-pressed="${ovDemo&&o.cheer!=="0"}"${o.cheer==="0"?" disabled":""}>${ovDemo&&o.cheer!=="0"?"Back to live":ovPb?"Show a new PB":"Show a win"}</button></div>
     <div class="crow"><span class="ovl">Stream recap<small>your stream so far as one card, for an ending scene: its own address below</small></span><button type="button" id="ovRec" data-ovrec aria-pressed="${ovRec}">${ovRec?"Back to live":"Show the recap"}</button></div>
-    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovRec?"Stream recap preview":"Live preview"}</span></div></div>
+    <div class="crow"><span class="ovl">Personal bests<small>your records as one card, "New PB!" when the run sets one: its own address below</small></span><button type="button" id="ovPbB" data-ovpb aria-pressed="${ovPb}">${ovPb?"Back to live":"Show PBs"}</button></div>
+    ${ovPbPickers(o)}
+    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovRec?"Stream recap preview":ovPb?"Personal bests preview":"Live preview"}</span></div></div>
     <div class="obsurl ovurl"><span class="k">Address</span><code>${esc(url)}</code><button type="button" class="pri" data-copyurl="${esc(url)}" data-label="Copy address">Copy address</button></div><p class="note ovsize" id="ovSize">In OBS: a <b>Browser Source</b> of <b>${w} × ${h}</b>.</p>
-    <div class="obsurl ovurl ovsrec"><span class="k">Stream recap</span><code>${esc(surl)}</code><button type="button" data-copyurl="${esc(surl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSrecSize">A second <b>Browser Source</b> of <b>${sw} × ${sh}</b>: attempts, deaths, boss wins and time played since your last break of 2 hours or more, your best run, new PBs and first-time wins. Turn it on in your ending scene.</p>`}
+    <div class="obsurl ovurl ovsrec"><span class="k">Stream recap</span><code>${esc(surl)}</code><button type="button" data-copyurl="${esc(surl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSrecSize">A second <b>Browser Source</b> of <b>${sw} × ${sh}</b>: attempts, deaths, boss wins and time played since your last break of 2 hours or more, your best run, new PBs and first-time wins. Turn it on in your ending scene.</p>
+    <div class="obsurl ovurl ovspb"><span class="k">Personal bests</span><code>${esc(purl)}</code><button type="button" data-copyurl="${esc(purl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovPbSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: your furthest and longest run, fastest win, fastest time to each badge, attempts, day streak and attempts since your best, for ${o.pbFor?"the game and mode picked":"the game and mode you're playing"}${o.pbTag?` (only attempts tagged <b>${esc(o.pbTag)}</b>)`:""}. When your run sets a record, "New PB!" pops in.</p>`}
 // The preview is the real overlay at its OBS size, shrunk to fit the panel
 function ovFit(){const box=$("ovPrev"),f=$("ovFrame");if(!box||!f)return;
   const [w,h]=ovPrevSize(),k=Math.min(1,(box.clientWidth||w)/w);
@@ -2973,11 +3000,13 @@ function ovSet(k,v){ovOpts=ovClean({...ovOpts,[k]:v});try{localStorage.setItem(O
   const tmp=document.createElement("div");tmp.innerHTML=overlayBuilder(ovBase);
   // swap the controls, the address and the size; the preview frame is kept and only pointed at the new address
   b.querySelector(".ovctl").replaceWith(tmp.querySelector(".ovctl"));b.className=tmp.querySelector(".ovb").className;
-  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec);if(f&&f.getAttribute("src")!==furl)f.src=furl;
+  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec,ovPb);if(f&&f.getAttribute("src")!==furl)f.src=furl;
   $("ovPrev").classList.toggle("clear",ovOpts.bg);
   const u=$("sOverlay").querySelector(".ovurl");if(u){u.querySelector("code").textContent=url;u.querySelector("button").dataset.copyurl=url}
   const su=$("sOverlay").querySelector(".ovsrec"),surl=ovStreamUrl(ovBase,ovOpts);if(su){su.querySelector("code").textContent=surl;su.querySelector("button").dataset.copyurl=surl}
+  const pu=$("sOverlay").querySelector(".ovspb"),purl=ovPbUrl(ovBase,ovOpts);if(pu){pu.querySelector("code").textContent=purl;pu.querySelector("button").dataset.copyurl=purl}
   $("ovSize").innerHTML=tmp.querySelector("#ovSize").innerHTML;$("ovSrecSize").innerHTML=tmp.querySelector("#ovSrecSize").innerHTML;
+  if($("ovPbSize"))$("ovPbSize").innerHTML=tmp.querySelector("#ovPbSize").innerHTML;
   $("ovCap").textContent=tmp.querySelector("#ovCap").textContent;ovFit();
   if(focus){const el=b.querySelector(`[data-ov="${focus}"]${focus==="layout"||focus==="progBy"?`[data-v="${CSS.escape(String(v))}"]`:""}`);if(el)el.focus()}}
 $("sOverlay").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.ov;if(!k)return;
@@ -2990,10 +3019,19 @@ $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.cl
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovdemo]");if(!b)return;
   ovDemo=!ovDemo;if(ovDemo)ovRec=false;ovSet("cheer",ovOpts.cheer);const n=$("ovDemo");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovrec]");if(!b)return;
-  ovRec=!ovRec;if(ovRec)ovDemo=false;ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
-let ovShown="";
+  ovRec=!ovRec;if(ovRec)ovDemo=false;if(ovRec)ovPb=false;ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
+$("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovpb]");if(!b)return;
+  ovPb=!ovPb;ovDemo=false;if(ovPb)ovRec=false;ovSet("cheer",ovOpts.cheer);const n=$("ovPbB");if(n)n.focus()});
+let ovShown="",ovPbKey="";
+// the PB card's pickers: fetched with every Stats tab load, the controls redrawn only when the lists changed
+async function ovLoadPb(){try{const [r,t]=await Promise.all([api("/api/records"),api("/api/tags")]);
+  const modes=(r&&Array.isArray(r.records)?r.records:[]).filter(x=>x&&x.game&&x.ruleset).map(x=>({game:x.game,ruleset:x.ruleset,gameName:x.gameName||x.game,rulesetName:x.rulesetName||x.ruleset}));
+  const tags=(t&&Array.isArray(t.used)?t.used:[]).filter(x=>x&&x.name);
+  const key=JSON.stringify([modes,tags]);if(key===ovPbKey)return;ovPbKey=key;OV_PB_MODES=modes;OV_PB_TAGS=tags;
+  if($("ovB"))ovSet("cheer",ovOpts.cheer)}catch(_){}}
 function renderOverlay(o){
   if(!o.available){ovShown="";$("sOverlay").innerHTML=`<div class="empty">Overlay module not installed.</div>`;return}
+  ovLoadPb();
   const stream=!!(STREAM&&STREAM.on),base=(stream&&STREAM.overlay&&STREAM.overlay.url)||o.url||"";
   // the Stats tab reloads on every filter click: keep the panel (and the preview) as it is when nothing it shows changed
   const key=JSON.stringify([stream,o.on,base,!!OBS_DONE]);if(key===ovShown&&$("ovB"))return;ovShown=key;
@@ -3052,9 +3090,9 @@ loadDiscord();setInterval(keepFocus(()=>$("stats").hidden?null:loadDiscord()),10
 // One-click OBS scene (app/obs.py): a scene collection file to import once
 let OBS_DONE=null;
 function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted var(--line);padding-top:10px"><button onclick="makeObs()">Make an OBS scene</button>
-  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it), the counters as text and the Stream recap card for your ending scene (both hidden: tick them on).</div>`
-  :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card, the counters and the Stream recap.</span>`}</div>`}
-async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true)});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
+  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it), the counters as text, the Stream recap card for your ending scene and the Personal bests card (all three hidden: tick them on).</div>`
+  :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card, the counters, the Stream recap and your Personal bests.</span>`}</div>`}
+async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true),pb:ovPbQuery(ovOpts)});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
   logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:"",tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};

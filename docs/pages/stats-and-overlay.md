@@ -137,6 +137,7 @@ You never need to type an address by hand, but these are the options the switche
 | `recap=0` | No recap card when a run ends (`recap=40` shows it for 40 seconds instead of 25) |
 | `cheer=0` | No celebration when the run beats a big fight (`cheer=20` shows it for 20 seconds instead of 12; `cheer=show` keeps it up, to place the card in OBS) |
 | `show=stream` | The **Stream recap** card instead of the run (see below) |
+| `show=pb` | The **Personal bests** card instead of the run (see below); add `tag=race` for only the attempts with that tag, `game=emerald&ruleset=kaizo` for one game and mode instead of the one you're playing |
 
 Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
 
@@ -148,8 +149,19 @@ A second card for the end of a stream (or a "last time" card at the start of the
 
 In the Stream overlay panel, **Show the recap** puts it in the preview, and its own address is under the overlay's, with a **Copy** button: add it as a second **Browser Source** (560 × 440, bigger with Size) in your ending scene. **Make an OBS scene** adds it to the Ironmon scene, hidden in the middle of the screen: tick it on when you wrap up.
 
+### Personal bests card
+
+A card of your records for a "my PBs" moment on stream: **Personal bests** for the game and mode you're playing, with your **furthest run**, your **longest run** (in-game time), your **fastest win** once you have one, your **fastest time to each badge**, and four numbers: attempts, deaths (or wins once you've won), your **day streak** (days played in a row) and attempts **since your best**. Each record says which attempt set it (#132).
+
+When the run going now beats a record, a **New PB!** banner pops in at the top of the card with sparks: the record ("Furthest run 5 badges · Leader Norman"), what it beat ("was 4 badges · Leader Flannery (#39)") and the other records it set as chips, and the card flashes. The banner stays for as long as **Celebrate a big win** says (12 seconds by default; Off never shows it), then the records the run set stay gold with **NEW** until it's over (and for 5 minutes after). A first attempt of a game and mode never calls everything a new PB.
+
+- **Only attempts tagged** (a tag from the Attempt log): your race PBs, your seed-of-the-week PBs. The run going now counts only if it has the tag.
+- **PBs for**: the game you're playing (it follows you when you switch), or one game and mode you pick.
+
+In the Stream overlay panel, **Show PBs** puts it in the preview (**Show a new PB** then shows the banner, marked Preview if your run hasn't set one), and its own address is under the Stream recap's with a **Copy** button: add it as another **Browser Source** (560 × 440, bigger with Size). With Gold, Silver or Crystal's 16 badges the card keeps the latest 8 badge times when space runs out, so it never grows past its Browser Source. **Make an OBS scene** adds it to the Ironmon scene, hidden at the top left.
+
 ### Text sources
 
-Stream mode keeps a few one-line text files up to date in `data\stream\` for OBS **Text** sources ("Read from file"): `attempt.txt`, `deaths.txt`, `best.txt`, `run.txt`, `next.txt` (who's up next and your record), `pace.txt` ("Pace: 8:30 ahead at badge 2 (0:30:20, best 0:38:50) - badge 3 to beat: 1:03:23", empty with no run going) and `cheer.txt`, which holds the celebration for about 20 seconds after a big win ("Badge 3: Leader Wattson defeated! First time ever, furthest ever") and is empty the rest of the time. **Make an OBS scene** adds them as hidden Text sources.
+Stream mode keeps a few one-line text files up to date in `data\stream\` for OBS **Text** sources ("Read from file"): `attempt.txt`, `deaths.txt`, `best.txt`, `run.txt`, `next.txt` (who's up next and your record), `pace.txt` ("Pace: 8:30 ahead at badge 2 (0:30:20, best 0:38:50) - badge 3 to beat: 1:03:23", empty with no run going) `cheer.txt`, which holds the celebration for about 20 seconds after a big win ("Badge 3: Leader Wattson defeated! First time ever, furthest ever") and is empty the rest of the time, and `pb.txt`, your furthest run in this game and mode ("PB: 5 badges, Leader Norman, Lv 38 (#132)"), or "NEW PB! Furthest run: 6 badges, Leader Winona, Lv 41 (was 5 badges, Leader Norman, Lv 38)" from the moment your run breaks a record until the next attempt starts. **Make an OBS scene** adds them as hidden Text sources.
 
 The overlay only works on this PC, and only while it's turned on. Turn it off from the same panel. It updates whenever the tracker logs something, such as a level-up, a badge or a battle.
