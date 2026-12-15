@@ -109,10 +109,10 @@ Click **Check setup…** under the game picker on the Play tab (or **Check every
 
 ## Updating the launcher
 
-A copy you downloaded checks for a new version a few times a day. When one is out, a note at the top of the page and the line under the **Attempt log** say so; click **Update now** (close the game first). Only the launcher's own files change: your ROMs, saves, attempt log, mods and BizHawk settings stay as they are.
+A copy you downloaded checks for a new version a few times a day. When one is out, a note at the top of the page and the line under the **Attempt log** say so. **What's new in …** under the note lists what the new version changes; click **Update now** (close the game first). Only the launcher's own files change: your ROMs, saves, attempt log, mods and BizHawk settings stay as they are.
 
 1. **The download shows how far it is** (a bar with the percent and the megabytes). It's checked against the release's checksum before anything changes; a download that doesn't match changes nothing.
 2. **Installing is all or nothing.** Every file it replaces is kept first. If Windows won't let one file be replaced (a program has it open), every file already replaced is put back and the note says which file it was, so you never end up with half of one version and half of the other.
-3. **Restart the launcher** to use the new version. If it doesn't start (an error, or its window doesn't load twice in a row), the launcher **goes back to the version you had by itself** and says so, and it won't offer that version again. The next one is offered as usual.
+3. **Click Restart now** (or **Later**, and restart when it suits you; the note at the top keeps a **Restart now** button until you do). The window closes and opens again on the new version a few seconds later. It only restarts between runs: with a game open it asks you to close the game first. If the new version doesn't start (an error, or its window doesn't load twice in a row), the launcher **goes back to the version you had by itself** and says so, and it won't offer that version again. The next one is offered as usual.
 
-To go back by hand, click **go back to …** on the line under the Attempt log, then restart the launcher. An update that changes BizHawk, the Tracker or another bundled program can't come through **Update now**: download the full zip from the release page and unzip it over your folder.
+To go back by hand, click **go back to …** on the line under the Attempt log, then **Restart now**. An update that changes BizHawk, the Tracker or another bundled program can't come through **Update now**: download the full zip from the release page and unzip it over your folder.

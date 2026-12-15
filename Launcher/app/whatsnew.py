@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-restart-now", "title": "New since you last played", "items": [
+        {"title": "Restart now",
+         "text": "After Update now, a Restart now button starts the new version for you: the window closes and opens "
+                 "again a few seconds later. No more closing the launcher and finding it again yourself. Before you "
+                 "update, What's new in … under the note lists what the new version changes.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-15-safe-updates", "title": "New since you last played", "items": [
         {"title": "Safer updates",
          "text": "Update now shows a bar with how much is downloaded. If Windows won't let a file be replaced, "

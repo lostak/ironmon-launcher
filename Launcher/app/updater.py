@@ -18,6 +18,7 @@ If it doesn't start, bootguard puts the old version back by itself and that vers
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -159,6 +160,36 @@ def _latest_release(info):
     return rel
 
 
+NOTES_MAX = 12   # changes shown before "and N more"
+
+
+def release_notes(body, limit=NOTES_MAX):
+    """What's in a release, from its notes: the "Changes:" list make_release.py writes (one commit subject a line),
+    as plain text without the PR numbers. {"items": [...], "more": n}, or None when the notes have no such list."""
+    items, on = [], False
+    for line in str(body or "").replace("\r", "").split("\n")[:400]:
+        t = line.strip()
+        if not on:
+            on = t.lower() in ("changes:", "changes")
+            continue
+        if t.startswith(("- ", "* ")):
+            text = re.sub(r"\s*\(#\d+\)$", "", t[2:]).replace("**", "").replace("`", "").strip()
+            if text:
+                items.append(text[:240])
+        elif t:
+            break   # the list ended (the notes go on about the zips)
+    if not items:
+        return None
+    return {"items": items[:limit], "more": max(0, len(items) - limit)}
+
+
+def release_page(info, rel):
+    """The release's page on GitHub, only if it's this repo's own."""
+    url = rel.get("html_url") if isinstance(rel, dict) else None
+    ok = isinstance(url, str) and url.startswith(f"https://github.com/{repo(info)}/releases/") and len(url) < 300
+    return url if ok and not any(c in url for c in ' "<>\'') else None
+
+
 def fetch_manifest(info):
     """release.json of the latest release: anonymously first, through gh only if that fails."""
     try:
@@ -167,6 +198,8 @@ def fetch_manifest(info):
             m = json.loads(http_get(_asset_url(info, rel, "release.json")))
         except ValueError:
             raise UpdateError("The release's manifest couldn't be read.")
+        if isinstance(m, dict):   # what's in it, for the "Version X is out" note (not part of release.json)
+            m["notes"], m["page"] = release_notes(rel.get("body")), release_page(info, rel)
         slim = (m.get("assets") or {}).get("slim") or {}
         if slim.get("name"):
             try:
@@ -225,7 +258,8 @@ def check(force=False):
     try:
         m = fetch_manifest(info)
         st.update(latest={"version": m.get("version"), "tag": m.get("tag"), "components": m.get("components"),
-                          "built": m.get("built"), "slim": (m.get("assets") or {}).get("slim")},
+                          "built": m.get("built"), "slim": (m.get("assets") or {}).get("slim"),
+                          "notes": m.get("notes"), "page": m.get("page")},
                   error=None)
     except UpdateError as e:
         st["error"] = str(e)

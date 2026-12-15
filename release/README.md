@@ -47,6 +47,10 @@ Each zip has one top folder, `Ironmon/`, with the same layout as an install.
 If `components` differs from the installed `BUILD_INFO.json`, a runtime changed (for example a new BizHawk). The slim
 zip can't carry that, so tell the user to download the full zip, or run `setup\first_run.py --repair` if setup is present.
 
+The release notes start with a `Changes:` list, one `- ` line per change (`make_release.py` writes it from the commit
+subjects). The launcher shows that list under its "Version … is out" note as *What's new in …*
+(`updater.release_notes`), so keep the heading and the one-line-per-change form.
+
 ## Reaching the releases
 
 The repo is public (since 2026-12-05), so no sign-in is needed:
@@ -65,7 +69,7 @@ The repo is public (since 2026-12-05), so no sign-in is needed:
    `THIRD_PARTY_NOTICES.md`, `README.txt`, the `.bat` files and `BUILD_INFO.json`.
    Never touch `ROM/`, `Launcher/data/`, `Mods/`, saves, `BizHawk/` config or the bundled runtimes.
 4. Keep the replaced files in `Launcher/data/backup/update-<old version>/` so the update can be rolled back.
-5. Restart the launcher.
+5. Restart the launcher (the page's **Restart now**: `POST /api/update/restart`, `Launcher/app/restart.py`).
 
 The launcher does this in `Launcher/app/updater.py`: a file that can't be replaced puts every replaced file back (all or
 nothing), and the new version is on trial (`trial` in `Launcher/data/update.json`) until its page loads. If it won't
