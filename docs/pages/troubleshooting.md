@@ -102,7 +102,7 @@ A zip that isn't a launcher backup, is damaged, or has a file that could land ou
 Click **Check setup…** under the game picker on the Play tab (or **Check everything** on the Getting started card). The Setup check looks at everything the launcher needs, any time, and says what's wrong and how to fix it:
 
 - **Tools:** BizHawk, the Ironmon Tracker, Randomizer ZX and Java, each on its own line. When one is missing and your copy has `Setup.bat`, **Run Setup** opens it in its own window; it asks before each download. With no Java, **Get Java** opens the Temurin download page. Original runs work without the randomizer and Java.
-- **Your ROMs:** each game with a clean ROM, a ROM that isn't a clean copy (and why), or none yet. A ROM in the wrong folder (an Emerald ROM in `ROM\FireRed`, or straight in `ROM\`) is found too: **Move it** puts a clean one in its game's folder. Nothing is deleted or written over, and a ROM that isn't clean is left where it is.
+- **Your ROMs:** each game with a clean ROM, a ROM that isn't a clean copy (and why), or none yet. A ROM in the wrong folder (an Emerald ROM in `ROM\FireRed`, or straight in `ROM\`) is found too: **Move it** puts a clean one in its game's folder. Nothing is deleted or written over, and a ROM that isn't clean is left where it is. **Add a ROM…** in the same list picks a ROM from anywhere (Downloads, a zip) and puts a clean one in its folder.
 - **Your data:** how many attempts are in your log, and where your backups go.
 
 **Copy report** copies the check as text, with your home folder shown as `%USERPROFILE%`, for asking for help. **Check again** looks again after you've fixed something.

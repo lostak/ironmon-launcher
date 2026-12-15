@@ -20,7 +20,9 @@ Not sure everything is there? **Check setup…** under the game picker on the Pl
 
 ## 1. Add your ROMs
 
-Put each game in its own folder under `ROM\`:
+The quickest way: **Add a ROM…** on the Play tab (or in the Getting started card or the Setup check), or drag the file onto the window. Pick it wherever it is, Downloads or a `.zip` included. The app checks it by hash and copies a clean ROM into the right game's folder; your file isn't moved or changed. A file that can't be used gets a sentence saying what it is (another region, already patched or randomized, a ROM hack, damaged, a patch or a save rather than a ROM) and which versions work. It never writes over a file, and a ROM that's already there isn't added twice.
+
+Or put each game in its own folder under `ROM\` yourself:
 
 `ROM\Red`, `ROM\Blue`, `ROM\Yellow`, `ROM\Gold`, `ROM\Silver`, `ROM\Crystal`, `ROM\Ruby`, `ROM\Sapphire`, `ROM\Emerald`, `ROM\FireRed`, `ROM\LeafGreen`
 

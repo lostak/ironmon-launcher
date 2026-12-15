@@ -771,6 +771,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, favpicks.status())
             if u.path == "/api/setup/sort-roms":  # the Setup check's one-click fix: misplaced clean ROMs to their folder
                 return self.send(200, core.sort_roms())
+            if u.path == "/api/roms/add":  # {file: data URL, name}: Add a ROM (picked or dropped), checked by hash
+                import base64
+                try:
+                    data = base64.b64decode(str(b.get("file") or "").split(",")[-1], validate=True)
+                except ValueError:
+                    raise BadRequest("That file couldn't be read.")
+                return self.send(200, core.add_rom(data, b.get("name")))
             if u.path == "/api/setup/run":  # the Setup check: open the slim build's Setup.bat (it asks before each step)
                 ok = core.run_setup()
                 return self.send(200 if ok else 404, {"ok": ok} if ok else {"error": "There's no Setup.bat in this copy."})

@@ -8,6 +8,14 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-add-a-rom", "title": "New since you last played", "items": [
+        {"title": "Add a ROM",
+         "text": "No more hunting for the right folder: Add a ROM\u2026 on the Play tab (or drag the file onto the "
+                 "window) takes a ROM from anywhere, a zip included, checks it and puts a clean copy in its game's "
+                 "folder. A file that won't work says why (another region, already patched or randomized, a hack, "
+                 "damaged) and which versions do.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-15-vod-timestamps", "title": "New since you last played", "items": [
         {"title": "VOD timestamps",
          "text": "Uploading your stream to YouTube? VOD timestamps\u2026 in the Day recap writes the chapters for "

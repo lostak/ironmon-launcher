@@ -207,6 +207,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .tools{flex-wrap:wrap}.tools label.inl{margin:0;font-size:13px;color:var(--mute)}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(620px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog:not([open]){display:none!important}  /* .card{display:flex} showed the closed Run over card under the Play tab */
 dialog form{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 dialog h3{grid-column:1/-1;margin:0}
 label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
@@ -512,6 +513,15 @@ table.dmt tr.desc td{color:var(--mute);border-bottom:1px solid var(--line);paddi
 .setup li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:14px}
 .setup li .m{font:700 15px var(--mono);text-align:center;color:var(--mute)}.setup li.ok .m{color:var(--good,var(--em))}
 .setup li.ok b{color:var(--mute);text-decoration:line-through}.setup li .note{display:block;margin-top:2px}
+/* Add a ROM (core.add_rom): what happened to each file picked or dropped, and the drop overlay */
+.romadd{margin:0 0 14px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start;font-size:14px}
+.romadd ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.romadd li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;overflow-wrap:anywhere}
+.romadd .m{font:700 14px var(--mono);text-align:center}.romadd li.ok .m{color:var(--hpg)}.romadd li.warn .m{color:var(--hpy)}.romadd li.same .m{color:var(--mute)}
+.romadd.good{border-color:var(--hpg)}.romadd.bad{border-color:var(--warnline)}.romadd button{padding:2px 9px;font-size:12.5px}
+.romdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.6);pointer-events:none}
+.romdrop div{border:3px dashed var(--em);background:var(--panel,var(--bg));color:var(--ink);padding:28px 34px;font-size:18px;font-weight:600;text-align:center;max-width:86vw}
+.romdrop small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:6px}
+.romaddbtn{margin-left:6px}.chkin .romadd{margin:0;max-height:30vh;overflow:auto;flex:none}
 /* Setup check (core.setup_report) and Backups (backup.restore_points): two dialogs, any time */
 dialog.chk,dialog.bk{width:min(720px,96vw)}
 .chkin{padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-height:88vh}
@@ -818,6 +828,9 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   <!-- PLAY -->
   <section id="play">
     <div id="setupBox"></div>
+    <div id="romAdd" class="romadd" role="status" aria-live="polite" hidden></div>
+    <input type="file" id="romFile" accept=".gba,.gb,.gbc,.zip" multiple hidden aria-label="ROM files to add">
+    <div id="romDrop" class="romdrop" hidden><div>Drop to add your ROM<small>.gba, .gb, .gbc or a .zip holding one. It's checked first; only a clean copy is added.</small></div></div>
     <div id="lastBox"></div>
     <div class="playgrid"><div class="pleft">
     <h2>1. Generation</h2>
@@ -955,6 +968,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   <div class="chkin">
     <h3 id="chkTitle">Setup check</h3>
     <div id="chkBody" aria-live="polite"><div class="note">Checking…</div></div>
+    <div id="chkAdd" class="romadd" role="status" aria-live="polite" hidden></div>
     <div class="acts"><span class="note left" id="chkMsg" role="status"></span><button type="button" id="chkCopy" title="The check as text, for asking for help (your home folder shows as %USERPROFILE%)">Copy report</button><button type="button" id="chkAgain">Check again</button><button type="button" class="pri" id="chkClose">Close</button></div>
   </div>
 </dialog>
@@ -1144,8 +1158,8 @@ function renderGo(){
   const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
-  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" data-folder="${esc(game.folder)}">${esc(game.folder)}</a> (any file name). The launcher never downloads ROMs.${helpQ("play.rom","adding your ROM")}`}
-  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.${helpQ("play.rom","ROM checks")}`}
+  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" data-folder="${esc(game.folder)}">${esc(game.folder)}</a> (any file name), or drop it on this window. The launcher never downloads ROMs.<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","adding your ROM")}`}
+  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","ROM checks")}`}
   else if(!game.rom.ok){can=false;html+=`${esc(game.rom.name)} doesn't look like Pokemon ${esc(game.name)}. Check the file in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.`}
   else if(r.attempts){html+=`${r.attempts} attempt${r.attempts>1?"s":""} so far.${r.hasSeed?" Continue picks up your current seed.":""}`}
   else html+="No attempts yet. The first launch builds your first seed.";
@@ -1533,7 +1547,7 @@ async function loadSetup(){
   el.innerHTML=`<section class="panel setup" aria-labelledby="setupTitle"><h3 id="setupTitle"><span class="grow">Getting started</span>
     <span class="sbtns"><button type="button" class="ghost rowbtn" data-chk="open" title="Every tool, every game's ROM and your backups, with a fix for anything missing">Check everything</button><button type="button" class="ghost rowbtn" id="setupHide" title="Hide this card for good (Check setup… under the game picker stays)">Hide</button></span></h3>
     <ol>${d.steps.map(s=>`<li class="${s.done?"ok":""}" ${s===next?'aria-current="step"':""}><span class="m" aria-hidden="true">${s.done?"✓":s===next?"→":"○"}</span>
-      <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>`:""}</span>`}</span></li>`).join("")}</ol></section>`;
+      <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>${s.id==="rom"?`<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>`:""}`:""}</span>`}</span></li>`).join("")}</ol></section>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="setupHide"){localStorage.setItem(SETUP_HIDE,"1");loadSetup()}});
 loadSetup();setInterval(()=>{if(!$("play").hidden&&$("setupBox").innerHTML)loadSetup()},10000);
@@ -1577,7 +1591,7 @@ function renderSetupCheck(){
       const none=items.filter(i=>i.state==="none"),have=items.filter(i=>i.state==="ok").length;
       items=items.filter(i=>i.state!=="none").sort((a,b)=>(a.state==="ok")-(b.state==="ok"));  // problems first
       head=`<span class="note">${have} of ${have+none.length+items.filter(i=>i.state==="warn"&&i.id.startsWith("rom:")).length} games</span>`;
-      if(none.length)extra=`<li class="none"><span class="m" aria-hidden="true">○</span><span class="t"><b>No ROM yet</b><span class="d">${esc(none.map(i=>i.label).join(", "))}</span><span class="f">To play one, put a ROM you own in its folder under ROM (any file name). The launcher checks it and never downloads ROMs.</span></span><span class="a"><button type="button" data-chkopen="${esc(d.romsFolder||"")}">Open the ROM folder</button></span></li>`;
+      if(none.length)extra=`<li class="none"><span class="m" aria-hidden="true">○</span><span class="t"><b>No ROM yet</b><span class="d">${esc(none.map(i=>i.label).join(", "))}</span><span class="f">To play one, add a ROM you own (or put it in its folder under ROM, any file name). The launcher checks it and never downloads ROMs.</span></span><span class="a"><button type="button" class="pri" data-romadd>Add a ROM…</button><button type="button" data-chkopen="${esc(d.romsFolder||"")}">Open the ROM folder</button></span></li>`;
     }
     h+=`<h4>${esc(g.title)}${head}</h4><ul class="chklist">${items.map(chkItem).join("")}${extra}</ul>`;
   }
@@ -1602,6 +1616,59 @@ document.addEventListener("click",async e=>{
     await loadSetupCheck();loadGames();return}
   if(k==="setup"){if(!armed("Run Setup? Setup.bat opens in its own window and asks before each download (from each tool's official page, hash-checked). Click Check again when it's done."))return;
     const r=await api("/api/setup/run",{});$("chkMsg").textContent=r.ok?"Setup is open in its own window. Click Check again when it's done.":(r.error||"Couldn't start Setup.");return}
+});
+// ---------------------------------------------------------------- Add a ROM (core.add_rom, POST /api/roms/add): pick a
+// ROM wherever it is (Downloads, a zip...) or drop it on the window. It's checked by hash; a clean one is copied into
+// its game's folder, and anything else gets a sentence saying what it is and which versions work. Nothing is moved.
+function romAddShow(res){
+  const box=$("chkDlg").open?$("chkAdd"):$("romAdd");
+  const add=res.flatMap(r=>r.added||[]),same=res.flatMap(r=>r.already||[]),bad=res.flatMap(r=>r.refused||[]);
+  const li=(cls,m,t)=>`<li class="${cls}"><span class="m" aria-hidden="true">${m}</span><span>${t}</span></li>`;
+  box.className="romadd "+(bad.length?"bad":"good");
+  box.innerHTML=`<ul>${add.map(a=>li("ok","✓",`<b>Added ${esc(a.name)}</b>: ${esc(a.title)} is in ROM\\${esc(a.name)} as ${esc(a.file)}. Ready to play: it's picked below.`)).join("")}`
+    +same.map(a=>li("same","○",`<b>${esc(a.name)}</b>: ROM\\${esc(a.name)} already has this exact ROM (${esc(a.file)}). Nothing changed.`)).join("")
+    +bad.map(b=>li("warn","!",`<b>Not added.</b> ${esc(b.why)}`)).join("")+`</ul><button type="button" data-romaddclose aria-label="Close this message">Close</button>`;
+  box.hidden=false;
+  if(box.id==="romAdd")box.scrollIntoView({block:"nearest"});
+}
+async function addRoms(files){
+  files=[...files];if(!files.length)return;
+  const box=$("chkDlg").open?$("chkAdd"):$("romAdd");
+  box.className="romadd";box.hidden=false;box.innerHTML=`<span class="note">Checking ${files.length>1?files.length+" files":esc(files[0].name)}…</span>`;
+  const res=[];
+  for(const f of files){
+    try{
+      const buf=new Uint8Array(await f.arrayBuffer());let bin="";for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+      const r=await api("/api/roms/add",{name:f.name,file:btoa(bin)});
+      res.push(r&&!r.error?r:{refused:[{file:f.name,why:(r&&r.error)||"It couldn't be checked."}]});
+    }catch(e){res.push({refused:[{file:f.name,why:"It couldn't be read. Is it still downloading, or open in another program?"}]})}
+  }
+  romAddShow(res);
+  const first=res.flatMap(r=>r.added||[])[0];
+  if(first&&typeof sel!=="undefined"){const g=G&&G.games&&G.games.find(x=>x.id===first.game);if(g){sel.gen=g.gen;sel.game=g.id;sel.ruleset=null;sel.run=null}}
+  await loadGames();loadSetup();if($("chkDlg").open)loadSetupCheck();
+}
+$("romFile").onchange=e=>{const f=[...e.target.files];e.target.value="";addRoms(f)};
+document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("[data-romadd]")){e.preventDefault();$("romFile").click();return}
+  const c=e.target.closest&&e.target.closest("[data-romaddclose]");if(c){const b=c.closest(".romadd");b.hidden=true;b.innerHTML=""}
+});
+// A file dropped on the window goes to Add a ROM (the Mods tab's drop zone keeps its own files); without this the
+// window would open the file itself and leave the launcher.
+let romDragN=0;
+const romDragOk=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files")&&!(e.target.closest&&e.target.closest("#mDrop"))&&curTab!=="mods";
+window.addEventListener("dragenter",e=>{if(!romDragOk(e))return;romDragN++;$("romDrop").hidden=false});
+window.addEventListener("dragleave",()=>{if(romDragN&&--romDragN===0)$("romDrop").hidden=true});
+window.addEventListener("dragover",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+window.addEventListener("drop",e=>{
+  romDragN=0;$("romDrop").hidden=true;
+  if(!e.dataTransfer||!e.dataTransfer.files.length)return;
+  e.preventDefault();
+  if(e.target.closest&&e.target.closest("#mDrop"))return;
+  if(curTab==="mods")return;
+  const files=[...e.dataTransfer.files];
+  if(curTab!=="play"&&!$("chkDlg").open)tab("play");
+  addRoms(files);
 });
 // ---------------------------------------------------------------- Backups (backup.restore_points): where they go, a
 // backup zip to keep somewhere else, and any copy of the attempt log to put back (the log as it is now is kept first).
