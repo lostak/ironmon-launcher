@@ -112,12 +112,13 @@ class Stats:
     CHARTS = {"deathsByLocation": "Deaths by location", "deathsByBadge": "Deaths by badge",
               "endedAfter": "Last big fight beaten"}
 
-    def chart_svg(self, name, width=None, **filters):
-        """One of compute.charts() as an SVG bar chart; None for an unknown chart name. width: see svgchart.bars."""
+    def chart_svg(self, name, width=None, titled=True, **filters):
+        """One of compute.charts() as an SVG bar chart; None for an unknown chart name. width: see svgchart.bars.
+        titled=False: no title drawn in the picture (the launcher's Stats tab captions each chart itself)."""
         if name not in self.CHARTS:
             return None
         rows = compute.filter_rows(self.rows(), **filters)
-        return svgchart.bars(compute.charts(rows)[name], self.CHARTS[name], width=width)
+        return svgchart.bars(compute.charts(rows)[name], self.CHARTS[name], width=width, show_title=titled)
 
     def set_live(self, data):
         self.live = dict(data) if data else None
@@ -185,7 +186,8 @@ def make_handler(stats):
                     q = parse_qs(u.query)
                     w = (q.get("w") or [""])[0]   # a narrower layout, e.g. 320 for a phone (svgchart.bars)
                     width = int(w) if w.isdigit() and 260 <= int(w) <= 1200 else None
-                    svg = stats.chart_svg(u.path[len("/api/chart/"):-4], width=width, **_filters(q))
+                    titled = (q.get("title") or ["1"])[0] != "0"   # ?title=0: the page captions it itself
+                    svg = stats.chart_svg(u.path[len("/api/chart/"):-4], width=width, titled=titled, **_filters(q))
                     if svg is None:
                         return self.send(404, {"error": "unknown chart"})
                     return self.send(200, svg.encode("utf-8"), "image/svg+xml")

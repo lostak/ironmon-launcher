@@ -83,7 +83,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /api/theme` | `{"css": {"--bg": ..., "--em": ...}, "t": ...}` from `ui_theme.json`, launcher defaults otherwise |
 | `GET /api/records?game=&ruleset=` | `records()` below |
 | `GET /api/recap?id=` | `recap()` below; 404 for an unknown id |
-| `GET /api/chart/<name>.svg?game=&ruleset=&gen=&profile=&since=&w=` | bar chart; names `deathsByLocation`, `deathsByBadge`, `endedAfter`; `w` (260-1200, default 500) is the width |
+| `GET /api/chart/<name>.svg?game=&ruleset=&gen=&profile=&since=&w=` | bar chart; names `deathsByLocation`, `deathsByBadge`, `endedAfter`; `w` (260-1200, default 500) is the width; `title=0` leaves the title out of the picture (for a page that captions it) |
 | `POST /api/live`, `DELETE /api/live` | set or clear live values (JSON content type required, so web pages can't post; body up to 64 KB) |
 
 The server binds to 127.0.0.1 only and sends no CORS headers.

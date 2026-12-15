@@ -146,10 +146,13 @@ html.clear,html.clear body{background:transparent}
    counts. A record the run going now just set is gold with NEW; the moment it's set a "New PB!" banner pops in (the
    celebration's look) for ?cheer= seconds. A card only: ?layout=bar doesn't apply to it. */
 .pbrow .lbl{width:86px;white-space:nowrap;letter-spacing:.12em}
-/* one line: when a long furthest run ("5 badges · Leader Tate & Liza · Lv 41") doesn't fit, its grey end gives way first */
+/* one line: when a long furthest run ("8 badges · Elite Four Champion Wallace's … · Lv 58") doesn't fit, the place's name
+   gives way (with …) and the badges and the grey level stay whole; a level used to be the first thing cut */
 .pbrow .who{flex:1;min-width:0;font-size:14.5px;display:flex;align-items:baseline;white-space:nowrap}
-.pbrow .who b{font-weight:800;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.pbrow .m{color:var(--mute);font-size:12.5px;flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbrow .who b{font-weight:800;flex:none}
+.pbrow .who b.pn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pbrow .m{color:var(--mute);font-size:12.5px;flex:none}
+.pbrow .m.long{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pbrow .n{flex:none;color:var(--mute);font-size:12.5px}
 .nw{flex:none;font-size:10px;font-weight:800;letter-spacing:.14em;padding:1px 6px;border:2px solid var(--gold);color:var(--gold);
   animation:blink 1s steps(2) infinite}
@@ -464,10 +467,12 @@ function pbBannerHtml(b) {
     + (b.previousText ? `<div class="was">was ${esc(b.previousText)}${b.previousAttempt ? ` (#${esc(b.previousAttempt)})` : ""}</div>` : "")
     + (chips ? `<div class="chips">${chips}</div>` : "") + `</div>`;
 }
-// a record's text with its first two parts bold ("5 badges · Leader Norman") and the rest grey (" · Lv 38")
+// a record's text with its first two parts bold ("5 badges · Leader Norman") and the rest grey (" · Lv 38"). The second
+// part (the place) is the one that's cut when the line is too long; a short grey end ("Lv 38") always shows.
 function pbText(t) {
-  const parts = String(t ?? "").split(" \u00b7 ");
-  return `<b>${esc(parts.slice(0, 2).join(" \u00b7 "))}</b>${parts.length > 2 ? `<span class="m">&nbsp;&middot; ${esc(parts.slice(2).join(" \u00b7 "))}</span>` : ""}`;
+  const parts = String(t ?? "").split(" \u00b7 "), rest = parts.slice(2).join(" \u00b7 ");
+  return `<b>${esc(parts[0])}</b>${parts.length > 1 ? `<b class="pn">&nbsp;&middot; ${esc(parts[1])}</b>` : ""}`
+    + (rest ? `<span class="m${rest.length > 14 ? " long" : ""}">&nbsp;&middot; ${esc(rest)}</span>` : "");
 }
 function pbRow(cls, label, x) {
   if (!x) return "";

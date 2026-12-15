@@ -56,7 +56,7 @@ class StartersPanel(unittest.TestCase):
     def test_narrow_panel_puts_the_counts_under_the_name(self):
         html = page()
         self.assertIn("#sStarters{container-type:inline-size}", html)
-        self.assertIn('@container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) max-content;'
+        self.assertIn('@container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) fit-content(55%);'
                       'grid-template-areas:"sn v" "sc sc"', html)
         self.assertIn('grid-template-areas:"sn sc v"', html)
 

@@ -331,7 +331,8 @@ def data(game_id):
     src, path = _rom_for(game_id)
     if not path:
         return {"error": f"The Pokedex reads a game's data from your own clean ROM, and there's no {g['name']} ROM "
-                         f"yet. Put one in ROM\\{g['name']} (the launcher never downloads ROMs)."}
+                         f"yet. Add one, or put it in ROM\\{g['name']} (the launcher never downloads ROMs).",
+                "needsRom": True}
     st = os.stat(path)
     key = hashlib.sha1(f"{path}|{st.st_size}|{int(st.st_mtime)}|{VERSION}".encode()).hexdigest()[:12]
     cache = os.path.join(core.CACHE, f"dex-{src}-{key}.json")

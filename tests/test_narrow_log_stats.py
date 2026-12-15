@@ -192,7 +192,8 @@ class StatsNarrow(unittest.TestCase):
 
     def test_charts_fit_the_panel(self):
         html = page()
-        self.assertIn('<source media="(max-width:560px)" srcset="/api/chart/${n}.svg?${q?q+"&":""}w=320">', html)
+        # title=0: the page captions each chart itself, so the picture doesn't title it a second time
+        self.assertIn('<source media="(max-width:560px)" srcset="/api/chart/${n}.svg?${q?q+"&":""}title=0&w=320">', html)
         self.assertIn(".charts{grid-template-columns:minmax(0,1fr)}", media(html, 720))
 
     def test_best_run_kpi_gets_a_whole_row(self):

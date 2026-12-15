@@ -59,7 +59,10 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .go .what b{font-size:18px}
 .note{color:var(--mute);font-size:13px}
 .needs{margin-top:10px;font-size:14px}
-.keys{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;font-size:13px;color:var(--mute);margin-top:22px}
+/* the keys under the game: each group stays whole on one line ("hold Tab fast forward" never splits) and the groups wrap
+   as the window narrows, instead of four fixed columns that squeezed a phone's groups into one word a line */
+.keys{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--mute);margin-top:22px}
+.keys>span{white-space:nowrap}.keys>span.keysnote{flex-basis:100%;white-space:normal}
 kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
 /* log */
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -69,6 +72,9 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .kpi b{display:block;font-size:24px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi span{font-size:12px;color:var(--mute)}
+.kpi .kpisub{display:flex;min-width:0;margin-top:3px;font-size:12px;color:var(--ink);white-space:nowrap}
+.kpi .kpisub span{font-size:12px;text-transform:none;letter-spacing:0}
+.kpisub .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.kpi .kpisub .lv{flex:none;color:var(--mute)}
 .cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
 .panel h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -214,8 +220,10 @@ label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
 .full{grid-column:1/-1}
 input,select,textarea{font:14px "Segoe UI",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
 textarea{min-height:70px;resize:vertical}
-.acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center}
-.acts .left{margin-right:auto}
+/* a dialog's buttons: each label on one line ("Open in the log" was two), the row wrapping when there's no room and a
+   note on the left giving way first */
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.acts .left{margin-right:auto;flex:1 1 9em;min-width:0}.acts button{white-space:nowrap}
 .bbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .updnotes{margin-top:6px}.updnotes summary{cursor:pointer;font-weight:600;width:max-content;max-width:100%}
 .updnotes ul{margin:6px 0 2px;padding-left:20px}.updnotes li{margin:2px 0}.updnotes .note{margin:4px 0 0}
@@ -283,9 +291,10 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
 dialog.ctl{width:min(860px,96vw)}
 .ctlin{padding:18px 20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
 .ctlin h3{margin:0}
-.ctlsec{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:6px 22px}
+.ctlsec{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:6px 22px}
 .ctlsec h4{grid-column:1/-1;margin:10px 0 2px;font:12px var(--mono);text-transform:uppercase;color:var(--mute)}
-.crow2{display:grid;grid-template-columns:1fr 130px 150px;gap:8px;align-items:center}
+/* label, key box, controller box: the boxes give way on a phone (they used to run off the dialog's right edge) */
+.crow2{display:grid;grid-template-columns:minmax(4.5em,1fr) minmax(0,130px) minmax(0,150px);gap:8px;align-items:center}
 .crow2 .bind{font:13px var(--mono);text-align:left;padding:6px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow2 .bind.wait{outline:2px solid var(--hot);animation:blink 1s steps(2) infinite}
 .crow2 .bind.bad{border-color:var(--red);color:var(--red)}
@@ -425,7 +434,11 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 dialog.share{width:min(640px,94vw)}
 .sharein{padding:18px 20px;display:grid;gap:10px}.sharein h3,.sharein h4{margin:0}.sharein h4{margin-top:8px}
 .sharerow{display:flex;gap:8px;align-items:center}.sharerow input{flex:1;font:12px var(--mono)}
-.sharecode{font:12px var(--mono);word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:6px;max-height:90px;overflow:auto}
+/* the code takes what's left beside its Copy button (the button never goes past the dialog's edge), and the two
+   ways to share get the dialog's own spacing */
+.sharerow>button,.sharerow>.filebtn{flex:none}
+#shareOut{display:grid;gap:10px}
+.sharecode{flex:1;min-width:0;font:12px var(--mono);word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:6px;max-height:90px;overflow:auto}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-size:13px;color:var(--ink);font-weight:400}
 /* Mods presets */
 .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
@@ -453,6 +466,9 @@ dialog.card{width:min(640px,94vw)}
 .cardin .headline{font-size:16px;font-weight:600}
 .cardin .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .cardin .facts div{background:var(--bg);border-radius:8px;padding:8px 10px}.cardin .facts .k{font-size:11px;color:var(--mute);text-transform:uppercase;display:block}
+/* the Run over card's sections (New personal best, Notes) are labelled like its facts and its Tags row */
+.cardin .sec .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:3px}
+.cardin .sec ul{margin:0;padding-left:20px}.cardin .pbsec{color:var(--gold)}
 .cardin .team{display:flex;flex-wrap:wrap;gap:6px}.cardin .team span{background:var(--bg);border-radius:999px;padding:3px 10px;font-size:13px}
 /* Achievements (Stats) and run replays (recap card): modules/stats */
 .achcat{margin:10px 0 4px;font:700 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
@@ -529,7 +545,10 @@ table.dmt tr.desc td{color:var(--mute);border-bottom:1px solid var(--line);paddi
 .romdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.6);pointer-events:none}
 .romdrop div{border:3px dashed var(--em);background:var(--panel,var(--bg));color:var(--ink);padding:28px 34px;font-size:18px;font-weight:600;text-align:center;max-width:86vw}
 .romdrop small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:6px}
-.romaddbtn{margin-left:6px}.chkin .romadd{margin:0;max-height:30vh;overflow:auto;flex:none}
+/* Add a ROM (and the ROM folder link) on a line of their own under the text, not inside it: a button in a line of
+   text pulled that line apart from the ones around it */
+.dexnorom{flex-wrap:wrap}.dexnorom .grow{flex:1 1 16em}   /* the Pokédex's Add a ROM goes under its text on a phone */
+.romacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px}.romacts .romaddbtn{margin:0}.chkin .romadd{margin:0;max-height:30vh;overflow:auto;flex:none}
 /* Setup check (core.setup_report) and Backups (backup.restore_points): two dialogs, any time */
 dialog.chk,dialog.bk{width:min(720px,96vw)}
 .chkin{padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-height:88vh}
@@ -754,10 +773,14 @@ td{overflow-wrap:anywhere}
 .boardrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.boardrow #bName{width:160px}.boardrow #bCode{flex:1;min-width:220px}
 .go .what{overflow-wrap:anywhere}
 /* Stats, Starters: name and its runs on the left (the counts wrap under the name when narrow), furthest run right */
-.strow{grid-template-columns:max-content minmax(0,1fr) max-content;grid-template-areas:"sn sc v";align-items:baseline}
+.strow{grid-template-columns:max-content minmax(0,1fr) fit-content(45%);grid-template-areas:"sn sc v";align-items:baseline}
+/* a furthest run on the right of a Stats row (Best runs, Starters) takes at most about half the row and wraps there: a
+   long name ("Elite Four Champion Wallace's ...") used to push the row's left side into one word a line */
+.bar.bestrow{grid-template-columns:minmax(0,1fr) fit-content(50%);align-items:baseline}
+.bar .v.far,.strow .v{width:auto;white-space:normal;overflow-wrap:anywhere}
 .strow .sn{grid-area:sn}.strow .sc{grid-area:sc;color:var(--mute);font-size:12px}.strow .v{grid-area:v;width:auto}.strow .star{color:var(--gold)}
 #sStarters{container-type:inline-size}   /* a narrow panel (a phone, or two panels side by side at 800 px): counts under the name */
-@container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"sn v" "sc sc";row-gap:0}}
+@container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) fit-content(55%);grid-template-areas:"sn v" "sc sc";row-gap:0}}
 /* breathing room at the top of every page */
 body.embedded main{padding-top:30px}
 main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
@@ -889,7 +912,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
       <span><kbd>K</kbd> A &nbsp; <kbd>J</kbd> B</span>
       <span><kbd>U</kbd> L &nbsp; <kbd>O</kbd> R</span>
       <span><kbd>Enter</kbd> Start &nbsp; <kbd>Space</kbd> Select</span>
-      <span style="grid-column:1/-1">New seed after a death: hold <kbd>J</kbd>+<kbd>K</kbd>+<kbd>Enter</kbd> in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>
+      <span class="keysnote">New seed after a death: hold <kbd>J</kbd>+<kbd>K</kbd>+<kbd>Enter</kbd> in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>
     </div>
     <div class="keysbar"><button id="chkBtn" title="Is everything there? BizHawk, the Tracker, the randomizer, Java, your ROMs and your backups, with a fix for anything missing">Check setup…</button><button id="ctlBtn" title="Change the keyboard keys and controller buttons">Change controls…</button></div>
   </section>
@@ -1218,8 +1241,8 @@ function renderGo(){
   const r=Object.assign({},r0,{attempts:run.attempts,hasSeed:run.hasSeed}), runArg=run.id?`'${run.id}'`:"null";
   let html=`<div class="what"><b>${esc(game.name)} · ${esc(r.name)}</b>${helpQ(HELP&&HELP.contexts&&HELP.contexts["ruleset."+r.id+"."+game.id]?"ruleset."+r.id+"."+game.id:"ruleset."+r.id,r.name+" rules")}<div class="note">`;
   let can=true;
-  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" data-folder="${esc(game.folder)}">${esc(game.folder)}</a> (any file name), or drop it on this window. The launcher never downloads ROMs.<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","adding your ROM")}`}
-  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","ROM checks")}`}
+  if(!game.rom){can=false;html+=`Put your own ${esc(game.name)} ROM in <a href="#" data-folder="${esc(game.folder)}">${esc(game.folder)}</a> (any file name), or drop it on this window. The launcher never downloads ROMs.<span class="romacts"><button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","adding your ROM")}</span>`}
+  else if(!game.rom.ok&&game.rom.problems&&game.rom.problems.length){can=false;html+=`${esc(game.rom.name)}: ${esc(game.rom.problems.join(" "))} Use an unmodified English ROM in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.<span class="romacts"><button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>${helpQ("play.rom","ROM checks")}</span>`}
   else if(!game.rom.ok){can=false;html+=`${esc(game.rom.name)} doesn't look like Pokemon ${esc(game.name)}. Check the file in <a href="#" data-folder="${esc(game.folder)}">its folder</a>.`}
   else if(r.attempts){html+=`${r.attempts} attempt${r.attempts>1?"s":""} so far.${r.hasSeed?" Continue picks up your current seed.":""}`}
   else html+="No attempts yet. The first launch builds your first seed.";
@@ -1471,9 +1494,9 @@ function renderKeysRow(d){
   const combo=d.newSeed.split(" + ").map(x=>`<kbd>${esc(x)}</kbd>`).join("+");
   $("keysRow").innerHTML=`<span>${k(d.move)} move</span><span><kbd>${esc(d.a)}</kbd> A &nbsp; <kbd>${esc(d.b)}</kbd> B</span>
     <span><kbd>${esc(d.l)}</kbd> L &nbsp; <kbd>${esc(d.r)}</kbd> R</span><span><kbd>${esc(d.start)}</kbd> Start &nbsp; <kbd>${esc(d.select)}</kbd> Select</span>
-    <span><kbd>${esc(d.speedDown)}</kbd> <kbd>${esc(d.speedUp)}</kbd> slower / faster &nbsp; hold <kbd>${esc(d.fastForward)}</kbd> fast forward</span>
+    <span><kbd>${esc(d.speedDown)}</kbd> <kbd>${esc(d.speedUp)}</kbd> slower / faster</span><span>hold <kbd>${esc(d.fastForward)}</kbd> fast forward</span>
     <span><kbd>${esc(d.rules||"none")}</kbd> Rules &nbsp; <kbd>${esc(d.fullscreen||"none")}</kbd> fullscreen</span>
-    <span style="grid-column:1/-1">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
+    <span class="keysnote">New seed after a death: hold ${combo} in game, or press <b>New attempt</b> here. The tracker's messages are on the <b>Console</b> tab at the top of this window. Stuck? See <a href="#" onclick="openHelp('controls');return false">Help</a>.</span>`;
 }
 api("/api/bindings").then(d=>{if(d&&d.describe)renderKeysRow(d.describe)}).catch(()=>{});
 // ---------------------------------------------------------------- Pokédex (app/dex.py)
@@ -1510,7 +1533,7 @@ function dexMatch(s,q){
 function dexMult(atk,types){return types.reduce((m,d)=>{const r=DEX.chart.find(c=>c[0]===atk&&c[1]===d);return m*(r?r[2]:1)},1)}
 function renderDex(){
   const d=DEX,q=$("dexSearch").value;
-  if(d.error){$("dexNote").textContent="";$("dexBody").innerHTML=`<div class="banner warn"><div class="grow">${esc(d.error)}</div></div>`;return}
+  if(d.error){$("dexNote").textContent="";$("dexBody").innerHTML=`<div class="banner warn dexnorom"><div class="grow">${esc(d.error)}</div>${d.needsRom?`<button type="button" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>`:""}</div>${d.needsRom?`<div id="dexRomAdd" class="romadd" role="status" aria-live="polite" hidden></div>`:""}`;return}
   $("dexNote").innerHTML=`${d.note?esc(d.note):`Original ${esc(d.game)} data, read from your own ${esc(d.source)} ROM.`} In a randomized run your Pokémon's types, stats, abilities and moves are different: this is the unchanged game, and the Pokédex never looks at your seed.`;
   document.querySelectorAll("[data-dv]").forEach(b=>{const on=b.dataset.dv===dexView;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
   $("dexSearch").placeholder=dexView==="move"?"Search: move name, type, Physical/Special/Status":"Search: name, #, type, ability, move";
@@ -1607,7 +1630,7 @@ async function loadSetup(){
   el.innerHTML=`<section class="panel setup" aria-labelledby="setupTitle"><h3 id="setupTitle"><span class="grow">Getting started</span>
     <span class="sbtns"><button type="button" class="ghost rowbtn" data-chk="open" title="Every tool, every game's ROM and your backups, with a fix for anything missing">Check everything</button><button type="button" class="ghost rowbtn" id="setupHide" title="Hide this card for good (Check setup… under the game picker stays)">Hide</button></span></h3>
     <ol>${d.steps.map(s=>`<li class="${s.done?"ok":""}" ${s===next?'aria-current="step"':""}><span class="m" aria-hidden="true">${s.done?"✓":s===next?"→":"○"}</span>
-      <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>${s.id==="rom"?`<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>`:""}`:""}</span>`}</span></li>`).join("")}</ol></section>`;
+      <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?`<span class="romacts"><a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>${s.id==="rom"?`<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>`:""}</span>`:""}</span>`}</span></li>`).join("")}</ol></section>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="setupHide"){localStorage.setItem(SETUP_HIDE,"1");loadSetup()}});
 loadSetup();setInterval(keepFocus(()=>!$("play").hidden&&$("setupBox").innerHTML?loadSetup():null),10000);
@@ -1681,7 +1704,7 @@ document.addEventListener("click",async e=>{
 // ROM wherever it is (Downloads, a zip...) or drop it on the window. It's checked by hash; a clean one is copied into
 // its game's folder, and anything else gets a sentence saying what it is and which versions work. Nothing is moved.
 function romAddShow(res){
-  const box=$("chkDlg").open?$("chkAdd"):$("romAdd");
+  const box=$("chkDlg").open?$("chkAdd"):!$("dex").hidden&&$("dexRomAdd")?$("dexRomAdd"):$("romAdd");   // where it was asked for
   const add=res.flatMap(r=>r.added||[]),same=res.flatMap(r=>r.already||[]),bad=res.flatMap(r=>r.refused||[]);
   const li=(cls,m,t)=>`<li class="${cls}"><span class="m" aria-hidden="true">${m}</span><span>${t}</span></li>`;
   box.className="romadd "+(bad.length?"bad":"good");
@@ -1693,7 +1716,7 @@ function romAddShow(res){
 }
 async function addRoms(files){
   files=[...files];if(!files.length)return;
-  const box=$("chkDlg").open?$("chkAdd"):$("romAdd");
+  const box=$("chkDlg").open?$("chkAdd"):!$("dex").hidden&&$("dexRomAdd")?$("dexRomAdd"):$("romAdd");   // where it was asked for
   box.className="romadd";box.hidden=false;box.innerHTML=`<span class="note">Checking ${files.length>1?files.length+" files":esc(files[0].name)}…</span>`;
   const res=[];
   for(const f of files){
@@ -1707,6 +1730,7 @@ async function addRoms(files){
   const first=res.flatMap(r=>r.added||[])[0];
   if(first&&typeof sel!=="undefined"){const g=G&&G.games&&G.games.find(x=>x.id===first.game);if(g){sel.gen=g.gen;sel.game=g.id;sel.ruleset=null;sel.run=null}}
   await loadGames();loadSetup();if($("chkDlg").open)loadSetupCheck();
+  if(first&&!$("dex").hidden&&DEX&&DEX.needsRom){DEX=null;loadDex(dexGame)}   // the Pokédex reads the ROM just added
 }
 $("romFile").onchange=e=>{const f=[...e.target.files];e.target.value="";addRoms(f)};
 document.addEventListener("click",e=>{
@@ -1905,6 +1929,7 @@ function renderDay(){
   if(RECAP_P!=="day")return renderPeriod();
   $("dayTitle").innerHTML=d.label===d.date?esc(d.date):`${esc(d.label)}<small>${esc(d.date)}</small>`;
   $("dayPrev").disabled=!d.prev;$("dayNext").disabled=!d.next;$("dayMsg").textContent="";$("dayCopy").disabled=!d.attempts;
+  $("dayVod").disabled=!d.attempts&&!d.prev;   // nothing played yet, ever: no stream to make chapters for
   if(!d.attempts){$("dayBody").innerHTML=`<div class="empty">${d.isToday?"No attempts yet today.":"No attempts on this day."}${d.prev?` <button type="button" id="dayLast">See the last day you played</button>`:""}</div>`;return}
   const f=(k,v)=>`<div><span class="k">${k}</span>${esc(String(v))}</div>`,b=d.best;
   const sec=(k,html)=>html?`<div class="dsec"><span class="k">${k}</span>${html}</div>`:"";
@@ -1926,6 +1951,7 @@ function renderPeriod(){
   const d=DAY,plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`,yr=d.period==="year";
   $("dayTitle").innerHTML=`${esc(d.label)}<small>${yr?(d.isCurrent?"Your year so far":"Your year"):(d.isCurrent?"This month so far":"Month recap")}</small>`;
   $("dayPrev").disabled=!d.prev;$("dayNext").disabled=!d.next;$("dayMsg").textContent="";$("dayCopy").disabled=!d.attempts;
+  $("dayVod").disabled=!d.attempts&&!d.prev;   // nothing played yet, ever: no stream to make chapters for
   if(!d.attempts){$("dayBody").innerHTML=`<div class="empty">No attempts ${yr?"in "+esc(d.label):d.isCurrent?"this month yet":"in "+esc(d.label)}.${d.prev?` <button type="button" id="dayLast">See the last ${yr?"year":"month"} you played</button>`:""}</div>`;return}
   const f=(k,v)=>`<div><span class="k">${k}</span>${esc(String(v))}</div>`,b=d.best;
   const sec=(k,html)=>html?`<div class="dsec"><span class="k">${k}</span>${html}</div>`:"";
@@ -1992,8 +2018,10 @@ function renderVod(){
   if(s)$("vodLive").value=vodClock(d.live);$("vodLead").value=String(d.lead);
   $("vodFrom").textContent=!s?"":d.liveFrom==="stream"?"Going by when stream mode came on. Change it if you went live at another time.":
     d.liveFrom==="first"?"Going by your first attempt's start. Set when you went live so the times match your VOD.":"Going by the time you set.";
-  $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span>${esc(c.text)}</span></li>`).join("")||`<li><span class="note">No attempts yet.</span></li>`;
-  $("vodNotes").innerHTML=[d.ok?`${d.count} chapters. Paste them in the video's description and YouTube makes them chapters.`:"",
+  // no stream at all is an empty state, not an error: one calm line in the list, nothing in red under it
+  $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span>${esc(c.text)}</span></li>`).join("")
+    ||`<li><span class="note">${s?"No chapters for this stream.":"No attempts yet. Once you've played a stream, its chapters show here."}</span></li>`;
+  $("vodNotes").innerHTML=!s?"":[d.ok?`${d.count} chapters. Paste them in the video's description and YouTube makes them chapters.`:"",
     ...d.notes.map(n=>`<span class="${d.ok?"":"warn"}">${esc(n)}</span>`)].filter(Boolean).map(x=>`<div>${x}</div>`).join("");
 }
 $("dayVod").onclick=()=>openVod();
@@ -2071,8 +2099,8 @@ async function openCard(id){
     ${r.team&&r.team.length?`<div class="team">${r.team.map(m=>`<span>${esc(m.name)}${m.level?" Lv "+m.level:""}</span>`).join("")}</div>`:""}
     <div class="facts">${f("Badges",r.badges)}${f("Level",r.level)}${f("Trainers beaten",r.trainers)}${f("Furthest",r.furthest)}
       ${f("Play time",r.time&&r.time.playtimeText)}${f("Real time",r.time&&r.time.wallClockText)}${r.rank?f("Rank",`#${r.rank} of ${r.of}`):""}</div>
-    ${r.newPbs&&r.newPbs.length?`<div class="note"><b>New personal best${r.newPbs.length>1?"s":""}:</b> ${esc(pbText(r.newPbs))}</div>`:""}
-    ${notes?`<div><span class="k">Notes</span><ul>${notes}</ul></div>`:""}
+    ${r.newPbs&&r.newPbs.length?`<div class="sec pbsec"><span class="k">New personal best${r.newPbs.length>1?"s":""}</span>${esc(pbText(r.newPbs))}</div>`:""}
+    ${notes?`<div class="sec"><span class="k">Notes</span><ul>${notes}</ul></div>`:""}
     ${r.id?`<div class="tagpick" id="cardTags" role="group" aria-label="Tags for this attempt" data-id="${esc(r.id)}"></div>`:""}`;
   if($("cardTags"))tagPicker($("cardTags"));
   $("cardMsg").textContent="Saved in the attempt log.";
@@ -2236,7 +2264,7 @@ function renderStatsExtras(){
   const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
   const charts=[["deathsByLocation","Deaths by location"],["deathsByBadge","Deaths by badge"],["endedAfter","Last big fight beaten"]];
   // a phone gets the same chart laid out 320 wide (bigger text than the 500-wide one shrunk to fit)
-  $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><picture><source media="(max-width:560px)" srcset="/api/chart/${n}.svg?${q?q+"&":""}w=320"><img alt="${l}" src="/api/chart/${n}.svg${q?"?"+q:""}" onerror="this.closest('figure').hidden=true"></picture></figure>`).join("");
+  $("sCharts").innerHTML=charts.map(([n,l])=>`<figure><figcaption>${l}</figcaption><picture><source media="(max-width:560px)" srcset="/api/chart/${n}.svg?${q?q+"&":""}title=0&w=320"><img alt="${l}" src="/api/chart/${n}.svg?${q?q+"&":""}title=0" onerror="this.closest('figure').hidden=true"></picture></figure>`).join("");
   let game=null,ruleset=null;if(statsF.profile){const p=statsF.profile.split("@")[0],i=p.indexOf("-");game=p.slice(0,i);ruleset=p.slice(i+1)}
   api("/api/records"+(game?`?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}`:"")).then(d=>{
     if(!d||!d.records){$("sRecords").innerHTML=`<div class="empty">No records yet.</div>`;return}
@@ -2312,7 +2340,10 @@ function renderUpdateLine(){const el=$("updateLine");if(!el)return;
   if(!UPD){el.innerHTML="";return}
   if(UPD.dev){el.innerHTML=`<span title="${esc(UPD.message)}">Developer copy (updates with git)</span>`;return}
   const skipped=UPD.skipped&&UPD.latest&&UPD.latest.version===UPD.skipped;
-  el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:skipped?` · <span title="It didn't start on this PC, so the launcher went back. The next version will be offered.">skipping ${esc(UPD.skipped)}</span>`:" · up to date"}${UPD.error?` · <span title="${esc(UPD.error)}">updates unavailable</span>`:""} · <a href="#" id="updCheck">check now</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
+  // a check that failed says so, and why (it used to read "up to date" and "unavailable" side by side)
+  el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:skipped?` · <span title="It didn't start on this PC, so the launcher went back. The next version will be offered.">skipping ${esc(UPD.skipped)}</span>`:UPD.error?"":" · up to date"}${UPD.error?` · <span class="upderr" title="${esc(UPD.error)}">couldn't check for updates: ${esc(updWhy(UPD.error))}</span>`:""} · <a href="#" id="updCheck">${UPD.error?"try again":"check now"}</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
+// the first sentence of an update error ("Couldn't reach GitHub (timed out).") for the line under the log
+function updWhy(e){const t=String(e||"").split(/(?<=\.)\s/)[0].replace(/\.$/,"");return t.length>90?t.slice(0,88)+"…":t}
 async function applyUpdate(){
   if(!armed(`Update to ${UPD.latest.version}?\n\nOnly the launcher's own files change. Your ROMs, saves and attempt log stay as they are, and the old version is kept so you can go back.`))return;
   const r=await api("/api/update/apply",{});if(r.error){alert(r.error);return}JOBKIND="update";
@@ -2320,7 +2351,9 @@ async function applyUpdate(){
 }
 document.addEventListener("click",async e=>{
   if(e.target.id==="updDismiss"){e.preventDefault();try{UPD=await api("/api/update/dismiss",{})}catch(x){}renderUpdateLine();checkBuild()}
-  if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";UPD=await api("/api/update/check",{});renderUpdateLine();checkBuild()}
+  if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";
+    try{UPD=await api("/api/update/check",{})}catch(x){UPD={...(UPD||{}),error:"The launcher didn't answer. Try again in a moment."}}   // never stuck on "checking…"
+    renderUpdateLine();checkBuild()}
   if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? The launcher restarts to use it."))return;
     const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();
     showJob(`<div class="grow"><b>Went back to ${esc(r.version)}.</b> Restart to start using it.</div><span class="bbtns"><button type="button" onclick="restartNow(this)">Restart now</button><button type="button" class="ghost" onclick="showJob('')">Later</button></span>`)}
@@ -2337,7 +2370,7 @@ async function openShare(game,ruleset,run){
   const d=await api(`/api/share/code?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}${run?"&run="+encodeURIComponent(run):""}`);
   if(d.error){$("shareOut").innerHTML=`<div class="banner err">${esc(d.error)}</div>`;return}
   $("shareOut").innerHTML=`<div><b>Same rules, their own seed:</b> send this code.</div>
-    <div class="sharerow"><div class="sharecode grow" id="shareMine">${esc(d.code)}</div><button type="button" id="shareCopy">Copy</button></div>
+    <div class="sharerow"><div class="sharecode grow" id="shareMine" tabindex="0" role="region" aria-label="Your code to send">${esc(d.code)}</div><button type="button" id="shareCopy">Copy</button></div>
     <div><b>The exact seed you're on:</b> make a seed file and send it (about 100 KB; it works with their own clean ROM, no ROM is shared).</div>
     <div class="sharerow"><button type="button" id="shareSeed" ${ruleset==="original"?"disabled title='Original is not randomized'":""}>Make a seed file</button><span id="shareSeedMsg" class="note"></span></div>`;
 }
@@ -2516,6 +2549,16 @@ function bars(el,list,empty,pick){const max=Math.max(1,...list.map(x=>x[1]));el.
   if(!pick)return `<div class="bar">${inner}</div>`;
   const on=sameName(logS.ended,k);
   return `<button type="button" class="bar${on?" on":""}" data-ended="${esc(k)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show the attempts ${esc(k)} ended`}">${inner}</button>`}).join(""):`<div class="empty">${empty}</div>`}
+// The Attempt log's Best run tile: a short value in the pixel face ("8 badges", "Won!") and the place and level on a
+// line of its own, where a long name ("Elite Four Champion Wallace's ...") gives way before the level does. The whole
+// text in one pixel line shrank to an unreadable dotted line once it was wider than the tile.
+function bestKpi(r){
+  if(!r)return["None yet",""];
+  const v=r.status==="Won"?"Won!":`${r.badges||0} badge${r.badges===1?"":"s"}`;
+  const nm=r.status==="Won"?"":(r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,""),lv=r.level?"Lv "+r.level:"";
+  const full=[nm,lv,"#"+r.n].filter(Boolean).join(" · ");
+  const tail=[lv,nm?"":"#"+r.n].filter(Boolean).join(" · ");   // the attempt number only when there's room (no name)
+  return[v,`<small class="kpisub" title="${esc(full)}">${nm?`<span class="nm">${esc(nm)}</span>`:""}${tail?`<span class="lv">${nm?"&nbsp;· ":""}${esc(tail)}</span>`:""}</small>`]}
 function bestText(r){if(!r)return"None yet";if(r.status==="Won")return"Won!";return ((r.furthest||"").replace(/^(Leader|Elite Four|Champion|Pkmn Trainer|Rival)\s+/i,"")||(r.badges?r.badges+" badge"+(r.badges>1?"s":""):"Start"))+(r.level?" · Lv "+r.level:"")}
 function renderBackup(){
   if(G&&G.backup){const n=G.backup.nightly;
@@ -2550,8 +2593,8 @@ function renderLog(){
   renderLogTags(d);
   {const n=d.rows.length,t=d.total??n;$("logCount").textContent=logNarrowed()?`${n} of ${t} attempt${t===1?"":"s"}`:""}
   const best=d.rows.find(r=>r.id===s.best);
-  $("kpis").innerHTML=[["Attempts",s.attempts],["Wins",s.wins],["Best run",bestText(best)],["Most badges",s.mostBadges],["Avg level at death",s.avgLevel??"–"],["Avg run time",fmtTime(s.avgPlaytime)||"–"]]
-    .map(([k,v])=>`<div class="kpi"><b title="${esc(v)}">${esc(v)}</b><span>${k}</span></div>`).join("");
+  $("kpis").innerHTML=[["Attempts",s.attempts],["Wins",s.wins],["Best run",...bestKpi(best)],["Most badges",s.mostBadges],["Avg level at death",s.avgLevel??"–"],["Avg run time",fmtTime(s.avgPlaytime)||"–"]]
+    .map(([k,v,sub])=>`<div class="kpi"><b title="${esc(v)}">${esc(v)}</b><span>${k}</span>${sub||""}</div>`).join("");
   const h=s.badgeDeaths,mx=Math.max(1,...h);
   $("badgeChart").innerHTML=s.deaths?`<div class="cols-chart">${h.map((v,i)=>`<div class="c"><em>${v||""}</em><i style="height:${v/mx*100}%"></i>${i}</div>`).join("")}</div>`:`<div class="empty">No deaths logged yet</div>`;
   {const nar=logNarrowed()&&"None in the attempts shown";
@@ -2703,7 +2746,7 @@ async function loadStats(){
   renderOverlay(await api("/api/overlay"));
 }
 function runLine(b){if(!b)return"";const where=b.status==="Won"?"Won!":(b.furthest||(b.badges?b.badges+" badge"+(b.badges>1?"s":""):"Early game"));
-  return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b> · ${esc(b.lead||b.starter||"?")}${b.level?" Lv "+b.level:""}</span><span class="v" style="width:auto">${esc(where)}</span></div>`}
+  return `<div class="bar bestrow"><span><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b> · ${esc(b.lead||b.starter||"?")}${b.level?" Lv "+b.level:""}</span><span class="v far" title="${esc(where)}">${esc(where)}</span></div>`}
 function renderStats(d){
   const o=d.overall||{}, t=o.time||{};
   const chips=[`<button class="chip ${!statsF.profile?"on":""}" data-p="">All games</button>`].concat((d.options||[]).map(x=>`<button class="chip ${statsF.profile===x.profile?"on":""}" data-p="${esc(x.profile)}">${esc(x.gameName)} ${esc(x.rulesetName)} <small>${x.count}</small></button>`));
