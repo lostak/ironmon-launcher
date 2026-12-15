@@ -6,8 +6,10 @@ attempt log on its own. Stored in data/session.json:
   {"days": {"YYYY-MM-DD": seconds}, "session": {"start": t, "last": t, "seconds": s},
    "goal": {"date": "YYYY-MM-DD", "kind": ..., "target": ..., "text": ..., "set": t, "done": t or None}}
 """
+import calendar
 import json
 import os
+import re
 import threading
 import time
 
@@ -308,4 +310,194 @@ def recap_text(o):
         lines.append("Starters: " + ", ".join(f"{x['name']} ×{x['count']}" for x in o["starters"]))
     if o.get("goal"):
         lines.append(f"Goal: {o['goal']['text']}" + (" ✓" if o["goal"]["met"] else " (not yet)"))
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- month and year recap: the Day recap, zoomed out
+PERIODS = ("month", "year")
+MONTH_RE, YEAR_RE = r"^\d{4}-\d{2}$", r"^\d{4}$"
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+
+
+def period_key(period, t):
+    """The month ("2026-12") or year ("2026") a moment falls in, local time."""
+    return time.strftime("%Y-%m" if period == "month" else "%Y", time.localtime(t))
+
+
+def _period_bounds(period, key):
+    """[start, end) of a month or year as local timestamps, and its days ("YYYY-MM-DD") or months ("YYYY-MM").
+    ValueError for a key that isn't one."""
+    if period not in PERIODS:
+        raise ValueError("period must be day, month or year.")
+    if not isinstance(key, str) or not re.match(MONTH_RE if period == "month" else YEAR_RE, key):
+        raise ValueError("month must be like 2026-12." if period == "month" else "year must be like 2026.")
+    y = int(key[:4])
+    m = int(key[5:]) if period == "month" else 1
+    if not 1970 <= y <= 2999 or not 1 <= m <= 12:
+        raise ValueError("month must be like 2026-12." if period == "month" else "year must be like 2026.")
+    start = time.mktime((y, m, 1, 0, 0, 0, 0, 0, -1))
+    if period == "month":
+        end = time.mktime((y + (m == 12), m % 12 + 1, 1, 0, 0, 0, 0, 0, -1))
+        steps = [f"{key}-{d:02d}" for d in range(1, calendar.monthrange(y, m)[1] + 1)]
+    else:
+        end = time.mktime((y + 1, 1, 1, 0, 0, 0, 0, 0, -1))
+        steps = [f"{key}-{i:02d}" for i in range(1, 13)]
+    return start, end, steps
+
+
+def _period_label(period, key):
+    if period == "year":
+        return key
+    return f"{MONTHS[int(key[5:]) - 1]} {key[:4]}"
+
+
+def _streak(days):
+    """The longest run of days in a row among days ("YYYY-MM-DD", sorted): {"days", "from", "to"} or None."""
+    best = cur = None
+    prev = None
+    for d in days:
+        t = _day_start(d)
+        if prev is not None and today(prev + 36 * 3600) == d:
+            cur = (cur[0], d, cur[2] + 1)
+        else:
+            cur = (d, d, 1)
+        if best is None or cur[2] > best[2]:
+            best = cur
+        prev = t
+    return {"days": best[2], "from": best[0], "to": best[1]} if best else None
+
+
+def period_recap(rows, period="month", key=None, now=None, compute=None):
+    """A month's or a year's play (the Day recap's Month and Year views, 2026-12-15): the same counts as day_recap
+    plus the days played, the longest run of days in a row, the busiest day, the big fights won and badges earned,
+    the best run of each game and mode, and one column per day (month) or per month (year) for a chart. key:
+    "YYYY-MM" or "YYYY" (default this one, or the last one with attempts). ValueError for a bad period or key."""
+    now = time.time() if now is None else now
+    timed = [r for r in rows if isinstance(r.get("started"), (int, float))]
+    played_keys = sorted({period_key(period, r["started"]) for r in timed}) if period in PERIODS else []
+    if key is None:
+        cur = period_key(period, now) if period in PERIODS else None
+        key = cur if cur in played_keys or not played_keys else played_keys[-1]
+    start, end, steps = _period_bounds(period, key)
+    mine = sorted((r for r in timed if start <= r["started"] < end), key=lambda r: (r["started"], r.get("n") or 0))
+    count = lambda st: sum(r.get("status") == st for r in mine)
+    key_fn = compute.progress_key if compute else (lambda r: ((r.get("status") == "Won"), r.get("badges") or 0,
+                                                              len(r.get("milestones") or []), r.get("level") or 0))
+    slim_run = lambda b: {k: b.get(k) for k in ("id", "n", "gameName", "rulesetName", "status", "starter", "badges",
+                                                "level", "furthest", "location", "killerTrainer", "killerMon")}
+    groups = {}
+    for r in mine:
+        groups.setdefault(f"{r.get('gameName')} {r.get('rulesetName')}", []).append(r)
+    games = []
+    for name, rs in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        b = max(rs, key=key_fn)
+        games.append({"name": name, "count": len(rs), "wins": sum(r.get("status") == "Won" for r in rs),
+                      "best": slim_run(b) if key_fn(b) > key_fn({}) else None})
+    by_day = {}
+    for r in mine:
+        by_day.setdefault(today(r["started"]), []).append(r)
+    days_played = sorted(by_day)
+    sessions = load()["days"]
+    step_of = (lambda d: d) if period == "month" else (lambda d: d[:7])
+    cols = {s: {"key": s, "attempts": 0, "deaths": 0, "wins": 0, "badges": 0, "days": 0, "played": 0} for s in steps}
+    for d, rs in by_day.items():
+        c = cols.get(step_of(d))
+        if c is None:
+            continue
+        c["attempts"] += len(rs)
+        c["deaths"] += sum(r.get("status") == "Died" for r in rs)
+        c["wins"] += sum(r.get("status") == "Won" for r in rs)
+        c["badges"] = max([c["badges"]] + [r.get("badges") or 0 for r in rs])
+        c["days"] += 1
+    for d, sec in sessions.items():
+        c = cols.get(step_of(d)) if isinstance(d, str) and d.startswith(key) else None
+        if c is not None and isinstance(sec, (int, float)):
+            c["played"] += round(sec)
+    for s in steps:
+        c = cols[s]
+        if period == "month":
+            c["label"] = str(int(s[8:]))
+            c["title"] = _date_label(s, now)
+        else:
+            c["label"] = MONTHS[int(s[5:]) - 1][:3]
+            c["title"] = f"{MONTHS[int(s[5:]) - 1]} {s[:4]}"
+    busiest = max(days_played, key=lambda d: (len(by_day[d]), d), default=None)
+    streak = _streak(days_played)
+    best = max(mine, key=key_fn) if mine else None
+    this = period_key(period, now)
+    out = {
+        "period": period, "key": key, "label": _period_label(period, key), "isCurrent": key == this,
+        "prev": max((k for k in played_keys if k < key), default=None),
+        "next": min((k for k in played_keys if k > key), default=None),
+        "attempts": len(mine), "deaths": count("Died"), "wins": count("Won"), "resets": count("Reset"),
+        "running": count("Running"), "played": sum(c["played"] for c in cols.values()),
+        "inGame": sum(r["playtime"] for r in mine if isinstance(r.get("playtime"), (int, float))),
+        "daysPlayed": len(days_played),
+        "streak": dict(streak, fromLabel=_date_label(streak["from"], now), toLabel=_date_label(streak["to"], now))
+        if streak and streak["days"] > 1 else None,
+        "busiest": {"day": busiest, "date": _date_label(busiest, now), "attempts": len(by_day[busiest])}
+        if busiest else None,
+        "bigFights": sum(len(r.get("milestones") or []) for r in mine),
+        "badgesEarned": sum(r.get("badges") or 0 for r in mine),
+        "games": games, "columns": [cols[s] for s in steps],
+        "best": slim_run(best) if best and key_fn(best) > key_fn({}) else None,
+        "pbs": [], "firsts": [], "causes": [], "killers": [], "starters": [], "avgDeathLevel": None,
+    }
+    if compute and mine:
+        s = compute.summarize(mine, now)
+        out["causes"] = [x for x in s["causes"] if x["name"] != "Not recorded"][:4]
+        out["killers"] = s["killerTrainers"][:4]
+        out["starters"] = [{"name": x["name"], "count": x["count"], "wins": x["wins"], "bestBadges": x["bestBadges"]}
+                           for x in s["starters"]][:6]
+        out["avgDeathLevel"] = s["avgDeathLevel"]
+        slim = lambda a: {k: a.get(k) for k in ("id", "n")} if a else None
+        out["pbs"] = [dict(g, records=[dict(x, attempt=slim(x["attempt"])) for x in g["records"]])
+                      for g in compute.pbs_between(rows, start, end)]
+        out["firsts"] = [dict(x, attempt=slim(x["attempt"])) for x in compute.firsts_between(rows, start, end)]
+    out["text"] = period_text(out)
+    return out
+
+
+def period_text(o):
+    """A month or year recap as plain lines, to paste in a chat (Copy)."""
+    title = f"Ironmon {o['label']} in review" if o["period"] == "year" else f"Ironmon · {o['label']}"
+    if not o["attempts"]:
+        return f"{title}: no attempts."
+    lines = [title]
+    games = ", ".join(f"{g['name']} {g['count']}" for g in o["games"]) if len(o["games"]) > 1 else o["games"][0]["name"]
+    lines.append(f"{_plural(o['attempts'], 'attempt')} ({games}) over {_plural(o['daysPlayed'], 'day')}"
+                 + (f" · {_clock(o['played'])} played" if o["played"] >= 60 else ""))
+    lines.append(" · ".join([_plural(o["deaths"], "death"), _plural(o["wins"], "win")]
+                            + ([_plural(o["resets"], "reset")] if o["resets"] else [])
+                            + ([_plural(o["bigFights"], "big fight") + " won"] if o["bigFights"] else [])))
+    b = o["best"]
+    if b:
+        where = "Won!" if b["status"] == "Won" else " · ".join(
+            x for x in (_plural(b["badges"] or 0, "badge"), b.get("furthest"), f"Lv {b['level']}" if b.get("level")
+                        else None) if x)
+        lines.append(f"Best: {b['gameName']} {b['rulesetName']} #{b['n']}" + (f" · {b['starter']}" if b.get("starter")
+                                                                              else "") + f" · {where}")
+    for g in o["pbs"]:
+        r = g["records"][0]
+        more = [x["label"].lower() for x in g["records"][1:]]
+        lines.append(f"New PB ({g['gameName']} {g['rulesetName']}): {r['label'].lower()} {r['text']}"
+                     + (f" (was {r['previousText']})" if r.get("previousText") else "")
+                     + (f"; also {', '.join(more)}" if more else ""))
+    groups = {}
+    for f in o["firsts"]:
+        groups.setdefault(f"{f.get('gameName')} {f.get('rulesetName')}", []).append(f["name"])
+    for g, names in groups.items():   # the same leader in two games is two firsts: say which game each is
+        lines.append("First time beating" + (f" ({g})" if len(groups) > 1 else "") + ": " + ", ".join(names[:8])
+                     + (f" + {len(names) - 8} more" if len(names) > 8 else ""))
+    if o["streak"]:
+        lines.append(f"Longest streak: {o['streak']['days']} days in a row ({o['streak']['fromLabel']} to "
+                     f"{o['streak']['toLabel']})")
+    if o["busiest"] and o["daysPlayed"] > 1:
+        lines.append(f"Busiest day: {o['busiest']['date']} ({_plural(o['busiest']['attempts'], 'attempt')})")
+    if o["killers"] and o["killers"][0]["count"] > 1:   # one death doesn't make a nemesis
+        k = o["killers"][0]
+        lines.append(f"Nemesis: {k['name']} ({_plural(k['count'], 'run')} ended)")
+    if o["starters"]:
+        lines.append("Starters: " + ", ".join(f"{x['name']} ×{x['count']}" for x in o["starters"][:5]))
     return "\n".join(lines)

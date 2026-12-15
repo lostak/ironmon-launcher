@@ -574,7 +574,7 @@ dialog.chk,dialog.bk{width:min(720px,96vw)}
 .today .goal select,.today .goal input{width:auto;padding:4px 7px;font-size:13px}
 .today .goal input{width:150px}
 .today button{padding:3px 10px;font-size:12px}
-.today .trow .dayopen{margin-left:auto;align-self:center}
+.today .trow .dayopen{margin-left:auto;align-self:center}.today .trow .dayopen.yr{margin-left:0}
 /* Day recap (Play tab, Today strip): one day's play to look back on or paste in a chat (session.day_recap) */
 dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow:auto}.dayrecap .cardhead{gap:8px}.dayrecap .cardhead h3{text-align:center}.dayrecap .cardhead h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .dayrecap .daynav{padding:4px 10px;font-size:13px}.dayrecap .daynav:disabled{visibility:hidden}
@@ -584,6 +584,20 @@ dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow
 .dayrecap .dpills span.first{border-color:var(--gold,#f0b400)}
 #dayEnders .bar{grid-template-columns:minmax(0,13em) minmax(0,1fr) 2em}#dayEnders .bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dayrecap .dsec{margin-top:4px}.dayrecap .dbest{font-size:14px}.dayrecap .dbest .note{display:block}
+/* Month and Year (session.period_recap): the Day recap zoomed out, a column per day or month */
+.dayrecap .rtabs{display:flex;justify-content:center;gap:6px;margin:-2px 0 2px}.dayrecap .rtabs .chip{padding:3px 14px;font-size:12px}
+.dayrecap .pchart{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;align-items:end;height:84px;border-bottom:2px solid var(--line)}
+.dayrecap .pchart .pc{height:100%;display:flex;align-items:flex-end;padding:0;border:0;background:none;box-shadow:none;min-width:0;border-radius:0}
+.dayrecap .pchart .pc i{display:block;width:100%;background:var(--blue);min-height:0}.dayrecap .pchart .pc.won i{background:var(--hpg)}
+.dayrecap .pchart .pc.top i{background:var(--gold)}.dayrecap .pchart button.pc:hover i,.dayrecap .pchart button.pc:focus-visible i{outline:2px solid var(--ink);outline-offset:1px}
+.dayrecap .pchart .pc:disabled{cursor:default}
+.dayrecap .plabels{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;font:11px var(--mono);color:var(--mute);text-align:center}
+.dayrecap .plabels span{white-space:nowrap;overflow:visible}
+.dayrecap .phi{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}.dayrecap .phi>button{font-weight:400;cursor:pointer}.dayrecap .phi>button:hover{border-color:var(--em)}
+.dayrecap .pfacts{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.dayrecap .plegend{font-size:12px}.dayrecap .plegend span{white-space:nowrap}.dayrecap .plegend i{display:inline-block;width:9px;height:9px;margin:0 4px 0 8px}
+.dayrecap .phi>div,.dayrecap .phi>button{background:var(--bg);border:1px solid var(--line);padding:6px 10px;font-size:13px;text-align:left;box-shadow:none;border-radius:0}
+.dayrecap .phi .k{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.dayrecap .phi b{font-size:15px}
+.dayrecap .pgames{display:grid;gap:3px;font-size:13px}.dayrecap .pgames>div{display:flex;flex-wrap:wrap;gap:2px 8px}.dayrecap .pgames .note{flex:1 1 14em}
 /* VOD timestamps (Day recap: VOD timestamps…): YouTube chapters for a stream, from the log (app/vod.py) */
 .vod .vodopts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}.vod .vodopts label{display:flex;gap:6px;align-items:center}
 .vod .vodopts input,.vod .vodopts select{width:auto;padding:4px 7px;font-size:13px}
@@ -1011,6 +1025,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   <div class="cardin">
     <div class="cardhead"><button type="button" class="daynav" id="dayPrev" title="The day you played before this one" aria-label="Previous day played">◀</button>
       <h3 id="dayTitle" aria-live="polite">Day recap</h3><button type="button" class="daynav" id="dayNext" title="The next day you played" aria-label="Next day played">▶</button></div>
+    <div class="rtabs" id="dayTabs" role="group" aria-label="Recap of a day, a month or a year"><button type="button" class="chip on" data-p="day" aria-pressed="true">Day</button><button type="button" class="chip" data-p="month" aria-pressed="false">Month</button><button type="button" class="chip" data-p="year" aria-pressed="false">Year</button></div>
     <div id="dayBody"></div>
     <div class="acts"><span class="note left" id="dayMsg"></span><button type="button" id="dayVod" title="Chapters for your stream's VOD: paste them in the YouTube description">VOD timestamps…</button><button type="button" id="dayCopy" title="Copy the recap as text, to paste in a chat">Copy</button><button type="button" class="pri" id="dayClose">Close</button></div>
   </div>
@@ -1794,7 +1809,7 @@ function renderToday(){
     <span><span class="k">${t.playing?"This session":"Last session"}</span><span class="v">${fmtDur(t.session)}</span></span>
     <span><span class="k">This week</span><span class="v">${fmtDur(t.week)}</span></span>
     <span><span class="k">Attempts today</span><span class="v">${t.attemptsToday}</span></span>
-    <button type="button" class="dayopen" id="dayOpen" title="Today's attempts, deaths, best run and new personal bests, to look back on or share">Day recap</button></div>
+    <button type="button" class="dayopen" id="dayOpen" title="Today's attempts, deaths, best run and new personal bests, to look back on or share. Month and Year are in the same window">Day recap</button>${reviewYear()?`<button type="button" class="dayopen yr" id="yearOpen" title="Your year of Ironmon: attempts, best run, new PBs, bosses beaten, your nemesis, to look back on or share">Your ${reviewYear()}</button>`:""}</div>
     <div class="goal ${t.goal&&t.goal.met?"met":""}">${goal}</div>`;renderNoteBox();
   if(todayEdit){const k=$("gKind"),i=$("gTarget");const ph=()=>{i.type=["badges","attempts","minutes"].includes(k.value)?"number":"text";
     i.placeholder={beat:"e.g. Roxanne",text:"anything",badges:"badges",attempts:"attempts",minutes:"minutes"}[k.value]};
@@ -1805,20 +1820,44 @@ $("today").addEventListener("click",async e=>{
   if(id==="gNew"||id==="gClear"){todayEdit=true;renderToday();const i=$("gTarget");if(i)i.focus();return}
   if(id==="gCancel"){todayEdit=false;renderToday();return}
   if(id==="dayOpen"){openDay();return}
+  if(id==="yearOpen"){openPeriod("year",String(reviewYear()));return}
   if(id==="gDone"){TODAY=await api("/api/session/goal",{done:true});renderToday();return}
   if(id==="gSet"){const r=await api("/api/session/goal",{goal:{kind:$("gKind").value,target:$("gTarget").value}});
     if(r.error){showJob(`<div class="grow"><b>Couldn't set that goal.</b> ${esc(r.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
     TODAY=r;todayEdit=false;renderToday()}
 });
 // Day recap: one day's play (/api/session/recap: session.day_recap) with the days you played before it, and Copy
-let DAY=null;
+// Year-in-review season (Dec 1 to Jan 15): the Today strip offers the year (in January, the one just over)
+function reviewYear(now){const t=now||new Date(),m=t.getMonth();return m===11?t.getFullYear():m===0&&t.getDate()<=15?t.getFullYear()-1:0}
+let DAY=null,RECAP_P="day";
 async function openDay(day){
   let d;try{d=await api("/api/session/recap"+(day?"?day="+encodeURIComponent(day):""))}catch(e){return}
   if(!d||d.error){showJob(`<div class="grow"><b>No recap.</b> ${esc(d&&d.error||"")}</div><button onclick="showJob('')">OK</button>`,"err");return}
-  DAY=d;renderDay();if(!$("dayDlg").open)$("dayDlg").showModal();
+  RECAP_P="day";DAY=d;renderDay();if(!$("dayDlg").open)$("dayDlg").showModal();
+}
+// Month and Year (/api/session/recap?period=: session.period_recap): the same dialog, zoomed out
+async function openPeriod(period,key){
+  let d;try{d=await api(`/api/session/recap?period=${period}${key?"&key="+encodeURIComponent(key):""}`)}catch(e){return}
+  if(!d||d.error){showJob(`<div class="grow"><b>No recap.</b> ${esc(d&&d.error||"")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  RECAP_P=period;DAY=d;renderDay();if(!$("dayDlg").open)$("dayDlg").showModal();
+}
+// Switching Day / Month / Year keeps you near what you were looking at: the month of the day shown, the last month
+// (or day) you played in the year (or month) shown.
+function recapSwitch(p){
+  const d=DAY;if(!d||p===RECAP_P)return;
+  const lastCol=()=>{const c=(d.columns||[]).filter(x=>x.attempts).pop();return c?c.key:null};
+  if(p==="day")return openDay(RECAP_P==="month"?lastCol():null);
+  if(p==="month")return openPeriod("month",RECAP_P==="day"?d.day.slice(0,7):d.isCurrent?null:lastCol());
+  return openPeriod("year",(RECAP_P==="day"?d.day:d.key).slice(0,4));
 }
 function renderDay(){
   const d=DAY,plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  const unit={day:"day",month:"month",year:"year"}[RECAP_P];
+  $("dayTabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.p===RECAP_P;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $("dayPrev").title=`The ${unit} you played before this one`;$("dayPrev").setAttribute("aria-label",`Previous ${unit} played`);
+  $("dayNext").title=`The next ${unit} you played`;$("dayNext").setAttribute("aria-label",`Next ${unit} played`);
+  $("dayVod").hidden=RECAP_P!=="day";
+  if(RECAP_P!=="day")return renderPeriod();
   $("dayTitle").innerHTML=d.label===d.date?esc(d.date):`${esc(d.label)}<small>${esc(d.date)}</small>`;
   $("dayPrev").disabled=!d.prev;$("dayNext").disabled=!d.next;$("dayMsg").textContent="";$("dayCopy").disabled=!d.attempts;
   if(!d.attempts){$("dayBody").innerHTML=`<div class="empty">${d.isToday?"No attempts yet today.":"No attempts on this day."}${d.prev?` <button type="button" id="dayLast">See the last day you played</button>`:""}</div>`;return}
@@ -1838,8 +1877,49 @@ function renderDay(){
     ${d.goal?sec("Today's goal",`<div>${d.goal.met?"✓ ":""}${esc(d.goal.text)}${d.goal.met?" done!":""}</div>`):""}`;
   if(enders.length)bars($("dayEnders"),enders,"");
 }
-$("dayPrev").onclick=()=>DAY&&DAY.prev&&openDay(DAY.prev);$("dayNext").onclick=()=>DAY&&DAY.next&&openDay(DAY.next);
-$("dayBody").addEventListener("click",e=>{if(e.target.id==="dayLast"&&DAY&&DAY.prev)openDay(DAY.prev)});
+function renderPeriod(){
+  const d=DAY,plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`,yr=d.period==="year";
+  $("dayTitle").innerHTML=`${esc(d.label)}<small>${yr?(d.isCurrent?"Your year so far":"Your year"):(d.isCurrent?"This month so far":"Month recap")}</small>`;
+  $("dayPrev").disabled=!d.prev;$("dayNext").disabled=!d.next;$("dayMsg").textContent="";$("dayCopy").disabled=!d.attempts;
+  if(!d.attempts){$("dayBody").innerHTML=`<div class="empty">No attempts ${yr?"in "+esc(d.label):d.isCurrent?"this month yet":"in "+esc(d.label)}.${d.prev?` <button type="button" id="dayLast">See the last ${yr?"year":"month"} you played</button>`:""}</div>`;return}
+  const f=(k,v)=>`<div><span class="k">${k}</span>${esc(String(v))}</div>`,b=d.best;
+  const sec=(k,html)=>html?`<div class="dsec"><span class="k">${k}</span>${html}</div>`:"";
+  const pill=(t,c)=>`<span${c?` class="${c}"`:""}>${esc(t)}</span>`;
+  const run=r=>r.status==="Won"?"Won!":[plural(r.badges||0,"badge"),r.furthest,r.level?"Lv "+r.level:""].filter(Boolean).join(" · ");
+  const cols=d.columns||[],max=Math.max(1,...cols.map(c=>c.attempts)),topB=Math.max(...cols.map(c=>c.badges));
+  const chart=`<div class="pchart" style="--n:${cols.length}" role="group" aria-label="Attempts each ${yr?"month":"day"}">${cols.map(c=>{
+      const t=`${c.title}: ${plural(c.attempts,"attempt")}${c.attempts?`, ${plural(c.deaths,"death")}${c.wins?", "+plural(c.wins,"win"):""}, best ${plural(c.badges,"badge")}`:""}${c.played>=60?", "+fmtDur(c.played)+" played":""}`;
+      const cls=`pc${c.wins?" won":c.attempts&&topB>0&&c.badges===topB?" top":""}`,bar=`<i style="height:${c.attempts/max*100}%"></i>`;
+      return c.attempts?`<button type="button" class="${cls}" data-k="${esc(c.key)}" title="${esc(t)}: open its recap" aria-label="${esc(t)}">${bar}</button>`:`<span class="${cls}" title="${esc(t)}">${bar}</span>`}).join("")}</div>
+    <div class="plabels" style="--n:${cols.length}" aria-hidden="true">${cols.map((c,i)=>`<span>${yr||i===0||(i+1)%5===0?esc(c.label):""}</span>`).join("")}</div>
+    <div class="note plegend">Click a column for its recap.${cols.some(c=>!c.wins&&c.attempts&&topB>0&&c.badges===topB)?` <span><i style="background:var(--gold)"></i>your most badges</span>`:""}${cols.some(c=>c.wins)?` <span><i style="background:var(--hpg)"></i>a win</span>`:""}</div>`;
+  const hi=[d.streak?`<div><span class="k">Longest streak</span><b>${d.streak.days} days</b> in a row<br><span class="note">${esc(d.streak.fromLabel)} to ${esc(d.streak.toLabel)}</span></div>`:"",
+    d.busiest&&d.daysPlayed>1?`<button type="button" id="dayBusiest" title="Open that day's recap"><span class="k">Busiest day</span><b>${esc(plural(d.busiest.attempts,"attempt"))}</b><br><span class="note">${esc(d.busiest.date)}</span></button>`:"",
+    d.bigFights?`<div><span class="k">Big fights won</span><b>${d.bigFights}</b><br><span class="note">${esc(plural(d.badgesEarned,"badge"))} earned</span></div>`:"",
+    (d.killers||[])[0]&&d.killers[0].count>1?`<div><span class="k">Nemesis</span><b>${esc(d.killers[0].name)}</b><br><span class="note">ended ${esc(plural(d.killers[0].count,"run"))}</span></div>`:""].join("");
+  const enders=[...(d.causes||[]),...(d.killers||[])].map(x=>[x.name,x.count]);
+  const FIRSTS=12,firstsBy=Object.entries((d.firsts||[]).reduce((o,x)=>{(o[`${x.gameName} ${x.rulesetName}`]||=[]).push(x);return o},{}));  // the same leader in two games: a first in each
+  $("dayBody").innerHTML=`<div class="facts pfacts">${f("Attempts",d.attempts)}${f("Deaths",d.deaths)}${f("Wins",d.wins)}${d.played>=60?f("Played",fmtDur(d.played)):d.inGame?f("In-game time",fmtDur(d.inGame)):""}${f("Days played",d.daysPlayed)}</div>
+    <div class="note">${d.games.map(g=>`${esc(g.name)}${d.games.length>1?` <b>${g.count}</b>`:""}`).join(" · ")}${d.resets?` · ${plural(d.resets,"reset")}`:""}${d.running?` · ${d.running} still going`:""}</div>
+    ${sec(`Attempts each ${yr?"month":"day"}`,chart)}
+    ${hi?`<div class="phi">${hi}</div>`:""}
+    ${sec(`Best run of the ${yr?"year":"month"}`,b?`<div class="dbest"><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b>${b.starter?` · ${esc(b.starter)}`:""} · ${esc(run(b))}${b.status==="Died"&&(b.killerTrainer||b.killerMon)?`<span class="note">Ended by ${esc(b.killerTrainer||b.killerMon)}</span>`:""}</div>`:"")}
+    ${sec("Best of each game and mode",d.games.length>1?`<div class="pgames">${d.games.map(g=>`<div><b>${esc(g.name)}</b><span class="note">${esc(plural(g.count,"attempt"))}${g.wins?" · "+esc(plural(g.wins,"win")):""}${g.best?` · best #${g.best.n}: ${esc(run(g.best))}`:""}</span></div>`).join("")}</div>`:"")}
+    ${(d.pbs||[]).map(g=>{const r=g.records[0],more=g.records.slice(1).map(x=>x.label.toLowerCase());
+      return `<div class="dpb"><b>New PB</b> · ${esc(g.gameName)} ${esc(g.rulesetName)}: ${esc(r.label.toLowerCase())} <b>${esc(r.text)}</b>${r.previousText?` <span class="note">(was ${esc(r.previousText)})</span>`:""}${more.length?`<div class="note">Also ${esc(more.join(", "))}</div>`:""}</div>`}).join("")}
+    ${sec("First time beating",firstsBy.map(([g,xs])=>`${firstsBy.length>1?`<div class="note">${esc(g)}</div>`:""}<div class="dpills">${xs.slice(0,FIRSTS).map(x=>pill(x.name,"first")).join("")}${xs.length>FIRSTS?pill(`+ ${xs.length-FIRSTS} more`):""}</div>`).join(""))}
+    ${sec("What ended runs",enders.length?`<div class="bars" id="dayEnders"></div>`:"")}
+    ${sec("Starters",(d.starters||[]).length?`<div class="dpills">${d.starters.map(x=>pill(`${x.name} ×${x.count}`)).join("")}</div>`:"")}`;
+  if(enders.length)bars($("dayEnders"),enders,"");
+}
+$("dayTabs").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(b)recapSwitch(b.dataset.p)});
+$("dayPrev").onclick=()=>DAY&&DAY.prev&&(RECAP_P==="day"?openDay(DAY.prev):openPeriod(RECAP_P,DAY.prev));
+$("dayNext").onclick=()=>DAY&&DAY.next&&(RECAP_P==="day"?openDay(DAY.next):openPeriod(RECAP_P,DAY.next));
+$("dayBody").addEventListener("click",e=>{
+  if(e.target.id==="dayLast"&&DAY&&DAY.prev){RECAP_P==="day"?openDay(DAY.prev):openPeriod(RECAP_P,DAY.prev);return}
+  const busy=e.target.closest("#dayBusiest");if(busy&&DAY.busiest){openDay(DAY.busiest.day);return}
+  const col=e.target.closest(".pchart button[data-k]");if(col)DAY.period==="year"?openPeriod("month",col.dataset.k):openDay(col.dataset.k);
+});
 $("dayClose").onclick=()=>$("dayDlg").close();
 // VOD timestamps: YouTube chapters for a stream (/api/vod: vod.chapters), from the Day recap. "Went live at" is a time
 // of day; vodLiveTs puts it on the stream's own date (within 12 hours of its first attempt), and it's remembered per stream

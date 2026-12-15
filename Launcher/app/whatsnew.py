@@ -8,6 +8,14 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-month-year-recap", "title": "New since you last played", "items": [
+        {"title": "Your month and your year",
+         "text": "The Day recap now has Month and Year: every attempt of the month or year at a glance, a column "
+                 "for each day or month, your longest streak, busiest day, nemesis, best run, new PBs and the bosses "
+                 "you beat for the first time. Until mid-January the Today strip has a Your 2026 button. Copy it "
+                 "for a year-in-review post.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-15-add-a-rom", "title": "New since you last played", "items": [
         {"title": "Add a ROM",
          "text": "No more hunting for the right folder: Add a ROM\u2026 on the Play tab (or drag the file onto the "

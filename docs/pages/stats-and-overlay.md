@@ -50,6 +50,22 @@ First time beating: Leader Norman, Leader Brock
 
 A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
 
+### Month and Year
+
+**Month** and **Year** at the top of the Day recap zoom out to a whole month or year. On top of the day's counts they show the days you played, a column for each day (or month) with how many attempts you started (gold: your most badges that month or year; green: a win; click a column for that day's or month's recap), your **longest streak** of days in a row, your **busiest day** (click it to open that day), the big fights won and badges earned, your **nemesis** (the trainer who ended the most runs, once they've ended two), the best run, the best run of each game and mode, any **New PB** against your best before the month or year, the bosses you beat for the first time, what ended your runs and the starters you picked. **◀** and **▶** go to the months or years you played before and after, and **Copy** gives it as text:
+
+```
+Ironmon 2026 in review
+147 attempts (Emerald Kaizo 115, FireRed Standard 32) over 47 days · 61h 15m played
+131 deaths · 1 win · 15 resets · 140 big fights won
+Best: FireRed Standard #28 · Mudkip · Won!
+Longest streak: 3 days in a row (Wed, Apr 22 to Fri, Apr 24)
+Busiest day: Mon, Dec 14 (6 attempts)
+Nemesis: Leader Roxanne (25 runs ended)
+```
+
+From December 1 to January 15 the Today strip also has a **Your 2026** button that opens the year (in January, the year just over). Switching between Day, Month and Year stays near what you were looking at: the month of the day shown, or the last day or month you played in it. Time played counts the launcher's timer, which keeps the last 400 days.
+
 ### VOD timestamps
 
 **VOD timestamps…** at the bottom of the Day recap writes chapters for your stream's video, ready to paste in the YouTube description: one for each attempt, titled with how it went, one for each big fight you won and one for each death.

@@ -475,8 +475,11 @@ class Handler(BaseHTTPRequestHandler):
                 from . import session
                 return self.send(200, session.status(attempts.safe_views(attempts.load())))
             if u.path == "/api/session/recap":  # ?day=YYYY-MM-DD: one day's play (Play tab, Day recap); default today
-                from . import session
+                from . import session   # ?period=month&key=YYYY-MM or ?period=year&key=YYYY: the Month and Year views
                 try:
+                    if (q.get("period") or "day") != "day":
+                        return self.send(200, session.period_recap(attempts.safe_views(attempts.ingest()), q["period"],
+                                                                   q.get("key") or None, compute=statslink.compute()))
                     return self.send(200, session.day_recap(attempts.safe_views(attempts.ingest()), q.get("day") or None,
                                                             compute=statslink.compute()))
                 except ValueError as e:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15: your month and your year
+
+- **Month and Year in the Day recap** (Play tab: Day recap, then **Month** or **Year** under the title). The Day recap only ever showed one day, and the Stats tab has every attempt but no "how did this month go?" or "what was my 2026?". Now the same window zooms out (`session.period_recap`, `GET /api/session/recap?period=month&key=YYYY-MM` or `period=year&key=YYYY`; a bad period or key is a 400; no key: this month or year, or the last one with attempts):
+  - **The counts** (attempts, deaths, wins, time played from the launcher's timer, days played) and **a column for each day** of the month (or each month of the year) with the attempts started; gold where you got your most badges, green for a win, a hover with deaths, best badges and time played. **A column opens its recap**: a day from the Month view, a month from the Year view.
+  - **Highlights:** your **longest streak** of days in a row (across a month's end too), your **busiest day** (click it to open that day), the big fights won and badges earned, and your **nemesis**, the trainer who ended the most runs (once they've ended two).
+  - **Best run** of the period and **the best of each game and mode** when you played more than one; **New PB** against your best before the month or year (the period a mode was first played sets none, like the Day recap); **First time beating**, grouped by game when there's more than one (the same leader in Emerald and FireRed is a first in each), 12 shown per game and "+ N more"; what ended runs and the starters.
+  - **◀ ▶** go to the months or years you played before and after; switching Day / Month / Year stays near what you were looking at (the month of the day shown, the last day or month you played in it). VOD timestamps stays a Day thing.
+  - **Copy** gives it as text ("Ironmon 2026 in review", "Ironmon · December 2026"), ready for a year-in-review post.
+- **Your 2026** on the Today strip from December 1 to January 15 (in January it's the year just over) opens the Year view.
+- Help (*Month and Year* under Today and the Day recap) and What's new. Checked in Playwright at 1280 and 390 px with 147 made-up Emerald Kaizo and FireRed Standard attempts from March to December: the Year view, a column to November, ◀, Day and Month again, Copy; no sideways scrolling, no console errors. Tests: test_period_recap (18, new).
+
 ## 2026-12-15: Add a ROM
 
 - **Add a ROM…** (Play tab, next to a game that needs one; the Getting started card's ROM step; the Setup check's ROM list) and **drag a file onto the window**. Until now a first-time player had to find `ROM\<Game>` and drop the file there by hand, and a file dropped on the window opened it in place of the launcher. Now the ROM is picked from wherever it is (Downloads, a zip) and sent to `core.add_rom` (`POST /api/roms/add {file: data URL, name}`):
