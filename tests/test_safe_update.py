@@ -289,7 +289,7 @@ class Served(Base):
         with mock.patch.object(bootguard, "STATE", self.state), mock.patch.object(bootguard, "INFO", self.info):
             bootguard.begin(root=self.root)
             self.assertEqual(bootguard._started[0], NEW)
-            self.assertTrue(self.get("/api/ping")["ok"])
+            self.assertTrue(self.get(f"/api/ping?build={box.server.BUILD}")["ok"])   # the page sends its build
         self.assertIsNone(bootguard.read_state(self.state)["trial"])
         self.assertIsNone(bootguard._started[0])
 

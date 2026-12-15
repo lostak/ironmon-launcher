@@ -43,7 +43,7 @@ def start_again(note):
 
 
 try:
-    from app import core, catalog, attempts, backup, server  # noqa: E402
+    from app import core, catalog, attempts, backup, server, restart  # noqa: E402
 except Exception:
     _note = bootguard.failed(traceback.format_exc(limit=3), at_import=True)
     if _note:
@@ -82,6 +82,8 @@ def open_window(url, offscreen=False):
 
 def gui():
     url = f"http://127.0.0.1:{server.PORT}/"
+    if restart.is_restart():   # started by "Restart now": the copy before us is letting go of the port
+        restart.wait_port_free(server.PORT)
     if port_in_use():  # already running: raise that window instead of opening a second one
         from app import winutil
         # the title is "Ironmon", or "<game · mode · attempt>  —  Ironmon" while a game runs. Right after a start
@@ -131,13 +133,34 @@ def gui():
                     threading.Thread(target=_ingest, daemon=True).start()
             host.Host("Ironmon Launcher", lambda: open_window(url + "?embedded=1", offscreen=True), tick).run()
             backup.run()
+            hand_off_if_asked()
             return
-    open_window(url)
+    if restart.is_restart():   # the page that asked for the restart is still open: it reloads itself
+        started = time.time()
+        while time.time() - started < 15 and server.last_ping[0] < started:
+            time.sleep(0.5)
+        if server.last_ping[0] < started:   # it didn't come back (closed meanwhile): open one
+            open_window(url)
+    else:
+        open_window(url)
     # Separate-window mode: stay alive while the window is open (it pings every few seconds)
-    while time.time() - server.last_ping[0] < 180:
-        time.sleep(5)
-        _ingest()
+    n = 0
+    while time.time() - server.last_ping[0] < 180 and not restart.requested():
+        time.sleep(1)   # a second at a time, so Restart now doesn't wait
+        n += 1
+        if n % 5 == 0:
+            _ingest()
     backup.run()
+    hand_off_if_asked()
+
+
+def hand_off_if_asked():
+    """Restart now: this copy has closed its window and run its exit backup; start the version on disk."""
+    if not restart.requested():
+        return
+    if not restart.hand_off(__file__, sys.argv[1:], server.HTTPD[0]):
+        message_box("The launcher closed but couldn't open again by itself. Start it again as usual "
+                    "(Start Ironmon.bat or the Start menu).")
 
 
 def _ingest():

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15: Restart now; what's in an update
+
+- **Restart now.** After **Update now** the note used to say "Restart the launcher to finish", and you had to close it and find it again yourself. Now it has **Restart now** (and **Later**); so do "An update is ready" at the top of the page and going back to the previous version. The window closes as on a normal close (BizHawk's windows given back), runs its exit backup, frees its port and starts the version on disk, which waits for the port and opens again (`app/restart.py`, standard library only; `POST /api/update/restart`). It's refused while a game is open or a launch or update is running. In separate-window mode the page stays and reloads itself when the new copy answers.
+- **The trial stays intact.** The new copy is an ordinary start, so bootguard counts it as a start of the version on trial; only its own page loading passes the trial. `/api/ping` now confirms only for a page of the build being served (`?build=`), so the old page still open after a restart can't pass a new version whose page doesn't load.
+- **What's new in … before you update.** The "Version … is out" note folds out the change list from the release's notes (`updater.release_notes`, `latest.notes`) and links the release page (only this repo's own).
+- Help (*Updating the launcher*), What's new, release/README; tests: test_restart_now (18, new), among them a real hand-off of `ironmon_launcher.pyw` to a second process that is counted as the first start on trial.
+
 ## 2026-12-15: safe updates
 
 - **Update now shows how far it is.** The download used to say only "Downloading 2026.x.y.z" until it was done. Now the banner has a bar with the percent and the megabytes (`updater.http_get(progress=)`, `download_progress`; the job carries `pct`, `GET /api/job`).

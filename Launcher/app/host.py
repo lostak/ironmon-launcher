@@ -1172,6 +1172,12 @@ class Host:
 
     def tick(self):
         try:
+            from . import restart
+            if restart.requested():   # Restart now (the page asked): close as usual; the launcher starts the new copy
+                return self.close_for_restart()
+        except Exception:
+            self.log_error("restart")
+        try:
             if not w.is_window(self.page):
                 self.page = None
                 if time.time() - self.started < 90:
@@ -1351,6 +1357,19 @@ class Host:
                 return
             if ans:
                 w.close(self.game)
+        self.release_all()
+        if self.page:
+            w.close(self.page)
+        self.root.destroy()
+
+    def close_for_restart(self):
+        """Like closing the window, without the "close the game too?" question: the server only asks for a restart
+        with no game open. If one opened since, the restart is called off and the window carries on."""
+        from . import restart
+        if self.game and w.is_window(self.game):
+            restart.cancel()
+            self.root.after(400, self.tick)
+            return
         self.release_all()
         if self.page:
             w.close(self.page)

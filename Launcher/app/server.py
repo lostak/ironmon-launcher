@@ -373,7 +373,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/theme":
                 return self.send(200, core.ui_theme() or {})
             if u.path == "/api/ping":
-                bootguard.confirm()   # the page loaded: a just-installed update works (cheap after the first time)
+                # the page loaded: a just-installed update works (cheap after the first time). Only a page of this
+                # build counts: after Restart now the old page (separate window) keeps pinging until it reloads, and
+                # that mustn't pass the new version's trial for it.
+                if q.get("build") == BUILD:
+                    bootguard.confirm()
                 return self.send(200, {"ok": True, "build": BUILD, "updateWaiting": disk_build() != BUILD})
             if u.path == "/api/games":
                 core.fix_last_run()
@@ -703,6 +707,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, share.import_share(b.get("code"), data))
                 except (share.ShareError, core.LaunchError) as e:
                     raise BadRequest(str(e))
+            if u.path == "/api/update/restart":   # Restart now: hand off to the version on disk (app/restart.py)
+                from . import restart
+                why = restart.why_not(core.bizhawk_running(), job["running"])
+                if why:
+                    return self.send(409, {"error": why})
+                restart.request()
+                return self.send(200, {"restarting": True, "hosted": HOSTED["on"]})
             if u.path in ("/api/update/check", "/api/update/apply", "/api/update/rollback", "/api/update/dismiss"):
                 from . import updater
                 if u.path.endswith("/check"):

@@ -216,6 +216,10 @@ input,select,textarea{font:14px "Segoe UI",sans-serif;color:var(--ink);backgroun
 textarea{min-height:70px;resize:vertical}
 .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .acts .left{margin-right:auto}
+.bbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.updnotes{margin-top:6px}.updnotes summary{cursor:pointer;font-weight:600;width:max-content;max-width:100%}
+.updnotes ul{margin:6px 0 2px;padding-left:20px}.updnotes li{margin:2px 0}.updnotes .note{margin:4px 0 0}
+@media(max-width:560px){#buildNote,#jobBanner{flex-wrap:wrap}#buildNote>.grow,#jobBanner>.grow{flex-basis:100%}}
 .updbar{display:block;width:100%;max-width:420px;height:10px;margin-top:6px;accent-color:var(--em)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--em);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -2215,13 +2219,14 @@ pollNow();setInterval(keepFocus(pollNow),10000);
 // waiting for a restart), say so calmly instead of calling routes one side doesn't have.
 const PAGE_BUILD="__LAUNCHER_BUILD__";
 async function checkBuild(){
-  let d;try{d=await api("/api/ping")}catch(e){return}
+  let d;try{d=await api("/api/ping?build="+encodeURIComponent(PAGE_BUILD))}catch(e){return}
   const el=$("buildNote");if(!el||!d)return;
   if(d.build&&d.build!==PAGE_BUILD&&!PAGE_BUILD.startsWith("__")){
     el.innerHTML=`The launcher was updated. <a href="#" onclick="location.reload();return false">Reload this page</a> to use the new version.`;el.hidden=false}
   else if(UPD&&UPD.autoRolledBack){el.innerHTML=autoBackHtml(UPD.autoRolledBack);el.hidden=false}
-  else if(UPD&&UPD.available){el.innerHTML=`Version ${esc(UPD.latest.version)} of the launcher is out (you have ${esc(UPD.installed)}). ${UPD.needsFull?"It changes a bundled program, so get the full zip from the release page.":`<button onclick="applyUpdate()">Update now</button>`}`;el.hidden=false}
-  else if(d.updateWaiting||PAGE_BUILD.startsWith("__")){el.innerHTML=`An update is ready. Restart the launcher when you're between runs to use it.`;el.hidden=false}
+  else if(UPD&&UPD.available){const keep=el.querySelector("details.updnotes");
+    el.innerHTML=`<div class="grow">Version ${esc(UPD.latest.version)} of the launcher is out (you have ${esc(UPD.installed)}).${UPD.needsFull?" It changes a bundled program, so get the full zip from the release page.":""}${updNotesHtml(UPD.latest,keep&&keep.open)}</div>${UPD.needsFull?"":`<button onclick="applyUpdate()">Update now</button>`}`;el.hidden=false}
+  else if(d.updateWaiting||PAGE_BUILD.startsWith("__")){el.innerHTML=`<div class="grow">An update is ready. Restart the launcher when you're between runs to use it.</div>${PAGE_BUILD.startsWith("__")?"":restartBtn()}`;el.hidden=false}
   else el.hidden=true;
 }
 let UPD=null,JOBKIND="";
@@ -2230,6 +2235,25 @@ function autoBackHtml(a){
   const ok=`<button type="button" id="updDismiss">OK</button>`;
   if(a.failed||!a.to)return`<div class="grow"><b>Version ${esc(a.from||"")} didn't start, and no copy of the old version was kept to go back to.</b> Download the full zip from the release page and unzip it over this folder. Your ROMs, saves and attempt log stay as they are.</div>${ok}`;
   return`<div class="grow"><b>Version ${esc(a.from)} didn't start on this PC, so the launcher went back to ${esc(a.to)} by itself.</b> Your ROMs, saves and attempt log weren't touched. It won't offer ${esc(a.from)} again; the next version will be offered when it's out.${helpQ("update","updating the launcher")}</div>${ok}`}
+// What's in the version on offer: the change list from its release notes (updater.release_notes), folded away
+function updNotesHtml(l,open){const n=l&&l.notes;if(!n||!(n.items||[]).length)return"";
+  return`<details class="updnotes"${open?" open":""}><summary>What's new in ${esc(l.version)}</summary><ul>${n.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`
+    +`${n.more||l.page?`<p class="note">${n.more?`And ${+n.more} more. `:""}${l.page?`<a href="#" data-url="${esc(l.page)}" onclick="openUrl(this.dataset.url);return false">The release page ↗</a>`:""}</p>`:""}</details>`}
+// Restart now (app/restart.py): hand off to the version on disk. The docked window closes and opens again; a separate
+// window stays and reloads itself once the new copy answers.
+const restartBtn=()=>`<span class="bbtns"><button type="button" onclick="restartNow(this)">Restart now</button></span>`;
+async function restartNow(btn){
+  if(btn)btn.disabled=true;
+  let r;try{r=await api("/api/update/restart",{})}catch(e){r={error:"The launcher didn't answer. Try again in a moment."}}
+  if(!r||r.error){if(btn)btn.disabled=false;showJob(`<div class="grow"><b>Not restarted.</b> ${esc((r&&r.error)||"")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  $("buildNote").hidden=true;
+  showJob(`<div class="grow" role="status"><span class="spin"></span><b>Restarting the launcher…</b> It opens again by itself in a few seconds.</div>`);
+  const t0=Date.now();let gone=false;
+  const look=async()=>{let d=null;try{d=await api("/api/ping")}catch(e){gone=true}
+    if(d&&(gone||d.build!==PAGE_BUILD)){location.reload();return}
+    if(Date.now()-t0>45000){showJob(`<div class="grow"><b>The launcher is taking longer than usual to come back.</b> If it doesn't open, start it again as usual (Start Ironmon.bat or the Start menu). Your runs and saves are safe.</div><button onclick="location.reload()">Reload</button>`,"err");return}
+    setTimeout(look,700)};
+  setTimeout(look,700)}
 function updBar(j){return`<div class="grow"><span class="spin"></span>${esc(j.message)}…${j.pct!=null?`<progress class="updbar" max="100" value="${+j.pct}" aria-label="Update progress">${+j.pct}%</progress>`:""}</div>`}
 async function loadUpdate(){try{UPD=await api("/api/update");if(UPD.error&&!UPD.installed)UPD=null}catch(e){UPD=null}renderUpdateLine()}
 function renderUpdateLine(){const el=$("updateLine");if(!el)return;
@@ -2245,8 +2269,9 @@ async function applyUpdate(){
 document.addEventListener("click",async e=>{
   if(e.target.id==="updDismiss"){e.preventDefault();try{UPD=await api("/api/update/dismiss",{})}catch(x){}renderUpdateLine();checkBuild()}
   if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";UPD=await api("/api/update/check",{});renderUpdateLine();checkBuild()}
-  if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? Restart the launcher afterwards."))return;
-    const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();checkBuild()}
+  if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? The launcher restarts to use it."))return;
+    const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();
+    showJob(`<div class="grow"><b>Went back to ${esc(r.version)}.</b> Restart to start using it.</div><span class="bbtns"><button type="button" onclick="restartNow(this)">Restart now</button><button type="button" class="ghost" onclick="showJob('')">Later</button></span>`)}
 });
 loadUpdate().then(checkBuild);setInterval(keepFocus(checkBuild),60000);setInterval(keepFocus(loadUpdate),30*60000);
 // ---------------------------------------------------------------- seed sharing (idea #3): codes and .ironseed files
@@ -2409,7 +2434,7 @@ async function pollJob(){
   if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
   if(j.error&&JOBKIND==="update"){JOBKIND="";showJob(`<div class="grow"><b>Couldn't update.</b> ${esc(j.error)}${helpQ("update","updating the launcher")}</div><button onclick="showJob('')">OK</button>`,"err");return}
   if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${jobErrHtml(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
-  if(j.result&&j.result.version){showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart the launcher to finish. Your old version is kept: if the new one doesn't start, the launcher goes back to it by itself.</div><button onclick="showJob('')">OK</button>`);loadUpdate();return}
+  if(j.result&&j.result.version){JOBKIND="";showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart to start using it. Your old version is kept: if the new one doesn't start, the launcher goes back to it by itself.</div><span class="bbtns"><button type="button" onclick="restartNow(this)">Restart now</button><button type="button" class="ghost" onclick="showJob('')">Later</button></span>`);loadUpdate();return}
   if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
   loadGames();
 }
