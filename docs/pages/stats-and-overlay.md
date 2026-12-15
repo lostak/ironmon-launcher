@@ -50,6 +50,25 @@ First time beating: Leader Norman, Leader Brock
 
 A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
 
+### VOD timestamps
+
+**VOD timestamps…** at the bottom of the Day recap writes chapters for your stream's video, ready to paste in the YouTube description: one for each attempt, titled with how it went, one for each big fight you won and one for each death.
+
+```
+0:00:00 Stream start
+0:04:10 #41 Mudkip · 2 badges · died to Leader Wattson
+0:18:40 #41 Badge 1: Leader Roxanne
+0:33:00 #41 Badge 2: Leader Brawly (first time ever!)
+0:51:20 #41 dies to Leader Wattson
+0:53:00 #42 Torchic · reset
+```
+
+- **A stream** is everything you played with no break over 2 hours (like the Stream recap), so a stream past midnight is one stream. **◀** and **▶** go to the streams before and after.
+- **Went live at:** the times count from when you went live. The launcher goes by when you turned on **Stream mode** (if that was within 3 hours before your first attempt), or else your first attempt's start. Set the time your stream really started and every chapter moves with it; it's remembered for that stream.
+- **Fight chapters start:** the log knows when a big fight was won, not when it began, so a fight's chapter starts 1 minute before the win. Pick at the win, 30 seconds, or 2 or 3 minutes before.
+- YouTube only makes chapters when the first is at 0:00, there are at least 3 and each is at least 10 seconds long. The list keeps to that: an attempt that lasted seconds gives its place to the next one, and things closer than 10 seconds share a line. A long stream is kept under YouTube's 5000 characters by leaving out the attempts that ended before a badge first, then the death lines (each attempt's own line still says how it ended); the dialog says what was left out.
+- **Copy** puts the list on the clipboard. Archived attempts aren't counted.
+
 While a run is going, the scoreboard on the Play tab shows **Up next**: the leader of the next badge (then, with every badge, the next Elite Four member or the champion this run hasn't beaten) and your record against them in this game and mode, such as **11–5 · 69%**, green from 50%, yellow from 25%, red under. "First time" means no run of yours has fought them yet. It updates every few seconds as you play.
 
 Under it, **Pace** compares the run with your badge times: when you earn a badge it says how far **ahead** (green) or **behind** (red) you are of your fastest time to that badge in this game and mode ("▲ 3:22 ahead · Badge 3 at 0:32:20 · best 0:35:42 #22"), and the time to beat for the next one ("Badge 4 to beat: 0:53:57 #22"). It's in-game time, so pausing or a break between sessions doesn't count against you. Beating your fastest time to a badge shows as a **New PB** on the run card, the Day recap and the stream overlay (the furthest badge only, so one run doesn't fill the line with eight of them).

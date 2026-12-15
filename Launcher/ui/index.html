@@ -574,6 +574,12 @@ dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow
 .dayrecap .dpills span.first{border-color:var(--gold,#f0b400)}
 #dayEnders .bar{grid-template-columns:minmax(0,13em) minmax(0,1fr) 2em}#dayEnders .bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dayrecap .dsec{margin-top:4px}.dayrecap .dbest{font-size:14px}.dayrecap .dbest .note{display:block}
+/* VOD timestamps (Day recap: VOD timestamps…): YouTube chapters for a stream, from the log (app/vod.py) */
+.vod .vodopts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}.vod .vodopts label{display:flex;gap:6px;align-items:center}
+.vod .vodopts input,.vod .vodopts select{width:auto;padding:4px 7px;font-size:13px}
+.vod .vodlist{list-style:none;margin:0;padding:6px 10px;border:1px solid var(--line);background:var(--bg);max-height:46vh;overflow:auto;display:grid;gap:3px;font-size:13px}
+.vod .vodlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline}.vod .vodlist code{font:12.5px var(--mono);color:var(--mute);min-width:4.2em;text-align:right}
+.vod .vodlist li span{overflow-wrap:anywhere}.vod .vodnotes{display:grid;gap:2px}.vod .vodnotes .warn{color:var(--bad,#e05050)}
 /* Favorites and nemesis (app/picks.py) */
 .picks{padding:10px 16px;display:grid;gap:7px}
 .picks .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
@@ -992,7 +998,20 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <div class="cardhead"><button type="button" class="daynav" id="dayPrev" title="The day you played before this one" aria-label="Previous day played">◀</button>
       <h3 id="dayTitle" aria-live="polite">Day recap</h3><button type="button" class="daynav" id="dayNext" title="The next day you played" aria-label="Next day played">▶</button></div>
     <div id="dayBody"></div>
-    <div class="acts"><span class="note left" id="dayMsg"></span><button type="button" id="dayCopy" title="Copy the recap as text, to paste in a chat">Copy</button><button type="button" class="pri" id="dayClose">Close</button></div>
+    <div class="acts"><span class="note left" id="dayMsg"></span><button type="button" id="dayVod" title="Chapters for your stream's VOD: paste them in the YouTube description">VOD timestamps…</button><button type="button" id="dayCopy" title="Copy the recap as text, to paste in a chat">Copy</button><button type="button" class="pri" id="dayClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="vodDlg" class="dayrecap vod" aria-labelledby="vodTitle">
+  <div class="cardin">
+    <div class="cardhead"><button type="button" class="daynav" id="vodPrev" title="The stream before this one" aria-label="Previous stream">◀</button>
+      <h3 id="vodTitle" aria-live="polite">VOD timestamps</h3><button type="button" class="daynav" id="vodNext" title="The next stream" aria-label="Next stream">▶</button></div>
+    <div class="vodopts"><label>Went live at <input type="time" step="1" id="vodLive"></label>
+      <label>Fight chapters start <select id="vodLead"><option value="0">at the win</option><option value="30">30 s before</option><option value="60">1 min before</option><option value="120">2 min before</option><option value="180">3 min before</option></select></label></div>
+    <div class="note" id="vodFrom"></div>
+    <ol class="vodlist" id="vodList" aria-label="Chapters"></ol>
+    <div class="note vodnotes" id="vodNotes"></div>
+    <div class="acts"><span class="note left" id="vodMsg"></span><button type="button" id="vodCopy" title="Copy the chapters, to paste in the video's description">Copy</button><button type="button" class="pri" id="vodClose">Close</button></div>
   </div>
 </dialog>
 
@@ -1755,6 +1774,44 @@ function renderDay(){
 $("dayPrev").onclick=()=>DAY&&DAY.prev&&openDay(DAY.prev);$("dayNext").onclick=()=>DAY&&DAY.next&&openDay(DAY.next);
 $("dayBody").addEventListener("click",e=>{if(e.target.id==="dayLast"&&DAY&&DAY.prev)openDay(DAY.prev)});
 $("dayClose").onclick=()=>$("dayDlg").close();
+// VOD timestamps: YouTube chapters for a stream (/api/vod: vod.chapters), from the Day recap. "Went live at" is a time
+// of day; vodLiveTs puts it on the stream's own date (within 12 hours of its first attempt), and it's remembered per stream
+let VOD=null;const VOD_LIVE="ironmon.vodLive",VOD_LEAD="ironmon.vodLead";
+function vodSaved(){try{return JSON.parse(localStorage.getItem(VOD_LIVE)||"{}")||{}}catch(e){return {}}}
+function vodLiveTs(v,ref){const p=String(v||"").split(":").map(Number);if(p.length<2||p.some(isNaN))return null;
+  const d=new Date(ref*1000);d.setHours(p[0],p[1],p[2]||0,0);let t=Math.round(d.getTime()/1000);
+  if(t>ref+43200)t-=86400;else if(t<ref-43200)t+=86400;return t}
+function vodClock(t){const d=new Date(t*1000),z=n=>String(n).padStart(2,"0");return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
+async function openVod(id,live){
+  const lead=localStorage.getItem(VOD_LEAD)||"60",saved=vodSaved();
+  if(live==null&&id!=null&&saved[id])live=saved[id];
+  let d;try{d=await api("/api/vod?lead="+encodeURIComponent(lead)+(id!=null?"&stream="+encodeURIComponent(id):"")+(live!=null?"&live="+encodeURIComponent(live):""))}catch(e){return}
+  if(d&&d.error&&live!=null&&id!=null&&saved[id]===live){delete saved[id];localStorage.setItem(VOD_LIVE,JSON.stringify(saved));return openVod(id)}
+  if(!d||d.error){const m=d&&d.error||"Couldn't work out the chapters.";if($("vodDlg").open)$("vodMsg").textContent=m;
+    else showJob(`<div class="grow"><b>No VOD timestamps.</b> ${esc(m)}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  if(id==null&&d.stream&&saved[d.stream.id]&&live==null)return openVod(d.stream.id,saved[d.stream.id]);
+  VOD=d;renderVod();if(!$("vodDlg").open)$("vodDlg").showModal();
+}
+function renderVod(){
+  const d=VOD,s=d.stream;$("vodMsg").textContent="";
+  $("vodPrev").disabled=!d.prev;$("vodNext").disabled=!d.next;$("vodCopy").disabled=!d.count;
+  $("vodTitle").innerHTML=s?`VOD timestamps<small>${esc(s.label)} · ${s.attempts} attempt${s.attempts===1?"":"s"}</small>`:"VOD timestamps";
+  $("vodLive").disabled=$("vodLead").disabled=!s;
+  if(s)$("vodLive").value=vodClock(d.live);$("vodLead").value=String(d.lead);
+  $("vodFrom").textContent=!s?"":d.liveFrom==="stream"?"Going by when stream mode came on. Change it if you went live at another time.":
+    d.liveFrom==="first"?"Going by your first attempt's start. Set when you went live so the times match your VOD.":"Going by the time you set.";
+  $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span>${esc(c.text)}</span></li>`).join("")||`<li><span class="note">No attempts yet.</span></li>`;
+  $("vodNotes").innerHTML=[d.ok?`${d.count} chapters. Paste them in the video's description and YouTube makes them chapters.`:"",
+    ...d.notes.map(n=>`<span class="${d.ok?"":"warn"}">${esc(n)}</span>`)].filter(Boolean).map(x=>`<div>${x}</div>`).join("");
+}
+$("dayVod").onclick=()=>openVod();
+$("vodPrev").onclick=()=>VOD&&VOD.prev&&openVod(VOD.prev);$("vodNext").onclick=()=>VOD&&VOD.next&&openVod(VOD.next);
+$("vodLive").onchange=()=>{if(!VOD||!VOD.stream)return;const t=vodLiveTs($("vodLive").value,VOD.stream.start);if(t==null)return;
+  const m=vodSaved();m[VOD.stream.id]=t;const keep=Object.keys(m).sort((a,b)=>b-a).slice(0,30);
+  localStorage.setItem(VOD_LIVE,JSON.stringify(Object.fromEntries(keep.map(k=>[k,m[k]]))));openVod(VOD.stream.id,t)};
+$("vodLead").onchange=()=>{localStorage.setItem(VOD_LEAD,$("vodLead").value);if(VOD&&VOD.stream)openVod(VOD.stream.id,VOD.live)};
+$("vodClose").onclick=()=>$("vodDlg").close();
+$("vodCopy").onclick=async()=>{if(!VOD||!VOD.count)return;try{await navigator.clipboard.writeText(VOD.text);$("vodMsg").textContent="Copied: paste it in the video's description."}catch(e){$("vodMsg").textContent="Couldn't copy."}};
 $("dayCopy").onclick=async()=>{if(!DAY)return;try{await navigator.clipboard.writeText(DAY.text);$("dayMsg").textContent="Copied: paste it in a chat."}catch(e){$("dayMsg").textContent="Couldn't copy."}};
 $("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
 loadToday();setInterval(loadToday,30000);

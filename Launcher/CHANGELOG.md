@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15: VOD timestamps for YouTube
+
+- **VOD timestamps** (Play tab: Day recap, **VOD timestamps…**). A streamer who uploads the VOD had to scrub hours of video to write chapters. The log already knows when every attempt started and ended and when each big fight was won, so the launcher writes them (`app/vod.py`, `GET /api/vod?stream=&live=&lead=`):
+  - **One chapter per attempt**, titled with how it went ("#41 Mudkip · 2 badges · died to Leader Wattson", "#44 Torchic · WON!", "#42 Treecko · reset", "#45 Mudkip · still going"), **one per big fight won** ("#41 Badge 2: Leader Brawly", the badge number from the badge splits; "#44 beats Rival May"; "(first time ever!)" for a boss no attempt of that game and mode had beaten, from `compute.firsts_between`) and **one per death** ("#41 dies to Leader Wattson", "dies to a wild Geodude (Lv 9)") when it's at least 2 minutes after the attempt's last chapter. With more than one game and mode in a stream, each line names its game.
+  - **A stream** is a stretch with no break over 2 hours (the Stream recap's rule), newest first; ◀ ▶ go between them.
+  - **Timed from when you went live:** the latest time stream mode came on within 3 hours before the first attempt (`stream.on_times`: turning it on, or the launcher starting with it on, the last 50 kept in `stream.json`), else the first attempt's start. **Went live at** sets it by hand (a time of day, put on the stream's date within 12 hours of it; remembered per stream in `ironmon.vodLive`). An attempt still going when you went live starts at 0:00; fights won before then are left out.
+  - **Fight chapters start** 1 minute before the win by default (the log only has the win): at the win, 30 s, 1, 2 or 3 minutes before (`ironmon.vodLead`).
+  - **YouTube's rules kept:** the first at 0:00 ("Stream start" when nothing happens in the first 10 s), at least 3 (the dialog says so when there are fewer), ascending, each at least 10 s: an attempt that lasted seconds gives its place to the next, anything else that close shares a line. M:SS, or H:MM:SS for a VOD of an hour or more. A long stream stays under 4500 characters (YouTube's description holds 5000) by leaving out the attempts that ended before a badge, then the death lines, and says what it left out. A line break typed in a name can't make a fake chapter.
+  - **Copy** puts the list on the clipboard.
+- Help (*VOD timestamps* under Today and the Day recap) and What's new. Checked in Playwright at 1280 and 390 px with 22 made-up Emerald Kaizo attempts in one stream and 4 in an older one: the list, Went live at, Fight chapters start, ◀ to the older stream; no sideways scrolling, no console errors. Tests: test_vod_timestamps (20, new).
+
 ## 2026-12-15: what ends my runs; pace on stream
 
 - **What ends my runs** (Stats tab, after Boss record; it replaces "Who ends runs", which only listed trainers). One game and mode at a time, chips to pick another (your most played first), from `compute.death_insights` (in every `summarize()` as `insights`, per game and mode in `byProfile`):

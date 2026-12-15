@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-vod-timestamps", "title": "New since you last played", "items": [
+        {"title": "VOD timestamps",
+         "text": "Uploading your stream to YouTube? VOD timestamps\u2026 in the Day recap writes the chapters for "
+                 "you: every attempt and how it went, each badge and big fight, each death, timed from when you went "
+                 "live. Copy, paste in the description, and viewers can jump straight to the good parts.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-15-ends-pace-overlay", "title": "New since you last played", "items": [
         {"title": "What ends my runs",
          "text": "A new panel on the Stats tab shows the trainers, Pokemon and situations (big fights, wild Pokemon, "

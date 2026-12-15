@@ -481,6 +481,14 @@ class Handler(BaseHTTPRequestHandler):
                                                             compute=statslink.compute()))
                 except ValueError as e:
                     raise BadRequest(str(e))
+            if u.path == "/api/vod":  # ?stream=&live=&lead=: YouTube chapters for a stream (Day recap, VOD timestamps)
+                from . import stream, vod
+                try:
+                    return self.send(200, vod.chapters(attempts.safe_views(attempts.ingest()), q.get("stream"),
+                                                       q.get("live"), q.get("lead") or vod.DEFAULT_LEAD,
+                                                       stream.on_times(), statslink.compute()))
+                except ValueError as e:
+                    raise BadRequest(str(e))
             if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
                 return self.send(200, bindings_view())
             if u.path == "/api/notes/previous":  # ?id= the notes of the last attempt before it, for the Play tab
