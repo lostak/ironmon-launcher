@@ -1442,6 +1442,143 @@ def sort_roms():
     return {"moved": moved, "skipped": skipped}
 
 
+# ---------------------------------------------------------------- Add a ROM (2026-12-15): pick or drop a file anywhere
+ADD_ROM_MAX = 96 << 20   # a zip holding a 32 MB GBA ROM is well under this
+ARCHIVE_EXTS = (".7z", ".rar", ".gz", ".tar", ".tgz")
+NOT_A_ROM = {".ips": "patch", ".bps": "patch", ".ups": "patch", ".sav": "save", ".srm": "save", ".ss": "savestate",
+             ".state": "savestate", ".lua": "script"}
+
+
+def _rom_file_name(name, gid):
+    """A safe file name for ROM\\<Game>: the file's own name (no folders), with the game's extension."""
+    base = os.path.splitext(os.path.basename(str(name or "").replace("\\", "/")))[0]
+    base = "".join(c for c in base if c not in '<>:"/\\|?*' and ord(c) >= 32).strip(" .")[:80]
+    return (base or catalog.GAME[gid]["name"]) + catalog.GAME[gid]["exts"][0]
+
+
+def _rom_verdict(info, name):
+    """Why a file that isn't a clean ROM can't be added, in a sentence the player can act on."""
+    gid = info.get("game")
+    game = catalog.GAME[gid]["name"] if gid in catalog.GAME else None
+    status = info.get("status")
+    problems = " ".join(info.get("problems") or [])
+    works = [n for n, _label, _sha in known_roms(gid)] if game else []
+    if status == "unsupported":
+        msg = f"{name} is Pokemon {game}, but not a release the launcher can use. {problems}".strip()
+    elif status == "modified":
+        msg = (f"{name} is Pokemon {game}, but it has been changed: patched, randomized, a ROM hack or a bad dump. "
+               "The launcher needs the untouched game; it makes the randomized seeds itself. ROM hacks (Radical Red, "
+               "Unbound...) go in ROM\\Hacks instead.")
+    elif status == "bad_dump":
+        msg = f"{name} is Pokemon {game}, but it's damaged. {problems} Dump the cartridge again or use another copy."
+    elif status == "unreadable":
+        msg = f"{name} couldn't be read. {problems}".strip()
+    else:
+        msg = (f"{name} isn't a Pokemon ROM the launcher knows. It plays Red, Blue, Yellow, Gold, Silver, Crystal, "
+               "Ruby, Sapphire, Emerald, FireRed and LeafGreen (.gb, .gbc, .gba, or a .zip holding one).")
+    if works:
+        msg += " The versions that work: " + "; ".join(works) + "."
+    return msg
+
+
+def add_rom(data, name):
+    """Add a ROM: the Play tab's, Getting started card's and Setup check's "Add a ROM..." (a file picked or dropped
+    from anywhere, Downloads usually). Checks it by hash and copies a clean one into its game's folder, ROM\\<Game>;
+    a .zip is unzipped first. Never writes over a file, never takes a ROM that isn't clean.
+
+    {added: [{game, name, file, folder, version}], already: [{game, name, file}], refused: [{file, why}], message}."""
+    import io
+    import zipfile
+    rt = require_romtools()
+    name = os.path.basename(str(name or "file").replace("\\", "/")) or "file"
+    ext = os.path.splitext(name)[1].lower()
+    added, already, refused = [], [], []
+    if not data:
+        refused.append({"file": name, "why": f"{name} is empty."})
+    elif len(data) > ADD_ROM_MAX:
+        refused.append({"file": name, "why": f"{name} is {len(data) >> 20} MB, far bigger than any Game Boy or GBA ROM."})
+    elif ext in ARCHIVE_EXTS:
+        refused.append({"file": name, "why": f"{name} is a {ext} archive the launcher can't open. Extract the ROM from "
+                                             "it first (7-Zip opens these), then add the .gba, .gb or .gbc file."})
+    elif ext in NOT_A_ROM:
+        kind = NOT_A_ROM[ext]
+        refused.append({"file": name, "why": {
+            "patch": f"{name} is a patch, not a ROM. Mod patches go in the Mods tab (Add mod...); a patch a ruleset "
+                     "asks for goes in its game's ROM folder.",
+            "save": f"{name} is a save file, not a ROM. Saves are kept per run; Backups can restore them.",
+            "savestate": f"{name} is a savestate, not a ROM.",
+            "script": f"{name} is a Lua script, not a ROM. Tracker extensions go in the Mods tab (Add mod...)."}[kind]})
+    else:
+        files = []
+        if data[:4] == b"PK\x03\x04" or ext == ".zip":
+            try:
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    inner = [i for i in z.infolist() if not i.is_dir()
+                             and os.path.splitext(i.filename)[1].lower() in rt.roms.ROM_EXTS]
+                    if not inner:
+                        refused.append({"file": name, "why": f"{name} has no ROM in it (.gba, .gb or .gbc)."})
+                    for i in inner[:12]:
+                        if i.file_size > rt.roms.MAX_ROM:
+                            refused.append({"file": i.filename, "why": f"{os.path.basename(i.filename)} is too big to be a ROM."})
+                            continue
+                        files.append((os.path.basename(i.filename), z.read(i)))
+            except (zipfile.BadZipFile, OSError, ValueError, RuntimeError, NotImplementedError) as e:
+                refused.append({"file": name, "why": f"{name} is a damaged or locked zip ({e}). Download it again, or "
+                                                     "extract the ROM yourself and add that."})
+        else:
+            files.append((name, data))
+        for fname, rom in files:
+            info = rt.roms.identify_bytes(rom)
+            gid = info.get("game")
+            if info.get("status") != "clean" or gid not in catalog.GAME:
+                refused.append({"file": fname, "why": _rom_verdict(info, fname)})
+                continue
+            g = catalog.GAME[gid]
+            folder = game_folder(gid)
+            same = None
+            for h in rt.find_roms(folder, gid) if os.path.isdir(folder) else []:
+                if h.get("sha1") == info.get("sha1"):
+                    same = h
+                    break
+            if same:
+                already.append({"game": gid, "name": g["name"], "file": os.path.basename(same["path"])})
+                continue
+            dst = os.path.join(folder, _rom_file_name(fname, gid))
+            stem, dext = os.path.splitext(dst)
+            n = 2
+            while os.path.exists(dst):
+                dst = f"{stem} ({n}){dext}"
+                n += 1
+            try:
+                os.makedirs(folder, exist_ok=True)
+                with open(dst + ".part", "wb") as f:
+                    f.write(rom)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(dst + ".part", dst)
+            except OSError as e:
+                try:
+                    os.remove(dst + ".part")
+                except OSError:
+                    pass
+                refused.append({"file": fname, "why": f"It couldn't be saved in ROM\\{g['name']} ({e.strerror or e}). "
+                                                      "Is the disk full, or the folder read-only?"})
+                continue
+            _log(f"Add a ROM: {fname} ({info.get('name')}) saved as {dst}")
+            added.append({"game": gid, "name": g["name"], "file": os.path.basename(dst), "folder": folder,
+                          "version": info.get("label") or "", "title": info.get("name") or g["name"]})
+    bits = []
+    if added:
+        bits.append("Added " + _join([f"{a['name']} ({a['file']} in ROM\\{a['name']})" for a in added])
+                    + f". Ready to play: pick {'it' if len(added) == 1 else 'one'} under Game.")
+    if already:
+        bits.append(_join([f"ROM\\{a['name']}" for a in already]) + " already "
+                    + ("has" if len(already) == 1 else "have") + " this exact ROM ("
+                    + _join([a["file"] for a in already]) + "), so nothing changed.")
+    bits += [r["why"] for r in refused]
+    return {"added": added, "already": already, "refused": refused, "message": " ".join(bits)}
+
+
 def _short(path):
     """A path for a report someone else may read: the home folder as %USERPROFILE%."""
     home = os.path.expanduser("~")

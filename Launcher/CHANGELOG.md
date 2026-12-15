@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15: Add a ROM
+
+- **Add a ROM…** (Play tab, next to a game that needs one; the Getting started card's ROM step; the Setup check's ROM list) and **drag a file onto the window**. Until now a first-time player had to find `ROM\<Game>` and drop the file there by hand, and a file dropped on the window opened it in place of the launcher. Now the ROM is picked from wherever it is (Downloads, a zip) and sent to `core.add_rom` (`POST /api/roms/add {file: data URL, name}`):
+  - It's checked by hash (`romtools.roms.identify_bytes`). A **clean** ROM is copied into its game's folder under its own file name (the game's extension, no folders, no characters Windows refuses), written to `.part` first then renamed, never over a file (`name (2).gba`), and the game is picked on the Play tab. The picked file isn't moved or changed.
+  - **A zip** is opened in memory: each ROM in it is checked (up to 12), so a zip of two games adds both. A zip with no ROM, a damaged or encrypted zip, and a `.7z` or `.rar` (extract it first) each say so.
+  - **The same ROM already there** isn't added twice ("ROM\Emerald already has this exact ROM").
+  - **Anything else is refused with a reason and what works:** another region, already patched or randomized or a hack (hacks go in `ROM\Hacks`), damaged (trimmed, overdumped, bad checksum), not a Pokémon ROM, each with the versions that work from `known_roms.json`; a patch, save, savestate or Lua script says it isn't a ROM and where it goes.
+  - The Mods tab's own drop zone keeps its files; a drop on the Mods tab isn't taken as a ROM.
+- **A closed dialog never shows.** The Run over card's `card` class (`display:flex`) beat the browser's hidden style for a closed `<dialog>`, so every Play tab had an empty "Run over" card with Copy / Replay / Close under the controls bar, the first thing a new player scrolls to.
+- Help (Getting started: Add your ROMs; Troubleshooting: Setup check) and What's new. Checked in Playwright at 1280 and 390 px (the Play tab line, the Getting started card, the Setup check, the drop overlay; a clean, a Japanese and a randomized made-up Emerald file; no sideways scrolling, no console errors). Tests: test_add_rom (17, new), including one that runs `node --check` on the page's scripts.
+
 ## 2026-12-15: VOD timestamps for YouTube
 
 - **VOD timestamps** (Play tab: Day recap, **VOD timestamps…**). A streamer who uploads the VOD had to scrub hours of video to write chapters. The log already knows when every attempt started and ended and when each big fight was won, so the launcher writes them (`app/vod.py`, `GET /api/vod?stream=&live=&lead=`):
