@@ -7,7 +7,7 @@ import traceback
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
-from . import attempts, backup, catalog, core, statslink
+from . import attempts, backup, bootguard, catalog, core, statslink
 
 PORT = int(os.environ.get("IRONMON_PORT") or 47913)
 UI_DIR = os.path.join(core.LAUNCHER, "ui")
@@ -44,7 +44,8 @@ def disk_build():
         _disk_build.update(t=time.time(), id=code_build())
     return _disk_build["id"]
 last_ping = [time.time()]
-job = {"running": False, "message": "", "error": None, "result": None, "id": 0}
+HTTPD = [None]
+job = {"running": False, "message": "", "error": None, "result": None, "pct": None, "id": 0}
 job_lock = threading.Lock()
 
 
@@ -249,10 +250,11 @@ def start_job(fn, *args):
     with job_lock:
         if job["running"]:
             return False
-        job.update(running=True, message="Starting", error=None, result=None, id=job["id"] + 1)
+        job.update(running=True, message="Starting", error=None, result=None, pct=None, id=job["id"] + 1)
 
-    def progress(msg):
+    def progress(msg, pct=None):   # pct: 0-100 when the job knows how far it is (an update's download)
         job["message"] = msg
+        job["pct"] = pct
 
     def run():
         try:
@@ -371,6 +373,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/theme":
                 return self.send(200, core.ui_theme() or {})
             if u.path == "/api/ping":
+                bootguard.confirm()   # the page loaded: a just-installed update works (cheap after the first time)
                 return self.send(200, {"ok": True, "build": BUILD, "updateWaiting": disk_build() != BUILD})
             if u.path == "/api/games":
                 core.fix_last_run()
@@ -700,10 +703,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, share.import_share(b.get("code"), data))
                 except (share.ShareError, core.LaunchError) as e:
                     raise BadRequest(str(e))
-            if u.path in ("/api/update/check", "/api/update/apply", "/api/update/rollback"):
+            if u.path in ("/api/update/check", "/api/update/apply", "/api/update/rollback", "/api/update/dismiss"):
                 from . import updater
                 if u.path.endswith("/check"):
                     return self.send(200, updater.check(force=True))
+                if u.path.endswith("/dismiss"):   # hide the "went back by itself" note
+                    return self.send(200, updater.dismiss())
                 if u.path.endswith("/apply"):
                     if not start_job(apply_update):
                         return self.send(409, {"error": "Something else is running. Try again in a moment."})
@@ -918,6 +923,7 @@ def serve():
     except Exception:
         traceback.print_exc()
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    HTTPD[0] = httpd   # so a start that bootguard undoes can free the port for the old version
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:  # stream mode left on: the overlay comes back with it
         from . import stream

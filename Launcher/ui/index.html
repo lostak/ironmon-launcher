@@ -216,6 +216,7 @@ input,select,textarea{font:14px "Segoe UI",sans-serif;color:var(--ink);backgroun
 textarea{min-height:70px;resize:vertical}
 .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .acts .left{margin-right:auto}
+.updbar{display:block;width:100%;max-width:420px;height:10px;margin-top:6px;accent-color:var(--em)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--em);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes s{to{transform:rotate(360deg)}}
 .helpwrap{display:grid;grid-template-columns:240px minmax(0,1fr) 190px;gap:22px;align-items:start}
@@ -2218,22 +2219,31 @@ async function checkBuild(){
   const el=$("buildNote");if(!el||!d)return;
   if(d.build&&d.build!==PAGE_BUILD&&!PAGE_BUILD.startsWith("__")){
     el.innerHTML=`The launcher was updated. <a href="#" onclick="location.reload();return false">Reload this page</a> to use the new version.`;el.hidden=false}
+  else if(UPD&&UPD.autoRolledBack){el.innerHTML=autoBackHtml(UPD.autoRolledBack);el.hidden=false}
   else if(UPD&&UPD.available){el.innerHTML=`Version ${esc(UPD.latest.version)} of the launcher is out (you have ${esc(UPD.installed)}). ${UPD.needsFull?"It changes a bundled program, so get the full zip from the release page.":`<button onclick="applyUpdate()">Update now</button>`}`;el.hidden=false}
   else if(d.updateWaiting||PAGE_BUILD.startsWith("__")){el.innerHTML=`An update is ready. Restart the launcher when you're between runs to use it.`;el.hidden=false}
   else el.hidden=true;
 }
 let UPD=null,JOBKIND="";
+// An update that didn't start on this PC: bootguard put the old version back by itself (or couldn't: no copy kept)
+function autoBackHtml(a){
+  const ok=`<button type="button" id="updDismiss">OK</button>`;
+  if(a.failed||!a.to)return`<div class="grow"><b>Version ${esc(a.from||"")} didn't start, and no copy of the old version was kept to go back to.</b> Download the full zip from the release page and unzip it over this folder. Your ROMs, saves and attempt log stay as they are.</div>${ok}`;
+  return`<div class="grow"><b>Version ${esc(a.from)} didn't start on this PC, so the launcher went back to ${esc(a.to)} by itself.</b> Your ROMs, saves and attempt log weren't touched. It won't offer ${esc(a.from)} again; the next version will be offered when it's out.${helpQ("update","updating the launcher")}</div>${ok}`}
+function updBar(j){return`<div class="grow"><span class="spin"></span>${esc(j.message)}…${j.pct!=null?`<progress class="updbar" max="100" value="${+j.pct}" aria-label="Update progress">${+j.pct}%</progress>`:""}</div>`}
 async function loadUpdate(){try{UPD=await api("/api/update");if(UPD.error&&!UPD.installed)UPD=null}catch(e){UPD=null}renderUpdateLine()}
 function renderUpdateLine(){const el=$("updateLine");if(!el)return;
   if(!UPD){el.innerHTML="";return}
   if(UPD.dev){el.innerHTML=`<span title="${esc(UPD.message)}">Developer copy (updates with git)</span>`;return}
-  el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:" · up to date"}${UPD.error?` · <span title="${esc(UPD.error)}">updates unavailable</span>`:""} · <a href="#" id="updCheck">check now</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
+  const skipped=UPD.skipped&&UPD.latest&&UPD.latest.version===UPD.skipped;
+  el.innerHTML=`Version ${esc(UPD.installed)}${UPD.available?` · <b>${esc(UPD.latest.version)} is out</b>`:skipped?` · <span title="It didn't start on this PC, so the launcher went back. The next version will be offered.">skipping ${esc(UPD.skipped)}</span>`:" · up to date"}${UPD.error?` · <span title="${esc(UPD.error)}">updates unavailable</span>`:""} · <a href="#" id="updCheck">check now</a>${UPD.rollback?` · <a href="#" id="updBack">go back to ${esc(UPD.rollback.to)}</a>`:""}`}
 async function applyUpdate(){
   if(!armed(`Update to ${UPD.latest.version}?\n\nOnly the launcher's own files change. Your ROMs, saves and attempt log stay as they are, and the old version is kept so you can go back.`))return;
   const r=await api("/api/update/apply",{});if(r.error){alert(r.error);return}JOBKIND="update";
   pollJob();
 }
 document.addEventListener("click",async e=>{
+  if(e.target.id==="updDismiss"){e.preventDefault();try{UPD=await api("/api/update/dismiss",{})}catch(x){}renderUpdateLine();checkBuild()}
   if(e.target.id==="updCheck"){e.preventDefault();e.target.textContent="checking…";UPD=await api("/api/update/check",{});renderUpdateLine();checkBuild()}
   if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? Restart the launcher afterwards."))return;
     const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();checkBuild()}
@@ -2395,11 +2405,11 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
 function showJob(html,cls="ok"){const b=$("jobBanner");b.className="banner "+cls;b.innerHTML=html;b.hidden=!html}
 async function pollJob(){
   const j=await api("/api/job");
-  if(j.running){showJob(`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
+  if(j.running){showJob(JOBKIND==="update"?updBar(j):`<span class="spin"></span>${esc(j.message)}…`);setTimeout(pollJob,400);return}
   if(j.error==="BIZHAWK_RUNNING"){showJob("");$("bizBanner").hidden=false;return}
-  if(j.error&&JOBKIND==="update"){JOBKIND="";showJob(`<div class="grow"><b>Couldn't update.</b> ${esc(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  if(j.error&&JOBKIND==="update"){JOBKIND="";showJob(`<div class="grow"><b>Couldn't update.</b> ${esc(j.error)}${helpQ("update","updating the launcher")}</div><button onclick="showJob('')">OK</button>`,"err");return}
   if(j.error){showJob(`<div class="grow"><b>Couldn't start.</b> ${jobErrHtml(j.error)}</div><button onclick="showJob('')">OK</button>`,"err");if(G&&!$("play").hidden)renderPlay();return}
-  if(j.result&&j.result.version){showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart the launcher to finish. Your old version is kept in case you want to go back.</div><button onclick="showJob('')">OK</button>`);loadUpdate();return}
+  if(j.result&&j.result.version){showJob(`<div class="grow"><b>Updated to ${esc(j.result.version)}.</b> Restart the launcher to finish. Your old version is kept: if the new one doesn't start, the launcher goes back to it by itself.</div><button onclick="showJob('')">OK</button>`);loadUpdate();return}
   if(j.result){showJob(`<div class="grow">BizHawk is opening attempt <b>${j.result.attempt}</b>. Good luck!</div><button onclick="showJob('')">OK</button>`)}
   loadGames();
 }

@@ -106,3 +106,13 @@ Click **Check setup…** under the game picker on the Play tab (or **Check every
 - **Your data:** how many attempts are in your log, and where your backups go.
 
 **Copy report** copies the check as text, with your home folder shown as `%USERPROFILE%`, for asking for help. **Check again** looks again after you've fixed something.
+
+## Updating the launcher
+
+A copy you downloaded checks for a new version a few times a day. When one is out, a note at the top of the page and the line under the **Attempt log** say so; click **Update now** (close the game first). Only the launcher's own files change: your ROMs, saves, attempt log, mods and BizHawk settings stay as they are.
+
+1. **The download shows how far it is** (a bar with the percent and the megabytes). It's checked against the release's checksum before anything changes; a download that doesn't match changes nothing.
+2. **Installing is all or nothing.** Every file it replaces is kept first. If Windows won't let one file be replaced (a program has it open), every file already replaced is put back and the note says which file it was, so you never end up with half of one version and half of the other.
+3. **Restart the launcher** to use the new version. If it doesn't start (an error, or its window doesn't load twice in a row), the launcher **goes back to the version you had by itself** and says so, and it won't offer that version again. The next one is offered as usual.
+
+To go back by hand, click **go back to …** on the line under the Attempt log, then restart the launcher. An update that changes BizHawk, the Tracker or another bundled program can't come through **Update now**: download the full zip from the release page and unzip it over your folder.

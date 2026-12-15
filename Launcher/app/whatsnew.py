@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-safe-updates", "title": "New since you last played", "items": [
+        {"title": "Safer updates",
+         "text": "Update now shows a bar with how much is downloaded. If Windows won't let a file be replaced, "
+                 "nothing is left half done: every file goes back as it was. And if a new version doesn't start on "
+                 "your PC, the launcher goes back to the one you had by itself and skips that version.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-15-easier-to-read", "title": "New since you last played", "items": [
         {"title": "Easier to read, easier by keyboard",
          "text": "Every palette now keeps its text readable: the red buttons, red warnings and greyed-out notes are "

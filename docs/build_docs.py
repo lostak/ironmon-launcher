@@ -81,6 +81,7 @@ CONTEXTS = {
     "log": "stats-and-overlay#attempt-log-tab", "log.cause": "stats-and-overlay#attempt-log-tab",
     "log.backup": "stats-and-overlay#backups", "log.restore": "troubleshooting#getting-the-attempt-log-back",
     "log.importzip": "troubleshooting#moving-to-a-new-pc-or-restoring-a-backup-zip",
+    "update": "troubleshooting#updating-the-launcher",
     "stats": "stats-and-overlay#stats-tab", "stats.overlay": "stats-and-overlay#stream-overlay",
     "mods": "mods",
 }

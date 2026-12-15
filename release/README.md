@@ -66,3 +66,8 @@ The repo is public (since 2026-12-05), so no sign-in is needed:
    Never touch `ROM/`, `Launcher/data/`, `Mods/`, saves, `BizHawk/` config or the bundled runtimes.
 4. Keep the replaced files in `Launcher/data/backup/update-<old version>/` so the update can be rolled back.
 5. Restart the launcher.
+
+The launcher does this in `Launcher/app/updater.py`: a file that can't be replaced puts every replaced file back (all or
+nothing), and the new version is on trial (`trial` in `Launcher/data/update.json`) until its page loads. If it won't
+import, or starts twice without its page loading, `Launcher/app/bootguard.py` puts the kept files back, skips that
+version and starts the old one. So `bootguard.py` must stay standard-library only.
