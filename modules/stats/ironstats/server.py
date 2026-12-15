@@ -4,7 +4,7 @@ GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent 
                        &pace=1 (a Pace line: ahead of or behind your fastest to the run's latest badge)
                        &progress=0 (no Progress strip; =badges or =level picks what it measures)  &cheer=0 (no
                        celebration of a big win)  &show=stream (the Stream recap card instead of the run, for an
-                       ending scene))
+                       ending scene)  &show=pb (the Personal bests card; &tag= &game= &ruleset= narrow it))
 GET  /api/current      current run, attempt number, best for that game+mode, today's tally
 GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<unix>)
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
@@ -14,6 +14,8 @@ GET  /api/chart/<name>.svg   deathsByLocation | deathsByBadge | endedAfter as an
 GET  /api/achievements every achievement, unlocked or not, with progress
 GET  /api/replay       one attempt's timeline of moments (?id=<attempt id>; default: the latest attempt)
 GET  /api/session      the latest stretch of play (no break over 2 hours), for the Stream recap card; null with none
+GET  /api/pbcard       the Personal bests card (?show=pb): records of the game and mode played now (?game= &ruleset=
+                       pin one) among the attempts with a tag (?tag=race) or all; 400 for a value over 60 characters
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
 POST /api/live         JSON with fresher values for the current run (profile, n, lead, level, hp, maxHp, badges, location)
 DELETE /api/live       forget pushed values
@@ -72,15 +74,25 @@ class Stats:
     def achievements(self):
         return _ach.achievements(self.rows())
 
-    def session(self):
-        """The latest stretch of play for the overlay's Stream recap card (compute.stream_session), with the run going
-        now brought up to date from the pushed live values like current()."""
+    def fresh_rows(self):
+        """rows(), with the run going now brought up to date from the pushed live values like current()."""
         rows, live = self.rows(), self.live or {}
         if live.get("profile") and live.get("n") is not None:
             fresh = {k: live[k] for k in ("level", "badges", "playtime", "status") if live.get(k) is not None}
             rows = [{**r, **fresh} if r.get("status") == "Running" and r.get("profile") == live["profile"]
                     and r.get("n") == live["n"] else r for r in rows]
-        return compute.stream_session(rows)
+        return rows
+
+    def session(self):
+        """The latest stretch of play for the overlay's Stream recap card (compute.stream_session)."""
+        return compute.stream_session(self.fresh_rows())
+
+    def pb_card(self, tag=None, game=None, ruleset=None):
+        """The overlay's Personal bests card (compute.pb_card): the game and mode the overlay follows (current()'s
+        run) unless game/ruleset pin one, only the attempts tagged `tag` when given."""
+        rows = self.fresh_rows()
+        run, _ = compute.pick_run(rows, logdata.read_json(self.state_path), self.live)
+        return compute.pb_card(rows, run, tag=tag, game=game, ruleset=ruleset)
 
     def replay(self, rec_id=None):
         """The replay of an attempt; no id: the latest one. None for an unknown id."""
@@ -120,6 +132,7 @@ class Stats:
 
 
 MAX_BODY = 64 * 1024          # live values are a few hundred bytes
+PB_ARG_MAX = 60               # /api/pbcard's tag, game and ruleset (a tag is at most 24, a Custom setup's ruleset ~45)
 
 
 def _filters(q):
@@ -185,6 +198,14 @@ def make_handler(stats):
                     return self.send(200, stats.theme())
                 if u.path == "/api/session":
                     return self.send(200, stats.session())
+                if u.path == "/api/pbcard":
+                    q = parse_qs(u.query)
+                    tag, game, rs = (q.get(k, [""])[0].strip() or None for k in ("tag", "game", "ruleset"))
+                    if any(v and (len(v) > PB_ARG_MAX or not v.isprintable()) for v in (tag, game, rs)):
+                        return self.send(400, {"error": f"tag, game and ruleset are at most {PB_ARG_MAX} characters"})
+                    if rs and not game:
+                        return self.send(400, {"error": "ruleset needs a game"})
+                    return self.send(200, stats.pb_card(tag, game, rs))
                 return self.send(404, {"error": "not found"})
             except Exception as e:  # never kill the server over one bad request
                 return self.send(500, {"error": str(e)})

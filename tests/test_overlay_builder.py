@@ -85,7 +85,7 @@ class Address(unittest.TestCase):
                           "recap": "-1", "cheer": "15", "pace": "yes", "extra": "&evil=1"})
         got = self.run_js('ovOpts, ovQuery(ovOpts), ovClean(null), ovClean("x"), ovClean([1])', stored=bad)
         d = {"layout": "card", "bg": True, "next": True, "pace": False, "prog": True, "progBy": "", "scale": "1",
-             "recap": "25", "cheer": "12"}
+             "recap": "25", "cheer": "12", "pbFor": "", "pbTag": ""}       # the Personal bests card's picks (2026-12-15)
         self.assertEqual(got, [d, "bg=transparent", d, d, d])
         self.assertEqual(self.run_js("ovOpts", stored="{not json")[0], d)
         kept = json.dumps({"layout": "bar", "bg": False, "next": False, "prog": False, "progBy": "level",
@@ -112,9 +112,12 @@ class OverlayReadsThem(unittest.TestCase):
     def test_names_and_values(self):
         js, page = builder_js(), read(*OVERLAY)
         names = set(re.findall(r'p\.push\("(\w+)=', js))
-        self.assertEqual(names, {"layout", "bg", "scale", "next", "pace", "progress", "recap", "cheer", "show"})
-        for n in names:
+        self.assertEqual(names, {"layout", "bg", "scale", "next", "pace", "progress", "recap", "cheer", "show", "tag", "game"})
+        for n in names - {"tag", "game"}:
             self.assertIn(f'q.get("{n}")', page, n)
+        # the Personal bests card's picks are passed on to /api/pbcard as they are
+        self.assertIn('p.push("game="+g,"ruleset="+', js)
+        self.assertIn('const PB_ARGS = ["tag", "game", "ruleset"].filter(k => (q.get(k) || "").trim())', page)
         self.assertIn('q.get("layout") === "bar"', page)
         self.assertIn('q.get("bg") === "transparent"', page)
         self.assertIn('PROG_OPT === "level" || PROG_OPT === "badges"', page)
@@ -150,7 +153,7 @@ class Panel(unittest.TestCase):
 
     def test_live_preview_and_copy(self):
         b = self.block("function overlayBuilder(base){")
-        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec))}"', b)   # the address, Show a win or the Stream recap
+        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb))}"', b)   # the address, Show a win, the Stream recap or PBs
         self.assertIn('data-copyurl="${esc(url)}"', b)
         self.assertIn("Copy address", b)
         self.assertIn("${w} × ${h}", b)                               # the Browser Source size for OBS
@@ -165,7 +168,7 @@ class Panel(unittest.TestCase):
         self.assertIn('if(key===ovShown&&$("ovB"))return', fn)
 
     def test_obs_scene_uses_the_picks(self):
-        self.assertIn('api("/api/obs/scene",{query:ovQuery(ovOpts,true)})', self.html)
+        self.assertIn('api("/api/obs/scene",{query:ovQuery(ovOpts,true),pb:ovPbQuery(ovOpts)})', self.html)
 
     def test_full_width_panel(self):
         self.assertIn('<div class="panel" style="margin-top:16px"><h3>Stream overlay</h3><div id="sOverlay"></div></div>',

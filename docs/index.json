@@ -338,7 +338,9 @@
     "session",
     "today",
     "goal",
-    "archived"
+    "archived",
+    "personal bests",
+    "pb"
    ],
    "file": "pages/stats-and-overlay.md",
    "summary": "You don't need to write anything down while you play. The tracker reports your starter, your lead Pokemon and its level, your badges, your location, the trainers you beat and how the run ended. The app turns this into one record per attempt.",
@@ -386,6 +388,11 @@
     {
      "id": "stream-recap",
      "title": "Stream recap",
+     "level": 3
+    },
+    {
+     "id": "personal-bests-card",
+     "title": "Personal bests card",
      "level": 3
     },
     {

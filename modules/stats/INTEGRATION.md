@@ -76,6 +76,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 | `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `pace=1` (the Pace line; off by default), `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card) |
 | `GET /api/current` | `current()` below |
 | `GET /api/session` | `compute.stream_session()`: the latest stretch of play (no break over 2 hours), for the Stream recap card; `null` with no attempts |
+| `GET /api/pbcard` | `compute.pb_card()`: the Personal bests card (`?show=pb`) for the game and mode the overlay follows (`compute.pick_run`), or `?game=` (`&ruleset=`); `?tag=` keeps only attempts with that tag (`compute.has_tag`). 400 for a value over 60 characters or a ruleset without a game |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/achievements` | `achievements()` below |
 | `GET /api/replay?id=` | `replay()` below; no id: the latest attempt; 404 for an unknown id |
@@ -288,6 +289,15 @@ last break over 2 hours (`STREAM_GAP`), every game: attempts, deaths (wins, if a
 played, the best run, `pbs_between` and `firsts_between` over the stream, the two trainers that ended the most runs and
 a Progress strip of the stream's attempts in its most played game and mode (new bests against every attempt before).
 "This stream" while it's live, "Last stream" with the date and times after a 2-hour break.
+`?show=pb` shows the Personal bests card instead (`/api/pbcard`, `compute.pb_card`; `&tag=`, `&game=`, `&ruleset=`
+are passed on): the furthest and longest run, fastest win, fastest to each badge (`records()`), attempts, deaths or
+wins, the day streak and attempts since the best. Records the run going now set by beating an earlier one (or that a
+run over less than `PB_RECENT` = 5 minutes ago set) carry `new` and are gold with NEW; when one first shows up the
+page pops a "New PB!" banner (the celebration's look) for `?cheer=` seconds and flashes the card (`cheer=show` keeps
+it, made up and marked Preview with none). `newPbs` names the furthest run first (`PB_NEW_ORDER`) and leaves out most
+badges, highest level and most trainers when the furthest run is among them. A card only (`layout=bar` is ignored);
+`fitCard` keeps it in 560 x 440 by leaving out, in turn, the first of 16 badge times (the latest 8 stay), the splits'
+caption, Fastest win, the banner's chips, its "was" line and the Longest row.
 
 ## CLI
 

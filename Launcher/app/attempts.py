@@ -653,17 +653,18 @@ def tag_counts(rows):
 def tags_info(rec_id=None, limit=10):
     """For the Play tab's and the Run over card's tag pickers: the attempt's tags (none for no or an unknown id), the
     tags you use most (every current attempt) and the starter suggestions you haven't used yet, together at most
-    `limit` to offer: {tags, offer, max, perRun}."""
+    `limit` to offer, and every tag in use with its count (the overlay builder's PB card picker):
+    {tags, offer, used, max, perRun}."""
     db = load()
     rec = db["attempts"].get(rec_id) if rec_id else None
     mine = tag_list(rec.get("tags")) if rec else []
     have = {_fold(t) for t in mine}
     offer = []
-    for name in [c["name"] for c in tag_counts([r for r in db["attempts"].values() if not r.get("archived")])] + \
-            list(TAG_SUGGESTIONS):
+    used = tag_counts([r for r in db["attempts"].values() if not r.get("archived")])
+    for name in [c["name"] for c in used] + list(TAG_SUGGESTIONS):
         if _fold(name) not in have and _fold(name) not in {_fold(o) for o in offer}:
             offer.append(name)
-    return {"tags": mine, "offer": offer[:limit], "max": TAG_MAX, "perRun": TAGS_MAX}
+    return {"tags": mine, "offer": offer[:limit], "used": used, "max": TAG_MAX, "perRun": TAGS_MAX}
 
 
 def previous_notes(rec_id):
