@@ -3,7 +3,7 @@ Import), holding an "Ironmon" scene with:
   - the game: a Window Capture of BizHawk (matched by EmuHawk.exe, so a new game or a new attempt keeps working),
     which shows the tracker beside the game;
   - the stream overlay card (a Browser Source on modules/stats' overlay, which stream mode starts);
-  - Text sources reading the counters stream mode keeps (attempt, deaths, best, up next, a big win), off at first:
+  - Text sources reading the counters stream mode keeps (attempt, deaths, best, up next, a big win, pace), off at first:
     tick them on;
   - the Stream recap card (the overlay's ?show=stream: the latest stretch of play), hidden in the middle of the screen
     for an ending scene: tick it on when you wrap up.
@@ -19,13 +19,14 @@ from . import core
 CANVAS = (1920, 1080)
 # The card's Browser Source. 240 tall cut off its footer once the HP row (or Up next, or a New PB line) showed:
 # the card is about 260 tall in a run with HP and Up next, and up to about 340 with a New PB and an achievement line.
-# The Progress strip (2026-12-14) adds about 80: up to about 420 with every line showing.
+# The Progress strip (2026-12-14) adds about 80: up to about 420 with every line showing. A Pace line (?pace=1,
+# 2026-12-15) doesn't grow it: the overlay's fitCard leaves Where out first, and Pace itself last.
 CARD = (560, 440)
 FILE_NAME = "Ironmon OBS scene.json"
 # What the Stats tab's overlay builder picked (2026-12-14), as the overlay's own query: only these pass, each name once,
 # and layout never does (the scene's source is the card).
-_OPTION = re.compile(r"bg=transparent|next=0|progress=(?:0|badges|level)|scale=(?:0\.75|1\.25|1\.5|2)|recap=(?:0|10|40|60)"
-                     r"|cheer=(?:0|8|20|30)")
+_OPTION = re.compile(r"bg=transparent|next=0|pace=1|progress=(?:0|badges|level)|scale=(?:0\.75|1\.25|1\.5|2)"
+                     r"|recap=(?:0|10|40|60)|cheer=(?:0|8|20|30)")
 
 
 def _esc(s):
@@ -113,7 +114,7 @@ def write_scene(query=None):
     builder picked (card_query); None keeps the plain ?bg=transparent card."""
     from . import stream
     st = stream.status()
-    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer") if k in st["files"]}
+    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer", "pace") if k in st["files"]}
     if query is None:
         d = collection(st["urls"]["card"], files)
     else:

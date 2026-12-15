@@ -484,6 +484,235 @@ def milestone(rows, run):
             "won": rec["won"] if rec else 1, "lost": rec["lost"] if rec else 0}
 
 
+# ---------------------------------------------------------------- what ends my runs
+INSIGHT_WINDOW = 10     # the latest attempts that are over, counted as "recent" (and the ones before as "earlier")
+INSIGHT_TIMELINE = 20   # attempts the trend strip draws (the latest that are over)
+INSIGHT_TOP = 6         # killers listed per kind
+TIP_MIN = 3             # times something has to have happened before a tip names it
+TIPS_SHOWN = 4
+OUTLEVELLED = 5         # levels the Pokemon that ended a run is above your lead for it to count as out-levelled
+LEVEL_GAP_TIP = 3       # average levels a killer is above your lead before a tip mentions arriving higher
+_WILD = "wild pokemon"
+SITUATIONS = (("boss", "Big fights"), ("trainer", "Other trainers"), ("wild", "Wild Pokemon"),
+              ("early", "Before badge 1"), ("outlevelled", f"Out-levelled {OUTLEVELLED}+"))
+
+
+def mon_level(mon):
+    """The level in a killer's "Makuhita (Lv 24)", or None."""
+    m = re.search(r"\(Lv\.? ?(\d+)\)\s*$", mon or "") if isinstance(mon, str) else None
+    return int(m.group(1)) if m else None
+
+
+def _death_kind(r, known):
+    """What a death was: "boss" (a gym leader, rival, Elite Four member or champion, as bosses() decides), "trainer"
+    (any other trainer), "wild", or None when the log doesn't say."""
+    t = r.get("killerTrainer")
+    t = t.strip() if isinstance(t, str) else ""
+    if fold(t) == _WILD or (not t and fold(r.get("cause") or "") == _WILD):
+        return "wild"
+    if not t:
+        return None
+    tracked = r.get("killerGroup") in BOSS_GROUPS and "killerTrainer" not in (r.get("edits") or {})
+    return "boss" if tracked or _boss_group(t, known) else "trainer"
+
+
+def _plural(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def death_insights(rows, window=INSIGHT_WINDOW):
+    """What ends my runs (the Stats tab's panel): for one game's attempts (one game and mode is what the panel shows),
+    the trainers, Pokemon and situations that end runs, how the latest `window` attempts that are over compare with the
+    `window` before them, the latest INSIGHT_TIMELINE as a strip, and a few tips that only restate what the log shows.
+
+    {"deaths", "over" (died, won or reset), "window": {"recent", "earlier"} (attempts in each),
+     "trainers" / "pokemon": [{"name", "count", "share", "recent", "earlier", "kind", "group", "lead", "foe"}],
+     "situations": [{"id", "label", "count", "of", "recent", "recentOf", "earlier", "earlierOf"}],
+     "causes": [{"name", "count"}] (the causes picked by hand), "untagged" (deaths with none),
+     "timeline": [{"id", "n", "status", "badges", "kind", "killer", "mon"}], oldest first,
+     "tips": [{"id", "text", "tone": "warn" | "good" | "info", "ended" (a name for the Attempt log's Ended by filter),
+               "place" (a location, for its search)}]}
+
+    recent / earlier count deaths among the latest `window` attempts that are over and the `window` before them. lead /
+    foe: the average level of your lead and of the Pokemon that ended those runs, where the log has both. Names count
+    the same in any case or accents (fold); a killer's "(Lv N)" is left off. A tip needs TIP_MIN of a thing; at most
+    TIPS_SHOWN. None for rows from several games (killers differ by game) or with no attempt over yet."""
+    if len({r.get("game") for r in rows}) != 1:
+        return None
+    over = [r for r in chrono(rows) if r.get("status") in FINISHED]
+    if not over:
+        return None
+    known = {}
+    for r in rows:
+        for m in r.get("milestones") or []:
+            if isinstance(m, dict) and m.get("name") and m.get("group") in BOSS_GROUPS:
+                known.setdefault(fold(m["name"]), m["group"])
+    recent_runs, earlier_runs = over[-window:], over[-2 * window:-window] if len(over) > window else []
+    recent_ids, earlier_ids = {id(r) for r in recent_runs}, {id(r) for r in earlier_runs}
+    died = [r for r in over if r.get("status") == "Died"]
+    kind = {id(r): _death_kind(r, known) for r in died}
+
+    def gap(r):
+        a, b = r.get("level"), mon_level(r.get("killerMon"))
+        return (a, b) if isinstance(a, int) and a > 0 and b else None
+
+    def tally(key):
+        groups = {}
+        for r in died:
+            v = key(r)
+            if isinstance(v, str) and v.strip():
+                groups.setdefault(fold(v), []).append((v.strip(), r))
+        out = []
+        for g in groups.values():
+            rs = [r for _, r in g]
+            lv = [x for x in map(gap, rs) if x]
+            kinds = [kind[id(r)] for r in rs if kind[id(r)]]
+            name = _spelling([v for v, _ in g])
+            k = max(sorted(set(kinds)), key=kinds.count) if kinds else None
+            out.append({"name": name, "count": len(rs), "share": round(len(rs) / len(died), 4),
+                        "recent": sum(id(r) in recent_ids for r in rs), "earlier": sum(id(r) in earlier_ids for r in rs),
+                        "kind": k, "group": (next((r["killerGroup"] for r in rs if r.get("killerGroup") in BOSS_GROUPS),
+                                                  None) or _boss_group(name, known)) if k == "boss" else None,
+                        "lead": round(sum(a for a, _ in lv) / len(lv), 1) if lv else None,
+                        "foe": round(sum(b for _, b in lv) / len(lv), 1) if lv else None, "_rows": rs})
+        out.sort(key=lambda x: (-x["count"], -x["recent"], x["name"].lower()))
+        return out
+
+    trainers = tally(lambda r: r.get("killerTrainer") if fold(r.get("killerTrainer") or "") != _WILD else None)
+    pokemon = tally(lambda r: _strip_level(r.get("killerMon")))
+
+    def is_sit(r, sid):
+        if sid in ("boss", "trainer", "wild"):
+            return kind[id(r)] == sid
+        if sid == "early":
+            return not (r.get("badges") or 0)
+        g = gap(r)
+        return bool(g) and g[1] - g[0] >= OUTLEVELLED
+
+    def among(rs, sid):
+        pool = [r for r in rs if r.get("status") == "Died" and (sid != "outlevelled" or gap(r))]
+        return sum(is_sit(r, sid) for r in pool), len(pool)
+
+    situations = []
+    for sid, label in SITUATIONS:
+        c, of = among(died, sid)
+        rc, rof = among(recent_runs, sid)
+        ec, eof = among(earlier_runs, sid)
+        situations.append({"id": sid, "label": label, "count": c, "of": of, "recent": rc, "recentOf": rof,
+                           "earlier": ec, "earlierOf": eof})
+    picked = [r.get("cause") for r in died if r.get("cause") and fold(r["cause"]) != _WILD]
+    untagged = sum(1 for r in died if not r.get("cause"))
+    causes = _count(picked)
+
+    timeline = []
+    for r in over[-INSIGHT_TIMELINE:]:
+        k = kind.get(id(r))
+        t, mon = r.get("killerTrainer"), _strip_level(r.get("killerMon"))
+        timeline.append({"id": r.get("id"), "n": r.get("n"), "status": r.get("status"), "badges": r.get("badges") or 0,
+                         "kind": k, "killer": (t if t and k != "wild" else ("Wild " + mon if mon else t)) or mon or None,
+                         "mon": mon or None})
+
+    tips = _death_tips(died, recent_runs, earlier_runs, trainers, pokemon, situations, causes, untagged,
+                       bosses(rows), gap)
+    for x in trainers + pokemon:
+        x.pop("_rows")
+    return {"deaths": len(died), "over": len(over), "window": {"recent": len(recent_runs), "earlier": len(earlier_runs)},
+            "trainers": trainers[:INSIGHT_TOP], "pokemon": pokemon[:INSIGHT_TOP], "situations": situations,
+            "causes": causes, "untagged": untagged, "timeline": timeline, "tips": tips}
+
+
+def _death_tips(died, recent, earlier, trainers, pokemon, situations, causes, untagged, record, gap):
+    """death_insights' tips: short lines built only from counts and levels in the log, most pressing first."""
+    tips, used = [], set()
+    w, we = len(recent), len(earlier)
+    rec_ids = {id(r) for r in recent}
+    last = f"your last {w} runs"
+
+    def add(tid, text, tone="warn", ended=None, place=None):
+        if len(tips) < TIPS_SHOWN:
+            tips.append({"id": tid, "text": text, "tone": tone, "ended": ended, "place": place})
+        if ended:
+            used.add(fold(ended))
+
+    def covered(rs):
+        """The same deaths told again by their Pokemon or their place would only repeat a tip: skip those names."""
+        for key in (lambda r: _strip_level(r.get("killerMon")), lambda r: r.get("location")):
+            used.update(fold(x["name"]) for x in _count(map(key, rs)) if x["count"] * 2 >= len(rs))
+
+    # 1. the trainer ending the most of your latest runs, with your record and the levels at those deaths
+    t = max(trainers, key=lambda x: (x["recent"], x["count"]), default=None)
+    if t and t["recent"] >= TIP_MIN:
+        text = f"{t['recent']} of {last} ended at {t['name']}."
+        b = next((b for b in record if fold(b["name"]) == fold(t["name"])), None)
+        if b:
+            text += f" Your record against them: {b['won']}–{b['lost']}."
+        mine = [r for r in t["_rows"] if id(r) in rec_ids]
+        mons = _count(_strip_level(r.get("killerMon")) for r in mine)
+        if t["lead"] is not None and t["foe"] - t["lead"] >= LEVEL_GAP_TIP:
+            text += (f" At those deaths your lead averaged Lv {t['lead']:g} and theirs Lv {t['foe']:g}:"
+                     " consider arriving a few levels higher.")
+        elif mons and mons[0]["count"] >= 2:
+            text += f" {mons[0]['name']} landed the final hit in {mons[0]['count']} of them."
+        covered(mine)
+        add("trainer", text, ended=t["name"])
+    # 2. a Pokemon ending several of your latest runs (wild or from different trainers)
+    p = max((x for x in pokemon if fold(x["name"]) not in used), key=lambda x: (x["recent"], x["count"]), default=None)
+    if p and p["recent"] >= TIP_MIN:
+        rs = [r for r in p["_rows"] if id(r) in rec_ids]
+        wild = sum(1 for r in rs if fold(r.get("killerTrainer") or r.get("cause") or "") == _WILD)
+        who = len({fold(r.get("killerTrainer")) for r in rs if r.get("killerTrainer") and
+                   fold(r["killerTrainer"]) != _WILD})
+        src = "all wild" if wild == len(rs) else ", ".join(
+            x for x in ((f"{wild} wild" if wild else ""), (f"from {_plural(who, 'trainer')}" if who else "")) if x)
+        text = f"{p['name']} ended {p['recent']} of {last}" + (f" ({src})." if src else ".")
+        if p["lead"] is not None and p["foe"] - p["lead"] >= LEVEL_GAP_TIP:
+            text += f" It averaged Lv {p['foe']:g} against your lead's Lv {p['lead']:g}."
+        locs = _count(r.get("location") for r in rs)
+        if locs and locs[0]["count"] >= 2:
+            c = locs[0]["count"]
+            text += f" {f'All {c}' if c == len(rs) else f'{c} of them'} at {locs[0]['name']}."
+        covered(rs)
+        add("pokemon", text, ended=p["name"])
+    sit = {s["id"]: s for s in situations}
+    # 3. runs ending before the first badge
+    e = sit["early"]
+    if e["recent"] >= TIP_MIN and e["recent"] * 10 >= w * 4:
+        text = f"{e['recent']} of {last} ended before the first badge"
+        text += f" (against {e['earlier']} of the {we} before)." if we >= 5 else "."
+        locs = _count(r.get("location") for r in recent if r.get("status") == "Died" and not (r.get("badges") or 0))
+        if locs and locs[0]["count"] >= 2:
+            text += f" {locs[0]['count']} of them at {locs[0]['name']}."
+            used.add(fold(locs[0]["name"]))
+        add("early", text)
+    # 4. something that used to end runs and has stopped
+    if we >= 5:
+        gone = [x for x in trainers + pokemon if x["earlier"] >= TIP_MIN and x["recent"] <= 1 and fold(x["name"]) not in used]
+        g = max(gone, key=lambda x: x["earlier"] - x["recent"], default=None)
+        if g:
+            add("better", f"{g['name']} ended {g['earlier']} of the {we} runs before your last {w}; since then, "
+                          f"{'none' if not g['recent'] else 'only 1'}.", tone="good", ended=g["name"])
+    # 5. out-levelled at most deaths
+    o = sit["outlevelled"]
+    if o["count"] >= TIP_MIN and o["of"] >= 5 and o["count"] * 2 >= o["of"]:
+        add("outlevelled", f"In {o['count']} of the {o['of']} deaths with both levels logged, the Pokemon that ended the "
+                           f"run was {OUTLEVELLED} or more levels above your lead.")
+    # 6. a place where several of the latest runs ended
+    locs = _count(r.get("location") for r in recent if r.get("status") == "Died")
+    loc = next((x for x in locs if fold(x["name"]) not in used), None)
+    if loc and loc["count"] >= TIP_MIN:
+        add("place", f"{loc['count']} of {last} ended at {loc['name']}.", place=loc["name"])
+    # 7. the causes you pick: too few to tell, or one that stands out
+    if len(died) >= 5 and untagged * 2 >= len(died):
+        add("untagged", f"{untagged} of your {len(died)} deaths have no cause picked. Pick one with Edit in the "
+                        "Attempt log to see what went wrong, not just who.", tone="info")
+    elif causes and causes[0]["count"] >= TIP_MIN and causes[0]["count"] * 10 >= len(
+            [r for r in died if r.get("cause") and fold(r["cause"]) != _WILD]) * 4:
+        n = len([r for r in died if r.get("cause") and fold(r["cause"]) != _WILD])
+        add("cause", f"You picked {causes[0]['name']} for {causes[0]['count']} of the {n} deaths you gave a cause.",
+            tone="info", ended=causes[0]["name"])
+    return tips
+
+
 # ---------------------------------------------------------------- the summary
 def personal_bests(rows):
     """Attempts that pushed the record further, oldest first (attempts with no progress at all are skipped)."""
@@ -581,6 +810,7 @@ def summarize(rows, now=None):
         "funnel": steps,
         "wall": wall(steps),
         "bosses": bosses(rows),
+        "insights": death_insights(rows),
         "form": form(rows),
         "progress": progress(rows),
         "perDay": _count((_day(r["started"]).isoformat() for r in rows if r.get("started")), n=10_000),

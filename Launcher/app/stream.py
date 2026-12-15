@@ -3,8 +3,9 @@
 On: the stream overlay starts (modules/stats' OverlayServer, a Browser Source), the launcher's page hides personal
 folder paths (C:\\Users\\<name>\\... becomes ~\\...), and plain-text counters are kept up to date for OBS Text
 sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt, next.txt (the run's next big fight and your
-record against it, empty with no run going) and cheer.txt (the overlay's celebration of a big win as one line for
-CHEER_SECONDS after it, empty the rest of the time). Stays on across restarts until turned off.
+record against it, empty with no run going), cheer.txt (the overlay's celebration of a big win as one line for
+CHEER_SECONDS after it, empty the rest of the time) and pace.txt (the run's latest badge against your fastest to it,
+empty with no run going or no time to compare). Stays on across restarts until turned off.
 """
 import json
 import os
@@ -15,7 +16,7 @@ from . import core, statslink
 
 STORE = os.path.join(core.DATA, "stream.json")
 FOLDER = os.path.join(core.DATA, "stream")
-FILES = ("attempt", "deaths", "best", "run", "next", "cheer")
+FILES = ("attempt", "deaths", "best", "run", "next", "cheer", "pace")
 # cheer.txt holds the celebration this long after the win: a little longer than the overlay's 12 seconds, as the files
 # are rewritten every few seconds (host.every_few_seconds), so it shows for about as long as the card's
 CHEER_SECONDS = 20
@@ -109,6 +110,35 @@ def cheer(m, now=None):
     return f"{head} {extra[0].upper()}{extra[1:]}" if extra else head
 
 
+def _clock(s):
+    s = max(0, int(round(s or 0)))
+    return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}"
+
+
+def _gap(s):
+    s = abs(int(round(s)))
+    return _clock(s) if s >= 3600 else f"{s // 60}:{s % 60:02d}"
+
+
+def pace_line(p):
+    """The overlay's Pace line (compute.pace) for an OBS Text source: "Pace: 8:30 ahead at badge 2 (0:30:20, best
+    0:38:50) - badge 3 to beat: 1:03:23", "Pace: badge 1 to beat: 0:20:00", or "" with nothing to compare. In-game
+    time, like the tracker's clock. Plain ASCII, like up_next."""
+    if not isinstance(p, dict):
+        return ""
+    nxt = p.get("next") if isinstance(p.get("next"), dict) else None
+    to_beat = f"badge {nxt['badge']} to beat: {_clock(nxt['best'])}" if nxt and nxt.get("best") else ""
+    now = ""
+    if p.get("badge") and p.get("best") is not None and p.get("time") is not None:
+        d = p.get("delta") or 0
+        state = f"{_gap(d)} ahead" if d < 0 else f"{_gap(d)} behind" if d > 0 else "dead even"
+        now = f"{state} at badge {p['badge']} ({_clock(p['time'])}, best {_clock(p['best'])})"
+    elif p.get("badge") and p.get("time"):
+        now = f"badge {p['badge']} at {_clock(p['time'])}"
+    line = " - ".join(x for x in (now, to_beat) if x)
+    return f"Pace: {line}" if line else ""
+
+
 def counters(cur):
     run = (cur or {}).get("run") or {}
     best = (cur or {}).get("best") or {}
@@ -128,6 +158,7 @@ def counters(cur):
         "next": up_next((cur or {}).get("nextBoss")) if run.get("status") == "Running" else "",
         "cheer": cheer((cur or {}).get("milestone"), (cur or {}).get("generated")) if run.get("status") == "Running"
         else "",
+        "pace": pace_line((cur or {}).get("pace")) if run.get("status") == "Running" else "",
     }
 
 

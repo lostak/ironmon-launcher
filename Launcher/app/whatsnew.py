@@ -8,6 +8,18 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-ends-pace-overlay", "title": "New since you last played", "items": [
+        {"title": "What ends my runs",
+         "text": "A new panel on the Stats tab shows the trainers, Pokemon and situations (big fights, wild Pokemon, "
+                 "before the first badge, out-levelled) that end your runs in each game and mode, how many of your "
+                 "last 10 they ended, your last 20 attempts as a strip, and a few tips taken straight from your log, "
+                 "like \"4 of your last 10 runs ended at Leader Brawly\". Click a name to see those runs.",
+         "tab": "stats"},
+        {"title": "Pace on stream",
+         "text": "Turn on Pace in the Stream overlay panel and the overlay shows how far ahead or behind your fastest "
+                 "time to each badge you are. Stream mode also writes it to pace.txt for an OBS Text source.",
+         "tab": "stats"},
+    ]},
     {"id": "2026-12-14-badge-splits", "title": "New since you last played", "items": [
         {"title": "Fastest to each badge",
          "text": "Personal bests on the Stats tab now keeps your quickest in-game time to every badge for each game "
