@@ -194,7 +194,7 @@ class Layout(unittest.TestCase):
 
     def test_clicks_open_the_log_or_the_run_card(self):
         fn = between(page(), '$("sEnds").onclick=', "\n// Runs:")
-        self.assertIn('logS={q,status:"Died",ended:b.dataset.ended||"",starter:""}', fn)
+        self.assertIn('logS={q,status:"Died",ended:b.dataset.ended||"",starter:"",tag:""}', fn)
         self.assertIn('const q=b.dataset.place?`"${b.dataset.place}"`:"";', fn)    # the words together
         self.assertIn("openCard(k.dataset.card)", fn)
         self.assertIn("logF=endsProfile?{profile:endsProfile}:{};", fn)

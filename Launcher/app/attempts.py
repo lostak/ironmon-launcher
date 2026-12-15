@@ -447,13 +447,56 @@ def record_roll(pid, n, seed):
 
 
 # ---------------------------------------------------------------- edits from the UI
-EDITABLE = {"cause", "notes", "starter", "level", "badges", "killerTrainer", "killerMon", "furthest", "status", "location"}
+EDITABLE = {"cause", "notes", "starter", "level", "badges", "killerTrainer", "killerMon", "furthest", "status", "location",
+            "tags"}
 STATUSES = ("Died", "Won", "Reset", "Running")
 FIELD_NAMES = {"cause": "Cause", "notes": "Notes", "starter": "Starter", "level": "Level", "badges": "Badges",
                "killerTrainer": "Killed by (trainer)", "killerMon": "Killed by (Pokemon)", "furthest": "Furthest",
-               "status": "Result", "location": "Location"}
+               "status": "Result", "location": "Location", "tags": "Tags"}
 TEXT_MAX = {"notes": 5000}  # characters; every other text field: TEXT_MAX_SHORT
 TEXT_MAX_SHORT = 120
+
+
+# Tags: your own labels on an attempt ("race", "seed of the week", "practice"), to find and count them together on the
+# Log tab. Kept on the record like notes and cause (never automatic), each at most TAG_MAX characters, TAGS_MAX a run.
+TAG_MAX = 24
+TAGS_MAX = 8
+TAG_SUGGESTIONS = ("practice", "on stream", "race", "seed of the week", "new strat")
+
+
+def tag_list(v):
+    """An attempt's tags as stored, tolerant of a hand-edited log: a list of non-empty strings, else []."""
+    if not isinstance(v, list):
+        return []
+    return [t for t in v if isinstance(t, str) and t.strip()]
+
+
+def clean_tags(v):
+    """The tags typed in the Edit dialog or sent by the page: a list, or one string split at commas. Each is tidied
+    (spaces squeezed, a leading # dropped) and kept once, whatever its case ("Race" and "race" are one tag; the first
+    spelling stays). Raises ValueError with a message for the player for too many or too long a tag."""
+    if v is None:
+        return []
+    if isinstance(v, str):
+        v = v.split(",")
+    if not isinstance(v, (list, tuple)):
+        raise ValueError("Tags must be text.")
+    out, seen = [], set()
+    for t in v:
+        if not isinstance(t, (str, int, float)) or isinstance(t, bool):
+            raise ValueError("Tags must be text.")
+        t = " ".join(str(t).replace(",", " ").split()).lstrip("#").strip()
+        if not t:
+            continue
+        if len(t) > TAG_MAX:
+            raise ValueError(f"The tag \"{t[:TAG_MAX]}…\" is too long ({len(t)} characters; at most {TAG_MAX}).")
+        if _fold(t) in seen:
+            continue
+        seen.add(_fold(t))
+        out.append(t)
+    if len(out) > TAGS_MAX:
+        raise ValueError(f"That's {len(out)} tags; an attempt can have at most {TAGS_MAX}.")
+    return out
 
 
 def max_badges(game):
@@ -473,7 +516,9 @@ def clean_fields(fields, game=None):
         if k not in EDITABLE:
             continue
         name = FIELD_NAMES[k]
-        if v is None or (isinstance(v, str) and not v.strip()):
+        if k == "tags":
+            out[k] = clean_tags(v)
+        elif v is None or (isinstance(v, str) and not v.strip()):
             out[k] = ""
         elif k == "status":
             match = [s for s in STATUSES if s.lower() == str(v).strip().lower()]
@@ -511,6 +556,7 @@ def view(rec):
     out.update(rec.get("edits") or {})
     out["cause"] = rec.get("cause", "")
     out["notes"] = rec.get("notes", "")
+    out["tags"] = tag_list(rec.get("tags"))
     out["gameName"] = (catalog.GAME.get(rec.get("game")) or {}).get("name") or str(rec.get("game") or "Unknown")
     out["rulesetName"] = (catalog.RULESET_INFO.get(rec.get("ruleset")) or (str(rec.get("ruleset") or "Unknown"),))[0]
     out["runName"] = run_name(rec)
@@ -563,6 +609,63 @@ def add_note(rec_id, text):
         return view(rec)
 
 
+def retag(rec_id, add=None, remove=None):
+    """Adds the tag `add` to an attempt and/or takes `remove` off it (any case), for the Play tab's quick tags while a
+    run is going. Returns the record as shown, None for an unknown attempt; raises ValueError (a message for the
+    player) for a bad tag or one too many, before anything is changed."""
+    with _lock:
+        db = load()
+        rec = db["attempts"].get(rec_id)
+        if not rec:
+            return None
+        tags = tag_list(rec.get("tags"))
+        if remove not in (None, ""):
+            gone = _fold(" ".join(str(remove).split()).lstrip("#"))
+            tags = [t for t in tags if _fold(t) != gone]
+        if add not in (None, ""):
+            new = clean_tags([add])
+            if not new:
+                raise ValueError("Type a tag first.")
+            tags = clean_tags(tags + new)
+        if tags:
+            rec["tags"] = tags
+        else:
+            rec.pop("tags", None)
+        save(db)
+        return view(rec)
+
+
+def tag_counts(rows):
+    """The tags on these attempts with how many each is on, most used first: [{name, count}]. Two spellings of one
+    tag ("Race", "race") count as one, under the spelling used most recently."""
+    counts, names, last = {}, {}, {}
+    for r in rows:
+        for t in tag_list(r.get("tags")):
+            k = _fold(t)
+            counts[k] = counts.get(k, 0) + 1
+            when = r.get("started") or 0
+            if k not in names or when >= last[k]:
+                names[k], last[k] = t, when
+    order = sorted(counts.items(), key=lambda kv: (-kv[1], names[kv[0]].casefold()))
+    return [{"name": names[k], "count": n} for k, n in order]
+
+
+def tags_info(rec_id=None, limit=10):
+    """For the Play tab's and the Run over card's tag pickers: the attempt's tags (none for no or an unknown id), the
+    tags you use most (every current attempt) and the starter suggestions you haven't used yet, together at most
+    `limit` to offer: {tags, offer, max, perRun}."""
+    db = load()
+    rec = db["attempts"].get(rec_id) if rec_id else None
+    mine = tag_list(rec.get("tags")) if rec else []
+    have = {_fold(t) for t in mine}
+    offer = []
+    for name in [c["name"] for c in tag_counts([r for r in db["attempts"].values() if not r.get("archived")])] + \
+            list(TAG_SUGGESTIONS):
+        if _fold(name) not in have and _fold(name) not in {_fold(o) for o in offer}:
+            offer.append(name)
+    return {"tags": mine, "offer": offer[:limit], "max": TAG_MAX, "perRun": TAGS_MAX}
+
+
 def previous_notes(rec_id):
     """The notes of the latest earlier attempt of the same run that has any, for the next attempt to see ("Last time:
     Brock's Geodude has Rock Tomb"). {id, n, notes} or None."""
@@ -611,7 +714,12 @@ def update(rec_id, fields):
         if not isinstance(edits, dict):
             edits = rec["edits"] = {}
         for k, v in clean.items():
-            if k in ("cause", "notes"):
+            if k == "tags":
+                if v:
+                    rec["tags"] = v
+                else:
+                    rec.pop("tags", None)
+            elif k in ("cause", "notes"):
                 rec[k] = v
             elif v == "":
                 edits.pop(k, None)
@@ -793,7 +901,7 @@ def safe_views(db, archived=False):
 # What the Log tab's search box looks through: who you started with and ended on, who and what ended the run, where,
 # your notes and cause, the seed, the run's name, and the bosses beaten on the way (milestones)
 SEARCH_FIELDS = ("starter", "lead", "furthest", "location", "killerTrainer", "killerMon", "cause", "notes", "seed",
-                 "runName", "gameName", "rulesetName", "status")
+                 "runName", "gameName", "rulesetName", "status")  # and the attempt's tags
 SEARCH_MAX = 100
 
 
@@ -805,6 +913,7 @@ def _fold(text):
 
 def _haystack(r):
     parts = [r.get(k) for k in SEARCH_FIELDS]
+    parts += tag_list(r.get("tags"))
     parts += [m.get("name") for m in (r.get("milestones") if isinstance(r.get("milestones"), list) else [])
               if isinstance(m, dict)]
     return _fold(" | ".join(str(p) for p in parts if p not in (None, "")))
@@ -846,6 +955,13 @@ def started_with(r, name):
     return isinstance(got, str) and _fold(got).strip() == _fold(name).strip()
 
 
+def has_tag(r, name):
+    """True when the attempt carries the tag name, the whole tag (any case or accents, a leading # ignored): "race"
+    is not "race practice". The Log tab's tag chips and the tags on each attempt filter with this when clicked."""
+    want = _fold(" ".join(str(name or "").split()).lstrip("#")).strip()
+    return bool(want) and any(_fold(t).strip() == want for t in tag_list(r.get("tags")))
+
+
 def group(r):
     """What the attempt is listed and counted under: its profile ("emerald-kaizo", a run's "emerald-kaizo@r4k2q"), or
     for a Custom attempt the setup it was made with ("emerald-custom:<setup id>"), so two Custom setups never mix.
@@ -856,11 +972,12 @@ def group(r):
     return r.get("profile")
 
 
-def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None, starter=None):
+def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None, q=None, ended=None, starter=None,
+             tag=None):
     """The Log tab's filters (also used by the CSV export, so it saves what the tab shows). profile: a run's profile or
     a Custom setup's group (see group); status: Died, Won, Reset or Running; q: the search box (see matches); ended:
-    what ended the run (see ended_by); starter: the starter picked (see started_with). Raises ValueError for a bad
-    value."""
+    what ended the run (see ended_by); starter: the starter picked (see started_with); tag: one of your tags (see
+    has_tag). Raises ValueError for a bad value."""
     if profile:
         rows = [r for r in rows if r.get("profile") == profile or group(r) == profile]
     if gen:
@@ -878,7 +995,7 @@ def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None,
         if not match:
             raise ValueError(f"status must be one of: {', '.join(STATUSES)}.")
         rows = [r for r in rows if r.get("status") == match[0]]
-    for name, text in (("Search", q), ("ended", ended), ("starter", starter)):
+    for name, text in (("Search", q), ("ended", ended), ("starter", starter), ("tag", tag)):
         if text and len(str(text)) > SEARCH_MAX:
             raise ValueError(f"{name} is too long (at most {SEARCH_MAX} characters).")
     if q and str(q).strip():
@@ -887,6 +1004,8 @@ def filtered(rows, game=None, ruleset=None, gen=None, profile=None, status=None,
         rows = [r for r in rows if ended_by(r, str(ended))]
     if starter and str(starter).strip():
         rows = [r for r in rows if started_with(r, str(starter))]
+    if tag and str(tag).strip():
+        rows = [r for r in rows if has_tag(r, str(tag))]
     return list(rows)
 
 
@@ -901,13 +1020,15 @@ def archived_count(db=None, game=None, ruleset=None, gen=None, profile=None):
 
 
 def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, status=None, q=None, ended=None,
-            starter=None):
+            starter=None, tag=None):
     """profile: only one run's attempts ('emerald-kaizo' = the main run, 'emerald-kaizo@r4k2q' = an extra run).
-    status, q, ended and starter narrow it further (filtered); the chips' counts and the archive count ignore them."""
+    status, q, ended, starter and tag narrow it further (filtered); the chips' counts and the archive count ignore
+    them. tags: the tags on the attempts of the picked game, mode or run (the Log tab's tag chips); allTags: every tag
+    you've used, for the Edit dialog's suggestions."""
     db = ingest()
     live = safe_views(db)  # each record is viewed once (REVIEW #12)
     base = filtered(safe_views(db, True) if archived else live, game, ruleset, gen, profile)
-    rows = filtered(base, status=status, q=q, ended=ended, starter=starter)
+    rows = filtered(base, status=status, q=q, ended=ended, starter=starter, tag=tag)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
     combos = {}
     for r in live:  # a chip per run, and per setup for Custom (each setup's name on its own chip)
@@ -917,21 +1038,23 @@ def summary(game=None, ruleset=None, gen=None, archived=False, profile=None, sta
         c["count"] += 1
     n_archived = archived_count(db)
     return {"rows": rows, "total": len(base), "stats": stats(rows), "causes": CAUSES, "archivedCount": n_archived,
-            "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db)}
+            "combos": sorted(combos.values(), key=lambda c: -c["count"]), "recovered": recovered_notice(db),
+            "tags": tag_counts(base), "allTags": tag_counts(live), "tagSuggestions": list(TAG_SUGGESTIONS),
+            "tagMax": TAG_MAX, "tagsMax": TAGS_MAX}
 
 
 # The export's columns, oldest first so a spreadsheet built on an older export still lines up; new ones go at the end
 CSV_COLUMNS = ["gameName", "rulesetName", "n", "status", "started", "ended", "playtime", "starter", "lead", "level",
                "badges", "furthest", "location", "killerTrainer", "killerMon", "cause", "trainers", "seed", "notes",
-               "runName", "milestones", "playtimeText", "id"]
+               "runName", "milestones", "playtimeText", "id", "tags"]
 
 
 def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None,
-               starter=None):
+               starter=None, tag=None):
     """The attempts as CSV, oldest first, with the same filters as the Log tab (summary): no filter = every current
     attempt; archived=True = the archived ones. Raises ValueError for a bad filter value."""
     db = ingest()
-    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile, status, q, ended, starter)
+    rows = filtered(safe_views(db, bool(archived)), game, ruleset, gen, profile, status, q, ended, starter, tag)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_COLUMNS)
@@ -944,6 +1067,8 @@ def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, 
             elif c == "milestones":
                 v = "; ".join(str(m.get("name")) for m in (v if isinstance(v, list) else [])
                               if isinstance(m, dict) and m.get("name"))
+            elif c == "tags":
+                v = "; ".join(tag_list(v))
             elif c == "playtimeText":
                 v = _clock(r.get("playtime"))
             if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", chr(9), chr(13)):
@@ -954,14 +1079,16 @@ def export_csv(game=None, ruleset=None, gen=None, profile=None, archived=False, 
 
 
 def export_name(game=None, ruleset=None, gen=None, profile=None, archived=False, status=None, q=None, ended=None,
-                starter=None):
+                starter=None, tag=None):
     """The CSV's file name, saying what's in it: "ironmon-attempts-emerald-kaizo.csv", "...-gen3-archived.csv",
-    "...-died-brawly.csv", "...-starter-mudkip.csv"."""
+    "...-died-brawly.csv", "...-starter-mudkip.csv", "...-tag-race.csv"."""
     parts = [str(x) for x in (profile, game, ruleset, f"gen{gen}" if gen else None, status) if x]
     if archived:
         parts.append("archived")
     if starter and str(starter).strip():
         parts.append("starter-" + _fold(starter))
+    if tag and str(tag).strip():
+        parts.append("tag-" + _fold(tag))
     parts += [_fold(x) for x in (ended, q) if x and str(x).strip()]
     tail = re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-").lower()[:60]
     return "ironmon-attempts" + ("-" + tail if tail else "") + ".csv"
@@ -1033,6 +1160,8 @@ def recap(rec_id):
         lines.append(f"Run time: {_dur(r['playtime'])}.")
     if r.get("seed"):
         lines.append(f"Seed: {r['seed']}")
+    if r.get("tags"):
+        lines.append("Tags: " + ", ".join(r["tags"]))
     if r.get("notes"):
         lines.append("")
         lines.append("Notes: " + r["notes"])

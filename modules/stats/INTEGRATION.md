@@ -91,7 +91,8 @@ The server binds to 127.0.0.1 only and sends no CORS headers.
 
 A *brief* run, used everywhere: `{id, profile, game, gameName, ruleset, rulesetName, gen, n, status, starter, lead,
 level, badges, furthest, location, playtime, trainers, killerTrainer, killerMon, cause, started, ended, seed,
-milestones: [names]}`. Status is `Running`, `Died`, `Won` or `Reset`, as in the launcher.
+milestones: [names], tags: [the player's own labels]}`. Status is `Running`, `Died`, `Won` or `Reset`, as in the
+launcher. Tags are set in the launcher (Edit attempt, the Play tab, the Run over card).
 
 `dashboard()`:
 ```
