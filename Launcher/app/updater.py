@@ -10,6 +10,10 @@ when the anonymous call fails or is rate-limited. No token is ever asked for, re
 Applying an update replaces only the app's own code (APP_PATHS) from the slim zip, after checking its size and
 SHA-256, and keeps every replaced file in Launcher/data/backup/update-<old version>/ so it can be rolled back. ROMs,
 saves, the attempt log (Launcher/data), mods, BizHawk's config and the bundled runtimes are never touched.
+
+Safe updates (2026-12-15): the download reports how far it is; installing is all or nothing (if Windows won't let one
+file be replaced, every file already replaced is put back); and the new version is on trial until its page loads.
+If it doesn't start, bootguard puts the old version back by itself and that version isn't offered again.
 """
 import hashlib
 import json
@@ -21,17 +25,14 @@ import threading
 import time
 import zipfile
 
-from . import core
+from . import bootguard, core
+from .bootguard import APP_DIRS, APP_FILES, NEVER, allowed  # noqa: F401  (what an update may replace)
 
 ROOT = core.ROOT
 INFO = os.path.join(ROOT, "BUILD_INFO.json")
 STATE = os.path.join(core.DATA, "update.json")
 BACKUPS = os.path.join(core.DATA, "backup")
 CHECK_EVERY = 6 * 3600
-# what an update may replace (release/README.md "Applying an update"); Launcher/data is never among them
-APP_DIRS = ("Launcher", "modules", "docs", "setup")
-APP_FILES = ("LICENSE", "THIRD_PARTY_NOTICES.md", "README.txt", "BUILD_INFO.json")
-NEVER = ("Launcher/data/",)
 _lock = threading.Lock()
 
 
@@ -102,8 +103,9 @@ def repo(info=None):
 UA = "ironmon-launcher-updater"
 
 
-def http_get(url, timeout=30, dest=None):
-    """An anonymous HTTPS GET (no token, no cookies): the body, or with dest the file it was saved to."""
+def http_get(url, timeout=30, dest=None, progress=None):
+    """An anonymous HTTPS GET (no token, no cookies): the body, or with dest the file it was saved to.
+    progress(done_bytes, total_bytes_or_None) is called as a download to dest goes."""
     import urllib.error
     import urllib.request
     if not url.startswith("https://"):
@@ -114,8 +116,20 @@ def http_get(url, timeout=30, dest=None):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             if dest is None:
                 return r.read()
+            try:
+                total = int(r.headers.get("Content-Length") or 0) or None
+            except (TypeError, ValueError):
+                total = None
+            done = 0
             with open(dest, "wb") as f:
-                shutil.copyfileobj(r, f, 1 << 20)
+                while True:
+                    chunk = r.read(1 << 16)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    if progress:
+                        progress(done, total)
             return dest
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
@@ -185,13 +199,16 @@ def status():
     st = _state()
     out = {"installed": (info or {}).get("version"), "dev": info is None, "latest": st.get("latest"),
            "checked": st.get("checked"), "error": st.get("error"), "applied": st.get("applied"),
-           "rollback": st.get("rollback")}
+           "rollback": st.get("rollback"), "skipped": st.get("skip"), "autoRolledBack": st.get("autoRolledBack"),
+           "trial": bool(st.get("trial"))}
     if info is None:
         out["message"] = "This copy runs from the developer folder, so it updates with git, not by itself."
         out["available"] = False
         return out
     latest = st.get("latest") or {}
-    out["available"] = bool(latest.get("version") and vtuple(latest["version"]) > vtuple(info["version"]))
+    # a version that didn't start on this PC (bootguard went back from it) isn't offered again; a newer one is
+    out["available"] = bool(latest.get("version") and vtuple(latest["version"]) > vtuple(info["version"])
+                            and latest["version"] != st.get("skip"))
     out["needsFull"] = bool(out["available"] and latest.get("components") and info.get("components")
                             and latest["components"] != info["components"])
     return out
@@ -228,15 +245,36 @@ def start_checks():
     threading.Thread(target=loop, daemon=True, name="update-check").start()
 
 
-def allowed(rel):
-    """Is this path (inside the release's Ironmon/ folder) something an update may replace?"""
-    rel = rel.replace("\\", "/")
-    if any(rel.startswith(n) for n in NEVER) or rel.startswith("/") or ".." in rel.split("/"):
-        return False
-    top = rel.split("/", 1)[0]
-    if top in APP_DIRS and "/" in rel:
-        return True
-    return rel in APP_FILES or ("/" not in rel and rel.lower().endswith(".bat"))
+def _replace(src, dst, tries=5):
+    """os.replace, retried for a moment: on Windows antivirus or the search indexer can hold a fresh file briefly."""
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.3)
+
+
+def _mb(n):
+    return f"{n / 1e6:.1f}"
+
+
+def download_progress(progress, version):
+    """A progress(done, total) for http_get that tells the job how far the download is (at most every 1%)."""
+    last = [-1]
+
+    def cb(done, total):
+        pct = int(done * 100 / total) if total else None
+        if pct is not None and pct == last[0]:
+            return
+        last[0] = pct
+        if total:
+            progress(f"Downloading {version}: {pct}% ({_mb(done)} of {_mb(total)} MB)", pct)
+        else:
+            progress(f"Downloading {version}: {_mb(done)} MB", None)
+    return cb
 
 
 def install_zip(zip_path, sha256=None, size=None, root=ROOT, old_version="unknown"):
@@ -265,28 +303,53 @@ def install_zip(zip_path, sha256=None, size=None, root=ROOT, old_version="unknow
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with z.open(n) as src, open(dest, "wb") as out:
                 shutil.copyfileobj(src, out)
-    replaced = []
-    os.makedirs(backup, exist_ok=True)
     try:
-        for _, rel in todo:
-            target = os.path.join(root, *rel.split("/"))
-            if os.path.exists(target):
-                keep = os.path.join(backup, *rel.split("/"))
-                os.makedirs(os.path.dirname(keep), exist_ok=True)
-                shutil.copy2(target, keep)
-            replaced.append(rel)
-        with open(os.path.join(backup, "files.json"), "w", encoding="utf-8") as f:
-            json.dump([rel for _, rel in todo], f)
-        for _, rel in todo:
-            target = os.path.join(root, *rel.split("/"))
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            os.replace(os.path.join(stage, *rel.split("/")), target)
+        shutil.rmtree(backup, ignore_errors=True)   # a kept copy from an earlier try at this same update
+        os.makedirs(backup, exist_ok=True)
+        try:   # keep a copy of everything first: a full disk here changes nothing
+            for _, rel in todo:
+                target = os.path.join(root, *rel.split("/"))
+                if os.path.exists(target):
+                    keep = os.path.join(backup, *rel.split("/"))
+                    os.makedirs(os.path.dirname(keep), exist_ok=True)
+                    shutil.copy2(target, keep)
+            with open(os.path.join(backup, "files.json"), "w", encoding="utf-8") as f:
+                json.dump([rel for _, rel in todo], f)
+        except OSError as e:
+            raise UpdateError(f"Couldn't keep a copy of the current version ({e.strerror or e}), so nothing was "
+                              "changed. Check there's free space on the drive, then try again.")
+        done = []
+        try:
+            for _, rel in todo:
+                target = os.path.join(root, *rel.split("/"))
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                _replace(os.path.join(stage, *rel.split("/")), target)
+                done.append(rel)
+        except OSError as e:
+            undo_partial(done, backup, root)   # all or nothing: never leave half of one version and half of another
+            raise UpdateError(f"Windows wouldn't let the update replace {rel.split('/')[-1]} ({e.strerror or e}), so "
+                              "the launcher put every file back as it was. Close other programs that might have it "
+                              "open (an editor, a backup or antivirus scan), then try again.")
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     return {"files": len(todo), "backup": backup}
 
 
-def apply(progress=lambda m: None):
+def undo_partial(done, backup, root):
+    """Puts back the files of an install that stopped part way (best effort, each file on its own)."""
+    for rel in done:
+        kept = os.path.join(backup, *rel.split("/"))
+        target = os.path.join(root, *rel.split("/"))
+        try:
+            if os.path.exists(kept):
+                bootguard._copy(kept, target)
+            elif os.path.exists(target):
+                os.remove(target)
+        except OSError:
+            core.note_error("updater.undo_partial")
+
+
+def apply(progress=lambda msg, pct=None: None):
     with _lock:
         info = build_info()
         if info is None:
@@ -305,25 +368,30 @@ def apply(progress=lambda m: None):
             raise UpdateError("The release has no update zip.")
         tmp = tempfile.mkdtemp(prefix="ironmon-update-")
         try:
-            progress(f"Downloading {latest['version']}")
+            progress(f"Downloading {latest['version']}", 0 if slim.get("size") else None)
             try:   # anonymously; gh only if that fails
                 if not slim.get("url"):
                     raise UpdateError("no download link")
-                http_get(slim["url"], timeout=600, dest=os.path.join(tmp, slim["name"]))
+                http_get(slim["url"], timeout=600, dest=os.path.join(tmp, slim["name"]),
+                         progress=download_progress(progress, latest["version"]))
             except UpdateError as anon:
                 try:
                     gh("release", "download", latest["tag"], "--repo", repo(info), "--pattern", slim["name"], "--dir",
                        tmp, "--clobber", timeout=600)
                 except UpdateError as viagh:
                     raise UpdateError(f"Couldn't download the update: {anon} (GitHub CLI: {viagh})")
-            progress("Checking and installing it")
+            progress("Checking and installing it", 100)
             res = install_zip(os.path.join(tmp, slim["name"]), slim.get("sha256"), slim.get("size"),
                               old_version=info["version"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         s = _state()
         s.update(applied={"from": info["version"], "to": latest["version"], "t": int(time.time())},
-                 rollback={"from": latest["version"], "to": info["version"], "backup": res["backup"]})
+                 rollback={"from": latest["version"], "to": info["version"], "backup": res["backup"]},
+                 # on trial until its page loads: if it doesn't start, bootguard goes back by itself
+                 trial={"version": latest["version"], "from": info["version"], "backup": res["backup"],
+                        "starts": 0, "t": int(time.time())},
+                 autoRolledBack=None)
         _save_state(s)
         return dict(res, version=latest["version"])
 
@@ -338,20 +406,24 @@ def rollback(root=ROOT):
         backup = rb["backup"]
         try:
             with open(os.path.join(backup, "files.json"), encoding="utf-8") as f:
-                files = json.load(f)
+                json.load(f)
         except (OSError, ValueError):
             raise UpdateError("The kept copy is incomplete, so nothing was changed.")
-        for rel in files:
-            if not allowed(rel):
-                continue
-            kept = os.path.join(backup, *rel.split("/"))
-            target = os.path.join(root, *rel.split("/"))
-            if os.path.exists(kept):
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.copy2(kept, target)
-            elif os.path.exists(target):   # new in the update: it goes
-                os.remove(target)
+        try:
+            bootguard.restore(backup, root)
+        except (OSError, ValueError) as e:
+            raise UpdateError(f"Couldn't put every file back ({e}). Close other programs and try again.")
         s["rollback"] = None
+        s["trial"] = None
         s["applied"] = {"from": rb["from"], "to": rb["to"], "t": int(time.time()), "rolledBack": True}
         _save_state(s)
         return {"version": rb["to"]}
+
+
+def dismiss():
+    """Hides the "went back by itself" note."""
+    with _lock:
+        s = _state()
+        s["autoRolledBack"] = None
+        _save_state(s)
+        return status()

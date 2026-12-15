@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15: safe updates
+
+- **Update now shows how far it is.** The download used to say only "Downloading 2026.x.y.z" until it was done. Now the banner has a bar with the percent and the megabytes (`updater.http_get(progress=)`, `download_progress`; the job carries `pct`, `GET /api/job`).
+- **Installing is all or nothing.** On Windows a file the update replaces can be held open (an editor, a backup or antivirus scan). Before, the install stopped there and left half of the new version over half of the old one. Now each replace is retried for a moment, and if one still can't be replaced every file already replaced is put back and the note names the file. A kept copy that can't be written (a full drive) stops it before anything changes.
+- **A new version that doesn't start goes back by itself** (`app/bootguard.py`, standard library only). After an update the new version is on trial until its page loads once (`/api/ping` confirms it). If its code won't even import, or it starts twice without its window loading, the launcher puts the previous version back, says so in a message box, starts the old version again, and doesn't offer that version again (`skip`; the next one is offered). A note at the top of the page says what happened (`autoRolledBack`, `POST /api/update/dismiss`). A crash in the old copy still running after **Update now** never undoes an update it hasn't tried. Going back by hand ends the trial too.
+- Help: *Updating the launcher* in Troubleshooting (and the **?** on the update notes). What's new.
+- Tests: test_safe_update (20, new), among them a real start of `ironmon_launcher.pyw` on an update whose code won't import, which goes back and starts the old version; test_updater checks the progress steps and that an applied update is on trial.
+
 ## 2026-12-15: easier to read, easier by keyboard
 
 - **An accessibility pass over the launcher page**, checked with axe-core in headless Chromium on every tab (Play, Attempt log, Stats, Pokédex, Mods, Help) and every dialog (Edit attempt, Run recap, Run over, Day recap, VOD timestamps, Setup check, Backups, Controls, Share a seed, What's new) at 1280 and 390 px, in all nine palettes. It found 14 kinds of serious or critical problems; none are left.

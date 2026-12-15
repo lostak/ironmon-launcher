@@ -13,9 +13,7 @@ import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from app import core, catalog, attempts, backup, server  # noqa: E402
-
-LOG = os.path.join(core.DATA, "launcher.log")
+from app import bootguard  # noqa: E402  (standard library only: works even when an update broke the rest)
 
 
 def message_box(text, title="Ironmon Launcher"):
@@ -24,6 +22,35 @@ def message_box(text, title="Ironmon Launcher"):
         ctypes.windll.user32.MessageBoxW(0, text, title, 0x40)
     except Exception:
         print(text)
+
+
+def start_again(note):
+    """An update didn't start and bootguard put the old version back: say so, then start the old version."""
+    message_box(note + "\n\nThe launcher will now open again.")
+    httpd = (getattr(sys.modules.get("app.server"), "HTTPD", None) or [None])[0]
+    if httpd is not None:   # free the port, or the old version would think it's already running
+        try:
+            httpd.shutdown()
+            httpd.server_close()
+        except Exception:
+            pass
+    try:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), *sys.argv[1:]],
+                         creationflags=0x08000000 if os.name == "nt" else 0)
+    except OSError:
+        pass
+    sys.exit(0)
+
+
+try:
+    from app import core, catalog, attempts, backup, server  # noqa: E402
+except Exception:
+    _note = bootguard.failed(traceback.format_exc(limit=3), at_import=True)
+    if _note:
+        start_again(_note)
+    raise
+
+LOG = os.path.join(core.DATA, "launcher.log")
 
 
 def find_edge():
@@ -80,6 +107,9 @@ def gui():
             if not hosted:
                 open_window(url)
         return
+    note = bootguard.begin()   # a just-installed update that never got its window open goes back here
+    if note:
+        start_again(note)
     core.ensure_rom_folders()
     try:
         attempts.ingest()
@@ -147,4 +177,7 @@ if __name__ == "__main__":
         if sys.argv[1:2] == ["roll"]:
             traceback.print_exc()
             sys.exit(1)
+        note = bootguard.failed(traceback.format_exc(limit=3))   # only when this start was a just-installed update
+        if note:
+            start_again(note)
         message_box("Something went wrong. Details are in " + LOG)

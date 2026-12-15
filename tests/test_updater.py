@@ -162,13 +162,16 @@ class Updater(unittest.TestCase):
                  dl + "release.json": json.dumps(manifest).encode(), dl + "slim.zip": zbytes}
         seen = []
 
-        def web(url, timeout=30, dest=None):
+        def web(url, timeout=30, dest=None, progress=None):
             seen.append(url)
             if url not in files:
                 raise updater.UpdateError("404")
             if dest:
                 with open(dest, "wb") as f:
                     f.write(files[url])
+                if progress:   # the download reports how far it is, as http_get does
+                    progress(len(files[url]) // 2, len(files[url]))
+                    progress(len(files[url]), len(files[url]))
                 return dest
             return files[url]
 
@@ -178,10 +181,17 @@ class Updater(unittest.TestCase):
         with mock.patch.object(updater, "http_get", web), mock.patch.object(updater, "gh", no_gh), \
                 mock.patch.object(updater, "install_zip", lambda *a, **k: orig(*a, **dict(k, root=self.root))):
             self.assertTrue(updater.check(force=True)["available"])
-            res = updater.apply()
+            steps = []
+            res = updater.apply(lambda msg, pct=None: steps.append((msg, pct)))
         self.assertEqual(res["version"], "2026.12.4.1")
         self.assertEqual(self.read("Launcher/app/core.py"), "new core")
         self.assertIn(dl + "slim.zip", seen)
+        self.assertEqual([p for _, p in steps], [0, 50, 100, 100])   # download 0..100%, then installing
+        self.assertRegex(steps[1][0], r"^Downloading 2026\.12\.4\.1: 50% \(0\.0 of 0\.0 MB\)$")
+        # the new version is on trial until its page loads
+        trial = updater._state()["trial"]
+        self.assertEqual((trial["version"], trial["from"], trial["starts"]), ("2026.12.4.1", "2026.12.3.1", 0))
+        self.assertTrue(updater.status()["trial"])
 
     def test_foreign_download_links_refused(self):
         rel = {"tag_name": "v1", "assets": [{"name": "release.json", "browser_download_url": "https://evil.example/r.json"}]}
