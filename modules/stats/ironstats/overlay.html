@@ -66,6 +66,11 @@ html.clear,html.clear body{background:transparent}
 .rec{flex:none;font-weight:800;font-size:14px;padding:1px 7px;border:2px solid currentColor;white-space:nowrap;
   font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .rec.g{color:#7ed36f} .rec.y{color:var(--gold)} .rec.r{color:var(--red)} .rec.m{color:var(--mute);font-weight:700}
+/* Pace (?pace=1, compute.pace): the run's latest badge in in-game time against your fastest to it, ahead in green and
+   behind in red, or the time to beat for the next badge before there's one to compare */
+.pace .who{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pace .who b{font-weight:800}.pace .who .sub{color:var(--mute);font-size:12px;font-weight:700;margin-left:6px}
+.card.fit-pace .pace{display:none}
 /* Progress: the latest attempts that are over as columns of how far they got (the Stats tab's Progress chart, cut down
    for stream size): gold with a dot for a new best, green a win, grey a reset, red a death, the run going now as an
    outlined column at the right end, and the average of the last 5 as a line. ?progress=0 leaves it out. */
@@ -146,6 +151,8 @@ body.bar .best{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed v
 body.bar .foot,body.bar .hide-bar{display:none}
 body.bar .next .who{flex:none;max-width:260px}
 body.bar.no-next .next{display:none}
+body.bar .pace .who{flex:none;max-width:220px}
+body.bar.no-pace .pace{display:none}
 /* the bar's Progress is a small strip of the latest 20 columns, no caption or line; it goes first when space runs out */
 body.bar .prog{margin:0;padding:0 0 0 14px;border-top:0;border-left:2px dashed var(--line)}
 body.bar .prog .row,body.bar .pplot svg{display:none}
@@ -177,6 +184,8 @@ if (q.get("bg") === "transparent") document.documentElement.classList.add("clear
 if (q.get("layout") === "bar") document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
 const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
+// ?pace=1 adds the Pace line (off unless asked for: Ironmon is about surviving, and not every streamer races the clock)
+const SHOW_PACE = ["1", "on", "yes", "true"].includes((q.get("pace") || "").toLowerCase());
 // ?progress=0 (or off) leaves the Progress strip out; ?progress=badges or =level picks what its columns measure
 const PROG_OPT = (q.get("progress") || "").toLowerCase();
 const SHOW_PROG = !["0", "off", "no", "false"].includes(PROG_OPT);
@@ -231,6 +240,27 @@ function nextHtml(n, r) {
   const sub = n.label && !String(n.name).toLowerCase().startsWith(String(n.label).toLowerCase())
     ? `<span class="sub hide-bar">${esc(n.label)}</span>` : "";
   return `<div class="row next"><span class="lbl">Up next</span><span class="who"><b>${esc(n.name)}</b>${sub}</span>${rec}</div>`;
+}
+// "Pace" (compute.pace, in /api/current as "pace"): the run's latest badge in in-game time against the fastest any
+// attempt of this game and mode got there (ahead in green, behind in red), or before there's one to compare, the
+// time to beat for the next badge. Only with ?pace=1 and while a run is going.
+const clockT = s => { s = Math.max(0, Math.round(s || 0));
+  return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+const gapT = s => { s = Math.abs(Math.round(s)); return s >= 3600 ? clockT(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function paceHtml(p, r) {
+  if (!SHOW_PACE || !p || !r || r.status !== "Running") return "";
+  let who = "", rec = "";
+  if (p.badge && p.best != null) {
+    const d = p.delta;
+    rec = d < 0 ? `<span class="rec g">&#9650; ${gapT(d)}</span>` : d > 0 ? `<span class="rec r">&#9660; ${gapT(d)}</span>`
+      : `<span class="rec m">Even</span>`;
+    who = `Badge ${esc(p.badge)} <b>${clockT(p.time)}</b><span class="sub hide-bar">best ${clockT(p.best)}</span>`;
+  } else if (p.next) {
+    who = `Badge ${esc(p.next.badge)} to beat <b>${clockT(p.next.best)}</b><span class="sub hide-bar">#${esc(p.next.attempt)}</span>`;
+  } else if (p.badge && p.time) {
+    who = `Badge ${esc(p.badge)} <b>${clockT(p.time)}</b><span class="sub hide-bar">your first time there</span>`;
+  } else return "";
+  return `<div class="row pace"><span class="lbl">Pace</span><span class="who">${who}</span>${rec}</div>`;
 }
 // Progress (compute.overlay_progress): the latest attempts of this game and mode that are over, oldest on the left, as
 // columns of how far each got, by badges (a win on a row of its own at the top) or by level, whichever the server
@@ -293,23 +323,26 @@ function cheerHtml(m) {
     + `<div class="who"><b>${esc(m.name)}</b> <span>defeated</span></div>`
     + (chips ? `<div class="chips">${chips}</div>` : "") + `</div>`;
 }
-// The bar is one line: when it would run past the edge of the Browser Source it leaves Progress out, then Up next;
+// The bar is one line: when it would run past the edge of the Browser Source it leaves Progress out, then Pace, then
+// Up next;
 // during a celebration then the Best line, then the celebration's chips (the badge and who fell always stay).
 function fitBar() {
   const b = document.body;
   if (!b.classList.contains("bar")) return;
-  const steps = [[".prog", "no-prog"], [".next", "no-next"], [".cheer", "no-best"], [".cheer .chips", "no-chips"]];
+  const steps = [[".prog", "no-prog"], [".pace", "no-pace"], [".next", "no-next"], [".cheer", "no-best"],
+                 [".cheer .chips", "no-chips"]];
   b.classList.remove(...steps.map(x => x[1]));
   const card = document.getElementById("card"), over = () => card.getBoundingClientRect().right > innerWidth + 0.5;
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) b.classList.add(cls);
 }
 addEventListener("resize", fitBar);
 // The card in its Browser Source (560 x 440 at scale 1): when every line shows and a long one wraps it could run past
-// the bottom, so it leaves out what matters least, in turn: Where, the second line of new PBs, Progress's caption.
+// the bottom, so it leaves out what matters least, in turn: Where, the second line of new PBs, Progress's caption,
+// then Pace (?pace=1 adds a line the 440 never grew for).
 function fitCard() {
   const card = document.getElementById("card");
   if (document.body.classList.contains("bar") || !card) return;
-  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"]];
+  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]];
   card.classList.remove(...steps.map(x => x[1]));
   const over = () => card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5;   // + the 6 px stepped border
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) card.classList.add(cls);
@@ -379,6 +412,7 @@ function render(d) {
     ${hp != null ? `<div class="row hide-bar"><span class="lbl">HP</span><div class="hp"><i style="width:${hp}%;${hp < 25 ? "background:var(--red)" : hp < 50 ? "background:var(--gold)" : ""}"></i></div></div>` : ""}
     <div class="row"><span class="lbl">Badges</span>${pips(r.badges || 0, maxBadges)}</div>
     ${nextHtml(d.nextBoss, r)}
+    ${paceHtml(d.pace, r)}
     ${r.location ? `<div class="row hide-bar where"><span class="lbl">Where</span><span class="loc">${esc(r.location)}</span></div>` : ""}
     ${d.newPbs && d.newPbs.length ? `<div class="pbs hide-bar">New PB! <span>${d.newPbs.map(p => esc(p.label) + " " + esc(p.text)).join(" &middot; ")}</span></div>` : ""}
     ${d.newAchievements && d.newAchievements.length ? `<div class="pbs ach hide-bar">Unlocked <span>${d.newAchievements.map(a => esc(a.name)).join(" &middot; ")}</span></div>` : ""}

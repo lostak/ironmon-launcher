@@ -222,7 +222,7 @@ class CardFits(unittest.TestCase):
 
     def test_fit_card_steps(self):
         fn = between(self.html, "function fitCard() {", "\n}")
-        self.assertIn('[[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"]]', fn)
+        self.assertIn('[[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]]', fn)
         self.assertIn("card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5", fn)   # the stepped border too
         self.assertIn('if (document.body.classList.contains("bar") || !card) return;', fn)
         self.assertIn(".card.fit-where .where,.card.fit-cap .prog .row{display:none}", self.html)

@@ -1,6 +1,7 @@
 """Local HTTP server: the stream overlay page plus a small JSON API. Binds to 127.0.0.1 only.
 
 GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent  &scale=1.25  &next=0 (no Up next)
+                       &pace=1 (a Pace line: ahead of or behind your fastest to the run's latest badge)
                        &progress=0 (no Progress strip; =badges or =level picks what it measures)  &cheer=0 (no
                        celebration of a big win)  &show=stream (the Stream recap card instead of the run, for an
                        ending scene))

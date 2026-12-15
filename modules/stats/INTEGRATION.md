@@ -73,7 +73,7 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 
 | route | returns |
 |---|---|
-| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card) |
+| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `pace=1` (the Pace line; off by default), `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card) |
 | `GET /api/current` | `current()` below |
 | `GET /api/session` | `compute.stream_session()`: the latest stretch of play (no break over 2 hours), for the Stream recap card; `null` with no attempts |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
@@ -113,6 +113,7 @@ causes, killerTrainers, killerPokemon, deathLocations, endedAfter (furthest big 
 milestonesBeaten (how many runs beat each gym/E4/boss), all [{name, count}], most first
 starters: [{name, count, wins, bestBadges, bestLevel, finished, avgBadges, best}]   # most picked first (compute.starters); best = brief of its furthest run, avgBadges over deaths and wins (null until one)
 bosses: [{name, group, won, lost, fights, runs, winRate, order, toughest}]   # one game only ([] for several); every big fight in the order you meet it (compute.bosses); lost = deaths to it
+insights: {deaths, over, window: {recent, earlier}, trainers, pokemon, situations, causes, untagged, timeline, tips}   # one game only (null for several, or nothing over yet): what ends runs (compute.death_insights, below)
 progress: {runs: [{id, n, status, badges, level, furthest, starter, started, pb, avgBadges, avgLevel}], total, cap, pbs, since}   # one game only (null for several, or nothing over yet); every died/won/reset attempt in the order played, the latest 60 (compute.progress); pb = further than every attempt before it; avg* = moving average over 5
 streaks: {playDays {current, longest, total}, wins {current, longest}, firstBadge {current, longest},
           withoutWin {current, longest}, attemptsSinceBest}
@@ -170,6 +171,22 @@ earlier time to the same badge (the first run to get there is "Most badges"), an
 `current()["pace"]` (compute.pace) is the running attempt against those splits: `{badge, time, best, bestAttempt,
 delta (seconds, minus is ahead), next: {badge, best, attempt} | null}`, `badge` null before the first badge or when
 the run has no time for its latest one; null when the run is over or there's nothing to compare with.
+
+### What ends my runs: `insights` (compute.death_insights)
+
+One game's attempts (the Stats tab shows one game and mode at a time): `trainers` / `pokemon`: `[{name, count, share,
+recent, earlier, kind ("boss" | "trainer" | "wild" | null), group ("Gym", "Elite 4", ... for a boss), lead, foe}]`, the
+top 6, most first; `recent` / `earlier` count deaths among the latest 10 attempts that are over (died, won or reset) and
+the 10 before them; `lead` / `foe` average your lead's level and the killer's ("Makuhita (Lv 24)") where both are
+logged. `situations`: `[{id: boss | trainer | wild | early | outlevelled, label, count, of, recent, recentOf, earlier,
+earlierOf}]` (out-levelled: the killer 5+ levels above your lead, out of deaths with both levels). `causes`: the causes
+picked by hand (`Wild Pokemon`, which the launcher fills in itself, left out), `untagged`: deaths with none. `timeline`:
+the latest 20 attempts that are over, oldest first, `{id, n, status, badges, kind, killer, mon}`. `tips`: at most 4
+`{id, text, tone: warn | good | info, ended, place}`, each built only from those counts and levels (a thing has to
+have happened 3 times): a trainer or Pokemon ending several recent runs (with your record and, when your lead was 3+
+levels lower at those deaths, a nudge to arrive higher), runs ending before the first badge, something that stopped
+ending runs, being out-levelled at most deaths, a place, and causes. `ended` is a name for the Attempt log's Ended by
+filter, `place` a location for its search.
 
 ### Death recap: `recap()`
 

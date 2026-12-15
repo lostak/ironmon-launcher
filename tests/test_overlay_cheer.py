@@ -179,8 +179,8 @@ class CardAndBar(unittest.TestCase):
 
     def test_the_bar_drops_the_rest_before_the_badge(self):
         fn = between(self.html, "function fitBar() {", "\n}")
-        self.assertIn('[[".prog", "no-prog"], [".next", "no-next"], [".cheer", "no-best"], [".cheer .chips", "no-chips"]]',
-                      fn)
+        self.assertIn('[[".prog", "no-prog"], [".pace", "no-pace"], [".next", "no-next"], [".cheer", "no-best"],\n'
+                      '                 [".cheer .chips", "no-chips"]]', fn)          # Pace (?pace=1) since 2026-12-15
         self.assertIn("body.bar.no-best .best,body.bar.no-chips .cheer .chips{display:none}", self.html)
 
     def test_sparks_never_jump_on_a_redraw(self):

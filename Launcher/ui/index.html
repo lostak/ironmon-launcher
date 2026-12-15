@@ -101,6 +101,43 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
 .formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
+/* What ends my runs (Stats tab, compute.death_insights): tips first, then who and what ended runs, all-time and in the
+   latest 10, and the latest 20 attempts as a strip coloured by what ended each */
+#sEnds .filters{margin:0 0 10px;gap:6px}#sEnds .filters .chip{padding:3px 10px;font-size:12px}
+.etips{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.etip{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px;align-items:start;padding:9px 12px;border-radius:8px;
+  border:1px solid var(--badline);background:var(--badbg);font-size:13.5px;line-height:1.45}
+.etip.good{border-color:color-mix(in srgb,var(--hpg) 45%,transparent);background:color-mix(in srgb,var(--hpg) 10%,transparent)}
+.etip.info{border-color:var(--line);background:var(--soft)}
+.etip .ei{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 12px var(--mono);color:var(--bg);background:var(--hpr);margin-top:1px}
+.etip.good .ei{background:var(--hpg)}.etip.info .ei{background:var(--mute)}
+.etip button{padding:2px 10px;font-size:12px;white-space:nowrap}
+.ecols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 26px}
+.ecol h4{margin:0 0 6px;font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;gap:8px}
+.ecol h4 span:first-child{flex:1}.ecol h4 span+span{width:2em;text-align:right;white-space:nowrap}.ecol h4 span:last-child{width:4.6em}
+.ecol .bars{gap:4px}
+.bar.erow{grid-template-columns:minmax(0,1fr) minmax(30px,32%) 2em 4.6em}
+.bar.erow .en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar.erow .en small{color:var(--mute);font-size:11px;margin-left:6px}
+.bar.erow .er{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.bar.erow .er b{color:var(--ink)}
+.bar.erow .er.up b{color:var(--hpr)}.bar.erow .er.down b{color:var(--hpg)}
+.bar.erow .v{width:auto}
+#sEnds div.bar.erow{padding:2px 4px}
+.ek-boss{background:var(--hpr)!important}.ek-trainer{background:color-mix(in srgb,var(--em) 85%,var(--panel))!important}
+.ek-wild{background:var(--blue)!important}.ek-none{background:color-mix(in srgb,var(--mute) 70%,var(--panel))!important}
+.ek-Won{background:var(--hpg)!important}.ek-Reset{background:color-mix(in srgb,var(--mute) 35%,var(--panel))!important}
+.etrend{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.etrend h4{margin:0 0 8px;font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.etl{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;max-width:calc(var(--n) * 46px)}
+.etl button,.etl button:hover,.etl button:active:not(:disabled){height:34px;padding:0;border:0;border-radius:4px;box-shadow:none;transform:none;
+  display:grid;place-items:center;font:700 10.5px var(--mono);color:var(--bg);cursor:pointer;min-width:0;overflow:hidden}
+.etl button:hover{filter:brightness(1.15)}.etl button:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+.etl button.ek-none,.etl button.ek-Reset{color:var(--ink)}
+.ecmp{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:12.5px;color:var(--mute)}
+.ecmp b{color:var(--ink);font-variant-numeric:tabular-nums}.ecmp .up{color:var(--hpr)}.ecmp .down{color:var(--hpg)}
+@media(max-width:1000px){.ecols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.ecols{grid-template-columns:minmax(0,1fr)}.etip{grid-template-columns:max-content minmax(0,1fr)}
+  .etip button{grid-column:2;justify-self:start}.bar.erow{grid-template-columns:minmax(0,1fr) minmax(24px,20%) 2em 4.2em}
+  .ecol h4 span:last-child{width:4.2em}.etl{gap:3px}.etl button{height:28px;font-size:9px}}
 /* Stats, Boss record: each big fight in the order you meet it, your wins and losses and a win-rate bar coloured like an
    HP bar (green from 50%, yellow from 25%, red under). Two columns when the panel has room, one on a phone. */
 .bosscols{columns:2 340px;column-gap:32px}
@@ -863,13 +900,11 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     </div>
     <div class="panel" style="margin-top:16px"><h3>Progress <span class="note" id="sProgNote"></span></h3><div id="sProg"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Boss record <span class="note" id="sBossNote"></span></h3><div class="bars" id="sBosses"></div></div>
-    <div class="cols" style="margin-top:16px">
-      <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div></div>
-      <div class="panel"><h3>Who ends runs</h3><div id="sKillers"></div></div>
-    </div>
+    <div class="panel" style="margin-top:16px"><h3>What ends my runs <span class="note" id="sEndsNote"></span></h3><div id="sEnds"></div></div>
     <div class="cols" style="margin-top:16px">
       <div class="panel"><h3>Starters <span class="note">most picked first</span></h3><div id="sStarters"></div></div>
-      <div class="panel"><h3>Deaths by level <span class="note" id="sLevelNote"></span></h3><div id="sLevels"></div></div>
+      <div class="panel"><h3>Deaths by badges</h3><div id="sBadges"></div>
+        <h3 style="margin-top:16px">Deaths by level <span class="note" id="sLevelNote"></span></h3><div id="sLevels"></div></div>
     </div>
     <div class="panel" style="margin-top:16px"><h3>Personal bests</h3><div id="sRecords"></div></div>
     <div class="panel" style="margin-top:16px"><h3>When you play <span class="note" id="sHeatNote"></span></h3><div id="sHeat"></div></div>
@@ -2337,11 +2372,11 @@ function renderStats(d){
   $("sStreaks").innerHTML=[row("Days played in a row",`${st.playDays?.current??0} (best ${st.playDays?.longest??0})`),row("Wins in a row",`${st.wins?.current??0} (best ${st.wins?.longest??0})`),
     row("Runs reaching the first badge",`${st.firstBadge?.current??0} in a row (best ${st.firstBadge?.longest??0})`),row("Attempts since your best run",st.attemptsSinceBest??0)].join("");
   const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
-  bars($("sKillers"),(o.killerTrainers||[]).slice(0,8).map(x=>[x.name,x.count]),"No deaths yet");
   renderStarters(o);
   renderFunnel(d);
   renderProgress(d);
   renderBosses(d);
+  renderEnds(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
 // Starters (compute.starters): how each starter does, the most picked first, with its furthest run on the right
@@ -2448,6 +2483,55 @@ function renderBosses(d){
 }
 $("sBosses").onclick=e=>{const b=e.target.closest("[data-boss]");if(!b)return;
   logF=bossProfile?{profile:bossProfile}:{};logS={q:"",status:"Died",ended:b.dataset.boss,starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
+// What ends my runs (compute.death_insights): for one game and mode, a few tips that only restate the log ("4 of your
+// last 10 runs ended at Leader Brawly..."), the trainers, Pokemon and situations that ended runs (all time, and how many
+// of the latest 10 attempts that are over), and those latest attempts as a strip coloured by what ended each. With
+// several games or modes in view, chips pick one (the most played first). A name opens the Attempt log on its runs.
+let endsPick="",endsD=null,endsProfile="",endsCmp=false;   // endsCmp: 5+ attempts before the latest 10 to compare with
+const ENDS_KIND={boss:"Big fight",trainer:"Trainer",wild:"Wild Pokémon"};
+function endsRow(x,max,w){
+  const tip=`${x.name} ended ${x.count} run${x.count===1?"":"s"}`+(w?`, ${x.recent} of your last ${w}`:"")+(x.lead!=null?`. Your lead averaged Lv ${x.lead}, theirs Lv ${x.foe}`:"")+`. Click to see them in the Attempt log`;
+  const trend=!endsCmp?"":x.recent>x.earlier?" up":x.recent<x.earlier?" down":"";
+  return `<button type="button" class="bar erow" data-ended="${esc(x.name)}" title="${esc(tip)}"><span class="en">${esc(x.name)}${x.group?`<small>${esc(x.group)}</small>`:x.kind==="wild"?`<small>wild</small>`:""}</span>`
+    +`<div class="track"><div class="fill ek-${esc(x.kind||"none")}" style="width:${x.count/max*100}%"></div></div><span class="v">${x.count}</span><span class="er${trend}"><b>${x.recent}</b>/${w}</span></button>`}
+function endsCol(title,items,w,empty){const max=Math.max(1,...items.map(x=>x.count));
+  return `<div class="ecol"><h4><span>${title}</span><span>All</span><span>Last ${w}</span></h4><div class="bars">${items.length?items.map(x=>endsRow(x,max,w)).join(""):`<div class="empty">${empty}</div>`}</div></div>`}
+function endsSituations(list,w){
+  const rows=list.filter(s=>s.of).map(s=>{const pct=s.count/s.of,trend=endsCmp&&s.recentOf&&s.earlierOf?(s.recent/s.recentOf>s.earlier/s.earlierOf?" up":s.recent/s.recentOf<s.earlier/s.earlierOf?" down":""):"";
+    const tip=`${s.label}: ${s.count} of ${s.of} deaths${s.id==="outlevelled"?" with both levels logged":""}`+(s.recentOf?`; ${s.recent} of the ${s.recentOf} in your last ${w} attempts`:"");
+    return `<div class="bar erow" title="${esc(tip)}"><span class="en">${esc(s.label)}</span><div class="track"><div class="fill ek-${{boss:"boss",trainer:"trainer",wild:"wild"}[s.id]||"none"}" style="width:${pct*100}%"></div></div><span class="v">${Math.round(pct*100)}%</span><span class="er${trend}"><b>${s.recent}</b>/${s.recentOf}</span></div>`}).join("");
+  return `<div class="ecol"><h4><span>Situations</span><span>All</span><span>Last ${w}</span></h4><div class="bars">${rows||`<div class="empty">No deaths yet</div>`}</div></div>`}
+function endsTip(x){const t=[`#${x.n}`];
+  t.push(x.status==="Died"?(x.killer?`ended by ${x.killer}${x.mon&&x.killer!=="Wild "+x.mon?` (${x.mon})`:""}`:"died"):x.status==="Won"?"won the game":"reset");
+  t.push(`${x.badges} badge${x.badges===1?"":"s"}`);return t.join(" · ")+". Click for its run card"}
+function renderEnds(d){
+  if(d)endsD=d;d=endsD;if(!d)return;
+  const list=(d.byProfile||[]).filter(p=>p.insights);
+  const p=list.find(x=>x.profile===endsPick)||list[0];
+  $("sEndsNote").textContent=p&&list.length>1?`· ${p.gameName} ${p.rulesetName}`:"";
+  if(!p){$("sEnds").innerHTML=`<div class="empty">Once a run is over (a death, a reset or a win), this shows who and what ends your runs, game by game, with tips from your own log.</div>`;endsProfile="";return}
+  endsProfile=p.profile;
+  const I=p.insights,w=I.window.recent,we=I.window.earlier;endsCmp=we>=5;
+  const chips=list.length>1?`<div class="filters" role="group" aria-label="Game and mode">${list.slice(0,8).map(x=>`<button type="button" class="chip${x===p?" on":""}" data-ends="${esc(x.profile)}" aria-pressed="${x===p}">${esc(x.gameName)} ${esc(x.rulesetName)}</button>`).join("")}</div>`:"";
+  const tips=I.tips.length?`<ul class="etips">${I.tips.map(t=>`<li class="etip ${esc(t.tone)}"><span class="ei" aria-hidden="true">${t.tone==="good"?"▲":t.tone==="info"?"i":"!"}</span><span>${esc(t.text)}</span>${t.ended?`<button type="button" data-ended="${esc(t.ended)}" title="Show the runs ${esc(t.ended)} ended in the Attempt log">See runs</button>`
+    :t.place?`<button type="button" data-place="${esc(t.place)}" title="Find the deaths at ${esc(t.place)} in the Attempt log">See runs</button>`:""}</li>`).join("")}</ul>`:"";
+  const cols=I.deaths?`<div class="ecols">${endsCol("Trainers",I.trainers,w,"No trainer has ended a run")}${endsCol("Pokémon",I.pokemon,w,"The log has no Pokémon for these deaths")}${endsSituations(I.situations,w)}</div>`
+    :`<div class="empty">No deaths in ${esc(p.gameName)} ${esc(p.rulesetName)} yet.</div>`;
+  const tl=I.timeline,sit=Object.fromEntries(I.situations.map(s=>[s.id,s]));
+  const cmp=we>=5?`<div class="ecmp"><span>Last ${w} vs the ${we} before:</span>${["boss","trainer","wild","early"].map(k=>{const s=sit[k];const c=s.recent>s.earlier?"up":s.recent<s.earlier?"down":"";
+    return `<span>${esc(s.label)} <b class="${c}">${s.recent}</b> vs ${s.earlier}</span>`}).join("")}</div>`:"";
+  const strip=tl.length?`<div class="etrend"><h4>Your last ${tl.length} attempts, oldest first</h4><div class="etl" style="--n:${tl.length}">${tl.map(x=>{const k=x.status==="Died"?(x.kind||"none"):x.status;
+      return `<button type="button" class="ek-${esc(k)}" data-card="${esc(x.id)}" title="${esc(endsTip(x))}" aria-label="${esc(endsTip(x))}">${x.badges||""}</button>`}).join("")}</div>`
+    +`<div class="plegend"><span><i class="ek-boss"></i>Big fight</span><span><i class="ek-trainer"></i>Trainer</span><span><i class="ek-wild"></i>Wild</span><span><i class="ek-none"></i>Not logged</span><span><i class="ek-Won"></i>Won</span><span><i class="ek-Reset"></i>Reset</span><span>The number: badges earned</span></div>${cmp}</div>`:"";
+  const untag=I.deaths&&I.untagged?` ${I.untagged} of ${I.deaths} deaths have no cause picked; pick one with Edit in the Attempt log.`:"";
+  $("sEnds").innerHTML=chips+tips+cols+strip+(I.deaths?`<p class="note" style="margin:10px 0 0">All counts deaths in ${esc(p.gameName)} ${esc(p.rulesetName)}; Last ${w} counts your latest ${w} attempts that are over${endsCmp?", red when it's more than in the "+we+" before":""}. Big fights are gym leaders, rivals, the Elite Four and the champion.${untag} Click a name to see those runs.</p>`:"");
+}
+$("sEnds").onclick=e=>{const c=e.target.closest("[data-ends]");if(c){endsPick=c.dataset.ends;renderEnds();return}
+  const k=e.target.closest("[data-card]");if(k){openCard(k.dataset.card);return}
+  const b=e.target.closest("[data-ended],[data-place]");if(!b)return;
+  // a place has no filter of its own: the search box finds it ("Route 104" in quotes: the words together)
+  const q=b.dataset.place?`"${b.dataset.place}"`:"";
+  logF=endsProfile?{profile:endsProfile}:{};logS={q,status:"Died",ended:b.dataset.ended||"",starter:""};$("logSearch").value=q;tab("log");scrollTo(0,0)};
 // Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
 let showArchivedRuns=false;
 async function loadRuns(){
@@ -2469,13 +2553,15 @@ function obsUrl(k,url){return `<div class="obsurl">${k?`<span class="k">${esc(k)
 // The address follows every change (Copy takes it, Make an OBS scene uses it) and the preview is the overlay itself.
 // Only options that differ from the overlay's own defaults go in the address, so the plain one stays ?bg=transparent.
 const OV_KEY="ironmon.overlayOpts";
-const OV_DEF={layout:"card",bg:true,next:true,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12"};
+// Pace is off unless picked: Ironmon is about surviving, the clock is a side race some streamers don't want on screen
+const OV_DEF={layout:"card",bg:true,next:true,pace:false,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12"};
 const OV_SCALES=[["0.75","Small"],["1","Normal"],["1.25","Large"],["1.5","Larger"],["2","Huge"]];
 const OV_RECAPS=[["0","Off"],["10","10 seconds"],["25","25 seconds"],["40","40 seconds"],["60","1 minute"]];
 const OV_CHEERS=[["0","Off"],["8","8 seconds"],["12","12 seconds"],["20","20 seconds"],["30","30 seconds"]];
 function ovClean(o){const r={...OV_DEF};o=o&&typeof o==="object"?o:{};
   if(o.layout==="bar")r.layout="bar";
   for(const k of ["bg","next","prog"])if(o[k]===false)r[k]=false;
+  if(o.pace===true)r.pace=true;
   if(o.progBy==="badges"||o.progBy==="level")r.progBy=o.progBy;
   if(OV_SCALES.some(([v])=>v===String(o.scale)))r.scale=String(o.scale);
   if(OV_RECAPS.some(([v])=>v===String(o.recap)))r.recap=String(o.recap);
@@ -2488,6 +2574,7 @@ function ovQuery(o,card){o=ovClean(o);const p=[];
   if(o.bg)p.push("bg=transparent");
   if(o.scale!=="1")p.push("scale="+o.scale);
   if(!o.next)p.push("next=0");
+  if(o.pace)p.push("pace=1");
   if(!o.prog)p.push("progress=0");else if(o.progBy)p.push("progress="+o.progBy);
   if(o.recap!=="25")p.push("recap="+o.recap);
   if(o.cheer!=="12")p.push("cheer="+o.cheer);
@@ -2518,6 +2605,7 @@ function overlayBuilder(base){
     <div class="crow"><span class="ovl">Layout<small>${o.layout==="bar"?"one strip for the bottom of the screen":"a card for a corner of the screen"}</small></span>${ovSeg("layout",[["card","Card"],["bar","Bar"]],o.layout)}</div>
     ${ovSwitch("bg","Transparent background","only the card shows over the game")}
     ${ovSwitch("next","Up next","who you fight next and your record")}
+    ${ovSwitch("pace","Pace","ahead of or behind your fastest time to each badge; off by default")}
     ${ovSwitch("prog","Progress","your last 30 attempts under your best run")}
     <div class="crow${o.prog?"":" off"}"><span class="ovl">Progress by<small>Auto: level until your runs start earning badges</small></span>${ovSeg("progBy",[["","Auto"],["badges","Badges"],["level","Level"]],o.progBy,!o.prog)}</div>
     ${ovSelect("scale","Size",OV_SCALES)}

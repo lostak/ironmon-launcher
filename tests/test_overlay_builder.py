@@ -82,10 +82,10 @@ class Address(unittest.TestCase):
 
     def test_bad_stored_picks_fall_back_to_the_defaults(self):
         bad = json.dumps({"layout": "huge", "bg": "no", "next": 0, "prog": None, "progBy": "<x>", "scale": "9",
-                          "recap": "-1", "cheer": "15", "extra": "&evil=1"})
+                          "recap": "-1", "cheer": "15", "pace": "yes", "extra": "&evil=1"})
         got = self.run_js('ovOpts, ovQuery(ovOpts), ovClean(null), ovClean("x"), ovClean([1])', stored=bad)
-        d = {"layout": "card", "bg": True, "next": True, "prog": True, "progBy": "", "scale": "1", "recap": "25",
-             "cheer": "12"}
+        d = {"layout": "card", "bg": True, "next": True, "pace": False, "prog": True, "progBy": "", "scale": "1",
+             "recap": "25", "cheer": "12"}
         self.assertEqual(got, [d, "bg=transparent", d, d, d])
         self.assertEqual(self.run_js("ovOpts", stored="{not json")[0], d)
         kept = json.dumps({"layout": "bar", "bg": False, "next": False, "prog": False, "progBy": "level",
@@ -112,7 +112,7 @@ class OverlayReadsThem(unittest.TestCase):
     def test_names_and_values(self):
         js, page = builder_js(), read(*OVERLAY)
         names = set(re.findall(r'p\.push\("(\w+)=', js))
-        self.assertEqual(names, {"layout", "bg", "scale", "next", "progress", "recap", "cheer", "show"})
+        self.assertEqual(names, {"layout", "bg", "scale", "next", "pace", "progress", "recap", "cheer", "show"})
         for n in names:
             self.assertIn(f'q.get("{n}")', page, n)
         self.assertIn('q.get("layout") === "bar"', page)
