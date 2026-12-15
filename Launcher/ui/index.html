@@ -447,6 +447,8 @@ dialog.news{width:min(680px,94vw)}
 /* Death recap card */
 dialog.card{width:min(640px,94vw)}
 .cardin{padding:18px 20px;display:grid;gap:12px}
+/* a phone: the Run over card's note gets a line of its own and its four buttons wrap, instead of squeezing "Replay" */
+@media(max-width:560px){#cardDlg .acts{flex-wrap:wrap;justify-content:flex-start}#cardDlg .acts .left{flex-basis:100%;margin:0}}
 .cardhead{display:flex;align-items:center;gap:12px}.cardhead h3{margin:0;flex:1}
 .cardin .headline{font-size:16px;font-weight:600}
 .cardin .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -570,6 +572,20 @@ dialog.chk,dialog.bk{width:min(720px,96vw)}
 .pbflash{background:var(--hot,var(--gold));color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
 @keyframes pbpulse{50%{transform:scale(1.12)}}
 .today .note-in{display:flex;gap:6px;align-items:center}.today .note-in input{flex:1;padding:4px 8px;font-size:13px}
+/* Tags: a picker on the Play tab and the Run over card, chips over the log, small buttons in each attempt's Notes */
+.tagpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px}
+.tagpick .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.tagpick .chip{padding:3px 10px;font-size:12px}.tagpick .note{font-size:12px}
+.tagpick .tagnew{flex:0 1 130px;min-width:90px;width:auto;padding:3px 8px;font-size:12px}
+.logfind .tagrow{flex-basis:100%;align-items:center}
+.logfind .tagrow .k{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.tagsug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-4px}.tagsug .chip{padding:2px 9px;font-size:12px}
+.tagsug .note{flex-basis:100%;font-size:12px}
+#tbl .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+#tbl .tbtn,#tbl .tbtn:hover,#tbl .tbtn:active:not(:disabled){margin:0;padding:0 7px;border:1px solid var(--line);border-radius:3px;
+  background:var(--soft);box-shadow:none;transform:none;color:inherit;font:inherit;font-size:12px;line-height:1.6;cursor:pointer;white-space:nowrap}
+#tbl .tbtn:hover,#tbl .tbtn.on{border-color:var(--em);color:var(--em)}#tbl .tbtn.on{font-weight:700}
+#tbl .tbtn:focus-visible{outline:2px solid var(--em);outline-offset:2px}
 /* Today: play timer and the day's goal */
 .today{padding:10px 16px;margin-bottom:12px;display:grid;gap:6px}
 .today .trow{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline}
@@ -886,6 +902,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
         placeholder="Find attempts: Pokémon, trainer, place, note, seed, #12" title="Every word must match. #12 = attempt 12, &quot;two words&quot; together. Press / to jump here.">
       <div class="filters" id="logStatus" role="group" aria-label="Result"></div>
       <span class="note" id="logCount" role="status" aria-live="polite"></span>
+      <div class="filters tagrow" id="logTags" role="group" aria-label="Tags" hidden></div>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="cols">
@@ -974,6 +991,9 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <label>Their Pokemon<input id="fKiller"></label>
     <label class="full">Location<input id="fLoc"></label>
     <div class="full" id="fFiles"></div>
+    <label class="full">Tags<input id="fTags" autocomplete="off" spellcheck="false" maxlength="240" aria-describedby="fTagsHelp"
+      placeholder="e.g. race, seed of the week"></label>
+    <div class="full tagsug" id="fTagSug"><span class="note" id="fTagsHelp">Commas between tags, up to 8. Find them again with the Tags chips above the log.</span></div>
     <label class="full">Notes<textarea id="fNotes" placeholder="What happened, what you'd do differently"></textarea></label>
     <div class="acts">
       <button type="button" class="left" id="delBtn">Delete</button>
@@ -1118,7 +1138,7 @@ const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {month:"short",day:"numer
 // the same as HTML with the time in a span ("Dec 7, <span class=tm>6:46 AM</span>"), so a narrow column can keep it whole
 const dateTime=t=>{const d=fmtDate(t),i=d.lastIndexOf(", ");return i<0?esc(d):`${esc(d.slice(0,i+2))}<span class="tm">${esc(d.slice(i+2))}</span>`};
 
-let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:"",starter:""}, logData=null, editing=null, jobSeen=0;
+let G=null, sel={gen:3,game:null,ruleset:null}, logF={}, logS={q:"",status:"",ended:"",starter:"",tag:""}, logData=null, editing=null, jobSeen=0;
 // Attempt log order inside each game's group (kept between visits). "Furthest" ranks like the Stats tab's best run
 // (ironstats.compute.progress_key): a win, then badges, then big fights beaten, then level, then trainers beaten.
 const LOG_SORTS={
@@ -2052,7 +2072,9 @@ async function openCard(id){
     <div class="facts">${f("Badges",r.badges)}${f("Level",r.level)}${f("Trainers beaten",r.trainers)}${f("Furthest",r.furthest)}
       ${f("Play time",r.time&&r.time.playtimeText)}${f("Real time",r.time&&r.time.wallClockText)}${r.rank?f("Rank",`#${r.rank} of ${r.of}`):""}</div>
     ${r.newPbs&&r.newPbs.length?`<div class="note"><b>New personal best${r.newPbs.length>1?"s":""}:</b> ${esc(pbText(r.newPbs))}</div>`:""}
-    ${notes?`<div><span class="k">Notes</span><ul>${notes}</ul></div>`:""}`;
+    ${notes?`<div><span class="k">Notes</span><ul>${notes}</ul></div>`:""}
+    ${r.id?`<div class="tagpick" id="cardTags" role="group" aria-label="Tags for this attempt" data-id="${esc(r.id)}"></div>`:""}`;
+  if($("cardTags"))tagPicker($("cardTags"));
   $("cardMsg").textContent="Saved in the attempt log.";
   $("cardDlg").showModal();
 }
@@ -2122,7 +2144,7 @@ setTimeout(()=>checkNews(0),2500);
 function renderNoteBox(){
   const el=$("today");if(!el)return;let box=$("noteBox");
   const run=NOW&&NOW.run&&NOW.run.status==="Running"?NOW.run:null;
-  if(!run){if(box)box.remove();return}
+  if(!run){if(box)box.remove();if($("tagBox"))$("tagBox").remove();return}
   if(!box){box=document.createElement("div");box.id="noteBox";box.className="note-in";
     box.innerHTML=`<span class="k">Note</span><input id="noteText" maxlength="300" aria-label="Quick note for this attempt" placeholder="e.g. Brock has Mega Punch"><button id="noteAdd">Add</button>`;el.appendChild(box)}
   $("noteText").placeholder=`Note for ${run.gameName} #${run.n}, e.g. Brock has Mega Punch`;
@@ -2130,9 +2152,39 @@ function renderNoteBox(){
   if(box.dataset.run!==run.id){box.dataset.run=run.id;const old=$("lastNotes");if(old)old.remove();
     api("/api/notes/previous?id="+encodeURIComponent(run.id)).then(p=>{
       if(!p||!p.notes||!$("noteBox")||$("noteBox").dataset.run!==run.id)return;
+      if($("lastNotes"))$("lastNotes").remove();  // the Today strip redrew while this was on its way: one line, not two
       const lines=p.notes.split("\n").filter(Boolean).slice(-3).join("\n");
       $("noteBox").insertAdjacentHTML("afterend",`<div class="lastnotes" id="lastNotes"><b>Last time (#${p.n}):</b> ${esc(lines)}</div>`)}).catch(()=>{})}
+  // tags for the run going now ("race", "seed of the week"), a click each; the Log tab's Tags chips find them again
+  let tb=$("tagBox");
+  if(!tb){tb=document.createElement("div");tb.id="tagBox";tb.className="tagpick";tb.setAttribute("role","group");el.appendChild(tb)}
+  tb.setAttribute("aria-label",`Tags for ${run.gameName} #${run.n}`);
+  if(tb.dataset.id!==run.id){tb.dataset.id=run.id;tb.dataset.h="";tagPicker(tb)}
 }
+// A tag picker for one attempt (the Play tab while a run is going, the Run over card): its tags as pressed chips (a
+// click takes one off), the tags you use most and a few to start with (a click adds one), and a box for a new one.
+// GET /api/tags?id= for what to show, POST /api/tag {id, add | remove} to change it (attempts.retag).
+async function tagPicker(el){
+  const id=el.dataset.id;let d;try{d=await api("/api/tags?id="+encodeURIComponent(id))}catch(e){return}
+  if(!d||d.error||!el.isConnected||el.dataset.id!==id)return;
+  const full=d.tags.length>=d.perRun;
+  const h=`<span class="k" aria-hidden="true">Tags</span>`+d.tags.map(t=>`<button type="button" class="chip on" data-rmtag="${esc(t)}" aria-pressed="true" title="Take the tag ${esc(t)} off">${esc(t)}<span class="x" aria-hidden="true">×</span></button>`).join("")
+    +(full?`<span class="note">${d.perRun} tags: take one off to add another</span>`:d.offer.slice(0,5).map(t=>`<button type="button" class="chip ghost" data-addtag="${esc(t)}" aria-pressed="false" title="Tag this attempt ${esc(t)}">+ ${esc(t)}</button>`).join("")
+      +`<input class="tagnew" maxlength="${d.max}" autocomplete="off" spellcheck="false" aria-label="New tag" placeholder="New tag ⏎">`);
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
+}
+async function retag(el,body,after){
+  const r=await api("/api/tag",{id:el.dataset.id,...body});
+  if(r&&r.error){showMsg(r.error);return}
+  await tagPicker(el);
+  const f=el.querySelector(after)||el.querySelector(".tagnew")||el.querySelector("button");if(f)f.focus({preventScroll:true});
+  if(!$("log").hidden&&logData)loadLog();
+}
+document.addEventListener("click",e=>{const el=e.target.closest(".tagpick");if(!el)return;
+  const a=e.target.closest("[data-addtag]"),r=e.target.closest("[data-rmtag]");
+  if(a)retag(el,{add:a.dataset.addtag},".tagnew");else if(r)retag(el,{remove:r.dataset.rmtag},"[data-rmtag]")});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target.classList.contains("tagnew"))return;e.preventDefault();
+  const v=e.target.value.trim();if(v)retag(e.target.closest(".tagpick"),{add:v},".tagnew")});
 $("today").addEventListener("click",async e=>{if(e.target.id!=="noteAdd")return;const i=$("noteText"),t=i.value.trim();if(!t)return;
   const r=await api("/api/note",{text:t});
   if(r.error){showJob(`<div class="grow"><b>Couldn't add the note.</b> ${esc(r.error)}</div><button onclick="showJob('')">OK</button>`,"err");return}
@@ -2442,9 +2494,9 @@ $("closeBiz").onclick=async()=>{$("closeBiz").disabled=true;await api("/api/clos
 
 // ---------------------------------------------------------------- log
 // The Log tab's query: the chips (logF: game, run, gen, archived) and the search row (logS: words, result, what ended
-// the run, the starter). The search row stays when another chip is picked.
+// the run, the starter, a tag). The search row stays when another chip is picked.
 const logQuery=()=>new URLSearchParams(Object.entries({...logF,...logS}).filter(([k,v])=>v)).toString();
-const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended||logS.starter);
+const logNarrowed=()=>!!(logS.q.trim()||logS.status||logS.ended||logS.starter||logS.tag);
 // one name in any case or accents, the way the server matches a starter or what ended a run (attempts._fold)
 const foldName=a=>String(a||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim();
 const sameName=(a,b)=>foldName(a)===foldName(b);
@@ -2495,6 +2547,7 @@ function renderLog(){
     .map(([v,t])=>`<button type="button" class="chip ${logS.status===v?"on":""}" data-st="${v}" aria-pressed="${logS.status===v}">${t}</button>`).join("")
     +(logS.starter?`<button type="button" class="chip on" data-st-clear="starter" title="Stop filtering by starter">Starter: ${esc(logS.starter)}<span class="x" aria-hidden="true">×</span></button>`:"")
     +(logS.ended?`<button type="button" class="chip on" data-st-clear="ended" title="Stop filtering by what ended the run">Ended by ${esc(logS.ended)}<span class="x" aria-hidden="true">×</span></button>`:"");
+  renderLogTags(d);
   {const n=d.rows.length,t=d.total??n;$("logCount").textContent=logNarrowed()?`${n} of ${t} attempt${t===1?"":"s"}`:""}
   const best=d.rows.find(r=>r.id===s.best);
   $("kpis").innerHTML=[["Attempts",s.attempts],["Wins",s.wins],["Best run",bestText(best)],["Most badges",s.mostBadges],["Avg level at death",s.avgLevel??"–"],["Avg run time",fmtTime(s.avgPlaytime)||"–"]]
@@ -2513,27 +2566,49 @@ function renderLog(){
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${starterCell(r.starter)}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
     <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
     <td class="ae" data-l="Ended by">${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
-    <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes?"Notes":""}">${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
+    <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes||(r.tags||[]).length?"Notes":""}">${tagCell(r.tags)}${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
     <td class="ax" style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
-    :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.starter?` that started with <b>${esc(logS.starter)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
+    :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.starter?` that started with <b>${esc(logS.starter)}</b>`:""}${logS.tag?` tagged <b>${esc(logS.tag)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
 }
 // The Starter cell is a button: a click shows just the runs that started with it (again, or the chip's ×, to stop)
 function starterCell(name){if(!name)return"";const on=sameName(logS.starter,name);
   return `<button type="button" class="sbtn${on?" on":""}" data-starter="${esc(name)}" aria-pressed="${on}" title="${on?"Show every starter again":`Show only the runs that started with ${esc(name)}`}">${esc(name)}</button>`}
+// Tags (your own labels: "race", "seed of the week"): a chip row over the log for the tags on the attempts of the
+// picked game, mode or run (most used first, the busiest 10 and "+ N more"), and each attempt's tags in its Notes cell.
+// A click on either shows just the attempts with that tag; again, or the chip's ×, to stop (attempts.has_tag).
+const LOG_TAGS=10;let logTagsAll=false;
+function renderLogTags(d){
+  const el=$("logTags"),list=d.tags||[];
+  if(!list.length&&!logS.tag){el.hidden=true;el.innerHTML="";return}
+  const picked=list.find(t=>sameName(t.name,logS.tag)),shown=logTagsAll?list:list.slice(0,LOG_TAGS).concat(picked&&list.indexOf(picked)>=LOG_TAGS?[picked]:[]);
+  const more=list.length-shown.length;
+  const h=`<span class="k" aria-hidden="true">Tags</span>`+shown.map(t=>{const on=sameName(t.name,logS.tag);
+      return `<button type="button" class="chip tagc${on?" on":""}" data-tag="${esc(t.name)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show only the attempts tagged ${esc(t.name)}`}">${esc(t.name)} <span class="cnt">${t.count}</span></button>`}).join("")
+    +(logS.tag&&!picked?`<button type="button" class="chip tagc on" data-tag="${esc(logS.tag)}" aria-pressed="true" title="Show every attempt again">${esc(logS.tag)} <span class="cnt">0</span></button>`:"")
+    +(more>0||logTagsAll&&list.length>LOG_TAGS?`<button type="button" class="chip ghost" data-tagmore="1" aria-expanded="${logTagsAll}">${logTagsAll?"Fewer":`+ ${more} more`}</button>`:"");
+  el.hidden=false;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
+}
+function tagCell(tags){if(!tags||!tags.length)return"";
+  return `<span class="tgs">${tags.map(t=>{const on=sameName(logS.tag,t);
+    return `<button type="button" class="tbtn${on?" on":""}" data-tag="${esc(t)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show only the attempts tagged ${esc(t)}`}">${esc(t)}</button>`}).join("")}</span>`}
+function filterTag(name){logS.tag=sameName(logS.tag,name)?"":String(name||"").trim();loadLog()}
+$("logTags").onclick=e=>{const m=e.target.closest("[data-tagmore]");if(m){logTagsAll=!logTagsAll;renderLog();return}
+  const b=e.target.closest("[data-tag]");if(b)filterTag(b.dataset.tag)};
 function filterStarter(name){logS.starter=sameName(logS.starter,name)?"":String(name||"").trim();loadLog()}
 let logTimer=0;
 $("logSearch").oninput=e=>{logS.q=e.target.value;clearTimeout(logTimer);logTimer=setTimeout(loadLog,200)};
 $("logSort").onchange=e=>{logSort=LOG_SORTS[e.target.value]?e.target.value:"new";localStorage.setItem("ironmon.logSort",logSort);if(logData)renderLog()};
 $("logSearch").onkeydown=e=>{if(e.key==="Escape"&&e.target.value){e.preventDefault();e.target.value="";logS.q="";clearTimeout(logTimer);loadLog()}};
 function clearLogSearch(what){
-  if(what==="all"){logS={q:"",status:"",ended:"",starter:""};$("logSearch").value=""}else logS[what]="";
+  if(what==="all"){logS={q:"",status:"",ended:"",starter:"",tag:""};$("logSearch").value=""}else logS[what]="";
   loadLog();
 }
 $("logStatus").onclick=e=>{const b=e.target.closest("[data-st]");if(b){logS.status=b.dataset.st;loadLog();return}
   const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear)};
 $("tbl").addEventListener("click",e=>{const c=e.target.closest("[data-st-clear]");if(c)clearLogSearch(c.dataset.stClear);
-  const s=e.target.closest("[data-starter]");if(s)filterStarter(s.dataset.starter)});
+  const s=e.target.closest("[data-starter]");if(s)filterStarter(s.dataset.starter);
+  const t=e.target.closest("[data-tag]");if(t)filterTag(t.dataset.tag)});
 for(const id of ["causes","trainers","killers"])$(id).onclick=e=>{const b=e.target.closest("[data-ended]");if(!b)return;
   logS.ended=sameName(logS.ended,b.dataset.ended)?"":b.dataset.ended;loadLog()};
 // "/" jumps to the Log tab's search box (not while typing somewhere, or with a dialog open)
@@ -2566,9 +2641,21 @@ function openEdit(r){
   const v=r||{status:"Died"};
   $("fStatus").value=v.status||"Died";$("fCause").value=v.cause||"";$("fStarter").value=v.starter||"";$("fLevel").value=v.level||"";
   $("fBadges").value=v.badges??"";$("fFurthest").value=v.furthest||"";$("fTrainer").value=v.killerTrainer||"";$("fKiller").value=v.killerMon||"";
-  $("fLoc").value=v.location||"";$("fNotes").value=v.notes||"";
+  $("fLoc").value=v.location||"";$("fNotes").value=v.notes||"";$("fTags").value=(v.tags||[]).join(", ");renderTagSug();
   $("dlg").showModal();
 }
+// The Tags field's suggestions: the tags you use most, then a few to start with, minus the ones already typed
+const splitTags=v=>String(v||"").split(",").map(t=>t.replace(/\s+/g," ").trim().replace(/^#+/,"")).filter(Boolean);
+function renderTagSug(){
+  const have=splitTags($("fTags").value).map(foldName);
+  const offer=[...(logData&&logData.allTags||[]).map(t=>t.name),...(logData&&logData.tagSuggestions||[])]
+    .filter((t,i,a)=>!have.includes(foldName(t))&&a.findIndex(x=>sameName(x,t))===i).slice(0,8);
+  const h=offer.map(t=>`<button type="button" class="chip ghost" data-addtag="${esc(t)}" title="Add the tag ${esc(t)}">+ ${esc(t)}</button>`).join("");
+  const box=$("fTagSug");box.querySelectorAll("[data-addtag]").forEach(b=>b.remove());box.insertAdjacentHTML("afterbegin",h);
+}
+$("fTags").addEventListener("input",renderTagSug);
+$("fTagSug").onclick=e=>{const b=e.target.closest("[data-addtag]");if(!b)return;const i=$("fTags");
+  i.value=[...splitTags(i.value),b.dataset.addtag].join(", ");renderTagSug();i.focus()};
 $("tbl").onclick=e=>{const b=e.target.closest("[data-e]");if(b)openEdit(logData.rows.find(r=>r.id===b.dataset.e));const c=e.target.closest("[data-recap]");if(c)openCard(c.dataset.recap)};
 async function showRecap(id){
   const r=await api("/api/recap/"+encodeURIComponent(id));
@@ -2581,7 +2668,7 @@ $("cancelBtn").onclick=()=>$("dlg").close();
 $("delBtn").onclick=async()=>{if(!armed("Delete this attempt from the log?"))return;await api("/api/attempt/"+encodeURIComponent(editing),{delete:true});$("dlg").close();loadLog()};
 $("f").onsubmit=async e=>{e.preventDefault();
   const data={status:$("fStatus").value,cause:$("fCause").value,starter:$("fStarter").value.trim(),level:$("fLevel").value,badges:$("fBadges").value,
-    furthest:$("fFurthest").value.trim(),killerTrainer:$("fTrainer").value.trim(),killerMon:$("fKiller").value.trim(),location:$("fLoc").value.trim(),notes:$("fNotes").value.trim()};
+    furthest:$("fFurthest").value.trim(),killerTrainer:$("fTrainer").value.trim(),killerMon:$("fKiller").value.trim(),location:$("fLoc").value.trim(),notes:$("fNotes").value.trim(),tags:$("fTags").value};
   const res=editing?await api("/api/attempt/"+encodeURIComponent(editing),data)
     :await api("/api/attempt",{...data,game:$("fGame").value,ruleset:$("fRules").value});
   if(res&&res.error){alert(res.error);return}  // the dialog stays open so the value can be fixed
@@ -2658,7 +2745,7 @@ function renderStarters(o){
 // A starter in the Stats panel opens the Attempt log on just its runs, in the same game and mode as the Stats tab (the
 // runs the panel counted): the search, result and Ended by filters are cleared so none of them are hidden; sort stays.
 $("sStarters").onclick=e=>{const b=e.target.closest("[data-starter]");if(!b)return;
-  logF=statsF.profile?{profile:statsF.profile}:{};logS={q:"",status:"",ended:"",starter:b.dataset.starter};$("logSearch").value="";tab("log");scrollTo(0,0)};   // the chip is at the top
+  logF=statsF.profile?{profile:statsF.profile}:{};logS={q:"",status:"",ended:"",starter:b.dataset.starter,tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};   // the chip is at the top
 // the order the best run is picked by (compute.progress_key): a win, then badges, then big fights beaten, then level
 const starterRank=b=>b?[b.status==="Won"?1:0,b.badges||0,(b.milestones||[]).length,b.level||0,b.trainers||0].reduce((a,v)=>a*1000+Math.min(999,v),0):-1;
 // How far runs get (compute.funnel / wall / form): one game and mode at a time, so with several in view it shows the
@@ -2741,7 +2828,7 @@ function renderBosses(d){
       +`<p class="note" style="margin:8px 0 0">${t?`Your toughest fight: <b>${esc(t.name)}</b>, won ${t.won} of ${t.fights}. `:""}Won–lost counts every fight (a rival you beat three times in one run counts three); a loss is a run that boss ended. Click a boss to see those runs.</p>`;
 }
 $("sBosses").onclick=e=>{const b=e.target.closest("[data-boss]");if(!b)return;
-  logF=bossProfile?{profile:bossProfile}:{};logS={q:"",status:"Died",ended:b.dataset.boss,starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
+  logF=bossProfile?{profile:bossProfile}:{};logS={q:"",status:"Died",ended:b.dataset.boss,starter:"",tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 // What ends my runs (compute.death_insights): for one game and mode, a few tips that only restate the log ("4 of your
 // last 10 runs ended at Leader Brawly..."), the trainers, Pokemon and situations that ended runs (all time, and how many
 // of the latest 10 attempts that are over), and those latest attempts as a strip coloured by what ended each. With
@@ -2790,7 +2877,7 @@ $("sEnds").onclick=e=>{const c=e.target.closest("[data-ends]");if(c){endsPick=c.
   const b=e.target.closest("[data-ended],[data-place]");if(!b)return;
   // a place has no filter of its own: the search box finds it ("Route 104" in quotes: the words together)
   const q=b.dataset.place?`"${b.dataset.place}"`:"";
-  logF=endsProfile?{profile:endsProfile}:{};logS={q,status:"Died",ended:b.dataset.ended||"",starter:""};$("logSearch").value=q;tab("log");scrollTo(0,0)};
+  logF=endsProfile?{profile:endsProfile}:{};logS={q,status:"Died",ended:b.dataset.ended||"",starter:"",tag:""};$("logSearch").value=q;tab("log");scrollTo(0,0)};
 // Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
 let showArchivedRuns=false;
 async function loadRuns(){
@@ -2970,7 +3057,7 @@ function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted va
 async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true)});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
-  logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
+  logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:"",tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 $("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};
 setInterval(keepFocus(()=>!$("log").hidden&&!$("dlg").open?loadLog():$("play").hidden?null:api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})),5000);
 loadGames().then(()=>loadLog().catch(()=>{}));

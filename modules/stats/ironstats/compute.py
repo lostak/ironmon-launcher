@@ -34,7 +34,8 @@ def brief(r):
     return {k: r.get(k) for k in ("id", "profile", "game", "gameName", "ruleset", "rulesetName", "gen", "n", "status",
                                   "starter", "lead", "level", "badges", "furthest", "location", "playtime", "trainers",
                                   "killerTrainer", "killerMon", "cause", "started", "ended", "seed", "setup")} | {
-        "milestones": [m.get("name") for m in r.get("milestones") or []]}
+        "milestones": [m.get("name") for m in r.get("milestones") or []],
+        "tags": [t for t in r.get("tags") or [] if isinstance(t, str)] if isinstance(r.get("tags"), list) else []}
 
 
 def fold(text):

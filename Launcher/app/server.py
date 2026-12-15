@@ -412,7 +412,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, attempts.summary(q.get("game"), q.get("ruleset"), q.get("gen"), q.get("archived") == "1",
                                                             q.get("profile") or None, q.get("status") or None,
                                                             q.get("q") or None, q.get("ended") or None,
-                                                            q.get("starter") or None))
+                                                            q.get("starter") or None, q.get("tag") or None))
             if u.path == "/api/nav":
                 try:
                     seq = int(q.get("seq", "-1"))
@@ -501,6 +501,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise BadRequest(str(e))
             if u.path == "/api/bindings":  # the Controls panel: the player's keys and controller buttons
                 return self.send(200, bindings_view())
+            if u.path == "/api/tags":  # ?id= an attempt's tags and the tags to offer (Play tab, Run over card)
+                return self.send(200, attempts.tags_info(q.get("id") or None))
             if u.path == "/api/notes/previous":  # ?id= the notes of the last attempt before it, for the Play tab
                 return self.send(200, attempts.previous_notes(q.get("id") or "") or {})
             if u.path == "/api/heatmap":  # attempts by weekday and hour (Stats tab)
@@ -579,9 +581,9 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/job":
                 return self.send(200, {**job, "bizhawkRunning": core.bizhawk_running()})
             if u.path == "/api/export.csv":  # the Log tab's filters (game, ruleset, gen, profile, archived, status,
-                # the search box q, ended and starter) apply
+                # the search box q, ended, starter and tag) apply
                 f = {k: q.get(k) or None for k in ("game", "ruleset", "gen", "profile", "status", "q", "ended",
-                                                   "starter")}
+                                                   "starter", "tag")}
                 f["archived"] = q.get("archived") == "1"
                 data = attempts.export_csv(**f).encode("utf-8-sig")
                 self.send_response(200)
@@ -742,6 +744,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not rec:
                     raise BadRequest("That attempt isn't in the log.")
                 return self.send(200, {"ok": True, "attempt": rec["id"], "notes": rec["notes"]})
+            if u.path == "/api/tag":  # {add} and/or {remove}: a tag on the attempt being played (or {id})
+                rec_id = b.get("id") or attempts.running_attempt()
+                if not rec_id:
+                    raise BadRequest("There's no run going to tag.")
+                try:
+                    rec = attempts.retag(rec_id, b.get("add"), b.get("remove"))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                if not rec:
+                    raise BadRequest("That attempt isn't in the log.")
+                return self.send(200, {"ok": True, "attempt": rec["id"], "tags": rec["tags"]})
             if u.path == "/api/whatsnew/seen":  # {id}: the card was closed
                 from . import whatsnew
                 return self.send(200, whatsnew.mark_seen(str(b.get("id") or "")))

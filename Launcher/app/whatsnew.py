@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-tags", "title": "New since you last played", "items": [
+        {"title": "Tag your runs",
+         "text": "Label an attempt race, seed of the week, practice, bad seed or anything you like: on the Play tab "
+                 "while it's going, on the Run over card, or in Edit. The Attempt log has a chip for each tag, so one "
+                 "click shows every race you've run, with its own numbers, and Export CSV saves just those.",
+         "tab": "log"},
+    ]},
     {"id": "2026-12-15-restart-now", "title": "New since you last played", "items": [
         {"title": "Restart now",
          "text": "After Update now, a Restart now button starts the new version for you: the window closes and opens "
