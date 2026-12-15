@@ -196,17 +196,86 @@ def _draw_dex(cv, W, H, s, gx, gy, gw, gh, caption):
 # The Game tab look is the only place colours are chosen. The launcher page's CSS variables and the Ironmon
 # Tracker's theme are both derived from it here; ui/index.html's :root values are just the first paint (Dex).
 STATUS_COLOURS = {"good": "#7ed36f", "bad": "#ef5b55", "warn": "#e0b84a"}
+STATUS_TEXT = {"--red": "#ff4b3a", "--gold": "#ffd23a", "--hpg": "#3ee07a", "--hpy": "#ffd23a", "--hpr": "#ff4b3a"}  # ui/index.html :root
+
+
+def luminance(hex_color):
+    """WCAG relative luminance of a #rrggbb colour (0 black .. 1 white)."""
+    h = hex_color.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast(a, b):
+    """WCAG contrast ratio of two #rrggbb colours (1 .. 21)."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def mix(a, b, t):
+    """a blended toward b by t (0..1)."""
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "#%02x%02x%02x" % tuple(round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t) for i in (0, 2, 4))
+
+
+TEXT_CONTRAST = 4.6   # WCAG AA asks 4.5:1 for body text; a little over so rounding never lands under it
+
+
+def readable(fg, backs, need=TEXT_CONTRAST):
+    """fg, moved toward white (dark backgrounds) or black (light ones) just far enough to read on every one of backs."""
+    toward = "#ffffff" if max(luminance(b) for b in backs) < 0.2 else "#000000"
+    for i in range(21):
+        c = mix(fg, toward, i / 20)
+        if min(contrast(c, b) for b in backs) >= need:
+            return c
+    return toward
+
+
+def _until(colour, ok, step):
+    """colour lightened (step > 0) or darkened (step < 0) a little at a time until ok(colour)."""
+    for _ in range(40):
+        if ok(colour):
+            break
+        colour = shade(colour, step)
+    return colour
 
 
 def page_css(skin):
-    """CSS variables for the launcher page from a Game tab look."""
+    """CSS variables for the launcher page from a Game tab look.
+
+    Every text colour is checked against the surfaces it sits on (WCAG AA, 4.5:1) and nudged just enough to pass, so
+    any palette, or a custom colour, stays readable. A light palette (dark ink on light panels, like Pocket grey)
+    gets a light page and light inputs; the top bar stays dark."""
+    light = luminance(skin["ink"]) < luminance(skin["panel"])
+    # Text has to read on the page, the panels and the inputs alike, so they all sit on one side: light (a light
+    # palette) or dark. Every built-in palette already does but Pocket grey's page; a hand-picked colour may not.
+    if light:
+        panel = _until(skin["panel"], lambda c: luminance(c) >= 0.4, 0.05)
+        bg, well = shade(panel, 0.35), shade(panel, 0.55)
+    else:
+        panel = _until(skin["panel"], lambda c: luminance(c) <= 0.1, -0.05)
+        bg = skin["bg"] if luminance(skin["bg"]) <= 0.1 else shade(panel, -0.35)
+        well = skin["well"] if luminance(skin["well"]) <= 0.1 else shade(panel, -0.5)
+    soft, line = shade(panel, 0.06), shade(panel, 0.12)
+    bar = shade(skin["bg"], -0.35)
+    if luminance(bar) > 0.05:
+        bar = shade(bar, -0.5)
+    warn = mix(panel, STATUS_COLOURS["warn"], 0.12)   # a warning box (--warnbg over a panel)
+    surfaces = [bg, panel, soft, well, warn]
+    hot = skin.get("hot") or "#e8372c"
+    em = readable(skin["accent"], [panel, bg, soft, warn])
     return {
-        "--bg": skin["bg"], "--panel": skin["panel"], "--ink": skin["ink"], "--mute": skin["mute"],
-        "--line": shade(skin["panel"], 0.12), "--soft": shade(skin["panel"], 0.06),
-        "--em": skin["accent"], "--em2": shade(skin["accent"], 0.2), "--bar": shade(skin["bg"], -0.35),
-        "--well": skin["well"], "--shell": skin.get("shell") or shade(skin["bg"], -0.35),
+        "--bg": bg, "--panel": panel, "--ink": readable(skin["ink"], surfaces), "--mute": readable(skin["mute"], surfaces),
+        "--line": line, "--soft": soft,
+        "--em": em, "--em2": readable(shade(skin["accent"], 0.2), [soft, panel, bg]), "--bar": bar,
+        "--onem": "#111111" if contrast("#111111", em) >= contrast("#ffffff", em) else "#ffffff",
+        "--barink": readable(skin.get("shellink") or "#ffffff", [bar]), "--barmute": readable(skin["mute"], [bar]),
+        "--well": well, "--shell": skin.get("shell") or shade(skin["bg"], -0.35),
         "--shellink": skin.get("shellink") or skin["ink"],
-        "--hot": skin.get("hot") or "#e8372c", "--blue": skin.get("blue") or "#4d86f0",
+        "--hot": hot, "--hotink": readable(hot, [panel, bg]), "--blue": readable(skin.get("blue") or "#4d86f0", [panel, bg]),
+        # status colours (Died, Won, HP-bar green/yellow/red, gold for a new best) are text too: readable on the panels
+        **{k: readable(v, [panel, bg]) for k, v in STATUS_TEXT.items()},
     }
 
 

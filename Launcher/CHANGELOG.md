@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15: easier to read, easier by keyboard
+
+- **An accessibility pass over the launcher page**, checked with axe-core in headless Chromium on every tab (Play, Attempt log, Stats, Pokédex, Mods, Help) and every dialog (Edit attempt, Run recap, Run over, Day recap, VOD timestamps, Setup check, Backups, Controls, Share a seed, What's new) at 1280 and 390 px, in all nine palettes. It found 14 kinds of serious or critical problems; none are left.
+  - **Readable in every palette.** White on the red buttons was 4.2:1 (WCAG AA asks 4.5:1): the buttons are a shade darker red now. Red text (your wall, a tough boss, errors) uses a lighter red on dark panels. `app/skins.page_css` now checks every text colour it hands the page (ink, grey notes, accent, status colours, the top bar) against the surfaces it sits on and nudges it just enough to pass, so a hand-picked custom colour stays readable too. The Dex look is unchanged.
+  - **Pocket grey is a light page.** Its dark ink sat on the palette's dark background everywhere outside a panel (1.2:1), and its inputs were dark too: the page and the inputs are now light, the top bar stays dark.
+  - **Locked achievements** are dashed and grey instead of faded (faded text was too faint), and a Custom setup's attempt count in the log's chips is no longer see-through.
+  - **The keyboard focus stays put.** The page redraws parts of itself every 5 to 30 s (the log, Today, Getting started, Discord). With the focus on one of those controls it fell back to the top of the page, so tabbing through the log started over every 5 s. Now the focus goes back to the same control, with any half-typed text (`keepFocus`).
+  - **Names:** the Edit attempt and Run recap dialogs are named by their titles, the recap text and the Help search have labels, empty table headers are named for screen readers, and the ruleset cards are named by their own text (their spoken name didn't match what's on screen, which breaks voice control).
+  - Checked by keyboard too: every tab reachable and every control focusable with a visible focus ring, every dialog takes the focus, keeps Tab inside, closes on Esc and gives the focus back; at 200% zoom (640 px) and 320 px nothing scrolls sideways or is cut off.
+- Tests: test_accessibility (15, new): every field and dialog named, dialogs modal, focus never hidden, every refresh timer through keepFocus (and keepFocus itself in node), every palette and 300 random custom colour sets at 4.5:1. The axe sweep (`tests/axe_sweep.js`) runs with `IRONMON_AXE=1` where playwright and axe-core are installed.
+
 ## 2026-12-15: your month and your year
 
 - **Month and Year in the Day recap** (Play tab: Day recap, then **Month** or **Year** under the title). The Day recap only ever showed one day, and the Stats tab has every attempt but no "how did this month go?" or "what was my 2026?". Now the same window zooms out (`session.period_recap`, `GET /api/session/recap?period=month&key=YYYY-MM` or `period=year&key=YYYY`; a bad period or key is a 400; no key: this month or year, or the last one with attempts):

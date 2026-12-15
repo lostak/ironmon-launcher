@@ -24,7 +24,7 @@ Click **Tracker: on** in the toolbar to switch it to **Tracker: off**. The game 
 
 ## Looks
 
-Click **Look ▾** to restyle the frame around the game. The palette also colours the launcher page and the stream overlay. The tracker gets matching colours the first time it runs, and you can change them in the tracker's own settings.
+Click **Look ▾** to restyle the frame around the game. The palette also colours the launcher page and the stream overlay; on the launcher page every text colour is kept readable (at least 4.5:1), so a colour may come out a shade lighter or darker there. The tracker gets matching colours the first time it runs, and you can change them in the tracker's own settings.
 
 - **Palettes:** Ember (the default), Neon arcade, Classic green, Pocket grey, Berry, Teal and Grape.
 - **Custom colours:** set the accent, panel, screen surround, background and text colours yourself.

@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-15-easier-to-read", "title": "New since you last played", "items": [
+        {"title": "Easier to read, easier by keyboard",
+         "text": "Every palette now keeps its text readable: the red buttons, red warnings and greyed-out notes are "
+                 "a touch stronger, and Pocket grey is a proper light page. Tabbing through the launcher no longer "
+                 "jumps back to the top when the page refreshes itself, and a note you're typing is kept.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-15-month-year-recap", "title": "New since you last played", "items": [
         {"title": "Your month and your year",
          "text": "The Day recap now has Month and Year: every attempt of the month or year at a glance, a column "
