@@ -144,4 +144,6 @@ def chart_svg(name, filters):
     w = str(filters.get("w") or "")
     if w.isdigit() and 260 <= int(w) <= 1200:  # the Stats tab on a phone asks for a narrow layout (?w=320)
         allowed["width"] = int(w)
+    if str(filters.get("title") or "") == "0":   # the Stats tab captions each chart itself: no second title inside
+        allowed["titled"] = False
     return s.chart_svg(name, **allowed)

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-15: a quality pass
+
+Not a new feature: every tab (Play, Attempt log, Stats, Pokédex, Mods, Help), every dialog and the stream overlay's cards were driven in Playwright at 1280 and 390 px in three states (a busy made-up log of 186 attempts with tags, notes, a run going and a best run with a very long name; a brand-new install with nothing set up; and errors: no BizHawk, Tracker, randomizer or ROM, and the update server down), and every screenshot was looked at. What it found and fixed:
+
+- **The Attempt log's Best run tile was a dotted line.** It drew "Champion Wallace's … · Lv 58" in the pixel face and shrank it to fit the tile, so any longer name (even "Tate & Liza · Lv 41" at 1280 px) became unreadable. Now the tile says **8 badges** (or **Won!**) in the pixel face and the place and level on a line of their own under it; a long name ends in "…" and the level always shows (the whole thing, with the attempt number, on hover).
+- **The Personal bests card on stream cut the level first** (the known nit): "8 badges · Elite Four Champio…" with Lv 58 gone. Now the place's name gives way and the badges and the grey "· Lv 58" stay whole.
+- **Stats, Best runs and Starters:** a long furthest run took the whole row and piled the left side into one word a line (Emerald / Kaizo / #137 / Mudkip / Lv / 58) or ran past the panel. The furthest run now takes at most about half the row and wraps there.
+- **Stats, Where runs end:** each chart had two titles (the page's and one inside the picture). The picture's is gone there (`/api/chart/<name>.svg?title=0`; it keeps its name for screen readers, and the overlay server's charts are unchanged without it).
+- **The keys under the game** were four fixed columns: "hold Tab fast forward" split over two lines at 1280 px and a phone got one word a line. Each group now stays whole and they wrap.
+- **The Run over card** labelled New personal best, Notes and Tags three different ways; they now share the facts' small-caps label.
+- **Dialog buttons** broke their labels over two lines ("Open in the log", "VOD timestamps…"); a label now stays on one line and the row wraps instead.
+- **Share:** the code's **Copy** button was pushed past the dialog's right edge, and the two ways to share had no space between them.
+- **Controls on a phone:** the controller column ran off the dialog ("LeftShoulde"); the boxes now give way to fit.
+- **A brand-new player** got "New since you last played" over the Getting started card they need, before ever playing. Nothing pops up now until there's an attempt in the log; everything up to then counts as seen, so their first update shows only what's new after it.
+- **VOD timestamps with nothing played:** the Day recap's button was on and opened a red "No attempts yet: play a stream first." It's off until there's something to make chapters for, and the dialog shows a calm empty line instead of an error.
+- **Update server down:** the line under the log said "up to date · updates unavailable" at once. Now it says "couldn't check for updates: Couldn't reach GitHub (timed out)" (the whole reason on hover) with **try again**, and **check now** can't stay stuck on "checking…".
+- **The Pokédex without a ROM** said to put one in its folder but had no button: it now has **Add a ROM…**, and the Pokédex opens on the game as soon as its ROM is added.
+- **Add a ROM…** sat inside a line of text and pulled that line away from the ones around it (Getting started and the Play tab's ROM note); it's on its own line under the text now.
+- Checked too, with nothing to fix: no console errors, no page scrolling sideways on any tab at 1280 or 390 px, first paint in 100 to 250 ms, every control reachable by keyboard with a visible focus ring, and the axe sweep (`IRONMON_AXE=1`) clean on every tab and dialog in every palette.
+- Tests: test_quality_pass (22, new), one or more per fix, among them `tests/layout_sweep.js` in headless Chromium (with `IRONMON_AXE=1` or `IRONMON_BROWSER=1`: no sideways scrolling, the Best run tile readable with its level, Stats rows within two lines, nothing past a dialog's edge, button labels on one line; it fails on the old page); the stats module's test_runs_features checks `show_title`. test_overlay_pb, test_narrow_log_stats, test_stats_starters and test_whatsnew follow the changes.
+
 ## 2026-12-15: your personal bests on stream
 
 - **A Personal bests card for OBS** (the overlay's `?show=pb`; Stats tab, Stream overlay: **Show PBs**, then **Copy** its own address). Your records were on the Stats tab and the Play tab, but on stream only as a one-off "New PB!" line on the run card; a streamer who wanted a "my PBs" scene had to type them into a text source by hand. Now one card shows, for the game and mode you're playing (it follows you when you switch), from `compute.pb_card` over `/api/pbcard`:

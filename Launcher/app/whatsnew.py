@@ -331,10 +331,27 @@ ENTRIES = [
 ]
 
 
+def _never_played():
+    """True when the attempt log has no attempt at all (a brand-new player, not one updating)."""
+    try:
+        from . import attempts
+        return not (attempts.load().get("attempts") or {})
+    except Exception:
+        core.note_error("whatsnew._never_played")
+        return False
+
+
 def unseen():
-    """The entries this player hasn't closed yet, newest first (a new install gets only the newest)."""
+    """The entries this player hasn't closed yet, newest first (a new install gets only the newest).
+
+    A brand-new player (nothing logged yet) gets none: "New since you last played" means nothing before a first game,
+    and it covered the Getting started card they need. Everything up to now counts as seen, so their first update
+    shows only what's new after it."""
     seen = core.state().get("whatsnewSeen")
     if seen is None:
+        if _never_played():
+            mark_seen(ENTRIES[0]["id"])
+            return []
         return ENTRIES[:1]
     out = []
     for e in ENTRIES:

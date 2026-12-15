@@ -173,6 +173,15 @@ class Charts(unittest.TestCase):
             self.assertLessEqual(int(x) + int(w), 280)                        # room left for the count
         self.assertIn(f'width="{svgchart.MIN_W}"', svgchart.bars(items, width=50))
 
+    def test_svg_without_its_title(self):
+        """show_title=False: a page that captions the chart itself (the launcher's Stats tab) doesn't get it twice."""
+        items = [{"label": "Route 104", "count": 2}]
+        titled, bare = svgchart.bars(items, "Deaths by badge"), svgchart.bars(items, "Deaths by badge", show_title=False)
+        self.assertIn(">Deaths by badge</text>", titled)
+        self.assertNotIn(">Deaths by badge</text>", bare)
+        self.assertIn('aria-label="Deaths by badge"', bare)                 # still named for a screen reader
+        self.assertLess(int(bare.split('height="')[1].split('"')[0]), int(titled.split('height="')[1].split('"')[0]))
+
 
 def custom(n, setup, day, badges=0, level=None, profile="emerald-custom", **kw):
     r = rec(profile, n, "Died", day, badges=badges, level=level, **kw)
@@ -264,6 +273,8 @@ class Endpoints(unittest.TestCase):
                 self.assertIn(b'width="500"', body)
                 self.assertIn(b'width="320"', get("api/chart/deathsByBadge.svg?game=emerald&w=320")[1])
                 self.assertIn(b'width="500"', get("api/chart/deathsByBadge.svg?w=99999")[1])
+                self.assertIn(b">Deaths by badge</text>", body)
+                self.assertNotIn(b">Deaths by badge</text>", get("api/chart/deathsByBadge.svg?game=emerald&title=0")[1])
                 for bad in ("api/chart/nope.svg", "api/recap?id=nope"):
                     with self.assertRaises(urllib.error.HTTPError) as e:
                         get(bad)

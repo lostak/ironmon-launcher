@@ -16,6 +16,8 @@ class WhatsNew(unittest.TestCase):
         core.save_state(s)
 
     def test_fresh_install_sees_only_the_newest_then_nothing(self):
+        mock.patch.object(whatsnew, "_never_played", lambda: False).start()   # a player updating, with attempts logged
+        self.addCleanup(mock.patch.stopall)
         self.assertEqual([e["id"] for e in whatsnew.unseen()], [whatsnew.ENTRIES[0]["id"]])
         whatsnew.mark_seen(whatsnew.ENTRIES[0]["id"])
         self.assertEqual(whatsnew.unseen(), [])
