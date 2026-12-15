@@ -10,7 +10,7 @@
 :root{
   --bg:#0d1116;--panel:#16212b;--ink:#eef5f8;--mute:#8fa6b8;--line:#2b3a48;--soft:#1c2935;
   --em:#ffcc1a;--em2:#ffd84d;--red:#ff4b3a;--gold:#ffd23a;--blue:#4d86f0;
-  --well:#070a0d;--shell:#c8261d;--shellink:#fff;--hot:#e8372c;--hpg:#3ee07a;--hpy:#ffd23a;--hpr:#ff4b3a;
+  --well:#070a0d;--shell:#c8261d;--shellink:#fff;--hot:#e8372c;--hotink:#eb554c;--onem:#111;--barink:#fff;--barmute:#8fa6b8;--hpg:#3ee07a;--hpy:#ffd23a;--hpr:#ff4b3a;
   --mono:"Cascadia Mono",Consolas,monospace;
   --warnbg:rgba(224,184,74,.12);--warnline:rgba(224,184,74,.45);--badbg:rgba(239,91,85,.13);--badline:rgba(239,91,85,.45);
   --goodbg:color-mix(in srgb,var(--em) 13%,transparent);--goodline:color-mix(in srgb,var(--em) 45%,transparent);--bluebg:rgba(107,156,242,.15);
@@ -21,18 +21,18 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
 button{font:600 14px "Segoe UI",sans-serif;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 button:hover{border-color:var(--em)}
-button.pri{background:var(--em);border-color:var(--em);color:#fff}
+button.pri{background:var(--em);border-color:var(--em);color:var(--onem)}
 button.pri:hover{background:var(--em2)}
 button.big{font-size:16px;padding:12px 22px}
 button.ghost{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}
 button.ghost:hover{color:var(--ink);border-color:var(--line)}
 button:disabled{opacity:.45;cursor:default}
 a{color:var(--em)}
-header{background:var(--bar,#0f1115);border-bottom:1px solid var(--line);color:#fff;padding:12px 28px;display:flex;align-items:center;gap:28px}
+header{background:var(--bar,#0f1115);border-bottom:1px solid var(--line);color:var(--barink);padding:12px 28px;display:flex;align-items:center;gap:28px}
 header h1{margin:0;font-size:20px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
 header h1 img{width:30px;height:30px}
 nav{display:flex;gap:6px}
-nav button{background:transparent;color:var(--mute);border:0;padding:8px 14px}
+nav button{background:transparent;color:var(--barmute);border:0;padding:8px 14px}
 nav button.on{background:var(--soft);color:var(--em2)}
 main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
 .banner{display:flex;align-items:center;gap:14px;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-bottom:16px}
@@ -64,7 +64,7 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 /* log */
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{border-radius:99px;padding:5px 12px;font-weight:600;font-size:13px}
-.chip.on{background:var(--em);border-color:var(--em);color:#fff}
+.chip.on{background:var(--em);border-color:var(--em);color:var(--onem)}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .kpi b{display:block;font-size:24px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -99,8 +99,8 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 #sArchived{margin:10px 2px 0}
 #sStarters button.bar:hover{background:var(--soft)}#sStarters button.bar:focus-visible{outline:2px solid var(--em);outline-offset:1px}
 .bar.step{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.2em}.bar.step>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar.step.wall>span:first-child{color:var(--hot);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
-.formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hot)}
+.bar.step.wall>span:first-child{color:var(--hotink);font-weight:700}.bar.step.wall .fill{background:var(--hot)}
+.formhead{font-size:18px;font-weight:700;margin:2px 0 4px}.formhead.up{color:var(--hpg)}.formhead.down{color:var(--hotink)}
 /* What ends my runs (Stats tab, compute.death_insights): tips first, then who and what ended runs, all-time and in the
    latest 10, and the latest 20 attempts as a strip coloured by what ended each */
 #sEnds .filters{margin:0 0 10px;gap:6px}#sEnds .filters .chip{padding:3px 10px;font-size:12px}
@@ -146,7 +146,7 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 .bar.boss .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar.boss .bn small{color:var(--mute);font-size:11px;margin-left:6px}
 .bar.boss .wl{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
 .bar.boss .fill.hpg{background:var(--hpg)}.bar.boss .fill.hpy{background:var(--hpy)}.bar.boss .fill.hpr{background:var(--hpr)}
-.bar.boss.tough .bn{color:var(--hot);font-weight:700}
+.bar.boss.tough .bn{color:var(--hotink);font-weight:700}
 .bosscols div.bar{padding:2px 4px}
 /* Stats, Progress: every attempt that's over, oldest on the left, as a column of how far it got (badges or level), a gold
    column and dot for each new best, and a moving average of 5 as a line. Each column is a button that opens its run
@@ -272,7 +272,7 @@ a.q:hover{border-color:var(--em);color:var(--em2)}
 .cfoot .tw{display:flex;flex-wrap:wrap;gap:8px 14px;max-width:760px}
 .cfoot label.tick{display:inline-flex;gap:6px;align-items:center;font-size:13px}
 .csum{margin:4px 0 0}
-.chip .x{margin-left:6px;opacity:.7}
+.chip .x{margin-left:6px;opacity:.7}.chip .cnt{font-weight:400}
 /* Controls panel: one row per button, a key box and a controller box, conflicts in red */
 .keysbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
 dialog.ctl{width:min(860px,96vw)}
@@ -328,8 +328,9 @@ button,.btnlike{font:700 13px var(--mono);border-radius:0;border:3px solid #000;
   box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.07),4px 4px 0 #000;transition:transform .05s,box-shadow .05s}
 button:hover,.btnlike:hover{border-color:#000;background:var(--soft)}
 button:active:not(:disabled),.btnlike:active{transform:translate(3px,3px);box-shadow:inset -2px -2px 0 rgba(0,0,0,.35),1px 1px 0 #000}
-button.pri,.btnlike{background:var(--hot);border-color:#000;color:#fff}
-button.pri:hover,.btnlike:hover{background:#ff4a3d}
+/* white on --hot is 4.2:1; a shade darker passes AA (4.5:1) and stays the same red */
+button.pri,.btnlike{background:color-mix(in srgb,var(--hot) 88%,#000);border-color:#000;color:#fff}
+button.pri:hover,.btnlike:hover{background:color-mix(in srgb,var(--hot) 78%,#000)}
 button.ghost{box-shadow:none;border-color:transparent;background:transparent}
 button.ghost:hover{border-color:var(--line);background:transparent}
 button.big{padding:14px 20px}
@@ -343,7 +344,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .card.on::before{content:"";position:absolute;right:8px;top:8px;border:6px solid transparent;border-left:9px solid var(--em);animation:bob .6s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateX(-3px)}}
 .card{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
-.card.off{opacity:.5}
+.card.off{opacity:.72}
 .runs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
 :focus-visible{outline:2px dashed var(--em2);outline-offset:3px}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -424,7 +425,7 @@ dialog.share{width:min(640px,94vw)}
 /* Mods presets */
 .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .modsline{margin-top:8px;font-size:13px}.modsline a{color:var(--mute);text-decoration:none}.modsline a:hover{text-decoration:underline}
-.modsline a.bad{color:var(--hot,#e8372c)}.modsline a.warn{color:var(--gold,#f0b400)}
+.modsline a.bad{color:var(--hotink)}.modsline a.warn{color:var(--gold,#f0b400)}
 .presets .plabel{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
 .pchip{border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .pchip.on{background:var(--goodbg);border-color:var(--goodline)}.pchip:hover{border-color:var(--goodline)}
@@ -452,7 +453,7 @@ dialog.card{width:min(640px,94vw)}
 .ach{background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 .ach b{display:block}.ach small{color:var(--mute);display:block;margin-top:2px}
 .ach.on{border-color:var(--gold,#f0b400)}.ach.on b::before{content:"★ ";color:var(--gold,#f0b400)}
-.ach:not(.on){opacity:.75}
+.ach:not(.on){border-style:dashed}.ach:not(.on) b{color:var(--mute)}  /* locked: dashed and grey, still readable (no opacity) */
 .ach .bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.ach .bar i{display:block;height:100%;background:var(--em)}
 .achflash{background:var(--gold,#f0b400);color:#000;font-weight:700;padding:3px 10px;border-radius:999px;animation:pbpulse 1s ease-in-out 3}
 .replay{margin-top:12px;display:grid;gap:10px}
@@ -463,7 +464,7 @@ dialog.card{width:min(640px,94vw)}
 .rlist{max-height:260px;overflow:auto;margin:0;padding:0;list-style:none;font-size:13px}
 .rlist li{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:3px 0;border-bottom:1px dotted var(--line)}
 .rlist li .t{font:12px var(--mono);color:var(--mute)}.rlist li.badge b,.rlist li.won b{color:var(--gold,#f0b400)}
-.rlist li.death b,.rlist li.close_call b{color:var(--hot,#e8372c)}
+.rlist li.death b,.rlist li.close_call b{color:var(--hotink)}
 .heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font:10px var(--mono);color:var(--mute)}
 .heat i{display:block;aspect-ratio:1.6;border-radius:2px;background:var(--line)}
 .heat span{text-align:center}.heat b{font-weight:400;align-self:center}
@@ -611,7 +612,7 @@ dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow
 .picks .chip{background:var(--bg);border-radius:999px;padding:2px 10px}.picks .chip small{color:var(--mute);margin-left:5px}
 .picks .chip.nem{border:1px solid var(--hot,#e8372c)}
 .picks input{width:120px;padding:4px 7px;font-size:13px}.picks button{padding:3px 10px;font-size:12px}
-.picks .err{color:var(--hot,#e8372c);font-size:12px}
+.picks .err{color:var(--hotink);font-size:12px}
 .score .srow{display:flex;justify-content:space-between;align-items:flex-end;padding:7px 0;border-bottom:3px dotted var(--line)}
 .score .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .v.volt{color:var(--em);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--em) 55%,transparent))}
@@ -636,7 +637,7 @@ table.recent td:last-child{text-align:right;font-weight:700}
 kbd{border-radius:0;border:2px solid #000;background:var(--panel);box-shadow:2px 2px 0 #000;font:12px var(--mono)}
 /* log + stats */
 .chip{border-radius:0;padding:5px 10px;font-size:12px;box-shadow:3px 3px 0 #000}
-.chip.on{background:var(--em);color:#111;border-color:#000}
+.chip.on{background:var(--em);color:var(--onem);border-color:#000}
 .kpi{background:var(--panel);padding:10px 14px}
 .kpi b{color:var(--em);margin:4px 0 6px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--em) 45%,transparent))}
 .kpi span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
@@ -743,7 +744,7 @@ main>section>h2:first-child,.pleft>h2:first-child{margin-top:4px}
 /* Top bar on a narrow window or a phone: the name and Stream mode on one row, the tabs on a full-width row below
    that scrolls sideways (fading at an edge with more tabs past it) and keeps the open tab in view. Desktop is unchanged:
    Stream mode sits right after the tabs. */
-header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;background:transparent;color:var(--mute)}
+header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;background:transparent;color:var(--barmute)}
 @media(max-width:940px){
   header{flex-wrap:wrap;padding:10px 16px 0;gap:8px 12px}
   header h1{font-size:17px;min-width:0}header h1 img{width:26px;height:26px}
@@ -914,7 +915,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   <section id="mods" hidden><div id="modsBody"><div class="note">Loading mods…</div></div></section>
   <section id="help" hidden>
     <div class="helpwrap">
-      <div class="helpside"><input id="helpSearch" placeholder="Search help" autocomplete="off"><div id="helpNav"></div></div>
+      <div class="helpside"><input id="helpSearch" type="search" placeholder="Search help" autocomplete="off" aria-label="Search help"><div id="helpNav"></div></div>
       <article class="helpbody" id="helpBody"></article>
       <div class="helptoc" id="helpToc"></div>
     </div>
@@ -953,7 +954,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   </section>
 </main>
 
-<dialog id="dlg">
+<dialog id="dlg" aria-labelledby="dlgTitle">
   <form id="f" method="dialog">
     <h3 id="dlgTitle">Edit attempt</h3>
     <label id="lGame">Game<select id="fGame"></select></label>
@@ -1064,10 +1065,10 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   </div>
 </dialog>
 
-<dialog id="recapDlg">
+<dialog id="recapDlg" aria-labelledby="recapTitle">
   <form method="dialog">
     <h3 id="recapTitle">Run recap</h3>
-    <textarea class="full" id="recapText" style="min-height:220px" readonly></textarea>
+    <textarea class="full" id="recapText" style="min-height:220px" readonly aria-labelledby="recapTitle"></textarea>
     <div class="acts"><span class="note left" id="recapMsg"></span><button type="button" id="copyRecap">Copy</button><button class="pri">Close</button></div>
   </form>
 </dialog>
@@ -1079,6 +1080,26 @@ let MSG_T=0;
 function showMsg(t){const b=document.getElementById("msgbar");if(!b)return;b.querySelector("span").textContent=String(t||"");
   b.classList.add("on");try{if(b.matches(":popover-open"))b.hidePopover();b.showPopover()}catch(e){}clearTimeout(MSG_T);MSG_T=setTimeout(hideMsg,Math.min(20000,4000+String(t||"").length*60))}
 function hideMsg(){const b=document.getElementById("msgbar");if(b){b.classList.remove("on");try{b.hidePopover()}catch(e){}}}
+// Background refreshes (every 5 to 30 s) redraw parts of the page. When the keyboard focus was on a control they
+// redraw, it would fall back to the top of the page; keepFocus puts it back on the same control (same id, or same
+// tag and data-* in the same container), with any half-typed text. Every setInterval that redraws goes through it.
+function focusKey(el){
+  if(!el||el===document.body||!el.isConnected)return null;
+  if(el.id)return{q:"#"+CSS.escape(el.id),i:0};
+  const host=el.parentElement&&el.parentElement.closest("[id]");if(!host)return null;
+  const attrs=[...el.attributes].filter(a=>a.name.startsWith("data-")||a.name==="name"||a.name==="aria-label")
+    .map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  const q="#"+CSS.escape(host.id)+" "+el.tagName.toLowerCase()+attrs;
+  return{q,i:Math.max(0,[...host.querySelectorAll(q)].indexOf(el))};
+}
+function keepFocus(fn){return async function(...a){
+  const el=document.activeElement,k=focusKey(el);
+  const typed=k&&/^(INPUT|TEXTAREA)$/.test(el.tagName)?{v:el.value,s:el.selectionStart,e:el.selectionEnd}:null;
+  try{return await fn.apply(this,a)}finally{
+    const now=document.activeElement;
+    if(k&&!el.isConnected&&(!now||now===document.body)){const all=document.querySelectorAll(k.q),n=all[k.i]||all[0];
+      if(n&&n.getClientRects().length){n.focus({preventScroll:true});
+        if(typed&&/^(INPUT|TEXTAREA)$/.test(n.tagName)&&!n.value&&typed.v){n.value=typed.v;try{n.setSelectionRange(typed.s,typed.e)}catch(e){}}}}}}}
 window.alert=showMsg;
 // instead of confirm() dialogs: the first click explains in the message bar, a second click within 8 s goes ahead
 let ARM={k:"",t:0};
@@ -1126,10 +1147,9 @@ function renderPlay(){
   const game=gameById(sel.game);
   $("gameNote").innerHTML=game.note?esc(game.note):"";
   if(!game.rulesets.some(r=>r.id===sel.ruleset)){sel.ruleset=(game.rulesets.find(r=>r.id==="kaizo")||game.rulesets[0]).id;sel.run=null}
-  // the card's name for screen readers and QA's accessibility checks: title, description and every badge (QA round 13)
-  const rsLabel=r=>[r.name,r.desc,r.attempts?`${r.attempts} attempt${r.attempts>1?"s":""}`:"",r.prereq?"60% level boost":"",r.twoStep?"2-pass seed":"",
-    r.needs.length?(r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"):"",r.status==="unofficial"?"Unofficial":r.status==="adapted"?"Adapted settings":""].filter(Boolean).map(x=>String(x).replace(/[.\s]+$/,"")).join(". ")+".";
-  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}" aria-label="${esc(rsLabel(r))}"><b>${esc(r.name)}</b><small>${esc(r.desc)}</small>${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span>`:""}${r.prereq?`<span class="pill">60% level boost</span>`:""}${r.twoStep?`<span class="pill">2-pass seed</span>`:""}${r.needs.length?`<span class="pill warn">${r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"}</span>`:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span>`:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span>`:""}</button>`).join("");
+  // the card's name for screen readers is its content (the pixel-font name is an img with a label); the spaces between
+  // the parts keep the words apart in that name and do nothing to the flex layout
+  $("rules").innerHTML=game.rulesets.map(r=>`<button class="card ${sel.ruleset===r.id?"on":""}" data-rs="${r.id}"><b>${esc(r.name)}</b> <small>${esc(r.desc)}</small> ${r.attempts?`<span class="pill">${r.attempts} attempt${r.attempts>1?"s":""}</span> `:""}${r.prereq?`<span class="pill">60% level boost</span> `:""}${r.twoStep?`<span class="pill">2-pass seed</span> `:""}${r.needs.length?`<span class="pill warn">${r.needs.some(n=>String(n.kind).startsWith("patch"))?"Needs patch":"Needs setup"}</span> `:""}${r.status==="unofficial"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Unofficial</span> `:r.status==="adapted"?`<span class="pill" title="${esc((r.notes||[]).join(" "))}">Adapted settings</span> `:""}</button>`).join("");
   renderGo();
 }
 
@@ -1508,7 +1528,7 @@ function renderDexMoves(q){
 function renderDexTypes(){
   const t=DEX.types;
   $("dexBody").innerHTML=`<div class="dexcard" style="margin-top:10px;overflow:auto"><div class="note">Attacking type down the side, defending type across the top. Green ×2, red ½, black: no effect.</div>
-    <table class="dchart"><thead><tr><th></th>${t.map(x=>`<th class="rot"><span>${x}</span></th>`).join("")}</tr></thead><tbody>${t.map(a=>`<tr><th style="width:auto;padding:0 6px;text-align:right">${tpill(a)}</th>${t.map(dd=>{const m=dexMult(a,[dd]);return `<td class="${m===2?"x2":m===0.5?"x5":m===0?"x0":""}" title="${a} → ${dd}: ×${m}">${m===1?"":m===0.5?"½":m}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <table class="dchart"><thead><tr><th><span class="visually-hidden">Attacking type</span></th>${t.map(x=>`<th class="rot"><span>${x}</span></th>`).join("")}</tr></thead><tbody>${t.map(a=>`<tr><th style="width:auto;padding:0 6px;text-align:right">${tpill(a)}</th>${t.map(dd=>{const m=dexMult(a,[dd]);return `<td class="${m===2?"x2":m===0.5?"x5":m===0?"x0":""}" title="${a} → ${dd}: ×${m}">${m===1?"":m===0.5?"½":m}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 $("dexGame").onchange=e=>{DEX=null;dexGame=e.target.value;loadDex(dexGame)};
 $("dexSearch").oninput=()=>{if(DEX)renderDex()};
@@ -1565,7 +1585,7 @@ async function loadSetup(){
       <span><b>${esc(s.title)}</b><span class="visually-hidden">${s.done?" (done)":" (to do)"}</span>${s.done?"":`<span class="note">${esc(s.fix)}${s.folder?` <a href="#" data-folder="${esc(s.folder)}">Open the ROM folder</a>${s.id==="rom"?`<button type="button" class="romaddbtn" data-romadd title="Pick the ROM file wherever it is (Downloads, a zip...). It's checked by hash and copied into the right folder; your file isn't moved.">Add a ROM…</button>`:""}`:""}</span>`}</span></li>`).join("")}</ol></section>`;
 }
 document.addEventListener("click",e=>{if(e.target.id==="setupHide"){localStorage.setItem(SETUP_HIDE,"1");loadSetup()}});
-loadSetup();setInterval(()=>{if(!$("play").hidden&&$("setupBox").innerHTML)loadSetup()},10000);
+loadSetup();setInterval(keepFocus(()=>!$("play").hidden&&$("setupBox").innerHTML?loadSetup():null),10000);
 // ---------------------------------------------------------------- Setup check (core.setup_report): every tool, every
 // game's ROM and your data, any time (not only before the first attempt), each with a fix and, where it's safe, a button
 // that does it: open the folder, move a ROM that's in the wrong folder, run Setup.bat, get Java, Backups.
@@ -1961,7 +1981,7 @@ $("vodClose").onclick=()=>$("vodDlg").close();
 $("vodCopy").onclick=async()=>{if(!VOD||!VOD.count)return;try{await navigator.clipboard.writeText(VOD.text);$("vodMsg").textContent="Copied: paste it in the video's description."}catch(e){$("vodMsg").textContent="Couldn't copy."}};
 $("dayCopy").onclick=async()=>{if(!DAY)return;try{await navigator.clipboard.writeText(DAY.text);$("dayMsg").textContent="Copied: paste it in a chat."}catch(e){$("dayMsg").textContent="Couldn't copy."}};
 $("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
-loadToday();setInterval(loadToday,30000);
+loadToday();setInterval(keepFocus(loadToday),30000);
 // ---------------------------------------------------------------- favorites (3) and nemesis (1): app/picks.py
 let PICKS=null,picksEdit=false,picksErr="";
 async function loadPicks(){try{PICKS=await api("/api/picks")}catch(e){return}if(PICKS&&!PICKS.error)renderPicks()}
@@ -2188,7 +2208,7 @@ function renderRecords(list){
   $("sRecords").innerHTML=`<table class="rectbl pbtbl"><tr><th>Game</th>${cats.map(c=>`<th>${lab[c]}</th>`).join("")}</tr>${rows}</table>`
     +`<p class="note" style="margin:8px 0 0">${fresh?`<span class="newtag">New</span> marks a record set in the last 7 days. `:""}Fastest to each badge counts in-game time from the start of the attempt; the # is the attempt that set it.</p>`;
 }
-pollNow();setInterval(pollNow,10000);
+pollNow();setInterval(keepFocus(pollNow),10000);
 // ---------------------------------------------------------------- version check (QA U1)
 // This page carries the build of the server that sent it. If the launcher restarted since (or an update is on disk
 // waiting for a restart), say so calmly instead of calling routes one side doesn't have.
@@ -2218,7 +2238,7 @@ document.addEventListener("click",async e=>{
   if(e.target.id==="updBack"){e.preventDefault();if(!armed("Go back to the version before the last update? Restart the launcher afterwards."))return;
     const r=await api("/api/update/rollback",{});if(r.error){alert(r.error);return}UPD=r.status;renderUpdateLine();checkBuild()}
 });
-loadUpdate().then(checkBuild);setInterval(checkBuild,60000);setInterval(loadUpdate,30*60000);
+loadUpdate().then(checkBuild);setInterval(keepFocus(checkBuild),60000);setInterval(keepFocus(loadUpdate),30*60000);
 // ---------------------------------------------------------------- seed sharing (idea #3): codes and .ironseed files
 let SHARE={},shareIn=null;
 async function openShare(game,ruleset,run){
@@ -2431,7 +2451,7 @@ function renderLog(){
    ex.querySelector("button").textContent=q?`Export ${n} shown (CSV)`:"Export CSV"}
   const chips=[`<button class="chip ${!logF.profile&&!logF.game&&!logF.gen&&!logF.archived?"on":""}" data-f="all">All games</button>`]
     .concat([3,2,1].filter(n=>d.combos.some(c=>gameGen(c.game)===n)).map(n=>`<button class="chip ${logF.gen==n?"on":""}" data-f="gen" data-v="${n}">Gen ${n}</button>`))
-    .concat(logCombos(d.combos).map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span style="opacity:.7">${c.count}</span></button>`));
+    .concat(logCombos(d.combos).map(c=>`<button class="chip ${logF.profile===c.profile?"on":""}" data-f="combo" data-p="${esc(c.profile)}">${esc(c.gameName)} ${esc(c.rulesetName)} <span class="cnt">${c.count}</span></button>`));
   const hidden=d.combos.length-logCombos(d.combos).length;
   if(hidden>0||logChipsAll&&d.combos.length>LOG_CHIPS)chips.push(`<button class="chip ghost" data-f="morechips" aria-expanded="${logChipsAll}">${logChipsAll?"Fewer":`+ ${hidden} more`}</button>`);
   if(d.archivedCount)chips.push(`<button class="chip ${logF.archived?"on":""}" data-f="archived">Archived (${d.archivedCount})</button>`);
@@ -2453,7 +2473,7 @@ function renderLog(){
   $("logSort").value=logSort;
   const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||logGroup(a).localeCompare(logGroup(b))||LOG_SORTS[logSort](a,b));
   const groupHead=(r,i)=>i===0||logGroup(rows[i-1])!==logGroup(r)?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>logGroup(x)===logGroup(r)).length)}</span></td></tr>`:"";
-  $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
+  $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
     <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${starterCell(r.starter)}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
     <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
@@ -2876,7 +2896,7 @@ function renderBoard(){
     <div class="boardrow"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name"><button id="bMake">Copy my code</button>
       <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code"><button id="bAdd" class="pri">Add</button></div>
     ${boardCode?`<div class="note" style="word-break:break-all;margin-top:6px"><code style="user-select:all">${esc(boardCode)}</code></div>`:""}
-    ${boardErr?`<div class="note" style="color:var(--hot,#e8372c);margin-top:6px">${esc(boardErr)}</div>`:""}
+    ${boardErr?`<div class="note" style="color:var(--hotink);margin-top:6px">${esc(boardErr)}</div>`:""}
     ${d.friends.length?`<div class="note" style="margin-top:6px">Friends: ${d.friends.map(n=>`${esc(n)} <a href="#" data-unfriend="${esc(n)}" title="Remove from the board">✕</a>`).join(" · ")}</div>`:""}
     ${tables||(d.friends.length?`<div class="empty">No game and ruleset you've both played yet.</div>`:"")}`;
 }
@@ -2900,13 +2920,13 @@ function renderDiscord(err){
     <div class="prow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input id="dcId" value="${esc(d.client_id)}" placeholder="Application ID" aria-label="Discord Application ID" style="width:200px">
       <button id="dcOn" class="${d.on?"":"pri"}">${d.on?"Turn off":"Turn on"}</button>${st}</div>
-    ${err?`<div class="note" style="color:var(--hot,#e8372c)">${esc(err)}</div>`:""}
+    ${err?`<div class="note" style="color:var(--hotink)">${esc(err)}</div>`:""}
     <div class="note" style="font-size:12px">The ID: <a href="https://discord.com/developers/applications">Discord Developer Portal</a> → New Application (name it Ironmon) → copy the Application ID. Upload an image named <code>ironmon</code> under Rich Presence → Art Assets for a picture.</div>`;
 }
 $("sDiscord").addEventListener("click",async e=>{if(e.target.id!=="dcOn")return;
   const r=await api("/api/discord",{on:!DISCORD.on,client_id:$("dcId").value});
   if(r.error){renderDiscord(r.error);return}DISCORD=r;renderDiscord()});
-loadDiscord();setInterval(()=>{if(!$("stats").hidden)loadDiscord()},10000);
+loadDiscord();setInterval(keepFocus(()=>$("stats").hidden?null:loadDiscord()),10000);
 // One-click OBS scene (app/obs.py): a scene collection file to import once
 let OBS_DONE=null;
 function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted var(--line);padding-top:10px"><button onclick="makeObs()">Make an OBS scene</button>
@@ -2917,7 +2937,7 @@ async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
   logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 $("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};
-setInterval(()=>{if(!$("log").hidden&&!$("dlg").open)loadLog();else if(!$("play").hidden)api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})},5000);
+setInterval(keepFocus(()=>!$("log").hidden&&!$("dlg").open?loadLog():$("play").hidden?null:api("/api/games").then(g=>{const was=G&&G.bizhawkRunning;G=g;$("bizBanner").hidden=!g.bizhawkRunning;if(was!==g.bizhawkRunning)renderPlay()})),5000);
 loadGames().then(()=>loadLog().catch(()=>{}));
 </script>
 <script>
@@ -2962,7 +2982,7 @@ async function applyTheme(){
     if(t&&t.css&&t.t!==themeStamp){themeStamp=t.t;for(const[k,v]of Object.entries(t.css))document.documentElement.style.setProperty(k,v)}}catch(e){}
 }
 // the look is picked on the Game tab, so check when the page comes back into view, plus a slow fallback (REVIEW #20)
-applyTheme();setInterval(applyTheme,15000);
+applyTheme();setInterval(keepFocus(applyTheme),15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyTheme()});window.addEventListener("focus",applyTheme);
 
 // ---------------------------------------------------------------- help (docs/index.json + docs/pages/*.md)
