@@ -56,13 +56,29 @@ def status():
             "folder": FOLDER}
 
 
-def set_on(on):
+ON_TIMES_KEPT = 50  # the times stream mode came on, kept for VOD timestamps (vod.default_live: when you went live)
+
+
+def on_times():
+    """When stream mode came on (or came back on with the launcher), oldest first: VOD timestamps take the latest one
+    shortly before a stream's first attempt as the moment you went live."""
+    return [t for t in load().get("onTimes") or [] if isinstance(t, (int, float)) and not isinstance(t, bool)]
+
+
+def _write(on, now=None):
     with _lock:
         os.makedirs(core.DATA, exist_ok=True)
+        times = on_times()
+        if on:
+            times = (times + [int(time.time() if now is None else now)])[-ON_TIMES_KEPT:]
         tmp = STORE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"on": bool(on)}, f)
+            json.dump({"on": bool(on), "onTimes": times}, f)
         os.replace(tmp, STORE)
+
+
+def set_on(on, now=None):
+    _write(on, now)
     statslink.set_overlay(bool(on))
     if on:
         _last.clear()
@@ -74,6 +90,7 @@ def restore():
     """At startup: stream mode left on last time comes back on (the overlay with it)."""
     if is_on():
         try:
+            _write(True)
             statslink.set_overlay(True)
             tick()
         except Exception:
