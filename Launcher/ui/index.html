@@ -2370,7 +2370,7 @@ async function openShare(game,ruleset,run){
   const d=await api(`/api/share/code?game=${encodeURIComponent(game)}&ruleset=${encodeURIComponent(ruleset)}${run?"&run="+encodeURIComponent(run):""}`);
   if(d.error){$("shareOut").innerHTML=`<div class="banner err">${esc(d.error)}</div>`;return}
   $("shareOut").innerHTML=`<div><b>Same rules, their own seed:</b> send this code.</div>
-    <div class="sharerow"><div class="sharecode grow" id="shareMine">${esc(d.code)}</div><button type="button" id="shareCopy">Copy</button></div>
+    <div class="sharerow"><div class="sharecode grow" id="shareMine" tabindex="0" role="region" aria-label="Your code to send">${esc(d.code)}</div><button type="button" id="shareCopy">Copy</button></div>
     <div><b>The exact seed you're on:</b> make a seed file and send it (about 100 KB; it works with their own clean ROM, no ROM is shared).</div>
     <div class="sharerow"><button type="button" id="shareSeed" ${ruleset==="original"?"disabled title='Original is not randomized'":""}>Make a seed file</button><span id="shareSeedMsg" class="note"></span></div>`;
 }

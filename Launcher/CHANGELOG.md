@@ -11,7 +11,7 @@ Not a new feature: every tab (Play, Attempt log, Stats, Pokédex, Mods, Help), e
 - **The keys under the game** were four fixed columns: "hold Tab fast forward" split over two lines at 1280 px and a phone got one word a line. Each group now stays whole and they wrap.
 - **The Run over card** labelled New personal best, Notes and Tags three different ways; they now share the facts' small-caps label.
 - **Dialog buttons** broke their labels over two lines ("Open in the log", "VOD timestamps…"); a label now stays on one line and the row wraps instead.
-- **Share:** the code's **Copy** button was pushed past the dialog's right edge, and the two ways to share had no space between them.
+- **Share:** the code's **Copy** button was pushed past the dialog's right edge, and the two ways to share had no space between them. On a phone the long code scrolls in its box, which takes the keyboard focus so it can be scrolled (the axe sweep's catch).
 - **Controls on a phone:** the controller column ran off the dialog ("LeftShoulde"); the boxes now give way to fit.
 - **A brand-new player** got "New since you last played" over the Getting started card they need, before ever playing. Nothing pops up now until there's an attempt in the log; everything up to then counts as seen, so their first update shows only what's new after it.
 - **VOD timestamps with nothing played:** the Day recap's button was on and opened a red "No attempts yet: play a stream first." It's off until there's something to make chapters for, and the dialog shows a calm empty line instead of an error.

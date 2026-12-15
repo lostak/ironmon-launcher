@@ -170,6 +170,8 @@ class RunCardAndDialogs(unittest.TestCase):
         self.assertIn(".sharerow>button,.sharerow>.filebtn{flex:none}", h)
         self.assertIn("#shareOut{display:grid;gap:10px}", h)
         self.assertRegex(h, r"\.sharecode\{flex:1;min-width:0;")
+        # on a phone the long code scrolls inside its box: the box takes the keyboard focus so it can be scrolled (axe)
+        self.assertIn('id="shareMine" tabindex="0" role="region" aria-label="Your code to send"', h)
 
     def test_controls_fit_a_phone(self):
         h = page()
