@@ -8,6 +8,14 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-18-stream-session", "title": "New since you last played", "items": [
+        {"title": "Stream sessions",
+         "text": "Press Start session on the Play tab when you go live: a clock, this session's attempts, deaths, wins "
+                 "and best run, what ended your runs and who, and a break reminder every hour (or when you pick). Take "
+                 "a break shows Be right back on stream. End session opens its recap, ready to copy, with VOD chapters "
+                 "that start when you went live. For OBS: Stats tab, Stream overlay, Show session, Copy.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-18-splits", "title": "New since you last played", "items": [
         {"title": "Splits: every gym against your PB",
          "text": "LiveSplit-style splits for Ironmon. While you play, the scoreboard shows each badge's time, how far "

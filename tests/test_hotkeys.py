@@ -93,7 +93,7 @@ class Page(unittest.TestCase):
     def test_enter_targets_are_buttons(self):
         h = page()
         targets = re.findall(r'data-enter="([A-Za-z0-9]+)"', h)
-        self.assertEqual(sorted(targets), ["bAdd", "bMake", "shareImport"])
+        self.assertEqual(sorted(targets), ["bAdd", "bMake", "lvStart", "shareImport"])
         for t in targets:
             self.assertRegex(h, r'<button[^>]*id="%s"' % t)
 

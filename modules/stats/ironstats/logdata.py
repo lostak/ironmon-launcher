@@ -14,6 +14,8 @@ IRONMON_ROOT = os.path.dirname(os.path.dirname(MODULE_ROOT))
 DEFAULT_LOG = os.path.join(IRONMON_ROOT, "Launcher", "data", "attempts.json")
 DEFAULT_STATE = os.path.join(IRONMON_ROOT, "Launcher", "data", "state.json")
 DEFAULT_THEME = os.path.join(IRONMON_ROOT, "Launcher", "data", "ui_theme.json")
+# the launcher's stream session (Launcher/app/livesession.py): {"current": {...} or None, "history": [...]}
+DEFAULT_SESSION = os.path.join(IRONMON_ROOT, "Launcher", "data", "livesession.json")
 
 GAME_NAMES = {"red": "Red", "blue": "Blue", "yellow": "Yellow", "gold": "Gold", "silver": "Silver", "crystal": "Crystal",
               "ruby": "Ruby", "sapphire": "Sapphire", "emerald": "Emerald", "firered": "FireRed", "leafgreen": "LeafGreen"}

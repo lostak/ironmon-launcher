@@ -98,6 +98,19 @@ def bindings_view(b=None):
     return {"bindings": b, "defaults": bindings.defaults(), "catalog": bindings.catalog_for_ui(),
             "conflicts": bindings.conflicts(b, bizhawk_hotkeys()), "describe": bindings.describe(b)}
 
+def live_rows():
+    """The attempts as the stats module (and so the overlay) sees them, the run going now with its live values: the
+    Session panel, its recap and the overlay's Session card count the same. The log's views without the module."""
+    attempts.ingest()
+    s = statslink.stats()
+    if s:
+        try:
+            return s.fresh_rows()
+        except Exception:
+            core.note_error("server.live_rows")
+    return attempts.safe_views(attempts.load())
+
+
 class BadRequest(ValueError):
     """A request with a clear problem; its message is shown as is (a 400)."""
 
@@ -502,6 +515,28 @@ class Handler(BaseHTTPRequestHandler):
                                                             compute=statslink.compute()))
                 except ValueError as e:
                     raise BadRequest(str(e))
+            if u.path == "/api/livesession":  # the stream session going now and the kept ones (Play tab, Session)
+                from . import livesession
+                return self.send(200, livesession.status(live_rows(), statslink.compute()))
+            if u.path == "/api/livesession/recap":  # ?id= a session's recap (default: the latest kept one)
+                from . import livesession
+                try:
+                    return self.send(200, livesession.recap(live_rows(), q.get("id") or None, statslink.compute()))
+                except ValueError as e:
+                    raise BadRequest(str(e))
+            if u.path == "/api/vod" and q.get("session"):  # ?session=&lead=: chapters for a stream session
+                from . import livesession, vod
+                sess = livesession.find(q["session"])
+                if not sess:
+                    raise BadRequest("There's no session with that id.")
+                lead = q.get("lead") or vod.DEFAULT_LEAD
+                try:
+                    if int(lead) not in vod.LEADS:
+                        raise ValueError
+                except (TypeError, ValueError):
+                    raise BadRequest(f"lead must be one of {', '.join(map(str, vod.LEADS))} seconds.")
+                return self.send(200, vod.session_chapters(attempts.safe_views(attempts.ingest()), sess, lead,
+                                                           statslink.compute()))
             if u.path == "/api/vod":  # ?stream=&live=&lead=: YouTube chapters for a stream (Day recap, VOD timestamps)
                 from . import stream, vod
                 try:
@@ -771,6 +806,32 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/whatsnew/seen":  # {id}: the card was closed
                 from . import whatsnew
                 return self.send(200, whatsnew.mark_seen(str(b.get("id") or "")))
+            if u.path == "/api/livesession":  # {action: start|end|discard|break|back|snooze|update, title, every, minutes}
+                from . import livesession, stream
+                act = b.get("action")
+                try:
+                    if act == "start":
+                        livesession.start(b.get("title") or "", b.get("every", livesession.DEFAULT_BREAK))
+                    elif act == "update":
+                        livesession.update(b.get("title"), b.get("every"))
+                    elif act == "break":
+                        livesession.take_break()
+                    elif act == "back":
+                        livesession.back()
+                    elif act == "snooze":
+                        livesession.snooze(b.get("minutes", 10))
+                    elif act == "discard":
+                        livesession.discard()
+                    elif act == "end":
+                        out = livesession.end(live_rows(), statslink.compute())
+                        stream.tick()
+                        return self.send(200, {"ended": out, **livesession.status(live_rows(), statslink.compute())})
+                    else:
+                        raise ValueError("Unknown action: start, end, discard, break, back, snooze or update.")
+                except ValueError as e:
+                    raise BadRequest(str(e))
+                stream.tick()
+                return self.send(200, livesession.status(live_rows(), statslink.compute()))
             if u.path == "/api/session/goal":  # {goal: {kind, target}} sets today's goal; {clear} / {done} end it
                 from . import session
                 if b.get("clear") or b.get("done"):

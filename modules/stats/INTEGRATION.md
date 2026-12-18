@@ -34,6 +34,8 @@ stats.current()                                    # the run on screen right now
 stats.records(game="emerald", ruleset="kaizo")     # personal bests per game and ruleset (both optional)
 stats.splits_card()                                # the Splits card: the run going now against your PB run, best
                                                    # splits, sum of best and median, badge by badge (game=, ruleset=)
+stats.live_session()                               # the Session card: the launcher's stream session going now (or the
+                                                   # last one ended) from Launcher/data/livesession.json, or None
 stats.recap("emerald-kaizo#12")                    # end-of-run card; no id: the latest finished attempt
 stats.chart_svg("deathsByLocation", game="emerald")  # an SVG bar chart (deathsByLocation | deathsByBadge | endedAfter)
 stats.chart_svg("deathsByLocation", width=320)       # the same, laid out for a phone-sized panel
@@ -47,6 +49,8 @@ compute.new_pbs(rows, rec)                         # the records rec breaks, vs 
 compute.splits(rows, run)                          # badge splits: segments, best/median/PB run/sum of best per badge,
                                                    # and run's deltas against each (its own times never count)
 compute.splits_table(rows)                         # splits() for every game and mode with a badge time (dashboard's "splits")
+compute.live_session(rows, sess)                   # a stream session (start, end, breaks): its attempts, deaths, best,
+                                                   # what ended the runs, new PBs, time played without the breaks
 compute.add_note(rec["notes"], "Brock has Mega Punch", playtime=3725, location="Pewter Gym")
                                                    # -> notes + "
 [1:02:05 · Pewter Gym] Brock has Mega Punch"
@@ -78,9 +82,10 @@ follows `state.json`'s `last` (the game the launcher started last), then the mos
 
 | route | returns |
 |---|---|
-| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `pace=1` (the Pace line; off by default), `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card) |
+| `GET /` | overlay page. Query: `layout=card` (default) or `bar` (one strip), `bg=transparent` (for OBS), `scale=1.5`, `next=0`, `pace=1` (the Pace line; off by default), `progress=0` (or `=badges`, `=level`), `recap=0`, `cheer=0` (or `=20` seconds, `=show`), `show=stream` (the Stream recap card), `show=pb`, `show=splits`, `show=live` (the Session card) |
 | `GET /api/current` | `current()` below |
 | `GET /api/session` | `compute.stream_session()`: the latest stretch of play (no break over 2 hours), for the Stream recap card; `null` with no attempts |
+| `GET /api/livesession` | `{"state": "live" \| "over" \| "none", "session": compute.live_session()}`: the launcher's stream session going now, or the last one ended (the Session card, `?show=live`) |
 | `GET /api/pbcard` | `compute.pb_card()`: the Personal bests card (`?show=pb`) for the game and mode the overlay follows (`compute.pick_run`), or `?game=` (`&ruleset=`); `?tag=` keeps only attempts with that tag (`compute.has_tag`). 400 for a value over 60 characters or a ruleset without a game |
 | `GET /api/stats?game=&ruleset=&gen=&profile=&since=` | `dashboard()` below |
 | `GET /api/achievements` | `achievements()` below |
@@ -303,6 +308,14 @@ it, made up and marked Preview with none). `newPbs` names the furthest run first
 badges, highest level and most trainers when the furthest run is among them. A card only (`layout=bar` is ignored);
 `fitCard` keeps it in 560 x 440 by leaving out, in turn, the first of 16 badge times (the latest 8 stay), the splits'
 caption, Fastest win, the banner's chips, its "was" line and the Longest row.
+`?show=live` shows the Session card instead (`/api/livesession`, `Stats.live_session`, `compute.live_session`): the
+launcher's stream session (Play tab, Start session; `Launcher/data/livesession.json`) going now, or the last one
+ended. Its clock counts every second between fetches; attempts, deaths, wins (or big fights won) and best badges this
+session, the best run, `pbs_between` and `firsts_between` over the session (an attempt going at the start counts as
+the session's), what ended the runs (`_death_kind`: big fights, trainers, wild, not recorded) as a bar, the two
+trainers or wild Pokemon that ended the most, the session's attempts as a strip, and the time played without the
+breaks. On a break it says "Be right back" with the break's clock. A card only; `fitCard` leaves out the first-time
+wins, Ended by, the bar's key and the strip, in turn.
 
 ## CLI
 

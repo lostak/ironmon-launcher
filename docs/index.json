@@ -341,6 +341,9 @@
     "stream",
     "day recap",
     "session",
+    "stream session",
+    "break",
+    "brb",
     "today",
     "goal",
     "archived",
@@ -369,6 +372,11 @@
      "id": "today-and-the-day-recap",
      "title": "Today and the Day recap",
      "level": 2
+    },
+    {
+     "id": "stream-sessions",
+     "title": "Stream sessions",
+     "level": 3
     },
     {
      "id": "splits-while-you-play",
@@ -408,6 +416,11 @@
     {
      "id": "splits-card",
      "title": "Splits card",
+     "level": 3
+    },
+    {
+     "id": "session-card",
+     "title": "Session card",
      "level": 3
     },
     {
@@ -1204,6 +1217,7 @@
   "update": "troubleshooting#updating-the-launcher",
   "stats": "stats-and-overlay#stats-tab",
   "stats.overlay": "stats-and-overlay#stream-overlay",
+  "play.session": "stats-and-overlay#stream-sessions",
   "mods": "mods",
   "ruleset.standard": "rules-standard",
   "ruleset.ultimate": "rules-ultimate",

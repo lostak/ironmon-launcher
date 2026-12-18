@@ -155,7 +155,7 @@ class Panel(unittest.TestCase):
 
     def test_live_preview_and_copy(self):
         b = self.block("function overlayBuilder(base){")
-        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp))}"', b)   # the address, Show a win, the Stream recap, PBs or Splits
+        self.assertIn('<iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp,ovLv))}"', b)   # the address, Show a win, the Stream recap, PBs or Splits
         self.assertIn('data-copyurl="${esc(url)}"', b)
         self.assertIn("Copy address", b)
         self.assertIn("${w} × ${h}", b)                               # the Browser Source size for OBS

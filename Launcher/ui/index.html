@@ -667,6 +667,59 @@ dialog.chk,dialog.bk{width:min(720px,96vw)}
   background:var(--soft);box-shadow:none;transform:none;color:inherit;font:inherit;font-size:12px;line-height:1.6;cursor:pointer;white-space:nowrap}
 #tbl .tbtn:hover,#tbl .tbtn.on{border-color:var(--em);color:var(--em)}#tbl .tbtn.on{font-weight:700}
 #tbl .tbtn:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+/* Stream session (app/livesession.py): the Play tab's Session panel, the break reminder and the session recap */
+.live{padding:12px 16px;display:grid;gap:8px}
+.live .lhead{display:flex;align-items:center;gap:10px;min-width:0}
+.live .lhead h3{margin:0;flex:1;min-width:0;font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--em)}
+.live .lhead h3 small{display:block;margin-top:2px;font:400 12px var(--mono);text-transform:none;letter-spacing:0;color:var(--mute);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lclock{font:700 22px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.live.brk .lclock{color:var(--mute)}
+.live .lstate{font:700 10.5px var(--mono);letter-spacing:.12em;padding:1px 6px;border:2px solid var(--hpg);color:var(--hpg);white-space:nowrap}
+.live.brk .lstate{border-color:var(--blue);color:var(--blue)}
+.live .note{margin:0;font-size:12.5px}
+.live .lform,.live .lacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.live .lform input{flex:1 1 150px;min-width:0;width:auto;padding:4px 8px;font-size:13px}
+.live select{width:auto;padding:4px 7px;font-size:13px}
+.live .lform label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mute)}
+.live button{padding:4px 10px;font-size:12px}
+.live .lacts .lend{margin-left:auto}
+.live .lfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.live .lfacts>div{background:var(--bg);border:1px solid var(--line);padding:5px 4px 4px;text-align:center;min-width:0}
+.live .lfacts b{display:block;font:700 19px var(--mono);font-variant-numeric:tabular-nums;line-height:1.15}
+.live .lfacts span{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lfacts .d b{color:var(--hpr)}.live .lfacts .g b{color:var(--gold)}
+.live .lline{display:flex;gap:8px;align-items:baseline;font-size:13px;min-width:0}
+.live .lline>.k{flex:none;width:5.6em;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.live .lline>.t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lline.pb>.t{color:var(--gold)}
+.ldby{display:grid;gap:4px}
+.ldby .dbar{display:flex;height:10px;background:var(--bg);border:1px solid var(--line)}
+.ldby .dbar i{display:block;height:100%;min-width:3px}.ldby .dbar i+i{border-left:2px solid var(--bg)}
+.ldby .dleg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mute)}
+.ldby .dleg span{white-space:nowrap}.ldby .dleg b{color:var(--ink)}
+.ldby .dleg i{display:inline-block;width:9px;height:9px;margin-right:5px}
+.lstrip{display:flex;align-items:flex-end;gap:2px;height:26px}
+.lstrip i{flex:0 1 12px;min-height:4px;background:color-mix(in srgb,var(--hpr) 75%,var(--panel))}
+.lstrip i.Won{background:var(--hpg)}.lstrip i.Reset{background:color-mix(in srgb,var(--mute) 45%,var(--panel))}
+.lstrip i.best:not(.Won){background:var(--gold)}
+.lstrip i.Running{background:transparent;box-shadow:inset 0 0 0 2px var(--em)}
+.live .lrem,.live .lbrk{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:7px 10px;font-size:13px}
+.live .lrem{border:2px solid var(--gold);background:var(--warnbg)}.live .lbrk{border:2px solid var(--blue);background:var(--bluebg)}
+.live .lrem .grow,.live .lbrk .grow{flex:1 1 12em}
+.live .lbrk b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#breakBanner .grow b{font-family:var(--mono)}
+/* the session recap: the Day recap's look, with the session's attempts as a strip and the past sessions under it */
+.lsrecap .lstrip{height:34px}.lsrecap .lstrip i{flex-basis:14px}
+.lsrecap .lshist{list-style:none;margin:0;padding:0;display:grid;gap:3px;max-height:30vh;overflow:auto}
+.lsrecap .lshist button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;text-align:left;
+  padding:4px 8px;font:400 13px var(--mono);height:2.2em;box-shadow:none;border-radius:0;transform:none}
+.lsrecap .lshist button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lsrecap .lshist button small{color:var(--mute);white-space:nowrap}
+.lsrecap .lshist button.on{border-color:var(--em);color:var(--em)}
+#lsEnders .bar,#lsWho .bar{grid-template-columns:minmax(0,13em) minmax(0,1fr) 2em}
+#lsEnders .bar>span:first-child,#lsWho .bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.live .lfacts b{font-size:17px}.live .lacts .lend{margin-left:0}
+  #lsEnders .bar,#lsWho .bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2em}}
 /* Today: play timer and the day's goal */
 .today{padding:10px 16px;margin-bottom:12px;display:grid;gap:6px}
 .today .trow{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline}
@@ -968,6 +1021,7 @@ a.hn b,a.hn small{display:block}
   </div>
   <div id="buildNote" class="banner warn" role="status" hidden></div>
   <div id="jobBanner" class="banner ok" hidden></div>
+  <div id="breakBanner" class="banner" role="status" hidden></div>
 
   <!-- PLAY -->
   <section id="play">
@@ -986,6 +1040,7 @@ a.hn b,a.hn small{display:block}
     <div class="grid g6" id="rules"></div>
     <section class="hacks" id="hacksBox" aria-labelledby="hacksTitle" hidden></section>
     </div><div class="pright">
+    <section class="panel live" id="live" aria-label="Stream session"></section>
     <div class="panel today" id="today" aria-live="polite"></div>
     <div class="panel score" id="score"></div>
     <div class="panel picks" id="picks" aria-live="polite"></div>
@@ -1176,6 +1231,15 @@ a.hn b,a.hn small{display:block}
     <ol class="vodlist" id="vodList" aria-label="Chapters"></ol>
     <div class="note vodnotes" id="vodNotes"></div>
     <div class="acts"><span class="note left" id="vodMsg"></span><button type="button" id="vodCopy" title="Copy the chapters, to paste in the video's description">Copy</button><button type="button" class="pri" id="vodClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="lsDlg" class="dayrecap lsrecap" aria-labelledby="lsTitle">
+  <div class="cardin">
+    <div class="cardhead"><button type="button" class="daynav" id="lsPrev" title="The session before this one" aria-label="Previous session">◀</button>
+      <h3 id="lsTitle" aria-live="polite">Session recap</h3><button type="button" class="daynav" id="lsNext" title="The next session" aria-label="Next session">▶</button></div>
+    <div id="lsBody"></div>
+    <div class="acts"><span class="note left" id="lsMsg"></span><button type="button" id="lsVod" title="Chapters for this session's VOD, from when you pressed Start session: paste them in the YouTube description">VOD chapters…</button><button type="button" id="lsCopy" title="Copy the recap as text, to paste in a chat">Copy</button><button type="button" class="pri" id="lsClose">Close</button></div>
   </div>
 </dialog>
 
@@ -2097,30 +2161,153 @@ async function openVod(id,live){
   VOD=d;renderVod();if(!$("vodDlg").open)$("vodDlg").showModal();
 }
 function renderVod(){
-  const d=VOD,s=d.stream;$("vodMsg").textContent="";
-  $("vodPrev").disabled=!d.prev;$("vodNext").disabled=!d.next;$("vodCopy").disabled=!d.count;
-  $("vodTitle").innerHTML=s?`VOD timestamps<small>${esc(s.label)} · ${s.attempts} attempt${s.attempts===1?"":"s"}</small>`:"VOD timestamps";
-  $("vodLive").disabled=$("vodLead").disabled=!s;
-  if(s)$("vodLive").value=vodClock(d.live);$("vodLead").value=String(d.lead);
-  $("vodFrom").textContent=!s?"":d.liveFrom==="stream"?"Going by when stream mode came on. Change it if you went live at another time.":
+  const d=VOD,s=d.stream,ses=d.session;$("vodMsg").textContent="";
+  // a session's chapters (/api/vod?session=) run from its Start to its End: no other stream to step to, no live time to set
+  $("vodPrev").disabled=!!ses||!d.prev;$("vodNext").disabled=!!ses||!d.next;$("vodCopy").disabled=!d.count;
+  $("vodTitle").innerHTML=ses?`VOD chapters<small>Session · ${esc(vodClock(ses.start).slice(0,5))}${ses.end?" to "+esc(vodClock(ses.end).slice(0,5)):" so far"}</small>`
+    :s?`VOD timestamps<small>${esc(s.label)} · ${s.attempts} attempt${s.attempts===1?"":"s"}</small>`:"VOD timestamps";
+  $("vodLive").disabled=!s||!!ses;$("vodLead").disabled=!s;
+  if(s||ses)$("vodLive").value=vodClock(d.live);$("vodLead").value=String(d.lead);
+  $("vodFrom").textContent=ses?"Timed from when you pressed Start session, up to when you ended it. Your breaks are chapters too.":!s?"":d.liveFrom==="stream"?"Going by when stream mode came on. Change it if you went live at another time.":
     d.liveFrom==="first"?"Going by your first attempt's start. Set when you went live so the times match your VOD.":"Going by the time you set.";
   // no stream at all is an empty state, not an error: one calm line in the list, nothing in red under it
   $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span title="${esc(c.text)}">${esc(c.text)}</span></li>`).join("")
-    ||`<li><span class="note">${s?"No chapters for this stream.":"No attempts yet. Once you've played a stream, its chapters show here."}</span></li>`;
+    ||`<li><span class="note">${s?"No chapters for this stream.":ses?esc(d.notes[0]||"No attempts in this session yet."):"No attempts yet. Once you've played a stream, its chapters show here."}</span></li>`;
   $("vodNotes").innerHTML=!s?"":[d.ok?`${d.count} chapters. Paste them in the video's description and YouTube makes them chapters.`:"",
     ...d.notes.map(n=>`<span class="${d.ok?"":"warn"}">${esc(n)}</span>`)].filter(Boolean).map(x=>`<div>${x}</div>`).join("");
 }
 $("dayVod").onclick=()=>openVod();
 $("vodPrev").onclick=()=>VOD&&VOD.prev&&openVod(VOD.prev);$("vodNext").onclick=()=>VOD&&VOD.next&&openVod(VOD.next);
-$("vodLive").onchange=()=>{if(!VOD||!VOD.stream)return;const t=vodLiveTs($("vodLive").value,VOD.stream.start);if(t==null)return;
+$("vodLive").onchange=()=>{if(!VOD||!VOD.stream||VOD.session)return;const t=vodLiveTs($("vodLive").value,VOD.stream.start);if(t==null)return;
   const m=vodSaved();m[VOD.stream.id]=t;const keep=Object.keys(m).sort((a,b)=>b-a).slice(0,30);
   localStorage.setItem(VOD_LIVE,JSON.stringify(Object.fromEntries(keep.map(k=>[k,m[k]]))));openVod(VOD.stream.id,t)};
-$("vodLead").onchange=()=>{localStorage.setItem(VOD_LEAD,$("vodLead").value);if(VOD&&VOD.stream)openVod(VOD.stream.id,VOD.live)};
+$("vodLead").onchange=()=>{localStorage.setItem(VOD_LEAD,$("vodLead").value);if(VOD&&VOD.session)openVodSession(VOD.session.id);else if(VOD&&VOD.stream)openVod(VOD.stream.id,VOD.live)};
 $("vodClose").onclick=()=>$("vodDlg").close();
 $("vodCopy").onclick=async()=>{if(!VOD||!VOD.count)return;try{await navigator.clipboard.writeText(VOD.text);$("vodMsg").textContent="Copied: paste it in the video's description."}catch(e){$("vodMsg").textContent="Couldn't copy."}};
 $("dayCopy").onclick=async()=>{if(!DAY)return;try{await navigator.clipboard.writeText(DAY.text);$("dayMsg").textContent="Copied: paste it in a chat."}catch(e){$("dayMsg").textContent="Couldn't copy."}};
 $("today").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="gTarget"){e.preventDefault();$("gSet").click()}});
 loadToday();setInterval(keepFocus(loadToday),30000);
+// ---------------------------------------------------------------- Stream session: Start session to End session
+// (app/livesession.py). The numbers are compute.live_session's (/api/livesession), the same as the overlay's Session
+// card. The clock and a break's clock count on every second between fetches; when a break is due the reminder is a bar
+// over every tab (Take a break, Snooze 10 min). End session opens its recap: Copy, VOD chapters, the sessions before.
+let LIVE=null,liveAt=0,liveWasDue=false,LS=null,liveSeq=0;const LIVE_EVERY="ironmon.liveEvery";
+const clockS=s=>{s=Math.max(0,Math.round(s||0));return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+// "42m", or "1:56" from an hour: the Played tile keeps to one line in a quarter of the panel
+const hmS=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}:${String(m).padStart(2,"0")}`:`${m}m`};
+// the server's clock now: its time at the last fetch plus the seconds since (the page and the launcher share one PC)
+const liveNow=()=>LIVE&&LIVE.current?LIVE.current.generated+(Date.now()/1000-liveAt):Date.now()/1000;
+const DEATH_K={boss:"ek-boss",trainer:"ek-trainer",wild:"ek-wild",unknown:"ek-none"};
+function liveRun(b){return !b?"":b.status==="Won"?"Won!":[`${b.badges||0} badge${b.badges===1?"":"s"}`,b.furthest,b.level?"Lv "+b.level:""].filter(Boolean).join(" · ")}
+function liveDby(list){const tot=(list||[]).reduce((a,x)=>a+x.count,0);if(!tot)return "";
+  return `<div class="ldby" role="img" aria-label="${esc("What ended runs: "+list.map(x=>`${x.label} ${x.count}`).join(", "))}"><div class="dbar">${list.map(x=>`<i class="${DEATH_K[x.id]||"ek-none"}" style="width:${(100*x.count/tot).toFixed(2)}%"></i>`).join("")}</div>
+    <div class="dleg" aria-hidden="true">${list.map(x=>`<span><i class="${DEATH_K[x.id]||"ek-none"}"></i>${esc(x.label)} <b>${x.count}</b></span>`).join("")}</div></div>`}
+function liveStrip(list){if(!list||list.length<2)return "";const top=Math.max(1,...list.map(x=>x.badges||0));
+  return `<div class="lstrip" role="img" aria-label="${esc(`This session's attempts: ${list.length}, oldest first`)}">${list.map(x=>`<i class="${esc(x.status)}${x.best?" best":""}" title="${esc(`#${x.n}: ${x.status==="Running"?"going":x.status.toLowerCase()}, ${x.badges} badge${x.badges===1?"":"s"}${x.best?", the session's best":""}`)}" style="height:${(15+85*Math.min(x.badges||0,top)/top).toFixed(1)}%"></i>`).join("")}</div>`}
+function liveDue(){const c=LIVE&&LIVE.current,r=c&&c.reminder;return !!(r&&r.at&&!c.onBreak&&liveNow()>=r.at)}
+async function loadLive(){const seq=liveSeq;let d;try{d=await api("/api/livesession")}catch(e){return}if(!d||d.error||!Array.isArray(d.history))return;
+  if(seq!==liveSeq)return;  // a button pressed while this was on its way: its answer is newer
+  // nothing going and nothing new: leave the Start form alone (a title half typed, a reminder picked)
+  const same=LIVE&&!LIVE.current&&!d.current&&JSON.stringify(LIVE.history)===JSON.stringify(d.history)&&$("lvStart");
+  LIVE=d;liveAt=Date.now()/1000;if(!same)renderLive();else renderBreakBanner()}
+function renderLive(){
+  const el=$("live"),d=LIVE;if(!el||!d)return;const c=d.current;
+  el.classList.toggle("brk",!!(c&&c.onBreak));liveWasDue=liveDue();renderBreakBanner();
+  if(!c){const ev=localStorage.getItem(LIVE_EVERY),every=d.choices.breakEvery.map(String).includes(ev)?ev:String(d.choices.default);
+    el.innerHTML=`<div class="lhead"><h3>Stream session<small>Not started</small></h3>${helpQ("play.session","stream sessions")}${d.history.length?`<button type="button" id="lvPast" title="The recap of your last session, and the ones before it">Past sessions</button>`:""}</div>
+      <p class="note">Press Start when you go live: a clock, this session's attempts, deaths and best run, what ended your runs, a break reminder, and a recap with VOD chapters when you end it.</p>
+      <div class="lform"><input id="lvTitle" maxlength="60" placeholder="Title (optional)" aria-label="Session title" data-enter="lvStart">
+        <label>Break reminder <select id="lvEvery">${d.choices.breakEvery.map(m=>`<option value="${m}"${String(m)===every?" selected":""}>${m?`every ${m} min`:"off"}</option>`).join("")}</select></label>
+        <button type="button" class="pri" id="lvStart">Start session</button></div>`;return}
+  const r=c.reminder||{},b=c.best,now=liveNow(),since=now-c.generated;
+  const fact=(k,v,cls)=>`<div class="${cls||""}"><b>${esc(String(v))}</b><span>${k}</span></div>`;
+  const pb=(c.pbs||[]).map(g=>{const x=g.records[0];return `${x.label.toLowerCase()} ${x.text}`}).join(" · ");
+  const best=b?`#${b.n} · ${liveRun(b)}${b.starter?` · ${b.starter}`:""}${c.games.length>1?` (${b.gameName})`:""}`:"Nothing past the start yet";
+  const enders=(c.killers||[]).map(k=>`${k.name} ×${k.count}`).join(" · ");
+  el.innerHTML=`<div class="lhead"><h3>${c.onBreak?"On a break":"Session"}<small title="${esc(c.title?c.title+" · "+c.label:c.label)}">${esc(c.title?c.title+" · "+c.label:c.label)}</small></h3>
+      <span class="lstate">${c.onBreak?"BRB":"LIVE"}</span><span class="lclock" id="lvClock" title="Time since you pressed Start session">${clockS(c.elapsed+since)}</span></div>
+    ${c.onBreak?`<div class="lbrk"><span class="grow">On a break for <b id="lvBrk">${clockS(now-(c.breakStart||now))}</b>. The overlay's Session card says "Be right back".</span><button type="button" class="pri" id="lvBack">I'm back</button></div>`:""}
+    <div class="lfacts">${fact("Attempts",c.attempts)}${fact("Deaths",c.deaths,"d")}${c.wins?fact("Wins",c.wins,"g"):fact("Boss wins",c.bossWins,"g")}${fact("Played",hmS(c.playTime+(c.onBreak?0:since)))}</div>
+    ${c.attempts?`<div class="lline"><span class="k">Best</span><span class="t" title="${esc(best)}">${esc(best)}</span></div>
+    ${pb?`<div class="lline pb"><span class="k">New PB</span><span class="t" title="${esc(pb)}">${esc(pb)}</span></div>`:""}
+    ${liveDby(c.deathsBy)}
+    ${enders?`<div class="lline"><span class="k">Ended by</span><span class="t" title="${esc(enders)}">${esc(enders)}</span></div>`:""}
+    ${liveStrip(c.strip)}`:`<p class="note">No attempts yet this session: start or continue a run and it counts from here.</p>`}
+    <div class="lacts">${c.onBreak?"":`<button type="button" id="lvBreak" title="Step away: the time doesn't count as play, and the overlay's Session card says Be right back">Take a break</button>`}
+      <select id="lvEvery2" aria-label="Break reminder">${d.choices.breakEvery.map(m=>`<option value="${m}"${m===c.breakEvery?" selected":""}>${m?`Remind every ${m} min`:"No break reminder"}</option>`).join("")}</select>
+      <button type="button" id="lvRecap" title="This session so far as a recap, with Copy and VOD chapters">Recap</button>
+      <button type="button" class="lend" id="lvEnd" title="End the session and see its recap">End session</button></div>
+    ${!c.onBreak&&r.at&&!liveWasDue?`<p class="note" id="lvNext">${liveNext(r,now)}</p>`:""}`;
+}
+function liveNext(r,now){return `Break reminder in ${fmtDur(Math.max(60,r.at-now))}${r.snoozed?" (snoozed)":""}.`}
+// the break reminder: a bar over every tab once it's due, until you take a break or snooze it
+function renderBreakBanner(){const bb=$("breakBanner");if(!bb)return;const c=LIVE&&LIVE.current;
+  if(!c||!liveDue()){if(!bb.hidden){bb.hidden=true;bb.innerHTML=""}return}
+  if(!bb.hidden)return;const r=c.reminder;
+  bb.innerHTML=`<div class="grow"><b>Time for a break.</b> ${fmtDur(liveNow()-r.since)} of play since ${c.breaks?"your last break":"you started the session"}. Stand up, stretch, drink some water.</div><button type="button" class="pri" id="bbBreak">Take a break</button><button type="button" id="bbSnooze">Snooze 10 min</button>`;
+  bb.hidden=false}
+async function liveAct(body){liveSeq++;let r;try{r=await api("/api/livesession",body)}catch(e){return}
+  if(!r||r.error){showJob(`<div class="grow"><b>Session:</b> ${esc(r&&r.error||"the launcher didn't answer.")}</div><button onclick="showJob('')">OK</button>`,"err");loadLive();return null}
+  LIVE=r;liveAt=Date.now()/1000;renderLive();return r}
+async function liveClick(id){
+  if(id==="lvStart"){const ev=$("lvEvery").value;try{localStorage.setItem(LIVE_EVERY,ev)}catch(e){}
+    if(await liveAct({action:"start",title:$("lvTitle").value,every:+ev})&&$("lvBreak"))$("lvBreak").focus();return}
+  if(id==="lvBreak"||id==="bbBreak"){if(await liveAct({action:"break"})&&$("lvBack")&&id==="lvBreak")$("lvBack").focus();return}
+  if(id==="lvBack"){if(await liveAct({action:"back"})&&$("lvBreak"))$("lvBreak").focus();return}
+  if(id==="bbSnooze"){await liveAct({action:"snooze",minutes:10});return}
+  if(id==="lvRecap"&&LIVE.current)return openLiveRecap(LIVE.current.id);
+  if(id==="lvPast")return openLiveRecap();
+  if(id==="lvEnd"){if(!armed("End the session? Its recap opens next, and you can start a new one any time."))return;
+    const r=await liveAct({action:"end"});if(!r)return;
+    if(r.ended&&r.ended.kept){LS=r.ended;renderLs();$("lsDlg").showModal()}
+    else showMsg("Session ended. It had no attempts, so there's no recap to keep.")}
+}
+$("live").addEventListener("click",e=>{const b=e.target.closest("button[id]");if(b)liveClick(b.id)});
+$("breakBanner").addEventListener("click",e=>{const b=e.target.closest("button[id]");if(b)liveClick(b.id)});
+$("live").addEventListener("change",e=>{if(e.target.id==="lvEvery2")liveAct({action:"update",every:+e.target.value});
+  if(e.target.id==="lvEvery")try{localStorage.setItem(LIVE_EVERY,e.target.value)}catch(_){}});
+// every second: the clocks and the reminder's countdown; when the reminder falls due, the panel and the bar redraw
+setInterval(keepFocus(()=>{const c=LIVE&&LIVE.current;if(!c)return;const now=liveNow();
+  if(liveDue()!==liveWasDue){renderLive();return}
+  const k=$("lvClock");if(k)k.textContent=clockS(c.elapsed+(now-c.generated));
+  const b=$("lvBrk");if(b)b.textContent=clockS(now-(c.breakStart||now));
+  const n=$("lvNext");if(n&&c.reminder&&c.reminder.at)n.textContent=liveNext(c.reminder,now)}),1000);
+loadLive();setInterval(keepFocus(loadLive),15000);
+// The session recap (/api/livesession/recap?id=): the session going now ("so far") or a kept one, the sessions before
+// and after it, Copy, and VOD chapters timed from the session's own start (/api/vod?session=)
+async function openLiveRecap(id){let d;try{d=await api("/api/livesession/recap"+(id!=null?"?id="+encodeURIComponent(id):""))}catch(e){return}
+  if(!d||d.error){showJob(`<div class="grow"><b>No session recap.</b> ${esc(d&&d.error||"")}</div><button onclick="showJob('')">OK</button>`,"err");return}
+  LS=d;renderLs();if(!$("lsDlg").open)$("lsDlg").showModal()}
+function renderLs(){
+  const d=LS,plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  $("lsTitle").innerHTML=`${d.live?"This session so far":"Session recap"}<small>${esc(d.label)}</small>`;
+  $("lsPrev").disabled=!d.prev;$("lsNext").disabled=!d.next;$("lsMsg").textContent="";$("lsCopy").disabled=false;$("lsVod").disabled=!d.attempts;
+  const f=(k,v)=>`<div><span class="k">${k}</span>${esc(String(v))}</div>`,b=d.best;
+  const sec=(k,html)=>html?`<div class="dsec"><span class="k">${k}</span>${html}</div>`:"";
+  const hist=((LIVE&&LIVE.history)||[]).map(h=>`<li><button type="button" data-ls="${h.id}"${h.id===d.id?' class="on" aria-current="true"':""} title="${esc(h.title?h.title+" · ":"")}${esc(h.label)}"><span>${esc(h.title?h.title+" · "+h.label:h.label)}</span><small>${esc(plural(h.attempts,"attempt"))}${h.best?` · best ${esc(liveRun(h.best))}`:""}</small></button></li>`).join("");
+  const enders=(d.deathsBy||[]).map(x=>[x.label,x.count]),killers=(d.killers||[]).map(x=>[x.name,x.count]);
+  const games=d.games.map(g=>`${esc(g.name)}${d.games.length>1?` <b>${g.count}</b>`:""}`).join(" · ");
+  $("lsBody").innerHTML=`<div class="facts pfacts">${f("Attempts",d.attempts)}${f("Deaths",d.deaths)}${f("Wins",d.wins)}${f("Played",fmtDur(d.playTime))}${d.breaks?f(plural(d.breaks,"break"),fmtDur(d.breakTime)):""}</div>
+    <div class="note">${[d.title?`<b>${esc(d.title)}</b>`:"",games,d.resets?plural(d.resets,"reset"):"",d.bossWins?plural(d.bossWins,"big fight")+" won":"",d.perHour!=null?`${d.perHour} attempts an hour`:"",d.carried?"1 carried in from before the start":""].filter(Boolean).join(" · ")||"No attempts in this session."}</div>
+    ${sec("Best run",b?`<div class="dbest"><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b>${b.starter?` · ${esc(b.starter)}`:""} · ${esc(liveRun(b))}${b.status==="Died"&&(b.killerTrainer||b.killerMon)?`<span class="note">Ended by ${esc(b.killerTrainer||b.killerMon)}</span>`:""}</div>`:"")}
+    ${(d.pbs||[]).map(g=>{const r=g.records[0],more=g.records.slice(1).map(x=>x.label.toLowerCase());
+      return `<div class="dpb"><b>New PB</b> · ${esc(g.gameName)} ${esc(g.rulesetName)}: ${esc(r.label.toLowerCase())} <b>${esc(r.text)}</b>${r.previousText?` <span class="note">(was ${esc(r.previousText)})</span>`:""}${more.length?`<div class="note">Also ${esc(more.join(", "))}</div>`:""}</div>`}).join("")}
+    ${sec("First time beating",(d.firsts||[]).length?`<div class="dpills">${d.firsts.map(x=>`<span class="first">${esc(x.name)}</span>`).join("")}</div>`:"")}
+    ${sec("What ended runs",enders.length?`<div class="bars" id="lsEnders"></div>`:"")}
+    ${sec("Ended by",killers.length?`<div class="bars" id="lsWho"></div>`:"")}
+    ${sec("This session's attempts",liveStrip(d.strip))}
+    ${sec("Your sessions",hist?`<ul class="lshist">${hist}</ul>`:"")}`;
+  if(enders.length)bars($("lsEnders"),enders,"");if(killers.length)bars($("lsWho"),killers,"");
+}
+$("lsPrev").onclick=()=>LS&&LS.prev&&openLiveRecap(LS.prev);$("lsNext").onclick=()=>LS&&LS.next&&openLiveRecap(LS.next);
+$("lsBody").addEventListener("click",e=>{const b=e.target.closest("button[data-ls]");if(b)openLiveRecap(b.dataset.ls)});
+$("lsClose").onclick=()=>$("lsDlg").close();
+$("lsCopy").onclick=async()=>{if(!LS)return;try{await navigator.clipboard.writeText(LS.text);$("lsMsg").textContent="Copied: paste it in a chat."}catch(e){$("lsMsg").textContent="Couldn't copy."}};
+$("lsVod").onclick=()=>LS&&openVodSession(LS.id);
+async function openVodSession(sid){const lead=localStorage.getItem(VOD_LEAD)||"60";
+  let d;try{d=await api(`/api/vod?session=${encodeURIComponent(sid)}&lead=${encodeURIComponent(lead)}`)}catch(e){return}
+  if(!d||d.error){const m=d&&d.error||"Couldn't work out the chapters.";if($("vodDlg").open)$("vodMsg").textContent=m;else $("lsMsg").textContent=m;return}
+  VOD=d;renderVod();if(!$("vodDlg").open)$("vodDlg").showModal()}
 // ---------------------------------------------------------------- favorites (3) and nemesis (1): app/picks.py
 let PICKS=null,picksEdit=false,picksErr="";
 async function loadPicks(){try{PICKS=await api("/api/picks")}catch(e){return}if(PICKS&&!PICKS.error)renderPicks()}
@@ -3177,19 +3364,23 @@ function ovPbQuery(o){o=ovClean(o);const p=[];if(o.pbTag)p.push("tag="+encodeURI
 function ovPbUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
   if(o.cheer!=="12")p.push("cheer="+o.cheer);p.push("show=pb");const pq=ovPbQuery(o);if(pq)p.push(pq);
   return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
+// The Session card (the overlay's ?show=live): the stream session going now (Play tab, Start session), "Be right back"
+// on a break and the session's recap once it's ended. Its own Browser Source with the card's background and size.
+function ovLiveUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
+  p.push("show=live");return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
 // The Splits card (the overlay's ?show=splits): every badge against your PB run (or what's picked), LiveSplit style.
 // Its own Browser Source like the Personal bests card, with the card's background and size.
 function ovSplitsUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
   p.push("show=splits");if(o.spVs!=="pb")p.push("vs="+o.spVs);
   return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
-function ovFrameUrl(base,o,demo,rec,pb,sp){o=ovClean(o);if(sp)return ovSplitsUrl(base,o);if(rec)return ovStreamUrl(base,o);
+function ovFrameUrl(base,o,demo,rec,pb,sp,lv){o=ovClean(o);if(lv)return ovLiveUrl(base,o);if(sp)return ovSplitsUrl(base,o);if(rec)return ovStreamUrl(base,o);
   if(pb)return demo&&o.cheer!=="0"?ovPbUrl(base,{...o,cheer:"12"})+"&cheer=show":ovPbUrl(base,o);
   if(!demo||o.cheer==="0")return overlayUrl(base,o);
   const u=overlayUrl(base,{...o,cheer:"12"});return u+(u.includes("?")?"&":"?")+"cheer=show"}
-let ovBase="",ovDemo=false,ovRec=false,ovPb=false,ovSp=false;
+let ovBase="",ovDemo=false,ovRec=false,ovPb=false,ovSp=false,ovLv=false;
 // what the PB card's pickers offer: the games and modes with attempts (/api/records) and the tags in use (/api/tags)
 let OV_PB_MODES=[],OV_PB_TAGS=[];
-const ovPrevSize=()=>ovRec||ovPb||ovSp?ovStreamSize(ovOpts):ovSize(ovOpts);
+const ovPrevSize=()=>ovRec||ovPb||ovSp||ovLv?ovStreamSize(ovOpts):ovSize(ovOpts);
 function ovPbPickers(o){
   const modes=OV_PB_MODES.map(m=>[m.game+"|"+m.ruleset,`${m.gameName} ${m.rulesetName}`]);
   if(o.pbFor&&!modes.some(([v])=>v===o.pbFor))modes.push([o.pbFor,o.pbFor.replace("|"," ")+" (no attempts)"]);
@@ -3202,7 +3393,7 @@ function ovSeg(k,items,cur,dis){return `<div class="ovseg" role="group">${items.
 function ovSwitch(k,label,sub){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}<small>${sub}</small></label><label class="sw"><input id="ov_${k}" type="checkbox" role="switch" data-ov="${k}"${ovOpts[k]?" checked":""}><span></span></label></div>`}
 function ovSelect(k,label,items){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}</label><select id="ov_${k}" data-ov="${k}">${items.map(([v,l])=>`<option value="${v}"${ovOpts[k]===v?" selected":""}>${l}${v===OV_DEF[k]?" (default)":""}</option>`).join("")}</select></div>`}
 function overlayBuilder(base){
-  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o),purl=ovPbUrl(base,o),spurl=ovSplitsUrl(base,o);
+  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o),purl=ovPbUrl(base,o),spurl=ovSplitsUrl(base,o),lvurl=ovLiveUrl(base,o);
   return `<div class="ovb${o.layout==="bar"?" bar":""}" id="ovB"><div class="ovctl">
     <div class="crow"><span class="ovl">Layout<small>${o.layout==="bar"?"one strip for the bottom of the screen":"a card for a corner of the screen"}</small></span>${ovSeg("layout",[["card","Card"],["bar","Bar"]],o.layout)}</div>
     ${ovSwitch("bg","Transparent background","only the card shows over the game")}
@@ -3219,11 +3410,13 @@ function overlayBuilder(base){
     ${ovPbPickers(o)}
     <div class="crow"><span class="ovl">Splits<small>every badge against your PB, LiveSplit style: its own address below</small></span><button type="button" id="ovSpB" data-ovsp aria-pressed="${ovSp}">${ovSp?"Back to live":"Show splits"}</button></div>
     ${ovSelect("spVs","Splits compare with",OV_SPVS)}
-    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovSp?"Splits preview":ovRec?"Stream recap preview":ovPb?"Personal bests preview":"Live preview"}</span></div></div>
+    <div class="crow"><span class="ovl">Session<small>the stream session you started on the Play tab, "Be right back" on a break: its own address below</small></span><button type="button" id="ovLvB" data-ovlv aria-pressed="${ovLv}">${ovLv?"Back to live":"Show session"}</button></div>
+    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp,ovLv))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovLv?"Session preview":ovSp?"Splits preview":ovRec?"Stream recap preview":ovPb?"Personal bests preview":"Live preview"}</span></div></div>
     <div class="obsurl ovurl"><span class="k">Address</span><code>${esc(url)}</code><button type="button" class="pri" data-copyurl="${esc(url)}" data-label="Copy address">Copy address</button></div><p class="note ovsize" id="ovSize">In OBS: a <b>Browser Source</b> of <b>${w} × ${h}</b>.</p>
     <div class="obsurl ovurl ovsrec"><span class="k">Stream recap</span><code>${esc(surl)}</code><button type="button" data-copyurl="${esc(surl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSrecSize">A second <b>Browser Source</b> of <b>${sw} × ${sh}</b>: attempts, deaths, boss wins and time played since your last break of 2 hours or more, your best run, new PBs and first-time wins. Turn it on in your ending scene.</p>
     <div class="obsurl ovurl ovspb"><span class="k">Personal bests</span><code>${esc(purl)}</code><button type="button" data-copyurl="${esc(purl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovPbSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: your furthest and longest run, fastest win, fastest time to each badge, attempts, day streak and attempts since your best, for ${o.pbFor?"the game and mode picked":"the game and mode you're playing"}${o.pbTag?` (only attempts tagged <b>${esc(o.pbTag)}</b>)`:""}. When your run sets a record, "New PB!" pops in.</p>
-    <div class="obsurl ovurl ovsspl"><span class="k">Splits</span><code>${esc(spurl)}</code><button type="button" data-copyurl="${esc(spurl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSplSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: every badge of the game you're playing with its segment, time and how far ahead or behind your ${esc({pb:"PB run",best:"best splits",sob:"sum of best segments",median:"median run"}[o.spVs])} you are, gold for a best segment ever, and the sum of your best segments. With no run going it shows your PB run.</p>`}
+    <div class="obsurl ovurl ovsspl"><span class="k">Splits</span><code>${esc(spurl)}</code><button type="button" data-copyurl="${esc(spurl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSplSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: every badge of the game you're playing with its segment, time and how far ahead or behind your ${esc({pb:"PB run",best:"best splits",sob:"sum of best segments",median:"median run"}[o.spVs])} you are, gold for a best segment ever, and the sum of your best segments. With no run going it shows your PB run.</p>
+    <div class="obsurl ovurl ovslive"><span class="k">Session</span><code>${esc(lvurl)}</code><button type="button" data-copyurl="${esc(lvurl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovLiveSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: the session you started on the Play tab (Start session) with its clock, attempts, deaths, wins and best run this session, what ended your runs and new PBs. On a break it says "Be right back" with the break's clock; once you end the session it shows its recap, for an ending scene.</p>`}
 // The preview is the real overlay at its OBS size, shrunk to fit the panel
 function ovFit(){const box=$("ovPrev"),f=$("ovFrame");if(!box||!f)return;
   const [w,h]=ovPrevSize(),k=Math.min(1,(box.clientWidth||w)/w);
@@ -3235,15 +3428,17 @@ function ovSet(k,v){ovOpts=ovClean({...ovOpts,[k]:v});try{localStorage.setItem(O
   const tmp=document.createElement("div");tmp.innerHTML=overlayBuilder(ovBase);
   // swap the controls, the address and the size; the preview frame is kept and only pointed at the new address
   b.querySelector(".ovctl").replaceWith(tmp.querySelector(".ovctl"));b.className=tmp.querySelector(".ovb").className;
-  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec,ovPb,ovSp);if(f&&f.getAttribute("src")!==furl)f.src=furl;
+  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec,ovPb,ovSp,ovLv);if(f&&f.getAttribute("src")!==furl)f.src=furl;
   $("ovPrev").classList.toggle("clear",ovOpts.bg);
   const u=$("sOverlay").querySelector(".ovurl");if(u){u.querySelector("code").textContent=url;u.querySelector("button").dataset.copyurl=url}
   const su=$("sOverlay").querySelector(".ovsrec"),surl=ovStreamUrl(ovBase,ovOpts);if(su){su.querySelector("code").textContent=surl;su.querySelector("button").dataset.copyurl=surl}
   const pu=$("sOverlay").querySelector(".ovspb"),purl=ovPbUrl(ovBase,ovOpts);if(pu){pu.querySelector("code").textContent=purl;pu.querySelector("button").dataset.copyurl=purl}
   const xu=$("sOverlay").querySelector(".ovsspl"),xurl=ovSplitsUrl(ovBase,ovOpts);if(xu){xu.querySelector("code").textContent=xurl;xu.querySelector("button").dataset.copyurl=xurl}
+  const lu=$("sOverlay").querySelector(".ovslive"),lurl=ovLiveUrl(ovBase,ovOpts);if(lu){lu.querySelector("code").textContent=lurl;lu.querySelector("button").dataset.copyurl=lurl}
   $("ovSize").innerHTML=tmp.querySelector("#ovSize").innerHTML;$("ovSrecSize").innerHTML=tmp.querySelector("#ovSrecSize").innerHTML;
   if($("ovPbSize"))$("ovPbSize").innerHTML=tmp.querySelector("#ovPbSize").innerHTML;
   if($("ovSplSize"))$("ovSplSize").innerHTML=tmp.querySelector("#ovSplSize").innerHTML;
+  if($("ovLiveSize"))$("ovLiveSize").innerHTML=tmp.querySelector("#ovLiveSize").innerHTML;
   $("ovCap").textContent=tmp.querySelector("#ovCap").textContent;ovFit();
   if(focus){const el=b.querySelector(`[data-ov="${focus}"]${focus==="layout"||focus==="progBy"?`[data-v="${CSS.escape(String(v))}"]`:""}`);if(el)el.focus()}}
 $("sOverlay").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.ov;if(!k)return;
@@ -3254,13 +3449,15 @@ $("sOverlay").addEventListener("click",async e=>{const b=e.target.closest&&e.tar
   setTimeout(()=>{b.textContent=b.dataset.label||"Copy"},2000)});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ov]");if(b)ovSet(b.dataset.ov,b.dataset.v)});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovdemo]");if(!b)return;
-  ovDemo=!ovDemo;if(ovDemo){ovRec=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovDemo");if(n)n.focus()});
+  ovDemo=!ovDemo;if(ovDemo){ovRec=false;ovSp=false;ovLv=false}ovSet("cheer",ovOpts.cheer);const n=$("ovDemo");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovrec]");if(!b)return;
-  ovRec=!ovRec;if(ovRec){ovDemo=false;ovPb=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
+  ovRec=!ovRec;if(ovRec){ovDemo=false;ovPb=false;ovSp=false;ovLv=false}ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovpb]");if(!b)return;
-  ovPb=!ovPb;ovDemo=false;if(ovPb){ovRec=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovPbB");if(n)n.focus()});
+  ovPb=!ovPb;ovDemo=false;if(ovPb){ovRec=false;ovSp=false;ovLv=false}ovSet("cheer",ovOpts.cheer);const n=$("ovPbB");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovsp]");if(!b)return;
-  ovSp=!ovSp;ovDemo=false;if(ovSp){ovRec=false;ovPb=false}ovSet("cheer",ovOpts.cheer);const n=$("ovSpB");if(n)n.focus()});
+  ovSp=!ovSp;ovDemo=false;if(ovSp){ovRec=false;ovPb=false;ovLv=false}ovSet("cheer",ovOpts.cheer);const n=$("ovSpB");if(n)n.focus()});
+$("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovlv]");if(!b)return;
+  ovLv=!ovLv;ovDemo=false;if(ovLv){ovRec=false;ovPb=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovLvB");if(n)n.focus()});
 let ovShown="",ovPbKey="";
 // the PB card's pickers: fetched with every Stats tab load, the controls redrawn only when the lists changed
 async function ovLoadPb(){try{const [r,t]=await Promise.all([api("/api/records"),api("/api/tags")]);
@@ -3699,7 +3896,7 @@ function isTyping(el=document.activeElement){
   return el.tagName==="INPUT"&&!/^(button|submit|reset|checkbox|radio|file|range|color|image|hidden)$/i.test(el.type);
 }
 const TAB_SEARCH={log:"logSearch",dex:"dexSearch",help:"helpSearch"};
-const DLG_LOAD={bkDlg:()=>loadBackups(),chkDlg:()=>loadSetupCheck()};
+const DLG_LOAD={bkDlg:()=>loadBackups(),chkDlg:()=>loadSetupCheck(),lsDlg:()=>LS?openLiveRecap(LS.id):null};
 let REFRESH=null,refreshCount=0;
 // what's scrolled (the page, and any box inside the open tab or dialog), to put back once the new data is drawn
 function scrollPlaces(){
@@ -3718,7 +3915,7 @@ async function refreshTab(){
   else if(t==="dex"){const g=dexGame;jobs.push(g?api("/api/dex?game="+encodeURIComponent(g)).then(d=>{if(d&&!d.error&&dexGame===g){d.gameId=g;DEX=d;renderDex()}}):loadDex())}
   else if(t==="mods")jobs.push(loadMods());
   else if(t==="help"){HELP=null;jobs.push(loadHelpIndex().then(()=>helpPage?showHelp(helpPage):null))}
-  else jobs.push(loadGames(),loadToday(),loadSetup(),pollNow(),loadPicks());
+  else jobs.push(loadGames(),loadToday(),loadLive(),loadSetup(),pollNow(),loadPicks());
   if(dlg&&DLG_LOAD[dlg.id])jobs.push(DLG_LOAD[dlg.id]());
   await Promise.allSettled(jobs);
 }

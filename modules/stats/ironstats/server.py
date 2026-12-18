@@ -44,12 +44,13 @@ class Stats:
     """The data API, usable without the server."""
 
     def __init__(self, log_path=logdata.DEFAULT_LOG, state_path=logdata.DEFAULT_STATE, theme_path=logdata.DEFAULT_THEME,
-                 event_paths=None, resolve_profile=None):
+                 event_paths=None, resolve_profile=None, session_path=logdata.DEFAULT_SESSION):
         self.log = logdata.AttemptLog(log_path)
         # the trackers' event logs, for replays; resolve_profile: the launcher's attempts.resolve_profile, if given
         self.events = _events.EventLog(event_paths, resolve_profile or _events.resolve_profile)
         self.state_path = state_path
         self.theme_path = theme_path
+        self.session_path = session_path
         self.live = None
         self._lock = threading.Lock()
 
@@ -89,6 +90,19 @@ class Stats:
     def session(self):
         """The latest stretch of play for the overlay's Stream recap card (compute.stream_session)."""
         return compute.stream_session(self.fresh_rows())
+
+    def live_session(self, now=None):
+        """The overlay's Session card (?show=live): the stream session going now (the launcher's Start session), or
+        the last one once it's ended, from the launcher's livesession.json (compute.live_session). None before the
+        first session. {"state": "live" | "over", "session": ...}"""
+        d = logdata.read_json(self.session_path)
+        d = d if isinstance(d, dict) else {}
+        cur = d.get("current") if isinstance(d.get("current"), dict) else None
+        hist = [h for h in d.get("history") or [] if isinstance(h, dict)]
+        sess = cur or (hist[-1] if hist else None)
+        if not sess or not isinstance(sess.get("start"), (int, float)):
+            return None
+        return {"state": "live" if cur else "over", "session": compute.live_session(self.fresh_rows(), sess, now)}
 
     def pb_card(self, tag=None, game=None, ruleset=None):
         """The overlay's Personal bests card (compute.pb_card): the game and mode the overlay follows (current()'s
@@ -210,6 +224,8 @@ def make_handler(stats):
                     return self.send(200, stats.theme())
                 if u.path == "/api/session":
                     return self.send(200, stats.session())
+                if u.path == "/api/livesession":
+                    return self.send(200, stats.live_session() or {"state": "none", "session": None})
                 if u.path == "/api/pbcard":
                     q = parse_qs(u.query)
                     tag, game, rs = (q.get(k, [""])[0].strip() or None for k in ("tag", "game", "ruleset"))

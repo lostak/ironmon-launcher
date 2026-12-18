@@ -5,8 +5,9 @@ folder paths (C:\\Users\\<name>\\... becomes ~\\...), and plain-text counters ar
 sources: data/stream/attempt.txt, deaths.txt, best.txt, run.txt, next.txt (the run's next big fight and your
 record against it, empty with no run going), cheer.txt (the overlay's celebration of a big win as one line for
 CHEER_SECONDS after it, empty the rest of the time), pace.txt (the run's latest badge against your fastest to it,
-empty with no run going or no time to compare) and pb.txt (your furthest run, or "NEW PB! ..." while the latest run
-has broken a record). Stays on across restarts until turned off.
+empty with no run going or no time to compare), pb.txt (your furthest run, or "NEW PB! ..." while the latest run
+has broken a record) and session.txt (the stream session going now: its time, attempts, deaths and best, empty with
+none; livesession.obs_line). Stays on across restarts until turned off.
 """
 import json
 import os
@@ -17,7 +18,7 @@ from . import core, statslink
 
 STORE = os.path.join(core.DATA, "stream.json")
 FOLDER = os.path.join(core.DATA, "stream")
-FILES = ("attempt", "deaths", "best", "run", "next", "cheer", "pace", "pb")
+FILES = ("attempt", "deaths", "best", "run", "next", "cheer", "pace", "pb", "session")
 # cheer.txt holds the celebration this long after the win: a little longer than the overlay's 12 seconds, as the files
 # are rewritten every few seconds (host.every_few_seconds), so it shows for about as long as the card's
 CHEER_SECONDS = 20
@@ -190,7 +191,10 @@ def pb_line(cur):
     return f"PB: {', '.join(parts)}{n}"
 
 
-def counters(cur):
+def counters(cur, live=None):
+    """The text files' lines from statslink.current() (cur) and the stream session going now (live:
+    livesession.summarize, or None)."""
+    from . import livesession
     run = (cur or {}).get("run") or {}
     best = (cur or {}).get("best") or {}
     totals = (cur or {}).get("totals") or {}
@@ -211,7 +215,18 @@ def counters(cur):
         else "",
         "pace": pace_line((cur or {}).get("pace")) if run.get("status") == "Running" else "",
         "pb": pb_line(cur),
+        "session": livesession.obs_line(live),
     }
+
+
+def live_session():
+    """The stream session going now as compute.live_session sees it (the overlay's Session card), or None."""
+    from . import livesession
+    sess = livesession.current()
+    if not sess:
+        return None
+    s = statslink.stats()
+    return livesession.summarize(s.fresh_rows() if s else [], sess, statslink.compute())
 
 
 def tick():
@@ -222,7 +237,12 @@ def tick():
         cur = statslink.current()
     except Exception:
         cur = None
-    vals = counters(cur)
+    try:
+        live = live_session()
+    except Exception:
+        core.note_error("stream.live_session")
+        live = None
+    vals = counters(cur, live)
     if vals == _last:
         return
     os.makedirs(FOLDER, exist_ok=True)
