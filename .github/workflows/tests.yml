@@ -3,7 +3,7 @@ name: tests
 # tkinter, so the Windows-UI tests skip themselves here and still run on Bradley's PC (python tests\run_tests.py).
 on:
   push:
-    paths: ['Launcher/**', 'modules/**', 'tests/**', '.github/workflows/tests.yml']
+    paths: ['Launcher/**', 'modules/**', 'release/**', 'tests/**', '.github/workflows/tests.yml']
   pull_request:
   workflow_dispatch:
 jobs:
