@@ -43,12 +43,17 @@ def write_wrapper_config():
         f.write("return {\n  bridge = %s,\n  commands = %s,\n  runs = %s,\n}\n" % (_q(BRIDGE), _q(core.COMMANDS_FILE), _q(core.RUNS)))
 
 
-# Gen 1/2 trainer classes that count as milestones in the log, by the group the Gen 3 bridge uses
+# Gen 1/2 trainer classes that count as milestones in the log, by the group the Gen 3 bridge uses.
+# Red/Blue/Yellow name a gym leader's class after the leader ("Brock", "Lt.Surge"); Gen 2 calls them all "Leader".
+# Koga is a gym leader in Gen 1 (his Gen 2 class is "Elite Four").
+GEN1_LEADERS = ("brock", "misty", "lt.surge", "erika", "koga", "sabrina", "blaine", "giovanni")
+
+
 def _group(cls):
     c = (cls or "").lower()
-    if "leader" in c:
+    if "leader" in c or c in GEN1_LEADERS:
         return "Gym"
-    if "elite" in c or c in ("lorelei", "bruno", "agatha", "lance", "will", "koga", "karen"):
+    if "elite" in c or c in ("lorelei", "bruno", "agatha", "lance", "will", "karen"):
         return "Elite 4"
     if "rival" in c:
         return "Rival"
@@ -101,7 +106,8 @@ def translate(ev, snap, pid, attempt):
         tr = ev.get("trainer") or {}
         name = tr.get("class") or "Trainer"
         const = str(tr.get("const") or "")
-        if const and const.upper() not in name.upper().replace(" ", "_"):
+        letters = lambda x: "".join(ch for ch in x.upper() if ch.isalnum())   # "LT_SURGE" is "Lt.Surge"
+        if const and letters(const) not in letters(name):
             name = f"{name} {const.replace('_', ' ').title()}"
         return dict(base, type="battle_end", outcome="won",
                     battle={"wild": False, "trainer": name, "group": _group(tr.get("class"))})

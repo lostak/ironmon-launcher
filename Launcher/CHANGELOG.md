@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: Gen 1 gym leaders count as gyms
+
+- **Red, Blue and Yellow gym leaders are milestones again.** Gen 1 names a gym leader's trainer class after the leader ("Brock", "Lt.Surge"), and the Gen 1/2 link only knew Gen 2's "Leader": a beaten Brock went into the log as an ordinary trainer win (counted twice, no Gym milestone, not in Furthest run or Bosses), and Koga was filed under the Elite Four. They are gyms now, and Lt. Surge is "Lt.Surge", not "Lt.Surge Lt Surge". Tests: test_gen12_link (every boss of all six Gen 1/2 games lands in a milestone group; gen12 events through the link's thread into the attempt log), test_hacks_build (a UPS patch worked out byte by byte, building and launching a hack on a made-up ROM), test_helpers_accuracy (Pokédex gender ratios, evolution methods and links; the Game tab look's colour maths; run names on stats answers).
+
 ## 2026-12-18: splits, every gym against your PB
 
 - **Splits, LiveSplit style.** The launcher kept each badge's in-game time (#23) but only ever compared one number: your fastest to the badge you just earned (Pace). A runner racing a seed wants what a speedrunner gets from LiveSplit: every gym as a segment, ahead or behind a comparison, gold for a best segment, the sum of best. `compute.segment_time` (in-game seconds from the badge before; a badge it jumped to or a time going backwards gives none), `split_pb_run` (the fastest of your runs to your most badges), `splits` (per badge: the best, median and PB run segment, fastest to it, sum of best and median so far, the share of finished runs that get past it, and a run's deltas against all four comparisons; the run's own times never count), `splits_card` and `splits_table`.
