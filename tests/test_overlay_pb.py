@@ -256,7 +256,7 @@ class OverlayCard(unittest.TestCase):
     def test_the_page(self):
         h = read(*OVERLAY)
         self.assertIn('const SHOW_PB = ["pb", "pbs"].includes((q.get("show") || "").toLowerCase());', h)
-        self.assertIn('if (q.get("layout") === "bar" && !SHOW_PB && !SHOW_SPLITS) document.body.classList.add("bar");', h)
+        self.assertIn('if (q.get("layout") === "bar" && !SHOW_PB && !SHOW_SPLITS && !SHOW_LIVE) document.body.classList.add("bar");', h)
         self.assertIn('if (SHOW_PB) return renderPb(await (await fetch("/api/pbcard" + (PB_ARGS ? "?" + PB_ARGS : "")', h)
         fit = between(h, "function fitCard() {", "\n}")
         self.assertIn(".concat(PB_FIT)", fit)
@@ -298,9 +298,9 @@ class Builder(unittest.TestCase):
         self.assertIn('<button type="button" id="ovPbB" data-ovpb aria-pressed="${ovPb}">', fn)
         self.assertIn('${ovPbPickers(o)}', fn)
         self.assertIn('<div class="obsurl ovurl ovspb"><span class="k">Personal bests</span><code>${esc(purl)}</code>', fn)
-        self.assertIn('ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp)', fn)
-        self.assertIn('ovPb=!ovPb;ovDemo=false;if(ovPb){ovRec=false;ovSp=false}', html)       # one preview at a time
-        self.assertIn('if(ovRec){ovDemo=false;ovPb=false;ovSp=false}', html)
+        self.assertIn('ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp,ovLv)', fn)
+        self.assertIn('ovPb=!ovPb;ovDemo=false;if(ovPb){ovRec=false;ovSp=false;ovLv=false}', html)       # one preview at a time
+        self.assertIn('if(ovRec){ovDemo=false;ovPb=false;ovSp=false;ovLv=false}', html)
         self.assertIn('pu.querySelector("button").dataset.copyurl=purl', html)    # follows Size, Transparent, picks
         self.assertIn('pb:ovPbQuery(ovOpts)', between(html, "async function makeObs(){", "\n"))
         pick = between(html, "function ovPbPickers(o){", "\n    +sel(")

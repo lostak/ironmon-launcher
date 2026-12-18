@@ -53,6 +53,31 @@ First time beating: Leader Norman, Leader Brock
 
 A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
 
+### Stream sessions
+
+The **Stream session** panel on the Play tab times a stream from the moment you go live to the moment you stop. Give it a title if you like ("Road to 4 badges"), pick a **break reminder** (every 30, 45, 60, 90 or 120 minutes of play, or off) and press **Start session**. While it's going the panel shows:
+
+- the session's **clock** (time since you pressed Start), and four tiles: **attempts**, **deaths**, **wins** (or the big fights won before your first win) and the time **played** (breaks left out);
+- your **best run** this session, any **New PB** it set, **what ended your runs** as a bar (big fights red, other trainers orange, wild Pokémon blue, deaths the log doesn't explain grey), who **ended** the most, and the session's attempts as a strip (gold: the session's best, outlined: the run going now).
+
+An attempt you were already playing when you pressed Start counts as the session's. A run that goes on after End session counts as still going in its recap.
+
+- **Take a break** when you step away: the clock keeps going but the time doesn't count as play, and the overlay's **Session card** says **Be right back** with the break's own clock. **I'm back** ends it.
+- **Break reminder:** after the minutes you picked (counted from the start or your last break), a bar over every tab says it's time for a break, with **Take a break** and **Snooze 10 min**. Change or turn off the reminder from the panel any time.
+- **Recap** shows the session so far; **End session** (click twice) ends it and opens its recap: the counts, time played and breaks, the best run, new PBs, first-time wins, what ended your runs and who, the session's attempts, and your past sessions (**◀** **▶** or click one). **Copy** gives it as text for a chat:
+
+```
+Ironmon session · Fri, Dec 18 · 19:02 to 21:40 (2h 38m, 2h 20m played, 2 breaks)
+Road to 4 badges
+14 attempts (Emerald Kaizo) · 11 deaths · 0 wins · 9 big fights won
+Best: Emerald Kaizo #41 · Mudkip · 3 badges · Leader Wattson · Lv 28
+New PB (Emerald Kaizo): furthest run 3 badges · Leader Wattson · Lv 28 (was 2 badges · Leader Brawly · Lv 22)
+Deaths: Big fights 5, Trainers 4, Wild Pokemon 2
+Ended by: Leader Wattson (3), Wild Geodude (2)
+```
+
+**VOD chapters…** in the recap writes the session's YouTube chapters (see [VOD timestamps](stats-and-overlay#vod-timestamps)) timed from when you pressed **Start session**, so they match your VOD without setting a time, up to when you pressed **End session**, with a **Break** and a **Back from the break** chapter for each break. A session with no attempts isn't kept. The sessions live in `data\livesession.json` (the last 200).
+
 ### Splits while you play
 
 While a run is going, the scoreboard has **Splits** under Pace: every badge with the run's **segment** (in-game time from the badge before), its **time** to the badge and **+/−**, how far ahead (green, −) or behind (red, +) it is. A segment faster than any before is **gold**. The badge you're playing for now is highlighted with your time on it so far (red +time once you're past the comparison), and the badges after it show the time to beat. **Compare with** picks what you race: your **PB run** (the fastest of your runs to your most badges), your **best splits** (your fastest to each badge, like Pace), the **sum of best** segments, or a **median run** (a typical run: the median segment of each badge added up). The pick is remembered; click **Splits** to fold it away. The run's own times never count as something to beat. The overlay's **Splits card** shows the same on stream.
@@ -144,6 +169,7 @@ You never need to type an address by hand, but these are the options the switche
 | `show=stream` | The **Stream recap** card instead of the run (see below) |
 | `show=pb` | The **Personal bests** card instead of the run (see below); add `tag=race` for only the attempts with that tag, `game=emerald&ruleset=kaizo` for one game and mode instead of the one you're playing |
 | `show=splits` | The **Splits** card instead of the run (see below); `vs=best`, `vs=sob` or `vs=median` compares with your best splits, the sum of best or a median run instead of your PB run; `game=` and `ruleset=` pin one game and mode |
+| `show=live` | The **Session** card instead of the run (see below): the stream session you started on the Play tab |
 
 Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
 
@@ -172,8 +198,14 @@ Your splits on stream, LiveSplit style: a row for every badge of the game (Gold,
 
 In the Stream overlay panel, **Show splits** puts it in the preview and **Splits compare with** picks your PB run (the default), your best splits, the sum of best or a median run. Its own address is under the Personal bests card's with a **Copy** button: add it as another **Browser Source** (560 × 440, bigger with Size). It follows the game and mode you play. **Make an OBS scene** adds it to the Ironmon scene, hidden at the top left.
 
+### Session card
+
+The stream session you started on the Play tab ([Stream sessions](stats-and-overlay#stream-sessions)) as a card: **This session** with its clock (counting every second), the title, attempts, deaths, wins (or big fights won) and best badges, your best run, any **New PB**, what ended your runs as a bar with its key, who ended the most, the bosses beaten for the first time ever, the session's attempts as a strip, and the time played, breaks and attempts an hour. On a break it says **On a break** and **Be right back** with the break's clock, so it works as your BRB scene. Once you end the session it shows that session's recap as **Last session**, for an ending scene, until you start the next one.
+
+In the Stream overlay panel, **Show session** puts it in the preview, and its own address is under the Splits card's with a **Copy** button: add it as another **Browser Source** (560 × 440, bigger with Size). If a long title or many lines don't fit, it leaves out the first-time wins, then Ended by, then the bar's key, then the strip. **Make an OBS scene** adds it to the Ironmon scene, hidden at the top right.
+
 ### Text sources
 
-Stream mode keeps a few one-line text files up to date in `data\stream\` for OBS **Text** sources ("Read from file"): `attempt.txt`, `deaths.txt`, `best.txt`, `run.txt`, `next.txt` (who's up next and your record), `pace.txt` ("Pace: 8:30 ahead at badge 2 (0:30:20, best 0:38:50) - badge 3 to beat: 1:03:23", empty with no run going) `cheer.txt`, which holds the celebration for about 20 seconds after a big win ("Badge 3: Leader Wattson defeated! First time ever, furthest ever") and is empty the rest of the time, and `pb.txt`, your furthest run in this game and mode ("PB: 5 badges, Leader Norman, Lv 38 (#132)"), or "NEW PB! Furthest run: 6 badges, Leader Winona, Lv 41 (was 5 badges, Leader Norman, Lv 38)" from the moment your run breaks a record until the next attempt starts. **Make an OBS scene** adds them as hidden Text sources.
+Stream mode keeps a few one-line text files up to date in `data\stream\` for OBS **Text** sources ("Read from file"): `attempt.txt`, `deaths.txt`, `best.txt`, `run.txt`, `next.txt` (who's up next and your record), `pace.txt` ("Pace: 8:30 ahead at badge 2 (0:30:20, best 0:38:50) - badge 3 to beat: 1:03:23", empty with no run going) `cheer.txt`, which holds the celebration for about 20 seconds after a big win ("Badge 3: Leader Wattson defeated! First time ever, furthest ever") and is empty the rest of the time, and `pb.txt`, your furthest run in this game and mode ("PB: 5 badges, Leader Norman, Lv 38 (#132)"), or "NEW PB! Furthest run: 6 badges, Leader Winona, Lv 41 (was 5 badges, Leader Norman, Lv 38)" from the moment your run breaks a record until the next attempt starts, and `session.txt`, the stream session going now ("Session 1h 23m - 12 attempts, 9 deaths - Best: 3 badges", "On a break - ..." on a break, empty with no session). **Make an OBS scene** adds them as hidden Text sources.
 
 The overlay only works on this PC, and only while it's turned on. Turn it off from the same panel. It updates whenever the tracker logs something, such as a level-up, a badge or a battle.

@@ -30,8 +30,9 @@ LIVE_EARLIEST = 12 * 3600  # "went live" can be at most this long before the str
 DEATH_AFTER = 120         # a death gets its own chapter this long after the attempt's previous one (or more)
 STREAM_ON_WINDOW = 3 * 3600  # stream mode coming on this long before the first attempt counts as going live
 
-# what a chapter is, from the most to the least worth keeping when the list is too long
-BIG, KEPT_START, DEATH, SHORT_START = 0, 1, 2, 3
+# what a chapter is, from the most to the least worth keeping when the list is too long: attempts that ended before a
+# badge are left out first, then deaths, then a session's breaks, then the start of the other attempts
+BIG, KEPT_START, BREAK, DEATH, SHORT_START = 0, 1, 1.5, 2, 3
 
 
 def _started(r):
@@ -184,7 +185,8 @@ def default_live(stream, stream_on=()):
     return (max(on), "stream") if on else (start, "first")
 
 
-def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), compute=None, now=None):
+def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), compute=None, now=None, until=None,
+             breaks=()):
     """YouTube chapters for one stream. rows: the log's views (archived ones left out); stream: a stream's id
     (default the latest); live: when you went live (unix seconds; default default_live); lead: seconds a big fight's
     chapter starts before the win (one of LEADS); stream_on: the times stream mode came on (stream.on_times);
@@ -194,7 +196,9 @@ def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), comp
     {"streams": [{"id", "label", "attempts"}] newest first, "stream": {"id", "start", "end", "label", "attempts"},
      "prev"/"next": the ids of the streams before and after, "live", "liveFrom": "you" | "stream" | "first",
      "lead", "chapters": [{"at", "stamp", "text"}], "text", "count", "ok": YouTube will make chapters from it,
-     "notes": [why it isn't ok, what was left out]} or {"streams": [], "stream": None, ...} with no attempts."""
+     "notes": [why it isn't ok, what was left out]} or {"streams": [], "stream": None, ...} with no attempts.
+    until: nothing after this moment (a session's end: attempts started later and later fights are left out);
+    breaks: [(start, end)] a session's breaks, each a "Break" chapter and, when it ended, a "Back" one."""
     now = time.time() if now is None else now
     try:
         lead = int(lead)
@@ -233,8 +237,19 @@ def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), comp
     groups = {(r.get("gameName"), r.get("rulesetName")) for r in s["rows"]}
     events = []
     for r in s["rows"]:
+        if until is not None and _started(r) > until:
+            continue
         tag = f"#{r.get('n')}" if len(groups) == 1 else f"{r.get('gameName')} {r.get('rulesetName')} #{r.get('n')}"
         events += _events(r, tag, live, lead, firsts)
+    for b0, b1 in breaks or ():
+        if b0 >= live and (until is None or b0 <= until):
+            mins = round((b1 - b0) / 60) if b1 is not None else None
+            events.append({"at": b0 - live, "t": b0, "kind": BREAK,
+                           "text": "Break" + (f" ({mins} min)" if mins else "")})
+            if b1 is not None and (until is None or b1 < until):
+                events.append({"at": b1 - live, "t": b1, "kind": BREAK, "text": "Back from the break"})
+    if until is not None:
+        events = [e for e in events if e["t"] <= until]
     left_out = {}
     out = _merge(events)
     while len(_text(out)) > BUDGET:
@@ -250,6 +265,8 @@ def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), comp
                      f"{MAX_CHARS} characters.")
     if KEPT_START in left_out:
         notes.append(f"Left out the start of {left_out[KEPT_START]} attempts, to fit YouTube's {MAX_CHARS} characters.")
+    if BREAK in left_out:
+        notes.append(f"Left out {left_out[BREAK]} break chapters, to fit YouTube's {MAX_CHARS} characters.")
     if DEATH in left_out:
         notes.append(f"Left out {left_out[DEATH]} deaths (each attempt's chapter still says how it ended), to fit "
                      f"YouTube's {MAX_CHARS} characters.")
@@ -267,6 +284,33 @@ def chapters(rows, stream=None, live=None, lead=DEFAULT_LEAD, stream_on=(), comp
         "text": _text(out), "count": len(out),
         "ok": MIN_CHAPTERS <= len(out) and len(_text(out)) <= MAX_CHARS, "notes": notes,
     }
+
+
+def session_chapters(rows, sess, lead=DEFAULT_LEAD, compute=None, now=None):
+    """YouTube chapters for a session (livesession: Start session to End session): the stream it was part of, timed
+    from the session's start (when you went live) up to its end (now while it's going), its breaks marked.
+    sess: {"id", "start", "end" or None, "breaks"}. The answer is chapters()'s with "liveFrom": "session" and
+    "session": {"id", "start", "end"}; with no attempt played in the session yet, no stream and a note saying so."""
+    now = time.time() if now is None else now
+    start = sess["start"]
+    until = sess["end"] if isinstance(sess.get("end"), (int, float)) else now
+    found = [s for s in streams(rows, now=now) if s["start"] <= until and s["end"] >= start]
+    brk = [(b["start"], b.get("end") if isinstance(b.get("end"), (int, float)) else None)
+           for b in sess.get("breaks") or [] if isinstance(b, dict) and isinstance(b.get("start"), (int, float))]
+    info = {"id": sess.get("id"), "start": start, "end": sess.get("end")}
+    if not found:
+        try:
+            lead = int(lead)
+        except (TypeError, ValueError):
+            lead = DEFAULT_LEAD
+        return {"streams": [], "stream": None, "prev": None, "next": None, "live": int(start), "liveFrom": "session",
+                "lead": lead, "chapters": [], "text": "", "count": 0, "ok": False, "session": info,
+                "notes": ["No attempts in this session yet: its chapters show here once you've played."]}
+    s = found[-1]   # streams() is newest first: the earliest stream the session touches
+    out = chapters(rows, s["id"], start, lead, compute=compute, now=now, until=until, breaks=brk)
+    out["liveFrom"] = "session"
+    out["session"] = info
+    return out
 
 
 def firsts_of(compute, rows, stream):

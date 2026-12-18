@@ -52,6 +52,7 @@ EXPECTED = {
     "cheer": "",                                                     # the win was long ago on the real clock
     "pace": "Pace: 1:40 ahead at badge 2 (0:31:40, best 0:33:20)",   # 1900 - 2000 = -100 s
     "pb": "NEW PB! Fastest to badge 2: 0:31:40 (was 0:33:20)",
+    "session": "",                                                   # no stream session going
 }
 
 

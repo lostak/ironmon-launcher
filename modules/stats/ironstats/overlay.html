@@ -141,6 +141,32 @@ html.clear,html.clear body{background:transparent}
 .recap .line{font-size:13.5px;margin:3px 0;color:var(--ink)}
 .recap .line.m{color:var(--mute)}
 
+/* Session (?show=live, compute.live_session): the stream session going now (the launcher's Start session) as one card:
+   its clock, attempts, deaths, wins and best this session, what ended the runs, new PBs and the session's attempts as a
+   strip; "Be right back" with the break's own clock while you're away; the last session's recap once it's ended */
+.lclock{font-size:24px}
+.lclock small{margin-right:8px}
+.brb{margin:0 0 10px;padding:9px 12px 8px;text-align:center;border:2px solid var(--blue);background:var(--bar);
+  box-shadow:0 0 14px 2px color-mix(in srgb,var(--blue) 35%,transparent)}
+.brb .big{font-weight:900;font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);line-height:1.1}
+.brb .who{font-size:14px;color:var(--mute);margin-top:2px}.brb .who .num{color:var(--ink);font-weight:800}
+.dby{margin:8px 0 2px}
+.dbar{display:flex;height:9px;background:var(--bar);border:1px solid var(--line)}
+.dbar i{display:block;height:100%}
+.dbar i+i{border-left:2px solid var(--bar)}
+/* the launcher's What ends my runs colours: big fights red, trainers orange, wild blue */
+.dk-boss{background:var(--red)}.dk-trainer{background:var(--em2)}.dk-wild{background:var(--blue)}.dk-unknown{background:var(--mute)}
+.dleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px;font-size:12.5px;color:var(--mute)}
+.dleg span{white-space:nowrap}.dleg b{color:var(--ink);font-weight:800}
+.dleg i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:0}
+.lstrip{display:flex;align-items:flex-end;gap:2px;height:30px;margin-top:9px;padding-top:6px;border-top:2px dashed var(--line)}
+.lstrip i{flex:0 1 12px;min-height:4px;background:color-mix(in srgb,var(--red) 80%,var(--panel))}
+.lstrip i.Won{background:#7ed36f}.lstrip i.Reset{background:color-mix(in srgb,var(--mute) 50%,var(--panel))}
+.lstrip i.best:not(.Won){background:var(--gold)}
+.lstrip i.Running{background:color-mix(in srgb,var(--em) 25%,transparent);box-shadow:inset 0 0 0 2px var(--em2)}
+.lfoot{display:flex;gap:14px;margin-top:6px;font-size:11px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.lfoot .num{color:var(--ink);font-size:13px;letter-spacing:0}
+.card.fit-lfirst .lfirst,.card.fit-lkill .lkill,.card.fit-lstrip .lstrip,.card.fit-dleg .dleg{display:none}
 /* Personal bests (?show=pb, compute.pb_card): the records of the game and mode you play (or ?game= &ruleset=), among
    the attempts with a tag (?tag=race) or all: furthest and longest run, fastest win, fastest to each badge, and the
    counts. A record the run going now just set is gold with NEW; the moment it's set a "New PB!" banner pops in (the
@@ -250,7 +276,9 @@ const SHOW_PB = ["pb", "pbs"].includes((q.get("show") || "").toLowerCase());
 // ?show=splits: the Splits card (/api/splits) instead of the run; ?vs=pb|best|sob|median picks what it compares with
 const SHOW_SPLITS = (q.get("show") || "").toLowerCase() === "splits";
 const SPLIT_VS = ["pb", "best", "sob", "median"].includes((q.get("vs") || "").toLowerCase()) ? q.get("vs").toLowerCase() : "pb";
-if (q.get("layout") === "bar" && !SHOW_PB && !SHOW_SPLITS) document.body.classList.add("bar");
+// ?show=live: the Session card (/api/livesession): the stream session going now, or the last one once it's ended
+const SHOW_LIVE = (q.get("show") || "").toLowerCase() === "live";
+if (q.get("layout") === "bar" && !SHOW_PB && !SHOW_SPLITS && !SHOW_LIVE) document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
 const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
 // ?pace=1 adds the Pace line (off unless asked for: Ironmon is about surviving, and not every streamer races the clock)
@@ -409,12 +437,14 @@ addEventListener("resize", fitBar);
 // the bottom, so it leaves out what matters least, in turn: Where, the second line of new PBs, Progress's caption,
 // then Pace (?pace=1 adds a line the 440 never grew for); on the Personal bests card the first of 16 badge times
 // (Gold, Silver, Crystal: the latest 8 stay), the splits' caption, Fastest win, then while "New PB!" shows its chips,
-// its "was" line and the Longest row.
+// its "was" line and the Longest row; on the Session card the first-time wins, Ended by, the legend of what ended runs
+// and the strip of the session's attempts.
 function fitCard() {
   const card = document.getElementById("card");
   if (document.body.classList.contains("bar") || !card) return;
   const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]].concat(PB_FIT)
-    .concat([[".spkey", "fit-spkey"]]);
+    .concat([[".spkey", "fit-spkey"], [".lfirst", "fit-lfirst"], [".lkill", "fit-lkill"], [".dleg", "fit-dleg"],
+             [".lstrip", "fit-lstrip"]]);
   card.classList.remove(...steps.map(x => x[1]));
   const over = () => card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5;   // + the 6 px stepped border
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) card.classList.add(cls);
@@ -465,6 +495,73 @@ function renderStream(s) {
   card.innerHTML = s && s.attempts ? streamHtml(s) : `<div class="empty">No attempts logged yet</div>`;
   fitBar(); fitCard();
 }
+// The Session card (?show=live): the stream session going now (the launcher's Start session, /api/livesession:
+// compute.live_session), for a corner of the screen, a BRB scene or an ending scene. The clock counts every second
+// between fetches; on a break the card says "Be right back" with the break's clock; once the session has ended it shows
+// that session's recap ("Last session").
+const DEATH_KIND_LABEL = {boss: "Big fights", trainer: "Trainers", wild: "Wild", unknown: "Not recorded"};
+let liveClock = null;
+function liveHtml(d) {
+  const s = d.session, live = d.state === "live";
+  const day = new Date(s.start * 1000).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+  const when = live ? `Since ${hm(s.start)}` : `${day} &middot; ${hm(s.start)}&ndash;${hm(s.end)}`;
+  const games = s.games.length > 1 ? `${s.games.length} games` : s.games[0] ? esc(s.games[0].name) : "";
+  const sub = [s.title ? esc(s.title) : "", games, when].filter(Boolean).join(" &middot; ");
+  const head = live ? (s.onBreak ? "On a break" : "This session") : "Last session";
+  const clock = `<span class="att num lclock"><small>${live ? "LIVE" : "TOTAL"}</small><span class="lc">${clockT(s.elapsed)}</span></span>`;
+  const brb = live && s.onBreak ? `<div class="brb" role="status"><div class="big">Be right back</div>`
+    + `<div class="who">On a break for <span class="num lb">${gapT(Math.max(0, (s.generated || 0) - (s.breakStart || s.generated || 0)))}</span></div></div>` : "";
+  const cells = [["Attempts", s.attempts, ""], ["Deaths", s.deaths, "d"],
+                 s.wins ? ["Wins", s.wins, "g"] : ["Boss wins", s.bossWins, "g"],
+                 s.best && s.best.status === "Won" ? ["Best run", "Won", "g"] : ["Best badges", s.best ? s.best.badges || 0 : 0, "g"]];
+  const b = s.best;
+  const where = !b ? "" : b.status === "Won" ? "<b>Won!</b>"
+    : [`<b>${esc(b.badges || 0)}</b> badge${b.badges === 1 ? "" : "s"}`, b.furthest ? esc(b.furthest) : "",
+       b.level ? `Lv ${esc(b.level)}` : ""].filter(Boolean).join(" &middot; ");
+  const bestRow = b ? `<div class="row srow"><span class="lbl">Best</span><span class="who"><span class="m mono">#${esc(b.n)}</span> ${where}`
+    + `${b.starter ? ` <span class="m">&middot; ${esc(b.starter)}</span>` : ""}${s.games.length > 1 ? ` <span class="m">(${esc(b.gameName)})</span>` : ""}</span>`
+    + (b.status === "Running" && live ? `<span class="stag">${statusTag(b, false)}</span>` : "") + `</div>` : "";
+  const total = s.deathsBy.reduce((a, x) => a + x.count, 0);
+  const dby = total ? `<div class="dby" aria-label="What ended runs this session"><div class="dbar">`
+    + s.deathsBy.map(x => `<i class="dk-${esc(x.id)}" style="width:${(100 * x.count / total).toFixed(2)}%"></i>`).join("") + `</div>`
+    + `<div class="dleg">${s.deathsBy.map(x => `<span><i class="dk-${esc(x.id)}"></i>${esc(DEATH_KIND_LABEL[x.id] || x.label)} <b>${esc(x.count)}</b></span>`).join("")}</div></div>` : "";
+  const recs = s.pbs.map(g => { const [x, ...more] = g.records;
+    return `${esc(x.label)} ${esc(x.text)}${x.previousText ? ` (was ${esc(x.previousText)})` : ""}`
+      + (more.length ? `; also ${more.map(m => esc(m.label.toLowerCase())).join(", ")}` : ""); });
+  const pbs = recs.length ? `<div class="pbs">New PB! <span>${recs.join(" &middot; ")}</span></div>` : "";
+  const firsts = s.firsts.length ? `<div class="pbs ach lfirst">First time beating <span>${s.firsts.map(f => esc(f.name)).join(" &middot; ")}</span></div>` : "";
+  const killers = s.killers.length ? `<div class="row srow lkill"><span class="lbl">Ended by</span><span class="who">`
+    + s.killers.slice(0, 2).map(k => `${esc(k.name)} <span class="m">&times;${esc(k.count)}</span>`).join(" &middot; ") + `</span></div>` : "";
+  const top = Math.max(1, ...s.strip.map(x => x.badges || 0));
+  const strip = s.strip.length > 1 ? `<div class="lstrip" aria-hidden="true">${s.strip.map(x =>
+    `<i class="${esc(x.status)}${x.best ? " best" : ""}" style="height:${(15 + 85 * Math.min(x.badges || 0, top) / top).toFixed(1)}%"></i>`).join("")}</div>` : "";
+  const foot = [s.breaks ? `Played <span class="num">${span(s.playTime)}</span>` : "",
+    s.breaks ? `Breaks <span class="num">${esc(s.breaks)}</span>` : "",
+    s.perHour != null ? `Per hour <span class="num">${esc(s.perHour)}</span>` : ""].filter(Boolean);
+  return `<div class="top"><span class="tw"><span class="title">${head}</span><span class="setup">${sub}</span></span>${clock}</div>`
+    + brb
+    + `<div class="sgrid">${cells.map(([l, v, c]) => `<div class="${c}"><span class="num">${v}</span><small>${l}</small></div>`).join("")}</div>`
+    + (s.attempts ? bestRow + pbs + dby + killers + firsts + strip : `<div class="empty">No attempts yet this session</div>`)
+    + (foot.length ? `<div class="lfoot">${foot.map(x => `<span>${x}</span>`).join("")}</div>` : "");
+}
+// the card's clock and the break's, counted on between fetches (nothing else is redrawn)
+function liveTick() {
+  if (!liveClock) return;
+  const k = Date.now() / 1000 - liveClock.at;
+  const c = document.querySelector(".lc"), b = document.querySelector(".lb");
+  if (c) c.textContent = clockT(liveClock.elapsed + (liveClock.live ? k : 0));
+  if (b) b.textContent = gapT(liveClock.brk + k);
+}
+function renderLive(d) {
+  const card = document.getElementById("card");
+  if (!d || !d.session) { liveClock = null; card.innerHTML = `<div class="empty">No session yet: press Start session on the launcher's Play tab</div>`; return; }
+  const s = d.session;
+  card.innerHTML = liveHtml(d);
+  liveClock = {elapsed: s.elapsed, live: d.state === "live", at: Date.now() / 1000,
+               brk: s.onBreak ? Math.max(0, (s.generated || 0) - (s.breakStart || s.generated || 0)) : 0};
+  fitCard();
+}
+setInterval(liveTick, 1000);
 // The Personal bests card (?show=pb): the records of the game and mode you play now among the attempts with ?tag= (or
 // all), from /api/pbcard. A record the run going now set by beating an earlier one is gold with NEW, and the moment a
 // new one shows up the "New PB!" banner pops in for CHEER_S seconds (cheer=0: never; cheer=show: always, made up and
@@ -679,6 +776,7 @@ function renderRecap(c) {
 async function tick() {
   try {
     if (SHOW_SPLITS) return renderSplits(await (await fetch("/api/splits" + (SPLIT_ARGS ? "?" + SPLIT_ARGS : ""), {cache: "no-store"})).json());
+    if (SHOW_LIVE) return renderLive(await (await fetch("/api/livesession", {cache: "no-store"})).json());
     if (SHOW_PB) return renderPb(await (await fetch("/api/pbcard" + (PB_ARGS ? "?" + PB_ARGS : ""), {cache: "no-store"})).json());
     if (SHOW_STREAM) return renderStream(await (await fetch("/api/session", {cache: "no-store"})).json());
     if (RECAP_SHOW) {

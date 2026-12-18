@@ -1252,6 +1252,146 @@ def stream_session(rows, now=None, gap=STREAM_GAP):
     }
 
 
+# ---------------------------------------------------------------- a stream session (the launcher's Start session)
+SESSION_STRIP = 40     # attempts the session's strip draws (the latest of the session)
+SESSION_KILLERS = 3    # who ended the most runs this session
+# what ended a session's runs (_death_kind), in this order on a tie
+DEATH_CAUSES = (("boss", "Big fights"), ("trainer", "Trainers"), ("wild", "Wild Pokemon"), ("unknown", "Not recorded"))
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def session_breaks(sess, until):
+    """The session's breaks as [(start, end)], each inside [start, until]; one still open runs to `until`."""
+    start = sess.get("start")
+    out = []
+    for b in sess.get("breaks") or []:
+        if not isinstance(b, dict) or not _num(b.get("start")):
+            continue
+        s = max(b["start"], start)
+        e = min(b["end"] if _num(b.get("end")) else until, until)
+        if e > s:
+            out.append((s, e))
+        elif not _num(b.get("end")) and s <= until:
+            out.append((s, s))      # a break that just began: open, nothing counted yet
+    return out
+
+
+def session_rows(rows, start, end):
+    """The attempts played in [start, end], oldest first, and the ids of those carried in: every attempt started in
+    the window, and one started before it that was still going then (it ended, or was last seen, at or after start)."""
+    mine, carried = [], set()
+    for r in chrono(rows):
+        s = r.get("started")
+        if not _num(s) or s > end:
+            continue
+        if s >= start:
+            mine.append(r)
+        elif _last_active(r) >= start:
+            mine.append(r)
+            carried.add(r.get("id"))
+    return mine, carried
+
+
+def _status_at(r, end):
+    """How the attempt stood when the session ended: one that ended after that was still going."""
+    st = r.get("status")
+    if st in FINISHED and _num(r.get("ended")) and r["ended"] > end:
+        return "Running"
+    return st
+
+
+def _killer_name(r, kind):
+    mon = _strip_level(r.get("killerMon"))
+    if kind == "wild":
+        return f"Wild {mon}" if mon else "Wild Pokemon"
+    t = r.get("killerTrainer")
+    return (t.strip() if isinstance(t, str) else "") or mon
+
+
+def live_session(rows, sess, now=None):
+    """A stream session (the launcher's Start session, 2026-12-18): what happened between pressing Start and End, for
+    the Play tab's Session panel, its recap and the overlay's Session card (?show=live). sess: {"id", "start", "end"
+    (None while it's going), "title", "breaks": [{"start", "end" (None while on it)}]}. rows: the log's views.
+
+    The session's attempts are the ones started in it and the one carried in (going when it started); a run that ended
+    after End counts as still going. Time on breaks isn't play time.
+
+    {"id", "title", "start", "end", "live", "elapsed" (start to end or now), "breakTime", "playTime", "breaks" (how
+     many), "onBreak", "breakStart", "attempts", "deaths", "wins", "resets", "carried" (1 if an attempt was going at
+     the start), "running": brief of the attempt going now, "best": brief of the furthest attempt (None if none got
+     anywhere), "bossWins": big fights won during the session, "deathsBy": [{"id", "label", "count"}] most first,
+     "killers": [{"name", "count"}], "avgDeathLevel", "perHour": attempts per hour played (from 10 minutes),
+     "games": [{"name", "count"}], "pbs" (pbs_between), "firsts" (firsts_between, beaten during the session),
+     "strip": [{"id", "n", "status", "badges", "level", "best"}] the latest SESSION_STRIP, oldest first, "generated"}"""
+    now = time.time() if now is None else now
+    start = sess["start"]
+    end = sess.get("end") if _num(sess.get("end")) else None
+    until = max(start, end if end is not None else now)
+    brk = session_breaks(sess, until)
+    open_break = end is None and any(not _num(b.get("end")) for b in sess.get("breaks") or [] if isinstance(b, dict))
+    break_time = sum(e - s for s, e in brk)
+    mine, carried = session_rows(rows, start, until)
+    st = {id(r): _status_at(r, until) for r in mine}
+    count = lambda s: sum(1 for r in mine if st[id(r)] == s)
+    known = {}
+    for r in rows:
+        for m in r.get("milestones") or []:
+            if isinstance(m, dict) and m.get("name") and m.get("group") in BOSS_GROUPS:
+                known.setdefault(fold(m["name"]), m["group"])
+    died = [r for r in mine if st[id(r)] == "Died"]
+    kinds = [(_death_kind(r, known) or "unknown") for r in died]
+    order = {k: i for i, (k, _) in enumerate(DEATH_CAUSES)}
+    deaths_by = sorted(({"id": k, "label": label, "count": kinds.count(k)} for k, label in DEATH_CAUSES
+                        if kinds.count(k)), key=lambda x: (-x["count"], order[x["id"]]))
+    games = {}
+    for r in mine:
+        k = f"{r.get('gameName') or r.get('game') or '?'} {r.get('rulesetName') or ''}".strip()
+        games[k] = games.get(k, 0) + 1
+    boss_wins = 0
+    early = set()   # (attempt id, boss) won before the session: not a first of this session
+    for r in mine:
+        for m in r.get("milestones") or []:
+            if not isinstance(m, dict) or m.get("group") not in BOSS_GROUPS:
+                continue
+            t = m.get("t")
+            if _num(t) and not start <= t <= until or not _num(t) and r.get("id") in carried:
+                early.add((r.get("id"), fold(m.get("name") or "")))
+                continue
+            boss_wins += 1
+    best = _best(mine)
+    running = max((r for r in mine if st[id(r)] == "Running" and r.get("status") == "Running"),
+                  key=_last_active, default=None) if end is None else None
+    levels = [r["level"] for r in died if _num(r.get("level")) and r["level"] > 0]
+    played = max(0, until - start - break_time)
+    # a carried-in attempt counts as the session's for new PBs and first-time wins (as if started at the start)
+    shifted = [dict(r, started=start) if r.get("id") in carried else r for r in rows]
+    firsts = [f for f in firsts_between(shifted, start, until + 1)
+              if ((f.get("attempt") or {}).get("id"), fold(f["name"])) not in early]
+    slim = lambda a: {k: (a or {}).get(k) for k in ("id", "n")}
+    return {
+        "id": sess.get("id"), "title": sess.get("title") or "", "start": start, "end": end, "live": end is None,
+        "elapsed": round(until - start), "breakTime": round(break_time), "playTime": round(played),
+        "breaks": len(brk), "onBreak": open_break, "breakStart": brk[-1][0] if open_break and brk else None,
+        "attempts": len(mine), "deaths": count("Died"), "wins": count("Won"), "resets": count("Reset"),
+        "carried": len(carried), "running": brief(running), "best": brief(best), "bossWins": boss_wins,
+        "deathsBy": deaths_by,
+        "killers": _count((_killer_name(r, k) for r, k in zip(died, kinds)), n=SESSION_KILLERS),
+        "avgDeathLevel": round(sum(levels) / len(levels), 1) if levels else None,
+        "perHour": round(len(mine) * 3600 / played, 1) if played >= 600 and mine else None,
+        "games": [{"name": k, "count": v} for k, v in sorted(games.items(), key=lambda kv: -kv[1])],
+        "pbs": [dict(g, records=[dict(x, attempt=slim(x.get("attempt"))) for x in g["records"]])
+                for g in pbs_between(shifted, start, until + 1)],
+        "firsts": [{"name": f["name"], "gameName": f["gameName"], "rulesetName": f["rulesetName"],
+                    "n": (f.get("attempt") or {}).get("n")} for f in firsts],
+        "strip": [{"id": r.get("id"), "n": r.get("n"), "status": st[id(r)], "badges": r.get("badges") or 0,
+                   "level": r.get("level") or 0, "best": bool(best) and r is best} for r in mine[-SESSION_STRIP:]],
+        "generated": int(now),
+    }
+
+
 # ---------------------------------------------------------------- the overlay's Personal bests card
 PB_RECENT = 300   # seconds after a run ends that the PB card still calls the records it set new (its recap moment)
 # the order the card's "New PB!" names a run's new records in: the one that matters most first

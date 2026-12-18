@@ -10,7 +10,9 @@ Import), holding an "Ironmon" scene with:
   - the Personal bests card (?show=pb, with the tag and game the builder picked), hidden at the top left: tick it on
     for a "my PBs" moment;
   - the Splits card (?show=splits, compared with what the builder picked), hidden at the top left under it: tick it on
-    for a scene that races the clock.
+    for a scene that races the clock;
+  - the Session card (?show=live: the stream session going now, "Be right back" on a break, its recap once it's
+    ended), hidden at the top right: tick it on for a BRB or ending scene.
 No obs-websocket: that needs OBS's own password, which the launcher never asks for. Nothing is sent anywhere.
 """
 import json
@@ -119,6 +121,13 @@ def splits_url(overlay_url, vs="pb"):
     return base + "?" + "&".join(keep + ["show=splits"] + ([f"vs={vs}"] if vs in SPLIT_VS and vs != "pb" else []))
 
 
+def session_url(overlay_url):
+    """The Session card's address from the card's: the same background and size, show=live."""
+    base, _, query = str(overlay_url).partition("?")
+    keep = [p for p in card_query(query).split("&") if p.startswith(("bg=", "scale="))]
+    return base + "?" + "&".join(keep + ["show=live"])
+
+
 def collection(overlay_url, text_files, size=CARD, pb="", vs="pb"):
     """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}; size: the card's.
     The Stream recap and Personal bests cards get the card's background and size, and the height of a card with every
@@ -143,6 +152,9 @@ def collection(overlay_url, text_files, size=CARD, pb="", vs="pb"):
     spl = _source("browser_source", "Ironmon splits", {
         "url": splits_url(overlay_url, vs), "width": rsize[0], "height": rsize[1], "fps": 30, "reroute_audio": False,
         "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
+    live = _source("browser_source", "Ironmon session", {
+        "url": session_url(overlay_url), "width": rsize[0], "height": rsize[1], "fps": 30, "reroute_audio": False,
+        "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {
@@ -154,9 +166,10 @@ def collection(overlay_url, text_files, size=CARD, pb="", vs="pb"):
     items.append(_item(recap, len(items) + 1, (W - rsize[0]) // 2, (H - rsize[1]) // 2, *rsize, visible=False))
     items.append(_item(pbs, len(items) + 1, 24, 24, *rsize, visible=False))
     items.append(_item(spl, len(items) + 1, 24, 24, *rsize, visible=False))
+    items.append(_item(live, len(items) + 1, W - rsize[0] - 24, 24, *rsize, visible=False))
     scene = _source("scene", "Ironmon", {"items": items, "id_counter": len(items) + 1, "custom_size": False})
     return {"name": "Ironmon", "current_scene": "Ironmon", "current_program_scene": "Ironmon",
-            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts + [recap, pbs, spl], "groups": [],
+            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts + [recap, pbs, spl, live], "groups": [],
             "transitions": [], "current_transition": "Fade", "transition_duration": 300, "quick_transitions": [],
             "saved_projectors": [], "preview_locked": False, "scaling_enabled": False, "scaling_level": 0,
             "scaling_off_x": 0.0, "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": W, "y": H}}
@@ -168,7 +181,8 @@ def write_scene(query=None, pb=None, vs=None):
     vs: what the Splits card compares with (splits_url)."""
     from . import stream
     st = stream.status()
-    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer", "pace", "pb") if k in st["files"]}
+    files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer", "pace", "pb", "session")
+             if k in st["files"]}
     if query is None:
         d = collection(st["urls"]["card"], files, pb=pb or "", vs=vs or "pb")
     else:

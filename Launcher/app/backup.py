@@ -39,7 +39,8 @@ KEEP_DAILY = 30
 KEEP_NIGHTLY = 14
 # the launcher's own files worth keeping (not caches, seeds or window pictures)
 NIGHTLY_DATA = ("attempts.json", "runs.json", "state.json", "custom_rules.json", "bindings.json", "ui_theme.json",
-                "goals.json", "session.json", "picks.json", "discord.json", "friends.json", "variants.json", "hacks.json", "stream.json", "settings", "events")
+                "goals.json", "session.json", "picks.json", "discord.json", "friends.json", "variants.json", "hacks.json", "stream.json", "livesession.json",
+                "settings", "events")
 DELAY = 20  # seconds: batch bursts of changes into one copy
 
 _timer = None
@@ -358,7 +359,8 @@ SETTING_NAMES = {"runs.json": "your runs", "state.json": "attempt counters and l
                  "custom_rules.json": "Custom setups", "bindings.json": "controls", "ui_theme.json": "theme",
                  "goals.json": "goals", "session.json": "today's goal", "picks.json": "favorites and nemesis",
                  "discord.json": "Discord", "friends.json": "friends", "variants.json": "variants",
-                 "hacks.json": "ROM hacks", "stream.json": "stream mode", "settings": "randomizer settings files"}
+                 "hacks.json": "ROM hacks", "stream.json": "stream mode", "livesession.json": "stream sessions",
+                 "settings": "randomizer settings files"}
 _RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 _BAD_CHARS = re.compile(r'[<>:"|?*\\\x00-\x1f]')
 
