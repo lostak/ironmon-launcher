@@ -32,7 +32,7 @@ JAVA = shutil.which("java") or r"C:\Program Files\Eclipse Adoptium\jre-21.0.13.1
 def randomize(settings, src, dst):
     t = time.time()
     p = subprocess.run([JAVA, "-Xmx4096M", "-jar", JAR, "cli", "-s", os.path.join(ROOT, settings),
-                        "-i", src, "-o", dst, "-l"], capture_output=True, text=True, cwd=os.path.dirname(JAR))
+                        "-i", src, "-o", dst, "-l"], capture_output=True, text=True, cwd=os.path.dirname(JAR), encoding="utf-8", errors="replace")
     log = dst + ".log"
     return {"exit": p.returncode, "seconds": round(time.time() - t, 1),
             "stdout": p.stdout.strip()[-600:], "stderr": p.stderr.strip()[-600:],

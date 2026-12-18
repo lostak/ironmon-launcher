@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "title": "Ironmon help",
- "generated": "2026-12-15",
+ "generated": "2026-12-18",
  "start": "getting-started",
  "link_format": "Links inside pages are '<page>.md' or '<page>.md#<heading id>'; <page> is a key of 'pages'.",
  "sections": [
@@ -221,6 +221,11 @@
     {
      "id": "speed-and-window-keys",
      "title": "Speed and window keys",
+     "level": 2
+    },
+    {
+     "id": "keys-in-the-launchers-pages",
+     "title": "Keys in the launcher's pages",
      "level": 2
     },
     {

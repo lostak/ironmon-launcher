@@ -5,6 +5,7 @@ whose key is true in Settings.ini [extensions]. The tracker rewrites Settings.in
 exits, so the file is only edited while BizHawk is closed (bizhawk_running()).
 """
 import hashlib
+import locale
 import os
 import re
 import subprocess
@@ -22,7 +23,8 @@ def bizhawk_running():
         return False
     try:
         out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq EmuHawk.exe", "/NH", "/FO", "CSV"],
-                             capture_output=True, text=True, timeout=10,
+                             capture_output=True, text=True, errors="replace", timeout=10,
+                             encoding=getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8",
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     except (OSError, subprocess.SubprocessError):
         return False

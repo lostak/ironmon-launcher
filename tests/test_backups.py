@@ -59,7 +59,7 @@ class Backups(unittest.TestCase):
         write(os.path.join(B.DEST, "attempts.json"), log_with(9), self.now - 60)
         write(os.path.join(B.DEST, "daily", "attempts-2026-12-12.json"), log_with(5, archived=2), self.now - 2 * 86400)
         write(os.path.join(B.DEST, "daily", "attempts-2026-12-13.json"), log_with(7), self.now - 86400)
-        with open(os.path.join(B.DEST, "daily", "attempts-2026-12-11.json"), "w") as f:
+        with open(os.path.join(B.DEST, "daily", "attempts-2026-12-11.json"), "w", encoding="utf-8") as f:
             f.write('{"attempts": ')                                    # cut off: left out
         os.makedirs(os.path.join(B.DEST, "nightly"))
         z = os.path.join(B.DEST, "nightly", "ironmon-2026-12-10.zip")

@@ -15,7 +15,7 @@ in cache/, each checked against deps.json before use:
 
 Returns {relative path: sha256} of every file it wrote, so build.py can allow exactly these binaries and nothing else.
 """
-import ast, hashlib, importlib.util, json, os, shutil, subprocess, sys, tempfile, types
+import ast, hashlib, importlib.util, json, locale, os, shutil, subprocess, sys, tempfile, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
@@ -182,7 +182,8 @@ def bundle_java(out, jdk_comp, java_comp, cache=CACHE, jar=None):
 
 def check_randomizer(java_exe, jar):
     """The randomizer starts on the bundled Java (its CLI prints its usage when given no arguments)."""
-    r = subprocess.run([java_exe, "-jar", jar, "cli"], capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)
+    r = subprocess.run([java_exe, "-jar", jar, "cli"], capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW,
+                       encoding=getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8", errors="replace")
     text = r.stdout + r.stderr
     if "Usage:" not in text or "PokeRandoZX.jar cli" not in text:
         raise BundleError("the randomizer didn't start on the bundled Java: " + text.strip()[:300])

@@ -423,7 +423,7 @@ class LibCase(unittest.TestCase):
         os.makedirs(os.path.join(self.tmp, "ROM", "Emerald"))
         os.makedirs(os.path.join(self.tmp, "ROM", "FireRed"))
         os.makedirs(os.path.join(self.tmp, "Ironmon-Tracker", "extensions"))
-        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="", encoding="utf-8") as fh:
             fh.write(INI)
         self.clean = make_gba("BPEE", 0)
         register_clean(self.clean, "emerald", 0)
@@ -580,9 +580,9 @@ class AddTests(LibCase):
                          {os.path.join(self.tmp, "Mods", "emerald_archipelago")})
         folder = os.path.join(self.tmp, "Mods", "emerald_archipelago")
         os.makedirs(folder)
-        with open(os.path.join(folder, "ArchipelagoEmeraldExtension.lua"), "w") as fh:
+        with open(os.path.join(folder, "ArchipelagoEmeraldExtension.lua"), "w", encoding="utf-8") as fh:
             fh.write("local function E() return {} end\nreturn E\n")
-        with open(os.path.join(folder, "ArchipelagoEmerald.json"), "w") as fh:
+        with open(os.path.join(folder, "ArchipelagoEmerald.json"), "w", encoding="utf-8") as fh:
             fh.write("{}")
         res = self.lib.scan(settle=0)
         self.assertEqual([a["id"] for a in res["added"]], ["emerald_archipelago"], res["errors"])
@@ -836,7 +836,7 @@ class TrackerTests(LibCase):
         texts = lambda: " ".join(i["text"] for i in self.lib.check("emerald", "kaizo")["issues"])
         self.assertNotIn("Allow custom code", texts())
         ini = self.ini().replace("Enable_custom_extensions=true", "Enable_custom_extensions=false")
-        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="", encoding="utf-8") as fh:
             fh.write(ini)
         self.assertIn("Allow custom code", texts())
         self.lib.sync_tracker()
@@ -850,10 +850,10 @@ class TrackerTests(LibCase):
 
     def test_check_offers_updates_for_hand_installed_extensions(self):
         # an old Auto-Pedometer put in the Tracker folder by hand
-        with open(self.ext_dir("AutoPedometer.lua"), "w") as fh:
+        with open(self.ext_dir("AutoPedometer.lua"), "w", encoding="utf-8") as fh:
             fh.write('local function E()\n local self = {}\n self.version = "1.0"\n return self end\nreturn E\n')
         ini = self.ini().replace("[extensions]\r\n", "[extensions]\r\nAutoPedometer=true\r\n")
-        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="") as fh:
+        with open(os.path.join(self.tmp, "Ironmon-Tracker", "Settings.ini"), "w", newline="", encoding="utf-8") as fh:
             fh.write(ini)
         self.assertIn("AutoPedometer=true", self.ini())
         texts = " ".join(i["text"] for i in self.lib.check("firered", "kaizo")["issues"])
@@ -937,7 +937,7 @@ class TrackerTests(LibCase):
         self.assertFalse(self.lib.get("death_quotes")["enabled"], "other mods stay off by default")
 
     def test_clash_with_hand_installed_file(self):
-        with open(self.ext_dir("DeathQuotes.lua"), "w") as fh:
+        with open(self.ext_dir("DeathQuotes.lua"), "w", encoding="utf-8") as fh:
             fh.write("return {} -- someone else's")
         r = self.lib.set_enabled("death_quotes", True)
         self.assertFalse(r["tracker"]["ok"])
@@ -945,16 +945,16 @@ class TrackerTests(LibCase):
 
     def test_user_edits_survive_uninstall(self):
         self.lib.set_enabled("im_attached", True)
-        with open(self.ext_dir("ImAttachedExtension.lua"), "a") as fh:
+        with open(self.ext_dir("ImAttachedExtension.lua"), "a", encoding="utf-8") as fh:
             fh.write("\n-- my tweak")
         out = self.lib.uninstall_extension("im_attached")
         self.assertEqual(out["kept"], ["ImAttachedExtension.lua"])
         self.assertTrue(os.path.exists(self.ext_dir("ImAttachedExtension.lua")))
 
     def test_unmanaged_and_protected(self):
-        with open(self.ext_dir("HandMade.lua"), "w") as fh:
+        with open(self.ext_dir("HandMade.lua"), "w", encoding="utf-8") as fh:
             fh.write('return { name = "Hand Made" }')
-        with open(self.ext_dir("LauncherBridge.lua"), "w") as fh:
+        with open(self.ext_dir("LauncherBridge.lua"), "w", encoding="utf-8") as fh:
             fh.write("return {}")
         ids = [m["id"] for m in self.lib.list("tracker_extension")]
         self.assertIn("tracker:HandMade", ids)
@@ -1165,7 +1165,7 @@ class LeadFollowerGBTests(LibCase):
     def fake_tracker(self):
         d = os.path.join(self.tmp, "Ironmon-Tracker", "ironmon_tracker", "data")
         os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "SpriteData.lua"), "w") as fh:
+        with open(os.path.join(d, "SpriteData.lua"), "w", encoding="utf-8") as fh:
             fh.write(FAKE_SPRITEDATA)
         return os.path.join(self.tmp, "Ironmon-Tracker").replace(os.sep, "/") + "/"
 
@@ -1211,7 +1211,7 @@ class LeadFollowerGBTests(LibCase):
 
     def test_launch_lua(self):
         bridge = os.path.join(self.tmp, "bridge.lua")
-        with open(bridge, "w") as fh:
+        with open(bridge, "w", encoding="utf-8") as fh:
             fh.write('BRIDGE_RAN = true\nreturn "bridge"\n')
         self.assertEqual(self.lib.launch_lua("crystal", bridge), bridge)  # nothing enabled
         self.lib.set_enabled("lead_follower_gb")
@@ -1225,7 +1225,7 @@ class LeadFollowerGBTests(LibCase):
         lr = self.lua()
         self.fake_tracker()
         probe = os.path.join(self.tmp, "probe.lua")
-        with open(probe, "w") as fh:
+        with open(probe, "w", encoding="utf-8") as fh:
             fh.write("""local launch = ...
 local frames = 0
 memory = { getmemorydomainlist = function() return { "WRAM" } end, getmemorydomainsize = function() return 0x8000 end,

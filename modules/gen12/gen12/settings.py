@@ -5,7 +5,7 @@ https://gist.github.com/UTDZac/a147c497424dfbd537d8c4b0c22b5621 (checked 2026-12
 A string is "<3-digit settings version><base64 body>"; the .rnqs files in settings/ hold the same data
 (int32 BE version, int32 BE length, base64 text), the format Randomizer ZX saves and loads.
 """
-import base64, os, struct, subprocess, zlib
+import base64, locale, os, struct, subprocess, zlib
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_DIR = os.path.join(_ROOT, "settings")
@@ -148,7 +148,8 @@ def randomize(java, jar, settings_file, rom_in, rom_out, log=True):
     cmd = [java, "-Xmx4608M", "-jar", jar, "cli", "-s", settings_file, "-i", rom_in, "-o", rom_out]
     if log:
         cmd.append("-l")
-    p = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(jar),
+    p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", cwd=os.path.dirname(jar),
+                       encoding=getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8",
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = (p.stdout or "") + (p.stderr or "")
     for cand in (rom_out, rom_out + ".gbc", rom_out + ".gb"):

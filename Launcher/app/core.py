@@ -1,6 +1,7 @@
 """Paths, ROM detection, seed building and launching BizHawk."""
 import hashlib
 import json
+import locale
 import os
 import shutil
 import struct
@@ -36,6 +37,9 @@ GB_EVENTS = os.path.join(EVENTS_DIR, "gb.jsonl")
 LAUNCHER_SCRIPT = os.path.join(LAUNCHER, "ironmon_launcher.pyw")
 
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+# How the launcher reads what Java, tasklist and the like print: the system's code page (cp1252 on most Windows PCs),
+# and a byte that isn't in it becomes U+FFFD instead of a UnicodeDecodeError that loses the whole output (#25).
+TOOL_TEXT = {"encoding": getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8", "errors": "replace"}
 
 for d in (DATA, CACHE, SEEDS, SETTINGS_DIR, EVENTS_DIR, RUNS):
     os.makedirs(d, exist_ok=True)
@@ -160,7 +164,7 @@ def console_python():
 def bizhawk_running():
     try:
         out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq EmuHawk.exe", "/NH"], capture_output=True,
-                             text=True, creationflags=NO_WINDOW).stdout
+                             **TOOL_TEXT, creationflags=NO_WINDOW).stdout
         return "EmuHawk.exe" in out
     except OSError:
         return False
@@ -486,7 +490,7 @@ def run_randomizer(settings_path, rom_in, rom_out, log=True):
         if log:
             cmd.append("-l")
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, creationflags=NO_WINDOW, cwd=os.path.dirname(JAR),
+            p = subprocess.run(cmd, capture_output=True, **TOOL_TEXT, creationflags=NO_WINDOW, cwd=os.path.dirname(JAR),
                                timeout=RANDOMIZER_TIMEOUT)
         except subprocess.TimeoutExpired as e:
             raise randomizer_error(str(e.output or ""), f"It didn't finish in {RANDOMIZER_TIMEOUT // 60} minutes, so it "
@@ -695,7 +699,7 @@ def attempts_count(game_id, rs_id):
     pid = catalog.profile_id(game_id, rs_id)
     if g["gen"] == 3:
         try:
-            with open(attempts_file(game_id, rs_id)) as f:
+            with open(attempts_file(game_id, rs_id), encoding="utf-8", errors="replace") as f:
                 return int(f.read().strip() or 0)
         except (OSError, ValueError):
             return 0

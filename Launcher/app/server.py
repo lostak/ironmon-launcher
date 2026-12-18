@@ -71,6 +71,17 @@ def capturing():
     return time.time() < CAPTURE["until"]
 
 
+# A text box on the page has the keyboard (the page says so on every focus change, and every 30 s while you type): the
+# window's own single keys (the Rules key, fullscreen) stand down so they don't fire while you type (pc-setup#44).
+# A page that went away mid-word doesn't silence them for long.
+TYPING = {"on": False, "t": 0.0}
+TYPING_FOR = 120
+
+
+def typing(now=None):
+    return bool(TYPING["on"]) and (now or time.time()) - TYPING["t"] < TYPING_FOR
+
+
 
 def bizhawk_hotkeys():
     """BizHawk's own hotkeys ({name: key}) so the Controls panel can warn about a key both would use."""
@@ -617,11 +628,13 @@ class Handler(BaseHTTPRequestHandler):
             pass  # the page went away mid-reply
 
     def do_POST(self):
+        # every refusal reads the body first: replying over unread data makes Windows reset the connection (#25)
         if not self.host_ok():
+            self.drain()
             return self.send(403, {"error": "forbidden"})
         bad = self.post_ok()
         if bad:
-            self.drain()   # read the refused body first: replying over unread data makes Windows reset the connection
+            self.drain()
             return self.send(bad, {"error": "forbidden"})
         u = urlparse(self.path)
         last_ping[0] = time.time()
@@ -851,6 +864,9 @@ class Handler(BaseHTTPRequestHandler):
                 backup.run()
                 path = backup.nightly(force=True)
                 return self.send(200, {"ok": bool(path), "backup": backup.status()})
+            if u.path == "/api/typing":
+                TYPING.update(on=b.get("on") is True, t=time.time())
+                return self.send(200, {"ok": True, "typing": typing()})
             if u.path == "/api/bindings/capture":
                 CAPTURE["until"] = time.time() + 20 if b.get("on") else 0.0
                 return self.send(200, {"ok": True})

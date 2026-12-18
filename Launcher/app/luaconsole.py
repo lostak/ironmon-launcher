@@ -94,6 +94,9 @@ class ConsoleView:
         self.entry.bind("<Return>", lambda e: self.run_line())
         self.entry.bind("<Up>", lambda e: self.history_step(-1))
         self.entry.bind("<Down>", lambda e: self.history_step(1))
+        from . import textmenu   # right-click Cut/Copy/Paste/Select all and the editing keys (pc-setup#44)
+        textmenu.attach(self.entry)
+        textmenu.attach(self.out)
         self.hint = tk.Label(row, text="Run a line of Lua  ·  Enter", bg=C["bg"], fg=C["muted"], font=(MONO[0], 9), padx=10)
         self.hint.pack(side="right")
         self.history, self.hpos = [], 0

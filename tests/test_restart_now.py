@@ -220,7 +220,7 @@ class RealHandOff(unittest.TestCase):
         port = sandbox.free_port()
         env = dict(os.environ, IRONMON_PORT=str(port))
         p = subprocess.run([sys.executable, os.path.join(root, "Launcher", "ironmon_launcher.pyw")],
-                           capture_output=True, text=True, timeout=60, cwd=root, env=env)
+                           capture_output=True, text=True, timeout=60, cwd=root, env=env, encoding="utf-8", errors="replace")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
         def read():

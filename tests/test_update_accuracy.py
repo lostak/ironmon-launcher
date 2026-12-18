@@ -25,7 +25,7 @@ OLD, NEW, NEWER = "2026.12.3.1", "2026.12.4.1", "2026.12.5.1"
 def write(root, rel, data):
     p = os.path.join(root, *rel.split("/"))
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w" if isinstance(data, str) else "wb") as f:
+    with open(p, "w" if isinstance(data, str) else "wb", encoding="utf-8" if isinstance(data, str) else None) as f:
         f.write(data)
     return p
 

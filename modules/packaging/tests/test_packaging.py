@@ -104,7 +104,7 @@ def setUpModule():
     # portable Java when this PC already has one, to test that path; --no-path keeps the user PATH as it is.
     r = subprocess.run([sys.executable, "-I", os.path.join(DIST, "setup", "first_run.py"), "--root", DIST, "--from", CACHE,
                         "--yes", "--no-path", "--no-shortcut", "--skip-vcredist", "--repair"],
-                       capture_output=True, text=True, env=sandbox_env(), timeout=900)
+                       capture_output=True, text=True, env=sandbox_env(), timeout=900, encoding="utf-8", errors="replace")
     SETUP.update(rc=r.returncode, log=r.stdout + r.stderr)
     FULL = os.path.join(TMP, "full", "Ironmon")
     build.build(FULL, quiet=True, full=True)
@@ -274,7 +274,7 @@ class TestSetup(unittest.TestCase):
     def test_second_run_skips(self):
         r = subprocess.run([sys.executable, "-I", os.path.join(DIST, "setup", "first_run.py"), "--root", DIST,
                             "--from", CACHE, "--yes", "--no-path", "--no-shortcut", "--skip-vcredist", "--skip-java"],
-                           capture_output=True, text=True, env=sandbox_env(), timeout=300)
+                           capture_output=True, text=True, env=sandbox_env(), timeout=300, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(r.stdout.count("already installed"), 3, r.stdout)
 
@@ -324,7 +324,7 @@ httpd.shutdown()
 print(json.dumps(out))
 """
         r = subprocess.run([sys.executable, "-c", script, DIST], capture_output=True, text=True,
-                           env=sandbox_env(port), timeout=120, cwd=TMP)
+                           env=sandbox_env(port), timeout=120, cwd=TMP, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = json.loads(r.stdout.strip().splitlines()[-1])
         for route in ["/", "/api/ping", "/api/theme", "/api/games", "/api/log", "/api/help", "/api/help/page/getting-started",
@@ -341,7 +341,7 @@ print(json.dumps(out))
     def test_module_tests_pass_in_build(self):
         for mod in ["gen12", "stats", "romtools"]:
             r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=os.path.join(DIST, "modules", mod),
-                               capture_output=True, text=True, env=sandbox_env(free_port()), timeout=600)
+                               capture_output=True, text=True, env=sandbox_env(free_port()), timeout=600, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, f"{mod}:\n{r.stderr[-3000:]}")
             self.assertIn("OK", r.stderr.strip().splitlines()[-1])
 
@@ -392,7 +392,7 @@ class TestFullBuild(unittest.TestCase):
                 self.assertEqual(file_hash(p), file_hash(os.path.join(FULL, "Java", "bin", f)), p)
         r = subprocess.run([sys.executable, "-I", os.path.join(FULL, "setup", "first_run.py"), "--root", FULL, "--from", CACHE,
                             "--yes", "--no-path", "--no-shortcut", "--skip-java"],
-                           capture_output=True, text=True, env=sandbox_env(), timeout=300)
+                           capture_output=True, text=True, env=sandbox_env(), timeout=300, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(r.stdout.count("already installed"), 3, r.stdout)       # setup on a full build changes nothing
         self.assertNotIn("downloading", r.stdout)
@@ -443,7 +443,7 @@ print(json.dumps(out))
 """
         py = os.path.join(FULL, "Python", "python.exe")
         r = subprocess.run([py, "-I", "-B", "-c", script, FULL], capture_output=True, text=True, env=minimal_env(port),
-                           timeout=120, cwd=TMP)
+                           timeout=120, cwd=TMP, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertTrue(out["tk"].startswith("8.6"), out)
@@ -463,7 +463,7 @@ print(json.dumps(out))
         out = os.path.join(TMP, "seed", "out.gba")             # the user's own ROM is only read; the seed stays in temp
         os.makedirs(os.path.dirname(out), exist_ok=True)
         r = subprocess.run([java, "-Xmx4608M", "-jar", jar, "cli", "-s", rnqs, "-i", rom, "-o", out],
-                           capture_output=True, text=True, env=minimal_env(), timeout=600, cwd=os.path.dirname(out))
+                           capture_output=True, text=True, env=minimal_env(), timeout=600, cwd=os.path.dirname(out), encoding="utf-8", errors="replace")
         self.assertIn("Randomized successfully", r.stdout + r.stderr, r.stdout + r.stderr)
         self.assertEqual(os.path.getsize(out), os.path.getsize(rom))
 
@@ -496,7 +496,7 @@ class TestShortcut(unittest.TestCase):
         ps = ("(New-Object -ComObject Shell.Application).Namespace($env:D).ParseName($env:F)"
               ".ExtendedProperty('System.AppUserModel.ID')")
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
-                           env=dict(os.environ, D=os.path.dirname(lnk), F=os.path.basename(lnk)), timeout=60)
+                           env=dict(os.environ, D=os.path.dirname(lnk), F=os.path.basename(lnk)), timeout=60, encoding="utf-8", errors="replace")
         self.assertEqual(r.stdout.strip(), "Ironmon.Launcher", r.stderr)
 
 

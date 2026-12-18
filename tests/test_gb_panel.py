@@ -31,11 +31,11 @@ class GbPanel(unittest.TestCase):
     def test_panel_widens_the_picture(self):
         f = Fake()
         self.assertEqual(self.shape(f), (10 / 9, 10 / 9))   # no panel yet
-        with open(self.path, "w") as fh:
+        with open(self.path, "w", encoding="utf-8") as fh:
             fh.write("G12P|1|150|144|202020|ffffff\nT|2|2|ffffff|Lv 12\n")
         os.utime(self.path, (1, 1))
         self.assertEqual(self.shape(f), ((160 + 150) / 144, 10 / 9))
-        with open(self.path, "w") as fh:
+        with open(self.path, "w", encoding="utf-8") as fh:
             fh.write("junk\n")
         os.utime(self.path, (2, 2))
         self.assertEqual(f.gb_panel_width(), 0)

@@ -262,6 +262,19 @@ def tracker_combo(b):
     return ", ".join(b["combo"])
 
 
+# Keys that type, delete or move the caret in a text box. While a box on the launcher page has the keyboard, the
+# launcher's own keys bound to one of these (the Rules key ` by default) stand down (pc-setup#44); F-keys, Pause and
+# controller buttons still work.
+EDIT_VKS = frozenset([0x08, 0x09, 0x0D, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E,
+                      *range(0x30, 0x3A), *range(0x41, 0x5B), *range(0x60, 0x70), *range(0xBA, 0xC1),
+                      *range(0xDB, 0xE0), 0xE2])
+
+
+def types_text(vk):
+    """True for a key that a text box uses (letters, digits, punctuation, Space, Enter, Backspace, arrows...)."""
+    return vk in EDIT_VKS
+
+
 def launcher_keys(b=None):
     """{id: (vk or None, xinput mask or 0)} for the launcher's own keys (host.poll_keys)."""
     b = b or load()

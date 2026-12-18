@@ -75,7 +75,7 @@ CHILD = textwrap.dedent(r'''
 @unittest.skipUnless(sys.platform == "win32", "Windows title bar (win32 APIs)")
 class TitleBarTest(unittest.TestCase):
     def test_hit_test_inside_tk_dispatch_does_not_crash(self):
-        p = subprocess.run([sys.executable, "-c", CHILD, LAUNCHER], capture_output=True, text=True, timeout=60)
+        p = subprocess.run([sys.executable, "-c", CHILD, LAUNCHER], capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
         self.assertEqual(p.returncode, 0, p.stderr[-2000:])
         line = next((l for l in p.stdout.splitlines() if l.startswith("RESULTS")), "")
         self.assertTrue(line, p.stdout + p.stderr)
@@ -94,7 +94,7 @@ class TitleBarTest(unittest.TestCase):
         """Drags, double-clicks, resizes, snaps and presses the drawn buttons with the real mouse (the crash needed a
         real drag: Tk runs Python callbacks inside Windows' move loop). Before the fix this process aborted."""
         p = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "ui_titlebar_mouse.py")],
-                           capture_output=True, text=True, timeout=90)
+                           capture_output=True, text=True, timeout=90, encoding="utf-8", errors="replace")
         self.assertEqual(p.returncode, 0, p.stderr[-2000:])
         steps = {l.split("'")[1]: l for l in p.stdout.splitlines() if l.startswith("(")}
         self.assertIn("True", steps["after dblclick"])

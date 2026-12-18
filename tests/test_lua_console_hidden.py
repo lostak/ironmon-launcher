@@ -113,7 +113,7 @@ class GameReady(unittest.TestCase):
         s.check_ready()
         self.assertFalse(s.game_ready)
         self.assertEqual(self.calls, [])                 # nothing touches the loading BizHawk
-        with open(core.SPEED_FILE, "w") as f:
+        with open(core.SPEED_FILE, "w", encoding="utf-8") as f:
             f.write("100")
         s.check_ready()
         self.assertFalse(s.game_ready)                   # a moment's grace for its first frames

@@ -121,7 +121,7 @@ class Page(unittest.TestCase):
             f"endsPick = {json.dumps(pick)};",
             f"renderEnds({json.dumps(d)});",
             "console.log(JSON.stringify({html: $('sEnds').innerHTML, note: $('sEndsNote').textContent}));"])
-        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
         if out.returncode:
             raise AssertionError(out.stderr)
         return json.loads(out.stdout)

@@ -212,12 +212,24 @@ def make_handler(stats):
             except Exception as e:  # never kill the server over one bad request
                 return self.send(500, {"error": str(e)})
 
+        def drain(self):
+            """Reads a refused request's body (up to MAX_BODY): answering over unread data makes Windows reset the
+            connection, so the caller sees a dropped connection instead of the answer."""
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if 0 < n <= MAX_BODY:
+                    self.rfile.read(n)
+            except (ValueError, OSError):
+                pass
+
         def do_POST(self):
             if urlparse(self.path).path != "/api/live":
+                self.drain()
                 return self.send(404, {"error": "not found"})
             # Requiring a JSON content type means a web page can't post here without a CORS preflight,
             # which this server never approves, so only local programs can push values.
             if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                self.drain()
                 return self.send(415, {"error": "send Content-Type: application/json"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)

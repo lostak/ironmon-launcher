@@ -15,7 +15,7 @@ them next to the Launcher folder. Run it through Setup.bat, or:
 Nothing outside this folder is changed, except: your user PATH gets the Java folder (only if Java had to be
 downloaded, and only if you agree), and the Visual C++ runtime installer runs (only if it is missing and you agree).
 """
-import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+import argparse, glob, hashlib, json, locale, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEPS = os.path.join(HERE, "deps.json")
@@ -104,7 +104,8 @@ def safe_extract(zpath, dest, strip_top=None):
 # ---------------------------------------------------------------- Java
 def java_major(exe):
     try:
-        out = subprocess.run([exe, "-version"], capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+        out = subprocess.run([exe, "-version"], capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW,
+                             encoding=getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8", errors="replace")
     except (OSError, subprocess.SubprocessError):
         return None
     m = re.search(r'version "(\d+)(?:\.(\d+))?', out.stderr + out.stdout)
@@ -170,6 +171,7 @@ def microsoft_signed(path):
           "if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=Microsoft Corporation') { 'OK' } else { $s.Status }")
     env = dict(os.environ, IRONMON_CHECK=path)
     out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
+                         encoding=getattr(locale, "getencoding", locale.getpreferredencoding)() or "utf-8", errors="replace",
                          env=env, timeout=60, creationflags=NO_WINDOW)
     return out.stdout.strip() == "OK"
 

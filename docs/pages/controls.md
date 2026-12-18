@@ -63,6 +63,22 @@ You can change these in the tracker's own settings.
 
 See [Speed and fullscreen](speed-and-fullscreen.md) for the speed buttons under the game.
 
+## Keys in the launcher's pages
+
+These work on the Play, Attempt log, Stats, Pokédex, Mods and Help tabs:
+
+| Key | What it does |
+| --- | --- |
+| **Ctrl + R** or **F5** | Refresh the tab's data where you are: your filters, search, scroll and the box you were in stay |
+| **Ctrl + F** | Go to the tab's search box (Attempt log, Pokédex, Help) |
+| **Esc** | Close the open dialog or message |
+| **Enter** | Save a one-line form, such as an attempt you're editing (in Notes it starts a new line) |
+| **/** | Go to the Attempt log's search box |
+| **Ctrl + C / X / V / A / Z / Y** | Copy, cut, paste, select all, undo, redo in any box |
+| Right-click a box or selected text | Cut, Copy, Paste and Select all (greyed out when there's nothing to do) |
+
+While you're typing in a box, the window's own keys (the Rules key **`** and any letter you bound) type into the box instead. The Rules panel's search box and the Console's line have the same right-click menu and keys.
+
 ## Keys to leave alone
 
 BizHawk has save states (**F1** to **F10** load, **Shift + F1** to **F10** save, **I** quick save, **P** quick load) and rewind (**Shift + R**). Ironmon doesn't allow save states or rewinding, so don't use them during a run. Watch out for **I** and **P**: they sit right next to U and O (L and R). Pressing I by mistake only saves a state, which does no harm if you never load it, but P loads one.

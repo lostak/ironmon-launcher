@@ -172,7 +172,7 @@ const document={get activeElement(){return active},body,querySelectorAll:q=>q.st
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as t:
             t.write(js)
         self.addCleanup(os.remove, t.name)
-        r = subprocess.run([node, t.name], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([node, t.name], capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
 
 
@@ -249,7 +249,7 @@ class AxeSweep(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("needs node")
-        find = subprocess.run([node, "-e", "console.log(require.resolve('axe-core/axe.min.js'))"], capture_output=True, text=True)
+        find = subprocess.run([node, "-e", "console.log(require.resolve('axe-core/axe.min.js'))"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         axe = os.environ.get("AXE_CORE") or find.stdout.strip()
         if not axe or not os.path.exists(axe):
             self.skipTest("needs axe-core (npm install axe-core, or AXE_CORE=<path to axe.min.js>)")
@@ -272,7 +272,7 @@ class AxeSweep(unittest.TestCase):
             json.dump({p: skins.page_css(skins.merged({"palette": p})) for p in skins.PALETTES}, t)
         self.addCleanup(os.remove, t.name)
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "axe_sweep.js")
-        r = subprocess.run([node, script, f"http://127.0.0.1:{port}/", t.name, axe], capture_output=True, text=True, timeout=900)
+        r = subprocess.run([node, script, f"http://127.0.0.1:{port}/", t.name, axe], capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace")
         if r.returncode == 2 and "Cannot find module 'playwright'" in r.stderr:
             self.skipTest("needs playwright for node")
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])

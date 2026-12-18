@@ -24,9 +24,13 @@ import sys
 import tempfile
 import unittest
 
+import hermetic
+
 REAL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # C:\Users\<you>\Ironmon
 REAL_EMERALD = os.path.join(REAL_ROOT, "ROM", "Emerald", "Emerald.gba")
 REVIEW = os.path.join(REAL_ROOT, "REVIEW.md")
+
+hermetic.offline()   # however the tests are started (run_tests.py, python -m unittest), none of them reaches the internet
 
 _box = None
 KNOWN_ISSUES = {}   # "module.Class.test" -> "REVIEW #n: why"
@@ -88,12 +92,18 @@ class Sandbox:
         os.environ["OneDrive"] = os.path.join(self.root, "OneDrive")
         self.port = free_port()
         os.environ["IRONMON_PORT"] = str(self.port)
+        # no background chores on the test server: the update check would ask GitHub (30 s after the start, so only
+        # on a slow run), and the nightly backup would write zips while the backup tests count them
+        os.environ["IRONMON_NO_UPDATE_CHECK"] = "1"
+        os.environ["IRONMON_NO_NIGHTLY"] = "1"
 
         sys.path.insert(0, launcher)
         sys.path.insert(0, os.path.join(self.root, "modules", "romtools"))
         from app import core, catalog, attempts, backup, server   # noqa: E402  (sandbox copies)
         assert core.ROOT == self.root, f"launcher resolved ROOT to {core.ROOT}, not the sandbox"
         backup.soon = lambda: None          # no background copies while tests run
+        from app import updater
+        updater.gh_path = lambda: None      # the GitHub CLI is never run: it would go online behind the socket guard's back
         self.core, self.catalog, self.attempts, self.backup, self.server = core, catalog, attempts, backup, server
         import romtools
         self.romtools = romtools

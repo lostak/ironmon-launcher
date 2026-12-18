@@ -84,7 +84,7 @@ def gh(*args, timeout=120):
     exe = gh_path()
     if not exe:
         raise UpdateError("Updates need the GitHub CLI (gh), which isn't installed on this PC.")
-    p = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout, creationflags=core.NO_WINDOW,
+    p = subprocess.run([exe, *args], capture_output=True, encoding="utf-8", errors="replace", timeout=timeout, creationflags=core.NO_WINDOW,
                        env=dict(os.environ, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1"))
     if p.returncode != 0:
         err = (p.stderr or p.stdout or "").strip().splitlines()
