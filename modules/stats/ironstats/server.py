@@ -4,7 +4,8 @@ GET  /                 overlay page (options: ?layout=card|bar  &bg=transparent 
                        &pace=1 (a Pace line: ahead of or behind your fastest to the run's latest badge)
                        &progress=0 (no Progress strip; =badges or =level picks what it measures)  &cheer=0 (no
                        celebration of a big win)  &show=stream (the Stream recap card instead of the run, for an
-                       ending scene)  &show=pb (the Personal bests card; &tag= &game= &ruleset= narrow it))
+                       ending scene)  &show=pb (the Personal bests card; &tag= &game= &ruleset= narrow it)
+                       &show=splits (the Splits card; &vs=pb|best|sob|median picks what it compares with))
 GET  /api/current      current run, attempt number, best for that game+mode, today's tally
 GET  /api/stats        dashboard data (?game= &ruleset= &gen= &profile= &since=<unix>)
 GET  /api/records      personal bests per game and ruleset (?game= &ruleset=)
@@ -16,6 +17,8 @@ GET  /api/replay       one attempt's timeline of moments (?id=<attempt id>; defa
 GET  /api/session      the latest stretch of play (no break over 2 hours), for the Stream recap card; null with none
 GET  /api/pbcard       the Personal bests card (?show=pb): records of the game and mode played now (?game= &ruleset=
                        pin one) among the attempts with a tag (?tag=race) or all; 400 for a value over 60 characters
+GET  /api/splits       the Splits card (?show=splits): the run against your PB run, best splits, sum of best and median
+                       badge by badge, in the game and mode played now (?game= &ruleset= pin one); 400 like /api/pbcard
 GET  /api/theme        {"css": {"--bg": ..., ...}} the launcher's colours, defaults if it has none
 POST /api/live         JSON with fresher values for the current run (profile, n, lead, level, hp, maxHp, badges, location)
 DELETE /api/live       forget pushed values
@@ -93,6 +96,13 @@ class Stats:
         rows = self.fresh_rows()
         run, _ = compute.pick_run(rows, logdata.read_json(self.state_path), self.live)
         return compute.pb_card(rows, run, tag=tag, game=game, ruleset=ruleset)
+
+    def splits_card(self, game=None, ruleset=None):
+        """The overlay's Splits card (compute.splits_card): the run the overlay follows against your PB run, best
+        splits, sum of best and median, in the game and mode it's played in (game/ruleset pin one)."""
+        rows = self.fresh_rows()
+        run, _ = compute.pick_run(rows, logdata.read_json(self.state_path), self.live)
+        return compute.splits_card(rows, run, game=game, ruleset=ruleset)
 
     def replay(self, rec_id=None):
         """The replay of an attempt; no id: the latest one. None for an unknown id."""
@@ -208,6 +218,14 @@ def make_handler(stats):
                     if rs and not game:
                         return self.send(400, {"error": "ruleset needs a game"})
                     return self.send(200, stats.pb_card(tag, game, rs))
+                if u.path == "/api/splits":
+                    q = parse_qs(u.query)
+                    game, rs = (q.get(k, [""])[0].strip() or None for k in ("game", "ruleset"))
+                    if any(v and (len(v) > PB_ARG_MAX or not v.isprintable()) for v in (game, rs)):
+                        return self.send(400, {"error": f"game and ruleset are at most {PB_ARG_MAX} characters"})
+                    if rs and not game:
+                        return self.send(400, {"error": "ruleset needs a game"})
+                    return self.send(200, stats.splits_card(game, rs))
                 return self.send(404, {"error": "not found"})
             except Exception as e:  # never kill the server over one bad request
                 return self.send(500, {"error": str(e)})

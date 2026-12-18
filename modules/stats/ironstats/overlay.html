@@ -174,6 +174,37 @@ html.clear,html.clear body{background:transparent}
 .card.fit-early .sp.early,.card.fit-win .pbwin,.card.fit-spcap .pbsp .cap,.card.fit-pbchips .cheer .chips,
 .card.fit-was .cheer .was,.card.fit-long .pblong{display:none}
 
+/* Splits (?show=splits, compute.splits_card): LiveSplit-style, a row per badge with its leader, the segment (time from
+   the badge before), the time to the badge and the difference against the comparison picked with ?vs= (pb: your PB
+   run, best: your fastest to each badge, sob: the sum of your best segments, median: a typical run). Ahead green,
+   behind red, a segment faster than every earlier one gold. The badge being played for now is marked with its time
+   so far; the ones still to come show the time to beat. Without a run going it shows your PB run. A card only. */
+.splits .sph{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 66px;gap:0 8px;font-size:9.5px;font-weight:800;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:0 6px 4px;border-bottom:2px solid var(--line)}
+.splits .sph span:not(:first-child){text-align:right}
+.srows{margin:4px 0 0}
+.srw{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 66px;gap:0 8px;align-items:center;height:28px;padding:0 6px;
+  border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-variant-numeric:tabular-nums}
+.srw .bn{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.srw .bn small{flex:none;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--mute);width:22px}
+.srw .bn b{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.srw .t{text-align:right;font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:13.5px;white-space:nowrap}
+.srw .t.m{color:var(--mute)}
+.srw .d{text-align:right;font-weight:800;font-size:13px;white-space:nowrap;font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+.srw .d.g{color:#7ed36f}.srw .d.r{color:var(--red)}.srw .d.m{color:var(--mute);font-weight:700}
+.srw.gold .seg{color:var(--gold);text-shadow:0 0 8px color-mix(in srgb,var(--gold) 50%,transparent)}
+.srw.up .bn b{color:var(--mute);font-weight:600}
+.srw.cur{background:color-mix(in srgb,var(--em) 16%,transparent);box-shadow:inset 3px 0 0 var(--em2)}
+.srw.cur .bn b{color:var(--ink)}
+.srw.cur .seg{color:var(--em2)}
+.spfoot{display:flex;gap:10px;align-items:baseline;margin-top:8px;padding-top:7px;border-top:2px dashed var(--line);font-size:12.5px;
+  color:var(--mute);white-space:nowrap}
+.spfoot b{color:var(--ink);font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-weight:700}
+.spfoot .sp2{margin-left:auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.spkey{display:flex;gap:10px;margin-top:5px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.spkey i{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:0}
+.card.fit-spkey .spkey{display:none}
+
 /* bar layout: one strip for the bottom of the screen */
 body.bar .card{width:auto;display:flex;align-items:center;gap:18px;padding:8px 14px}
 body.bar .top{border:0;margin:0;padding:0}
@@ -216,7 +247,10 @@ const q = new URLSearchParams(location.search);
 if (q.get("bg") === "transparent") document.documentElement.classList.add("clear");
 // ?show=pb: the Personal bests card (/api/pbcard) instead of the run, for a "my PBs" scene; a card in any layout
 const SHOW_PB = ["pb", "pbs"].includes((q.get("show") || "").toLowerCase());
-if (q.get("layout") === "bar" && !SHOW_PB) document.body.classList.add("bar");
+// ?show=splits: the Splits card (/api/splits) instead of the run; ?vs=pb|best|sob|median picks what it compares with
+const SHOW_SPLITS = (q.get("show") || "").toLowerCase() === "splits";
+const SPLIT_VS = ["pb", "best", "sob", "median"].includes((q.get("vs") || "").toLowerCase()) ? q.get("vs").toLowerCase() : "pb";
+if (q.get("layout") === "bar" && !SHOW_PB && !SHOW_SPLITS) document.body.classList.add("bar");
 if (q.get("scale")) document.documentElement.style.setProperty("--scale", q.get("scale"));
 const SHOW_NEXT = !["0", "off", "no", "false"].includes((q.get("next") || "").toLowerCase());
 // ?pace=1 adds the Pace line (off unless asked for: Ironmon is about surviving, and not every streamer races the clock)
@@ -379,7 +413,8 @@ addEventListener("resize", fitBar);
 function fitCard() {
   const card = document.getElementById("card");
   if (document.body.classList.contains("bar") || !card) return;
-  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]].concat(PB_FIT);
+  const steps = [[".where", "fit-where"], [".pbs", "fit-pb"], [".prog .row", "fit-cap"], [".pace", "fit-pace"]].concat(PB_FIT)
+    .concat([[".spkey", "fit-spkey"]]);
   card.classList.remove(...steps.map(x => x[1]));
   const over = () => card.getBoundingClientRect().bottom + 6 > innerHeight + 0.5;   // + the 6 px stepped border
   for (const [sel, cls] of steps) if (card.querySelector(sel) && over()) card.classList.add(cls);
@@ -507,6 +542,83 @@ function renderPb(d) {
   card.innerHTML = d ? pbHtml(d, Date.now() / 1000) : `<div class="empty">No attempts logged yet</div>`;
   fitCard();
 }
+// The Splits card (?show=splits): every badge as a row, LiveSplit style, from /api/splits (compute.splits_card). With a
+// run going (or just over): its segment and time to each badge it earned and the difference against the comparison,
+// the badge it's playing for now with the time on it so far, and the time to beat for the ones still to come. With no
+// run: your PB run's times. Gold, Silver and Crystal's 16 badges show 8 rows at a time around the one being played for.
+const SPLIT_VS_LABEL = {pb: "PB run", best: "best splits", sob: "sum of best", median: "median run"};
+const SPLIT_ROWS = 8;
+const SPLIT_ARGS = ["game", "ruleset"].filter(k => (q.get(k) || "").trim())
+  .map(k => `${k}=${encodeURIComponent(q.get(k).trim())}`).join("&");
+function deltaT(d) {
+  if (d == null) return "";
+  const r = Math.round(d);
+  return r === 0 ? "&plusmn;0:00" : (r < 0 ? "&minus;" : "+") + gapT(r);
+}
+function splitWindow(n, focus) {
+  if (n <= SPLIT_ROWS) return [0, n];
+  const start = Math.max(0, Math.min(n - SPLIT_ROWS, focus - 4));
+  return [start, start + SPLIT_ROWS];
+}
+function splitsHtml(d) {
+  const vs = SPLIT_VS, run = d.run, live = run && run.status === "Running";
+  const scope = d.gameName ? `${esc(d.gameName)} ${d.setup ? "Custom" : esc(d.rulesetName || "")}`.trim() : "";
+  const pbn = d.pbRun ? ` #${esc(d.pbRun.n)}` : "";
+  const versus = run ? `vs ${SPLIT_VS_LABEL[vs]}${vs === "pb" ? pbn : ""}` : d.pbRun ? `PB run${pbn}` : "";
+  const top = `<div class="top"><span class="tw"><span class="title">Splits</span>`
+    + `<span class="setup">${[scope, versus].filter(Boolean).join(" &middot; ")}</span></span>`
+    + (run ? `<span class="att num"><small>${live ? "LIVE" : "ATTEMPT"}</small>${esc(run.n)}</span>` : "") + `</div>`;
+  const mine = {}; for (const x of (run ? run.splits : [])) mine[x.badge] = x;
+  const cur = run && run.current;
+  const focus = cur ? cur.badge - 1 : run ? run.badges : d.pbRun ? d.pbRun.badges : 0;
+  const [a, b] = splitWindow(d.badges.length, focus);
+  const rows = d.badges.slice(a, b).map(x => {
+    const m = mine[x.badge], cmp = x.cmp[vs];
+    const name = esc(x.leader || `Badge ${x.badge}`), tip = esc(x.label);
+    let cls = "", seg = "", tm = "", dl = "", tmM = false, dc = "";
+    if (run && m) {
+      seg = m.seg != null ? gapT(m.seg) : ""; tm = clockT(m.time);
+      const dv = m.delta[vs];
+      if (dv != null) { dl = deltaT(dv); dc = dv < 0 ? "g" : dv > 0 ? "r" : "m"; }
+      else if (m.first) { dl = "new"; dc = "m"; }
+      if (m.gold) cls = "gold";
+    } else if (run && cur && cur.badge === x.badge) {
+      cls = "cur"; seg = gapT(cur.seg);
+      if (cmp != null) { tm = clockT(cmp); tmM = true; }
+      const over = cur.over[vs];
+      if (over != null) { dl = deltaT(over); dc = "r"; }
+    } else if (run) {
+      cls = "up";
+      if (cmp != null) { tm = clockT(cmp); tmM = true; }
+    } else {
+      // no run: your PB run's own times (and the median or best when that's what ?vs= asks for)
+      const p = vs === "pb" ? x.pb : null;
+      if (p) { seg = p.seg != null ? gapT(p.seg) : ""; tm = clockT(p.time); }
+      else if (cmp != null) { tm = clockT(cmp); }
+      if (x.best && x.pb && x.pb.seg != null && x.pb.seg <= x.best.seg && vs === "pb") cls = "gold";
+      if (!p && cmp == null) cls = "up";
+      if (x.best) { dl = gapT(x.best.seg); dc = "m"; }
+    }
+    return `<div class="srw ${cls}" title="${tip}"><span class="bn"><small>B${esc(x.badge)}</small><b>${name}</b></span>`
+      + `<span class="t seg">${seg || "&nbsp;"}</span><span class="t${tmM ? " m" : ""}">${tm || "&mdash;"}</span>`
+      + `<span class="d ${dc}">${dl || "&nbsp;"}</span></div>`;
+  }).join("");
+  const head = `<div class="sph"><span>Badge</span><span>Segment</span><span>Time</span><span>${run ? "+/&minus;" : "Best seg"}</span></div>`;
+  const sob = d.sumOfBest ? `Sum of best to B${esc(d.sumOfBest.badge)} <b>${clockT(d.sumOfBest.time)}</b>` : "No times yet: earn a badge!";
+  let right = "";
+  if (cur && cur.best != null) right = `B${esc(cur.badge)} best segment <b>${gapT(cur.best)}</b>`;
+  else if (d.possible && d.possible.save > 0) right = `<b>${gapT(d.possible.save)}</b> to gain`;
+  const key = run ? `<div class="spkey"><span><i style="background:#7ed36f"></i>ahead</span><span><i style="background:var(--red)"></i>behind</span>`
+    + `<span><i style="background:var(--gold)"></i>best segment ever</span></div>` : "";
+  return top + `<div class="splits">${head}<div class="srows">${rows}</div></div>`
+    + `<div class="spfoot"><span>${sob}</span>${right ? `<span class="sp2">${right}</span>` : ""}</div>` + key;
+}
+function renderSplits(d) {
+  const card = document.getElementById("card");
+  card.classList.add("splitcard");
+  card.innerHTML = d && d.badges ? splitsHtml(d) : `<div class="empty">No attempts logged yet</div>`;
+  fitCard();
+}
 function render(d) {
   const r = d.run, card = document.getElementById("card");
   if (!r) { card.innerHTML = `<div class="empty">No attempts logged yet</div>`; return; }
@@ -566,6 +678,7 @@ function renderRecap(c) {
 }
 async function tick() {
   try {
+    if (SHOW_SPLITS) return renderSplits(await (await fetch("/api/splits" + (SPLIT_ARGS ? "?" + SPLIT_ARGS : ""), {cache: "no-store"})).json());
     if (SHOW_PB) return renderPb(await (await fetch("/api/pbcard" + (PB_ARGS ? "?" + PB_ARGS : ""), {cache: "no-store"})).json());
     if (SHOW_STREAM) return renderStream(await (await fetch("/api/session", {cache: "no-store"})).json());
     if (RECAP_SHOW) {

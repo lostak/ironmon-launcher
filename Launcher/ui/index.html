@@ -190,6 +190,68 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
   align-items:baseline;padding:6px 0;border-bottom:3px dotted var(--line);font-size:13px;font-variant-numeric:tabular-nums}
 .score .pace .k{grid-area:k}.score .pace .who{grid-area:who;overflow-wrap:anywhere;color:var(--mute)}.score .pace b{color:var(--ink)}
 .score .pace .rec{grid-area:rec;font-weight:700}.score .pace small{color:var(--mute)}
+/* Play tab, the run in progress: its splits against a comparison (compute.splits), folded away on a click */
+.score .splitsbox{border-bottom:3px dotted var(--line);font-size:13px}
+.score .splitsbox summary{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px;align-items:baseline;padding:6px 0;cursor:pointer;list-style:none}
+.score .splitsbox summary::-webkit-details-marker{display:none}
+.score .splitsbox summary .k::after{content:" ▸";color:var(--mute)}.score .splitsbox details[open] summary .k::after{content:" ▾"}
+.score .splitsbox summary .who{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score .splitsbox summary .rec{font-weight:700;font-variant-numeric:tabular-nums}
+.score .spvs{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--mute);font-size:12px;white-space:nowrap}
+.score .spvs select{width:auto;flex:0 1 auto;padding:2px 6px;font-size:12px;min-width:0}
+.score .sptab{margin:0;font-size:12.5px;table-layout:fixed}
+.score .sptab th{padding:3px 4px;font-size:10.5px;text-transform:uppercase}
+.score .sptab td{padding:0 4px;height:24px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.score .sptab th:first-child,.score .sptab td.bn{width:auto}
+.score .sptab th.t,.score .sptab td.t{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;width:21%}
+.score .sptab th.t:nth-child(3){width:24%}.score .sptab th.t:last-child{width:20%}
+.score .sptab td.bn small{color:var(--mute);font:700 10px var(--mono)}
+.score .sptab .m{color:var(--mute)}.score .sptab .d.g{color:var(--hpg)}.score .sptab .d.r{color:var(--hotink)}
+.score .sptab tr.gold td.seg{color:var(--gold);font-weight:700}
+.score .sptab tr.up td.bn{color:var(--mute)}
+.score .sptab tr.cur td{background:color-mix(in srgb,var(--em) 14%,transparent)}.score .sptab tr.cur td.seg{color:var(--em2,var(--em));font-weight:700}
+.score .spfoot{color:var(--mute);font-size:12px;padding:6px 0;font-variant-numeric:tabular-nums}.score .spfoot b{color:var(--ink);font-family:var(--mono)}
+/* Splits (Stats tab, compute.splits_table): tiles, the PB run and the sum of best as strips, a row per badge */
+#sSplits .filters{margin:0 0 10px;gap:6px}#sSplits .filters .chip{padding:3px 10px;font-size:12px}
+.sptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sptile{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.sptile b{display:block;font:700 19px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sptile span{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sptip{display:flex;gap:8px;align-items:baseline;margin:0 0 10px;font-size:13px}
+.sptip .ei{flex:none;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font:700 11px var(--mono);background:color-mix(in srgb,var(--gold) 25%,transparent);color:var(--gold)}
+.spstrips{display:grid;gap:6px;margin:0 0 12px}
+.spstrip{display:grid;grid-template-columns:110px minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:12.5px}
+.spstrip .spl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.spstrip .spl small{color:var(--mute);font-weight:400;margin-left:5px}
+.spstrip .spv{font:600 12.5px var(--mono);font-variant-numeric:tabular-nums}
+.sptrack{display:flex;height:20px;background:var(--soft);border-radius:4px;overflow:hidden}
+.sptrack i{display:block;height:100%;min-width:2px;overflow:hidden;font:700 10px/20px var(--mono);color:var(--onem,#111);text-align:center;font-style:normal;
+  border-right:1px solid var(--panel)}
+.sptrack i.e{background:color-mix(in srgb,var(--blue) 80%,var(--panel))}.sptrack i.o{background:color-mix(in srgb,var(--blue) 55%,var(--panel))}
+.sptrack i.gold.e{background:color-mix(in srgb,var(--gold) 85%,var(--panel))}.sptrack i.gold.o{background:color-mix(in srgb,var(--gold) 62%,var(--panel))}
+.sptrack i span{display:block;white-space:nowrap;overflow:hidden}
+.sptbl{display:grid;font-size:13px}
+.sprow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.85fr) minmax(0,1.15fr) minmax(0,.9fr);
+  gap:0 10px;align-items:center;height:34px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sprow>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sprow small{color:var(--mute);font-size:11px}
+.sprow .bn{display:flex;gap:8px;align-items:baseline}.sprow .bn small{flex:none;width:24px;font:700 10.5px var(--mono)}.sprow .bn b{overflow:hidden;text-overflow:ellipsis}
+.sprow .gold{color:var(--gold);font-weight:700}
+.sprow.sphead{height:28px;font-size:11px;color:var(--mute);text-transform:uppercase;font-weight:600;border-bottom-width:2px}
+.sprow .spn{border:0;background:none;box-shadow:none;min-height:0;padding:0 2px;color:var(--mute);font:inherit;font-size:11px;cursor:pointer;text-decoration:underline dotted;text-transform:none;letter-spacing:0}
+.sprow .spn:hover,.sprow .spn:focus-visible{color:var(--ink)}
+@media(max-width:720px){
+  .sptiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spstrip{grid-template-columns:88px minmax(0,1fr) max-content;gap:6px;font-size:12px}.spstrip .spl small{display:none}
+  .sprow.sphead{display:none}
+  /* a card per badge: the leader and Make it, then best segment, median and PB run, then fastest to and sum of best */
+  .sprow{grid-template-columns:repeat(3,minmax(0,1fr));height:auto;gap:4px 8px;padding:8px 0}
+  .sprow>span:nth-child(1){grid-column:1/3;grid-row:1}.sprow>span:nth-child(2){grid-column:3;grid-row:1}
+  .sprow>span:nth-child(3){grid-column:1;grid-row:2}.sprow>span:nth-child(4){grid-column:2;grid-row:2}
+  .sprow>span:nth-child(5){grid-column:3;grid-row:2}.sprow>span:nth-child(6){grid-column:1;grid-row:3}
+  .sprow>span:nth-child(7){grid-column:2;grid-row:3}
+  .sprow>span[data-l]:not(.bn)::before{content:attr(data-l);display:block;font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:1px;overflow:hidden;text-overflow:ellipsis}
+  .sprow .bn{align-self:center}
+}
 .cols-chart{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px}
 .cols-chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
 .cols-chart .c i{display:block;width:100%;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
@@ -399,7 +461,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .newtag{display:inline-block;font:700 9.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 5px;border-radius:3px;
   color:var(--bg);background:var(--gold);vertical-align:1px;font-style:normal}
 #sRecords .was{display:block;font-size:11.5px;color:var(--mute)}
-#sRecords tr.pbsplits td{padding:2px 8px 10px;font-size:12px}#sRecords tr:has(+ tr.pbsplits) td{border-bottom:0}
+#sRecords tr.pbsplits td{padding:2px 8px 10px;font-size:12px}#sRecords tr:has(+ tr.pbsplits) td{border-bottom-color:transparent}
 #sRecords .pbsplits .k{display:block;color:var(--mute);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 #sRecords .spl{display:flex;flex-wrap:wrap;gap:4px 6px}
 #sRecords .sp{display:inline-flex;gap:5px;align-items:baseline;padding:2px 7px;border:1px solid var(--line);border-radius:4px;background:var(--soft);font-variant-numeric:tabular-nums}
@@ -418,7 +480,7 @@ h2::before{content:"";width:12px;height:12px;background:var(--hot);box-shadow:3p
 .ovctl .ovl{display:block;min-width:0;font-size:14px;font-weight:600;color:var(--ink);cursor:default}
 .ovctl .ovl small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:1px}
 .ovctl .crow select{width:auto}
-.ovctl .crow #ovDemo,.ovctl .crow #ovRec,.ovctl .crow #ovPbB{flex:none;white-space:nowrap}
+.ovctl .crow #ovDemo,.ovctl .crow #ovRec,.ovctl .crow #ovPbB,.ovctl .crow #ovSpB{flex:none;white-space:nowrap}
 .ovseg{display:flex;gap:4px;flex:none}.ovseg .chip{padding:3px 10px;font-size:12px}
 .ovprev{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#0b0d10;min-height:60px}
 /* see-through: a checkerboard behind the card, like an image editor, so you can tell what OBS will lay over the game */
@@ -1009,6 +1071,7 @@ a.hn b,a.hn small{display:block}
         <h3 style="margin-top:16px">Deaths by level <span class="note" id="sLevelNote"></span></h3><div id="sLevels"></div></div>
     </div>
     <div class="panel" style="margin-top:16px"><h3>Personal bests</h3><div id="sRecords"></div></div>
+    <div class="panel" style="margin-top:16px"><h3>Splits <span class="note" id="sSplitsNote"></span></h3><div id="sSplits"></div></div>
     <div class="panel" style="margin-top:16px"><h3>When you play <span class="note" id="sHeatNote"></span></h3><div id="sHeat"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Achievements <span class="note" id="sAchCount"></span></h3><div id="sAch"></div></div>
     <div class="panel" style="margin-top:16px"><h3>Where runs end</h3><div class="charts" id="sCharts"></div></div>
@@ -2107,7 +2170,7 @@ async function pollNow(){
     if(le.ended&&Date.now()/1000-le.ended<900&&!document.querySelector("dialog[open]"))openCard(le.id);
   }
   renderNoteBox();
-  renderNextBoss();renderPace();
+  renderNextBoss();renderPace();renderSplitsLive();
 }
 async function openCard(id){
   let r;try{r=await api("/api/recap?id="+encodeURIComponent(id))}catch(e){return}
@@ -2464,9 +2527,10 @@ async function renderScore(game,r,profile){
     <div class="pips" title="${run?"Badges this run":"Best badges"}"><span class="k">${run?"This run":"Best"}</span>${Array.from({length:maxB},(_,i)=>`<i class="${i<badges?"on":""}"></i>`).join("")}${run&&run.level?`<span class="lv">Lv ${run.level}</span>`:""}</div>
     <div class="nextboss" id="nextBoss" aria-live="polite" hidden></div>
     <div class="pace" id="paceLine" hidden></div>
+    <div class="splitsbox" id="splitsBox" hidden></div>
     ${rows.length?`<table class="recent">${rows.slice(0,4).map(x=>{const t=st[x.status]||[x.status||"",""];return `<tr><td>#${x.n}</td><td>${esc((x.lead&&typeof x.lead==="object"?x.lead.species:x.lead)||x.furthest||x.location||"")}</td><td class="${t[1]}">${esc(t[0])}</td></tr>`}).join("")}</table>`:`<div class="note">No attempts yet. Press start!</div>`}`;
   renderPbs(game.id,r.id,key);
-  renderNextBoss();renderPace();
+  renderNextBoss();renderPace();renderSplitsLive();
 }
 // "Up next" on the scoreboard: the live run's next big fight (the next badge's leader, then the Elite Four) and your
 // record against it in this game and mode (compute.next_boss, from /api/now every 10 s). Only for the run picked here.
@@ -2494,6 +2558,48 @@ function renderPace(){
   const nx=p.next?`<span class="nx">Badge ${p.next.badge} to beat: <b>${clockT(p.next.best)}</b> <small>#${p.next.attempt}</small></span>`:"";
   el.innerHTML=`<span class="k">Pace</span>${lead}<span class="who">${line}${line&&nx?" · ":""}${nx}</span>`;el.hidden=false;
 }
+// "Splits" on the scoreboard (compute.splits, /api/now's "splits"): the live run badge by badge against a comparison
+// picked with chips (your PB run, your best splits, the sum of your best segments, a median run; remembered), LiveSplit
+// style: each badge's segment, time and how far ahead (green) or behind (red), a segment faster than ever in gold, the
+// badge being played for with its time so far, and the times to beat after it. Folds away (remembered too).
+const SPLIT_VS_KEY="ironmon.splitVs",SPLIT_OPEN_KEY="ironmon.splitsOpen";
+const SPLIT_VS=[["pb","PB run"],["best","Best splits"],["sob","Sum of best"],["median","Median run"]];
+let splitVs=(()=>{try{const v=localStorage.getItem(SPLIT_VS_KEY);return SPLIT_VS.some(([k])=>k===v)?v:"pb"}catch(_){return "pb"}})();
+let splitsOpen=(()=>{try{return localStorage.getItem(SPLIT_OPEN_KEY)!=="0"}catch(_){return true}})();
+const spDelta=d=>{const r=Math.round(d);return r===0?"±0:00":(r<0?"−":"+")+gapT(r)};
+function splitsLiveHtml(s,vs){
+  const run=s.run,mine={};for(const x of run.splits)mine[x.badge]=x;
+  const cur=run.current,pbn=s.pbRun?` #${s.pbRun.n}`:"";
+  const rows=s.badges.slice(0,s.shown).map(x=>{const m=mine[x.badge],cmp=x.cmp[vs];
+    let cls="",seg="",tm="",dl="",dc="",tip=x.label;
+    if(m){seg=m.seg!=null?gapT(m.seg):"";tm=clockT(m.time);const dv=m.delta[vs];
+      if(dv!=null){dl=spDelta(dv);dc=dv<0?"g":dv>0?"r":"m"}else if(m.first){dl="new";dc="m"}
+      if(m.gold){cls="gold";tip+=`: a best segment, ${gapT(-m.segDelta)} faster than your best before`}}
+    else if(cur&&cur.badge===x.badge){cls="cur";seg=gapT(cur.seg);if(cmp!=null)tm=clockT(cmp);
+      const o=cur.over[vs];if(o!=null){dl=spDelta(o);dc="r"}
+      tip+=`: playing for it now, ${gapT(cur.seg)} so far`+(cur.best!=null?` (best segment ${gapT(cur.best)})`:"")}
+    else{cls="up";if(cmp!=null)tm=clockT(cmp)}
+    return `<tr class="${cls}" title="${esc(tip)}"><td class="bn"><small>B${x.badge}</small> ${esc(x.leader||"Badge "+x.badge)}</td><td class="t seg">${seg}</td><td class="t${cls==="cur"||cls==="up"?" m":""}">${tm||"–"}</td><td class="t d ${dc}">${dl}</td></tr>`}).join("");
+  const sob=s.sumOfBest?`Sum of best to B${s.sumOfBest.badge} <b>${clockT(s.sumOfBest.time)}</b>`:"";
+  const nb=cur&&cur.best!=null?`B${cur.badge} best segment <b>${gapT(cur.best)}</b>`:"";
+  return `<label class="spvs">Compare with <select id="spVs" aria-label="Compare the run with">${SPLIT_VS.map(([k,l])=>`<option value="${k}"${vs===k?" selected":""}>${l}${k==="pb"?pbn:""}</option>`).join("")}</select></label>`
+    +`<table class="sptab"><thead><tr><th>Badge</th><th class="t">Segment</th><th class="t">Time</th><th class="t">+/−</th></tr></thead><tbody>${rows}</tbody></table>`
+    +(sob||nb?`<div class="spfoot">${[sob,nb].filter(Boolean).join(" · ")}</div>`:"");
+}
+function renderSplitsLive(){
+  const el=$("splitsBox");if(!el)return;
+  const s=NOW&&NOW.splits,live=NOW&&NOW.run&&NOW.run.status==="Running"&&NOW.profile===scoreKey;
+  if(!s||!s.run||!live){el.hidden=true;el.innerHTML="";return}
+  const vs=splitVs,label=SPLIT_VS.find(([k])=>k===vs)[1];
+  const last=s.run.splits[s.run.splits.length-1],dv=last&&last.delta[vs];
+  const sum=dv!=null?`<span class="rec ${dv<0?"g":dv>0?"r":"m"}">${spDelta(dv)}</span>`:"";
+  el.innerHTML=`<details id="spDet"${splitsOpen?" open":""}><summary><span class="k">Splits</span><span class="who">vs ${esc(label)}</span>${sum}</summary>${splitsLiveHtml(s,vs)}</details>`;
+  el.hidden=false;
+}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="spDet"){splitsOpen=e.target.open;try{localStorage.setItem(SPLIT_OPEN_KEY,splitsOpen?"1":"0")}catch(_){}}},true);
+document.addEventListener("change",e=>{if(!e.target||e.target.id!=="spVs")return;
+  if(SPLIT_VS.some(([k])=>k===e.target.value))splitVs=e.target.value;try{localStorage.setItem(SPLIT_VS_KEY,splitVs)}catch(_){}
+  renderSplitsLive();const n=$("spVs");if(n)n.focus()});
 function linkify(t){return esc(t||"").replace(/https?:\/\/[^\s)]+[^\s).,]/g,u=>`<a href="${u}" target="_blank">${u.replace(/^https?:\/\//,"").split("/").slice(0,3).join("/")}</a>`)}
 async function resetAttempts(game,ruleset,run=null){
   const g=gameById(game), r=Object.assign({},g.rulesets.find(x=>x.id===ruleset));
@@ -2792,6 +2898,7 @@ function renderStats(d){
   renderProgress(d);
   renderBosses(d);
   renderEnds(d);
+  renderSplitsPanel(d);
   $("sProfiles").innerHTML=(d.byProfile||[]).length?(d.byProfile||[]).map(p=>{const cnt=`${p.attempts} attempt${p.attempts===1?"":"s"}${p.wins?" · "+p.wins+" win"+(p.wins>1?"s":""):""}`;return `<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span><b>${esc(p.gameName)} ${esc(p.rulesetName)}</b><span class="pw"> · ${cnt}</span><span class="pc">${cnt}</span></span><span class="v" style="width:auto">best: ${p.mostBadges??0} badges</span></div>`}).join(""):`<div class="empty">No attempts yet</div>`;
 }
 // Starters (compute.starters): how each starter does, the most picked first, with its furthest run on the right
@@ -2947,6 +3054,53 @@ $("sEnds").onclick=e=>{const c=e.target.closest("[data-ends]");if(c){endsPick=c.
   // a place has no filter of its own: the search box finds it ("Route 104" in quotes: the words together)
   const q=b.dataset.place?`"${b.dataset.place}"`:"";
   logF=endsProfile?{profile:endsProfile}:{};logS={q,status:"Died",ended:b.dataset.ended||"",starter:"",tag:""};$("logSearch").value=q;tab("log");scrollTo(0,0)};
+// Splits (compute.splits_table, in /api/stats as "splits"): LiveSplit-style badge splits for one game and mode. Each
+// badge's leader, how often runs that get there make it past (Make it), the fastest segment ever (gold, from the badge
+// before), the median segment, your PB run's segment, the fastest time to the badge and the sum of best segments up to
+// it. Over it: the sum of best against your fastest, the time that's there to gain, your PB run, the segment it loses
+// the most time in, and the PB run and the sum of best as two strips of segments on one scale. #n opens a run card.
+let splitsPick="",splitsD=null;
+const spT=s=>s==null?"–":gapT(s);
+function spRun(n,id,what){return n==null?"":` <button type="button" class="spn" data-card="${esc(id)}" title="${esc(`${what}: attempt #${n}. Click for its run card`)}">#${n}</button>`}
+function spStrip(label,sub,list,max){
+  const tot=list.reduce((a,x)=>a+x.s,0),name=`${label}: ${list.map(x=>`badge ${x.b} ${spT(x.s)}`).join(", ")}; ${clockT(tot)} in all`;
+  return `<div class="spstrip"><span class="spl">${label}${sub?`<small>${sub}</small>`:""}</span><div class="sptrack" role="img" aria-label="${esc(name)}">${list.map((x,i)=>`<i class="${i%2?"o":"e"}${x.gold?" gold":""}" style="width:${(x.s/max*100).toFixed(3)}%" title="${esc(`${x.label}: ${spT(x.s)}`)}"><span>B${x.b}</span></i>`).join("")}</div><span class="spv">${clockT(tot)}</span></div>`}
+function renderSplitsPanel(d){
+  if(d)splitsD=d;d=splitsD;if(!d)return;
+  const list=d.splits||[],el=$("sSplits");
+  const p=list.find(x=>`${x.game}|${x.ruleset}`===splitsPick)||list[0];
+  $("sSplitsNote").textContent=p&&list.length>1?`· ${p.gameName} ${p.setup?"Custom":p.rulesetName}`:"";
+  if(!p){el.innerHTML=`<div class="empty">Earn a badge and this shows your splits, LiveSplit style: your time from badge to badge, your fastest segment ever, your PB run and the best time that's possible.</div>`;return}
+  const chips=list.length>1?`<div class="filters" role="group" aria-label="Game and mode">${list.slice(0,8).map(x=>{const k=`${x.game}|${x.ruleset}`;return `<button type="button" class="chip${x===p?" on":""}" data-splits="${esc(k)}" aria-pressed="${x===p}">${esc(x.gameName)} ${esc(x.setup?"Custom":x.rulesetName)}</button>`}).join("")}</div>`:"";
+  const sb=p.sumOfBest,po=p.possible,pr=p.pbRun,gp=p.biggestGap;
+  const tiles=[[sb?clockT(sb.time):"–",`Sum of best${sb?" to B"+sb.badge:""}`,"the best segment of every badge added up"],
+    [po?clockT(po.fastest):"–",`Fastest to B${po?po.badge:"–"}`,po?`attempt #${po.n}`:"no time yet"],
+    [po?gapT(po.save):"–","To gain","your fastest against the sum of best"],
+    [pr?clockT(pr.time):"–",pr?`PB run · ${pr.badges} badge${pr.badges===1?"":"s"}`:"PB run",pr?`attempt #${pr.n}: the fastest of your runs to ${pr.badges} badge${pr.badges===1?"":"s"}`:"no run with a badge time yet"]]
+    .map(([v,k,t])=>`<div class="sptile" title="${esc(t)}"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+  const gap=gp?`<p class="sptip"><span class="ei" aria-hidden="true">!</span><span>Your PB run loses the most time on <b>${esc(gp.label)}</b>: ${spT(gp.pb)} from the badge before, against your best of ${spT(gp.best)} (#${gp.n}). That's ${gapT(gp.gap)} to find.</span></p>`:"";
+  const upto=sb?sb.badge:0,rows=p.badges.slice(0,p.shown);
+  const pbList=pr?p.badges.filter(x=>x.badge<=pr.badges&&x.pb&&x.pb.seg!=null).map(x=>({b:x.badge,s:x.pb.seg,label:x.label,gold:x.best&&x.pb.seg<=x.best.seg})):[];
+  const sobList=p.badges.slice(0,upto).map(x=>({b:x.badge,s:x.best.seg,label:x.label,gold:true}));
+  const max=Math.max(1,pbList.reduce((a,x)=>a+x.s,0),sobList.reduce((a,x)=>a+x.s,0));
+  const strips=pbList.length||sobList.length?`<div class="spstrips">${pbList.length?spStrip("PB run",`#${pr.n}`,pbList,max):""}${sobList.length?spStrip("Sum of best","",sobList,max):""}</div>`:"";
+  const head=`<div class="sprow sphead" aria-hidden="true"><span>Badge</span><span title="Of your runs that got the badge before (deaths and wins), how many earned this one">Make it</span><span>Best segment</span><span>Median</span><span>PB run</span><span>Fastest to</span><span>Sum of best</span></div>`;
+  const body=rows.map(x=>{const pct=x.passRate==null?"–":Math.round(x.passRate*100)+"%";
+    const mk=x.arrived?`${pct} <small>${x.reached}/${x.arrived}</small>`:"–";
+    const g=x.best&&x.pb&&x.pb.seg!=null&&x.pb.seg<=x.best.seg;
+    return `<div class="sprow" title="${esc(x.label)}"><span class="bn" data-l="Badge"><small>B${x.badge}</small><b>${esc(x.leader||"Badge "+x.badge)}</b></span>`
+      +`<span data-l="Make it" class="mk">${mk}</span>`
+      +`<span data-l="Best segment"${x.best?' class="gold"':""}>${x.best?spT(x.best.seg)+spRun(x.best.n,x.best.id,"Best segment"):"–"}</span>`
+      +`<span data-l="Median">${x.median!=null?spT(x.median)+(x.segRuns>1?` <small>of ${x.segRuns}</small>`:""):"–"}</span>`
+      +`<span data-l="PB run"${g?' class="gold"':""}>${x.pb&&x.pb.seg!=null?spT(x.pb.seg):"–"}</span>`
+      +`<span data-l="Fastest to">${x.fastest?clockT(x.fastest.time)+spRun(x.fastest.n,x.fastest.id,"Fastest to this badge"):"–"}</span>`
+      +`<span data-l="Sum of best">${x.sob!=null?clockT(x.sob):"–"}</span></div>`}).join("");
+  const untimed=p.attempts-p.timed;
+  el.innerHTML=chips+`<div class="sptiles">${tiles}</div>`+gap+strips+`<div class="sptbl" role="table" aria-label="Splits by badge">${head}${body}</div>`
+    +`<p class="note" style="margin:10px 0 0">In-game time, so a pause or a break never counts. A segment is the time from the badge before (badge 1: from the start); gold is the fastest ever. Your PB run is the fastest of your runs to your most badges. Make it counts your runs that are over (deaths and wins).${untimed?` ${untimed} of ${p.attempts} attempts have no badge times (none earned, or played before times were kept).`:""} The overlay's Splits card shows the same, live.</p>`;
+}
+$("sSplits").onclick=e=>{const c=e.target.closest("[data-splits]");if(c){splitsPick=c.dataset.splits;renderSplitsPanel();return}
+  const k=e.target.closest("[data-card]");if(k)openCard(k.dataset.card)};
 // Runs: every run of every game and mode, the main run of each pair and its extra runs side by side (parallel runs).
 let showArchivedRuns=false;
 async function loadRuns(){
@@ -2969,7 +3123,10 @@ function obsUrl(k,url){return `<div class="obsurl">${k?`<span class="k">${esc(k)
 // Only options that differ from the overlay's own defaults go in the address, so the plain one stays ?bg=transparent.
 const OV_KEY="ironmon.overlayOpts";
 // Pace is off unless picked: Ironmon is about surviving, the clock is a side race some streamers don't want on screen
-const OV_DEF={layout:"card",bg:true,next:true,pace:false,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12",pbFor:"",pbTag:""};
+const OV_DEF={layout:"card",bg:true,next:true,pace:false,prog:true,progBy:"",scale:"1",recap:"25",cheer:"12",pbFor:"",pbTag:"",spVs:"pb"};
+// what the Splits card (?show=splits) compares the run with: your PB run, your fastest to each badge, the sum of your
+// best segments or a median run
+const OV_SPVS=[["pb","PB run"],["best","Best splits"],["sob","Sum of best"],["median","Median run"]];
 const OV_SCALES=[["0.75","Small"],["1","Normal"],["1.25","Large"],["1.5","Larger"],["2","Huge"]];
 const OV_RECAPS=[["0","Off"],["10","10 seconds"],["25","25 seconds"],["40","40 seconds"],["60","1 minute"]];
 const OV_CHEERS=[["0","Off"],["8","8 seconds"],["12","12 seconds"],["20","20 seconds"],["30","30 seconds"]];
@@ -2981,6 +3138,7 @@ function ovClean(o){const r={...OV_DEF};o=o&&typeof o==="object"?o:{};
   if(OV_SCALES.some(([v])=>v===String(o.scale)))r.scale=String(o.scale);
   if(OV_RECAPS.some(([v])=>v===String(o.recap)))r.recap=String(o.recap);
   if(OV_CHEERS.some(([v])=>v===String(o.cheer)))r.cheer=String(o.cheer);
+  if(OV_SPVS.some(([v])=>v===o.spVs))r.spVs=o.spVs;
   // the Personal bests card's picks: "game|ruleset" ("" follows what you play) and a tag ("" every attempt)
   if(typeof o.pbFor==="string"&&/^[a-z0-9]{1,24}\|[A-Za-z0-9:_.-]{1,60}$/.test(o.pbFor))r.pbFor=o.pbFor;
   if(typeof o.pbTag==="string"){const t=o.pbTag.split(/\s+/).join(" ").trim();if(t.length<=24&&!/[\x00-\x1f\x7f]/.test(t))r.pbTag=t}
@@ -3019,14 +3177,19 @@ function ovPbQuery(o){o=ovClean(o);const p=[];if(o.pbTag)p.push("tag="+encodeURI
 function ovPbUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
   if(o.cheer!=="12")p.push("cheer="+o.cheer);p.push("show=pb");const pq=ovPbQuery(o);if(pq)p.push(pq);
   return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
-function ovFrameUrl(base,o,demo,rec,pb){o=ovClean(o);if(rec)return ovStreamUrl(base,o);
+// The Splits card (the overlay's ?show=splits): every badge against your PB run (or what's picked), LiveSplit style.
+// Its own Browser Source like the Personal bests card, with the card's background and size.
+function ovSplitsUrl(base,o){o=ovClean(o);const p=[];if(o.bg)p.push("bg=transparent");if(o.scale!=="1")p.push("scale="+o.scale);
+  p.push("show=splits");if(o.spVs!=="pb")p.push("vs="+o.spVs);
+  return String(base||"http://127.0.0.1:47920/").split("?")[0].replace(/\/*$/,"/")+"?"+p.join("&")}
+function ovFrameUrl(base,o,demo,rec,pb,sp){o=ovClean(o);if(sp)return ovSplitsUrl(base,o);if(rec)return ovStreamUrl(base,o);
   if(pb)return demo&&o.cheer!=="0"?ovPbUrl(base,{...o,cheer:"12"})+"&cheer=show":ovPbUrl(base,o);
   if(!demo||o.cheer==="0")return overlayUrl(base,o);
   const u=overlayUrl(base,{...o,cheer:"12"});return u+(u.includes("?")?"&":"?")+"cheer=show"}
-let ovBase="",ovDemo=false,ovRec=false,ovPb=false;
+let ovBase="",ovDemo=false,ovRec=false,ovPb=false,ovSp=false;
 // what the PB card's pickers offer: the games and modes with attempts (/api/records) and the tags in use (/api/tags)
 let OV_PB_MODES=[],OV_PB_TAGS=[];
-const ovPrevSize=()=>ovRec||ovPb?ovStreamSize(ovOpts):ovSize(ovOpts);
+const ovPrevSize=()=>ovRec||ovPb||ovSp?ovStreamSize(ovOpts):ovSize(ovOpts);
 function ovPbPickers(o){
   const modes=OV_PB_MODES.map(m=>[m.game+"|"+m.ruleset,`${m.gameName} ${m.rulesetName}`]);
   if(o.pbFor&&!modes.some(([v])=>v===o.pbFor))modes.push([o.pbFor,o.pbFor.replace("|"," ")+" (no attempts)"]);
@@ -3039,7 +3202,7 @@ function ovSeg(k,items,cur,dis){return `<div class="ovseg" role="group">${items.
 function ovSwitch(k,label,sub){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}<small>${sub}</small></label><label class="sw"><input id="ov_${k}" type="checkbox" role="switch" data-ov="${k}"${ovOpts[k]?" checked":""}><span></span></label></div>`}
 function ovSelect(k,label,items){return `<div class="crow"><label class="ovl" for="ov_${k}">${label}</label><select id="ov_${k}" data-ov="${k}">${items.map(([v,l])=>`<option value="${v}"${ovOpts[k]===v?" selected":""}>${l}${v===OV_DEF[k]?" (default)":""}</option>`).join("")}</select></div>`}
 function overlayBuilder(base){
-  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o),purl=ovPbUrl(base,o);
+  ovBase=base;const o=ovOpts,url=overlayUrl(base,o),[w,h]=ovSize(o),[pw,ph]=ovPrevSize(),surl=ovStreamUrl(base,o),[sw,sh]=ovStreamSize(o),purl=ovPbUrl(base,o),spurl=ovSplitsUrl(base,o);
   return `<div class="ovb${o.layout==="bar"?" bar":""}" id="ovB"><div class="ovctl">
     <div class="crow"><span class="ovl">Layout<small>${o.layout==="bar"?"one strip for the bottom of the screen":"a card for a corner of the screen"}</small></span>${ovSeg("layout",[["card","Card"],["bar","Bar"]],o.layout)}</div>
     ${ovSwitch("bg","Transparent background","only the card shows over the game")}
@@ -3054,10 +3217,13 @@ function overlayBuilder(base){
     <div class="crow"><span class="ovl">Stream recap<small>your stream so far as one card, for an ending scene: its own address below</small></span><button type="button" id="ovRec" data-ovrec aria-pressed="${ovRec}">${ovRec?"Back to live":"Show the recap"}</button></div>
     <div class="crow"><span class="ovl">Personal bests<small>your records as one card, "New PB!" when the run sets one: its own address below</small></span><button type="button" id="ovPbB" data-ovpb aria-pressed="${ovPb}">${ovPb?"Back to live":"Show PBs"}</button></div>
     ${ovPbPickers(o)}
-    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovRec?"Stream recap preview":ovPb?"Personal bests preview":"Live preview"}</span></div></div>
+    <div class="crow"><span class="ovl">Splits<small>every badge against your PB, LiveSplit style: its own address below</small></span><button type="button" id="ovSpB" data-ovsp aria-pressed="${ovSp}">${ovSp?"Back to live":"Show splits"}</button></div>
+    ${ovSelect("spVs","Splits compare with",OV_SPVS)}
+    </div><div class="ovprev${o.bg?" clear":""}" id="ovPrev"><iframe id="ovFrame" src="${esc(ovFrameUrl(base,o,ovDemo,ovRec,ovPb,ovSp))}" title="Overlay preview" tabindex="-1" width="${pw}" height="${ph}"></iframe><span class="cap" id="ovCap">${ovSp?"Splits preview":ovRec?"Stream recap preview":ovPb?"Personal bests preview":"Live preview"}</span></div></div>
     <div class="obsurl ovurl"><span class="k">Address</span><code>${esc(url)}</code><button type="button" class="pri" data-copyurl="${esc(url)}" data-label="Copy address">Copy address</button></div><p class="note ovsize" id="ovSize">In OBS: a <b>Browser Source</b> of <b>${w} × ${h}</b>.</p>
     <div class="obsurl ovurl ovsrec"><span class="k">Stream recap</span><code>${esc(surl)}</code><button type="button" data-copyurl="${esc(surl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSrecSize">A second <b>Browser Source</b> of <b>${sw} × ${sh}</b>: attempts, deaths, boss wins and time played since your last break of 2 hours or more, your best run, new PBs and first-time wins. Turn it on in your ending scene.</p>
-    <div class="obsurl ovurl ovspb"><span class="k">Personal bests</span><code>${esc(purl)}</code><button type="button" data-copyurl="${esc(purl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovPbSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: your furthest and longest run, fastest win, fastest time to each badge, attempts, day streak and attempts since your best, for ${o.pbFor?"the game and mode picked":"the game and mode you're playing"}${o.pbTag?` (only attempts tagged <b>${esc(o.pbTag)}</b>)`:""}. When your run sets a record, "New PB!" pops in.</p>`}
+    <div class="obsurl ovurl ovspb"><span class="k">Personal bests</span><code>${esc(purl)}</code><button type="button" data-copyurl="${esc(purl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovPbSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: your furthest and longest run, fastest win, fastest time to each badge, attempts, day streak and attempts since your best, for ${o.pbFor?"the game and mode picked":"the game and mode you're playing"}${o.pbTag?` (only attempts tagged <b>${esc(o.pbTag)}</b>)`:""}. When your run sets a record, "New PB!" pops in.</p>
+    <div class="obsurl ovurl ovsspl"><span class="k">Splits</span><code>${esc(spurl)}</code><button type="button" data-copyurl="${esc(spurl)}" data-label="Copy">Copy</button></div><p class="note ovsize" id="ovSplSize">Another <b>Browser Source</b> of <b>${sw} × ${sh}</b>: every badge of the game you're playing with its segment, time and how far ahead or behind your ${esc({pb:"PB run",best:"best splits",sob:"sum of best segments",median:"median run"}[o.spVs])} you are, gold for a best segment ever, and the sum of your best segments. With no run going it shows your PB run.</p>`}
 // The preview is the real overlay at its OBS size, shrunk to fit the panel
 function ovFit(){const box=$("ovPrev"),f=$("ovFrame");if(!box||!f)return;
   const [w,h]=ovPrevSize(),k=Math.min(1,(box.clientWidth||w)/w);
@@ -3069,13 +3235,15 @@ function ovSet(k,v){ovOpts=ovClean({...ovOpts,[k]:v});try{localStorage.setItem(O
   const tmp=document.createElement("div");tmp.innerHTML=overlayBuilder(ovBase);
   // swap the controls, the address and the size; the preview frame is kept and only pointed at the new address
   b.querySelector(".ovctl").replaceWith(tmp.querySelector(".ovctl"));b.className=tmp.querySelector(".ovb").className;
-  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec,ovPb);if(f&&f.getAttribute("src")!==furl)f.src=furl;
+  const url=overlayUrl(ovBase,ovOpts),f=$("ovFrame"),furl=ovFrameUrl(ovBase,ovOpts,ovDemo,ovRec,ovPb,ovSp);if(f&&f.getAttribute("src")!==furl)f.src=furl;
   $("ovPrev").classList.toggle("clear",ovOpts.bg);
   const u=$("sOverlay").querySelector(".ovurl");if(u){u.querySelector("code").textContent=url;u.querySelector("button").dataset.copyurl=url}
   const su=$("sOverlay").querySelector(".ovsrec"),surl=ovStreamUrl(ovBase,ovOpts);if(su){su.querySelector("code").textContent=surl;su.querySelector("button").dataset.copyurl=surl}
   const pu=$("sOverlay").querySelector(".ovspb"),purl=ovPbUrl(ovBase,ovOpts);if(pu){pu.querySelector("code").textContent=purl;pu.querySelector("button").dataset.copyurl=purl}
+  const xu=$("sOverlay").querySelector(".ovsspl"),xurl=ovSplitsUrl(ovBase,ovOpts);if(xu){xu.querySelector("code").textContent=xurl;xu.querySelector("button").dataset.copyurl=xurl}
   $("ovSize").innerHTML=tmp.querySelector("#ovSize").innerHTML;$("ovSrecSize").innerHTML=tmp.querySelector("#ovSrecSize").innerHTML;
   if($("ovPbSize"))$("ovPbSize").innerHTML=tmp.querySelector("#ovPbSize").innerHTML;
+  if($("ovSplSize"))$("ovSplSize").innerHTML=tmp.querySelector("#ovSplSize").innerHTML;
   $("ovCap").textContent=tmp.querySelector("#ovCap").textContent;ovFit();
   if(focus){const el=b.querySelector(`[data-ov="${focus}"]${focus==="layout"||focus==="progBy"?`[data-v="${CSS.escape(String(v))}"]`:""}`);if(el)el.focus()}}
 $("sOverlay").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.ov;if(!k)return;
@@ -3086,11 +3254,13 @@ $("sOverlay").addEventListener("click",async e=>{const b=e.target.closest&&e.tar
   setTimeout(()=>{b.textContent=b.dataset.label||"Copy"},2000)});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ov]");if(b)ovSet(b.dataset.ov,b.dataset.v)});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovdemo]");if(!b)return;
-  ovDemo=!ovDemo;if(ovDemo)ovRec=false;ovSet("cheer",ovOpts.cheer);const n=$("ovDemo");if(n)n.focus()});
+  ovDemo=!ovDemo;if(ovDemo){ovRec=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovDemo");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovrec]");if(!b)return;
-  ovRec=!ovRec;if(ovRec)ovDemo=false;if(ovRec)ovPb=false;ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
+  ovRec=!ovRec;if(ovRec){ovDemo=false;ovPb=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovRec");if(n)n.focus()});
 $("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovpb]");if(!b)return;
-  ovPb=!ovPb;ovDemo=false;if(ovPb)ovRec=false;ovSet("cheer",ovOpts.cheer);const n=$("ovPbB");if(n)n.focus()});
+  ovPb=!ovPb;ovDemo=false;if(ovPb){ovRec=false;ovSp=false}ovSet("cheer",ovOpts.cheer);const n=$("ovPbB");if(n)n.focus()});
+$("sOverlay").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-ovsp]");if(!b)return;
+  ovSp=!ovSp;ovDemo=false;if(ovSp){ovRec=false;ovPb=false}ovSet("cheer",ovOpts.cheer);const n=$("ovSpB");if(n)n.focus()});
 let ovShown="",ovPbKey="";
 // the PB card's pickers: fetched with every Stats tab load, the controls redrawn only when the lists changed
 async function ovLoadPb(){try{const [r,t]=await Promise.all([api("/api/records"),api("/api/tags")]);
@@ -3159,9 +3329,9 @@ loadDiscord();setInterval(keepFocus(()=>$("stats").hidden?null:loadDiscord()),10
 // One-click OBS scene (app/obs.py): a scene collection file to import once
 let OBS_DONE=null;
 function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted var(--line);padding-top:10px"><button onclick="makeObs()">Make an OBS scene</button>
-  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it), the counters as text, the Stream recap card for your ending scene and the Personal bests card (all three hidden: tick them on).</div>`
-  :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card, the counters, the Stream recap and your Personal bests.</span>`}</div>`}
-async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true),pb:ovPbQuery(ovOpts)});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
+  ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it), the counters as text, the Stream recap card for your ending scene, the Personal bests card and the Splits card (all hidden: tick them on).</div>`
+  :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card, the counters, the Stream recap, your Personal bests and your Splits.</span>`}</div>`}
+async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true),pb:ovPbQuery(ovOpts),vs:ovOpts.spVs});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
 async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
   logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:"",tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};

@@ -256,8 +256,8 @@ class Builder(unittest.TestCase):
         self.assertIn('<div class="obsurl ovurl ovsrec"><span class="k">Stream recap</span><code>${esc(surl)}</code>', fn)
         self.assertIn('data-copyurl="${esc(surl)}"', fn)
         self.assertIn('<code>${esc(url)}</code>', fn)                            # Copy address never gets show=stream
-        self.assertIn('ovRec=!ovRec;if(ovRec)ovDemo=false;', html)               # one preview at a time
-        self.assertIn('ovDemo=!ovDemo;if(ovDemo)ovRec=false;', html)
+        self.assertIn('ovRec=!ovRec;if(ovRec){ovDemo=false;ovPb=false;ovSp=false}', html)   # one preview at a time
+        self.assertIn('ovDemo=!ovDemo;if(ovDemo){ovRec=false;ovSp=false}', html)
         self.assertIn('su.querySelector("button").dataset.copyurl=surl', html)  # follows Size and Transparent
 
 

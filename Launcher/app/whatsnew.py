@@ -8,6 +8,14 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-18-splits", "title": "New since you last played", "items": [
+        {"title": "Splits: every gym against your PB",
+         "text": "LiveSplit-style splits for Ironmon. While you play, the scoreboard shows each badge's time, how far "
+                 "ahead or behind your PB run (or best splits, sum of best, a median run) you are, and gold for a "
+                 "segment faster than ever. The Stats tab's Splits panel shows your sum of best, the time there is to "
+                 "gain and where your PB run loses the most. For OBS: Stats tab, Stream overlay, Show splits, Copy.",
+         "tab": "play"},
+    ]},
     {"id": "2026-12-15-pb-card", "title": "New since you last played", "items": [
         {"title": "Your PBs on stream",
          "text": "A Personal bests card for OBS: your furthest and longest run, fastest win and fastest time to each "

@@ -303,7 +303,8 @@ class LayoutSweep(unittest.TestCase):
             r.update(status="Died", starter=["Mudkip", "Treecko", "Torchic"][i % 3], badges=b, level=8 + 6 * b,
                      ended=t + 1500, playtime=1200 + 900 * b, furthest=gyms[b - 1] if b else None,
                      milestones=[{"name": m, "group": "Gym", "t": t + 60 * k} for k, m in enumerate(gyms[:b])],
-                     killerTrainer="Leader Norman", cause="Crit")
+                     killerTrainer="Leader Norman", cause="Crit",
+                     splits={str(k): {"pt": 600 * k + 37 * i, "t": t + 600 * k} for k in range(1, b + 1)})
             if i % 3 == 0:   # short and very long text side by side: every row the same height anyway (pc-setup#44)
                 r.update(notes=LONG + " " + LONG, tags=["seed of the week", "practice", "race"], location=LONG,
                          killerTrainer=LONG, killerMon="Exploud", cause="Status (sleep, para, burn, poison)")

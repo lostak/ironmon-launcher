@@ -787,7 +787,9 @@ class Handler(BaseHTTPRequestHandler):
                 from . import obs
                 q = b.get("query")   # the Stats tab's overlay picks; obs.card_query keeps only known options
                 pb = b.get("pb")     # the Personal bests card's tag and game (obs.pb_query)
-                return self.send(200, obs.write_scene(q if isinstance(q, str) else None, pb if isinstance(pb, str) else None))
+                vs = b.get("vs")     # what the Splits card compares with (obs.splits_url)
+                return self.send(200, obs.write_scene(q if isinstance(q, str) else None, pb if isinstance(pb, str) else None,
+                                                      vs if isinstance(vs, str) else None))
             if u.path == "/api/board":  # {action: "code", name} | {action: "add", code} | {action: "remove", name}
                 from . import board
                 try:

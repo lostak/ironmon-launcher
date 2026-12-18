@@ -371,6 +371,11 @@
      "level": 2
     },
     {
+     "id": "splits-while-you-play",
+     "title": "Splits while you play",
+     "level": 3
+    },
+    {
      "id": "month-and-year",
      "title": "Month and Year",
      "level": 3
@@ -398,6 +403,11 @@
     {
      "id": "personal-bests-card",
      "title": "Personal bests card",
+     "level": 3
+    },
+    {
+     "id": "splits-card",
+     "title": "Splits card",
      "level": 3
     },
     {
