@@ -140,7 +140,11 @@ def begin(root=None, state=None, info=None):
             st["trial"] = None
             write_state(st, state)
         return None
-    t["starts"] = int(t.get("starts") or 0) + 1
+    try:   # a damaged count must never stop the launcher from starting: count again from here
+        starts = int(t.get("starts") or 0)
+    except (TypeError, ValueError):
+        starts = 0
+    t["starts"] = starts + 1
     if t["starts"] > MAX_STARTS:
         return _revert(st, t, f"its window didn't load in {MAX_STARTS} starts", root, state)
     write_state(st, state)
