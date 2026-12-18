@@ -244,7 +244,8 @@ class RealStart(Base):
         bootguard.write_state({"trial": {"version": NEW, "from": OLD, "backup": res["backup"], "starts": 0}},
                               self.state)
         p = subprocess.run([sys.executable, os.path.join(self.root, "Launcher", "ironmon_launcher.pyw")],
-                           capture_output=True, text=True, timeout=60, cwd=self.root, encoding="utf-8", errors="replace")
+                           capture_output=True, text=True, timeout=60, cwd=self.root, encoding="utf-8", errors="replace",
+                           env={**os.environ, "IRONMON_NO_DIALOG": "1"})
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn(f"didn't start on this PC, so it went back to {OLD}", p.stdout)
         for _ in range(100):   # the old version is started again in its own process
@@ -258,6 +259,15 @@ class RealStart(Base):
 
 
 class Wiring(unittest.TestCase):
+    def test_the_rollback_note_never_waits_for_a_click_in_unattended_runs(self):
+        with open(os.path.join(box.root, "Launcher", "ironmon_launcher.pyw"), encoding="utf-8") as f:
+            code = f.read()
+        box_fn = code[code.index("def message_box"):code.index("def start_again")]
+        self.assertLess(box_fn.index('IRONMON_NO_DIALOG'), box_fn.index("MessageBoxW"))
+        relaunch = code[code.index("def start_again"):code.index("sys.exit(0)", code.index("def start_again"))]
+        for h in ("stdin", "stdout", "stderr"):
+            self.assertIn(f"{h}=subprocess.DEVNULL", relaunch)
+
     def test_bootguard_uses_the_standard_library_only(self):
         with open(bootguard.__file__, encoding="utf-8") as f:
             code = f.read()

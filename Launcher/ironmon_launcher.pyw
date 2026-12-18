@@ -17,6 +17,11 @@ from app import bootguard  # noqa: E402  (standard library only: works even when
 
 
 def message_box(text, title="Ironmon Launcher"):
+    # IRONMON_NO_DIALOG=1 (tests, unattended runs): print instead. A Windows message box waits for a click, and on
+    # the desktop's test runs nobody is there to click it (Dec 18: the rollback test hung until its 60 s limit).
+    if os.environ.get("IRONMON_NO_DIALOG") == "1":
+        print(text)
+        return
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(0, text, title, 0x40)
@@ -35,7 +40,9 @@ def start_again(note):
         except Exception:
             pass
     try:
+        # a fresh process of its own: no handles of ours (a caller waiting on our output isn't kept waiting on it)
         subprocess.Popen([sys.executable, os.path.abspath(__file__), *sys.argv[1:]],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=0x08000000 if os.name == "nt" else 0)
     except OSError:
         pass
