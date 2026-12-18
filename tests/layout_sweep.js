@@ -16,6 +16,7 @@ const LISTS = [
   ['stats', 'best runs', '#sBest .bar', true], ['stats', 'streaks', '#sStreaks .bar', true],
   ['stats', 'starters', '#sStarters .strow', true], ['stats', 'personal bests', '#sRecords tr:not(.pbsplits):not(:first-child)', true],
   ['stats', 'badge splits', '#sRecords tr.pbsplits', false], ['stats', 'every game and mode', '#sProfiles .bar', true],
+  ['stats', 'splits by badge', '#sSplits .sprow:not(.sphead)', true],
   ['stats', 'runs', '#sRuns .runrow', false], ['stats', 'friends board', '#sBoard .rectbl tr:not(:first-child)', false],
   ['help', 'help pages', '#helpNav a.hn', true], ['help', 'on this page', '#helpToc a.hn', false],
   ['help:search', 'help search results', '#helpNav a.hn', true],

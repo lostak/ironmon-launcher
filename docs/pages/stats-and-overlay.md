@@ -53,6 +53,10 @@ First time beating: Leader Norman, Leader Brock
 
 A day runs from midnight to midnight, so a session past midnight is split over two days. Archived attempts aren't counted.
 
+### Splits while you play
+
+While a run is going, the scoreboard has **Splits** under Pace: every badge with the run's **segment** (in-game time from the badge before), its **time** to the badge and **+/−**, how far ahead (green, −) or behind (red, +) it is. A segment faster than any before is **gold**. The badge you're playing for now is highlighted with your time on it so far (red +time once you're past the comparison), and the badges after it show the time to beat. **Compare with** picks what you race: your **PB run** (the fastest of your runs to your most badges), your **best splits** (your fastest to each badge, like Pace), the **sum of best** segments, or a **median run** (a typical run: the median segment of each badge added up). The pick is remembered; click **Splits** to fold it away. The run's own times never count as something to beat. The overlay's **Splits card** shows the same on stream.
+
 ### Month and Year
 
 **Month** and **Year** at the top of the Day recap zoom out to a whole month or year. On top of the day's counts they show the days you played, a column for each day (or month) with how many attempts you started (gold: your most badges that month or year; green: a win; click a column for that day's or month's recap), your **longest streak** of days in a row, your **busiest day** (click it to open that day), the big fights won and badges earned, your **nemesis** (the trainer who ended the most runs, once they've ended two), the best run, the best run of each game and mode, any **New PB** against your best before the month or year, the bosses you beat for the first time, what ended your runs and the starters you picked. **◀** and **▶** go to the months or years you played before and after, and **Copy** gives it as text:
@@ -109,6 +113,7 @@ Under it, **Pace** compares the run with your badge times: when you earn a badge
 - **Starters:** every starter you've picked, the most picked first: its runs, wins and average badges (deaths and wins only; a reset or a run still going doesn't count), and on the right its furthest run. A ★ marks the starter of your furthest run of all. The same starter counts once across games, so pick a game at the top to see one game alone. Click a starter to open the Attempt log on just its runs (in the game picked here, or every game).
 - **Deaths by level:** how many runs ended in each band of 10 levels, and the average level at a death.
 - **Personal bests:** your record in each category for every game and mode: furthest run, most badges, highest level, most trainers beaten, longest run and fastest win, each with the attempt that set it. Under each game, **Fastest to each badge** gives the quickest in-game time to badge 1, 2, 3 and on (B1 0:10:34 #20), counted from the start of the attempt, like splits in a speedrun. A record set in the last 7 days is gold with a **New** tag, and the record it beat is under it ("was Lv 32 #1"). Parallel runs of a game and mode share their records; each Custom setup has its own. Badge times are kept from the tracker's events, so runs played before this was added get theirs too, as long as their events are still on this PC.
+- **Splits:** your badge times LiveSplit style, for one game and mode at a time (chips pick another). A **segment** is the in-game time from one badge to the next (badge 1: from the start), so a pause or a break never counts. At the top: your **sum of best** (the fastest segment of every badge added up: the best time that's possible from your own runs), your **fastest** to that badge, the time **to gain** between them, and your **PB run** (the fastest of your runs to your most badges). A tip names the segment your PB run loses the most time in ("Your PB run loses the most time on Badge 3 (Wattson): 30:12 from the badge before, against your best of 20:00 (#25)"). Two strips show your PB run and the sum of best segment by segment on one scale, gold where the segment is your best ever. Then a row per badge: its leader, **Make it** (of your runs that got the badge before, deaths and wins, how many earned this one), the **best segment** (gold), the **median** segment, your PB run's segment, the **fastest to** the badge and the sum of best up to it. Click a #number for that attempt's run card. On a phone each badge is a small card with the same numbers.
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
 - **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 
@@ -138,6 +143,7 @@ You never need to type an address by hand, but these are the options the switche
 | `cheer=0` | No celebration when the run beats a big fight (`cheer=20` shows it for 20 seconds instead of 12; `cheer=show` keeps it up, to place the card in OBS) |
 | `show=stream` | The **Stream recap** card instead of the run (see below) |
 | `show=pb` | The **Personal bests** card instead of the run (see below); add `tag=race` for only the attempts with that tag, `game=emerald&ruleset=kaizo` for one game and mode instead of the one you're playing |
+| `show=splits` | The **Splits** card instead of the run (see below); `vs=best`, `vs=sob` or `vs=median` compares with your best splits, the sum of best or a median run instead of your PB run; `game=` and `ruleset=` pin one game and mode |
 
 Combine them with `&`, for example `http://127.0.0.1:47920/?bg=transparent&layout=bar`.
 
@@ -159,6 +165,12 @@ When the run going now beats a record, a **New PB!** banner pops in at the top o
 - **PBs for**: the game you're playing (it follows you when you switch), or one game and mode you pick.
 
 In the Stream overlay panel, **Show PBs** puts it in the preview (**Show a new PB** then shows the banner, marked Preview if your run hasn't set one), and its own address is under the Stream recap's with a **Copy** button: add it as another **Browser Source** (560 × 440, bigger with Size). With Gold, Silver or Crystal's 16 badges the card keeps the latest 8 badge times when space runs out, so it never grows past its Browser Source. **Make an OBS scene** adds it to the Ironmon scene, hidden at the top left.
+
+### Splits card
+
+Your splits on stream, LiveSplit style: a row for every badge of the game (Gold, Silver and Crystal show 8 at a time around the one you're playing for), each with its leader, the run's **segment**, its **time** to the badge and **+/−** against the comparison (green ahead, red behind), and a segment faster than you've ever done it in **gold**. The badge you're playing for now is highlighted with your time on it so far; the ones after it show the time to beat. Under the rows: your **sum of best** and the best segment of the badge you're playing for. With no run going (5 minutes after one ends) it shows your PB run's times and the best segment of each badge, and how much time there is to gain.
+
+In the Stream overlay panel, **Show splits** puts it in the preview and **Splits compare with** picks your PB run (the default), your best splits, the sum of best or a median run. Its own address is under the Personal bests card's with a **Copy** button: add it as another **Browser Source** (560 × 440, bigger with Size). It follows the game and mode you play. **Make an OBS scene** adds it to the Ironmon scene, hidden at the top left.
 
 ### Text sources
 

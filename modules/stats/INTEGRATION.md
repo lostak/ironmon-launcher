@@ -32,6 +32,8 @@ stats.dashboard()                                  # all games
 stats.dashboard(game="emerald", ruleset="kaizo")   # filters: game, ruleset, gen, profile ("emerald-kaizo"), since (unix time)
 stats.current()                                    # the run on screen right now
 stats.records(game="emerald", ruleset="kaizo")     # personal bests per game and ruleset (both optional)
+stats.splits_card()                                # the Splits card: the run going now against your PB run, best
+                                                   # splits, sum of best and median, badge by badge (game=, ruleset=)
 stats.recap("emerald-kaizo#12")                    # end-of-run card; no id: the latest finished attempt
 stats.chart_svg("deathsByLocation", game="emerald")  # an SVG bar chart (deathsByLocation | deathsByBadge | endedAfter)
 stats.chart_svg("deathsByLocation", width=320)       # the same, laid out for a phone-sized panel
@@ -42,6 +44,9 @@ stats.replay("leafgreen-custom#1")                 # a run's timeline; no id: th
 
 from ironstats import compute                      # pure functions over view()ed rows, for the launcher's own code
 compute.new_pbs(rows, rec)                         # the records rec breaks, vs earlier attempts of its game+ruleset
+compute.splits(rows, run)                          # badge splits: segments, best/median/PB run/sum of best per badge,
+                                                   # and run's deltas against each (its own times never count)
+compute.splits_table(rows)                         # splits() for every game and mode with a badge time (dashboard's "splits")
 compute.add_note(rec["notes"], "Brock has Mega Punch", playtime=3725, location="Pewter Gym")
                                                    # -> notes + "
 [1:02:05 · Pewter Gym] Brock has Mega Punch"

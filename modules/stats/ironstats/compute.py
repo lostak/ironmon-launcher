@@ -848,6 +848,8 @@ def dashboard(rows, game=None, ruleset=None, gen=None, profile=None, since=None,
                     "wins": sum(r.get("status") == "Won" for r in rs),
                     "best": brief(max(rs, key=progress_key))} for g, rs in sorted(by_game.items(), key=lambda kv: -len(kv[1]))],
         "options": sorted(options.values(), key=lambda o: -o["count"]),
+        # badge splits per game and mode (the Stats tab's Splits panel), the most played first
+        "splits": splits_table(sel, now),
         "generated": int(now or time.time()),
     }
 
@@ -911,6 +913,9 @@ def current(rows, state=None, live=None, now=None):
         # the run's badge splits against your fastest (the Play tab's Pace line)
         "pace": pace(rows, {**run, **{k: cur[k] for k in ("badges", "status") if cur.get(k) is not None}})
         if run else None,
+        # the run's badge splits against your PB run, best splits, sum of best and median (the Play tab's Splits)
+        "splits": splits(rows, {**run, **{k: cur[k] for k in ("badges", "status", "playtime") if cur.get(k) is not None}},
+                         now=now) if run and (cur or {}).get("status") == "Running" else None,
         # the latest big fight the run beat, for the overlay's celebration (milestone)
         "milestone": milestone(rows, {**run, **{k: cur[k] for k in ("status",) if cur.get(k) is not None}})
         if run else None,
@@ -1336,6 +1341,202 @@ def pb_card(rows, run=None, tag=None, game=None, ruleset=None, now=None):
                splits=[dict(entry(c["id"]), badge=c["badge"]) for c in SPLIT_CATEGORIES if c["id"] in recs],
                run={k: subject.get(k) for k in ("id", "n", "status")} if subject else None,
                newPbs=[{k: x.get(k) for k in ("id", "label", "text", "previousText", "previousAttempt")} for x in fresh])
+    return out
+
+
+# ---------------------------------------------------------------- splits: time per gym against your PB (2026-12-18)
+# LiveSplit-style badge splits. attempts.note_split stamps each badge with the run's in-game time; a "segment" is the
+# time from one badge to the next (badge 1: from the start). For one game and mode (pb_group) this works out, badge by
+# badge, the fastest segment ever (gold), the median segment, your PB run's time, the fastest time to the badge and
+# the sum of best segments, and puts a run against them: where it's ahead or behind and the gold segments it set.
+SPLIT_COMPARE = ("pb", "best", "sob", "median")
+SPLIT_COMPARE_LABELS = {"pb": "PB run", "best": "Best splits", "sob": "Sum of best", "median": "Median run"}
+SPLIT_GAP_MIN = 30   # seconds a PB run's segment must be slower than your best for "where your PB run loses time"
+
+
+def segment_time(r, badge):
+    """In-game seconds from the attempt's previous badge to this one (badge 1: from the start), or None when either
+    time is missing (a badge it jumped to, or a log from before splits were kept)."""
+    end = split_time(r, badge)
+    if end is None:
+        return None
+    if badge == 1:
+        return end
+    start = split_time(r, badge - 1)
+    return end - start if start is not None and end > start else None
+
+
+def _median(xs):
+    s = sorted(xs)
+    n = len(s)
+    if not n:
+        return None
+    return s[n // 2] if n % 2 else int(round((s[n // 2 - 1] + s[n // 2]) / 2))
+
+
+def split_pb_run(rows):
+    """The run splits are compared with ("PB run"): of the attempts with a time for their latest badge, the one with
+    the most badges, and of those the fastest to it (then the earlier attempt). None with no such attempt."""
+    cands = [r for r in rows if (r.get("badges") or 0) > 0 and split_time(r, r["badges"]) is not None]
+    return min(cands, key=lambda r: (-r["badges"], split_time(r, r["badges"]), r.get("started") or 0, r.get("n") or 0),
+               default=None)
+
+
+def _split_cap(rows, game):
+    return 16 if game in ("gold", "silver", "crystal") or any(r.get("gen") == 2 for r in rows) else 8
+
+
+def splits(rows, run=None, game=None, ruleset=None, now=None):
+    """Badge splits for one game and mode: the game and mode of `run` (else of game/ruleset, else of the attempt
+    played last). run, when given, is put against the others (its own times never count in the comparisons).
+
+    {"game", "gameName", "ruleset", "rulesetName", "setup", "cap" (8, or 16 for Gold/Silver/Crystal), "attempts",
+     "timed" (attempts with at least one badge time),
+     "pbRun": {"id", "n", "status", "badges", "time"} or None (split_pb_run of the others),
+     "badges": [{"badge", "leader", "label", "arrived", "reached", "passRate" (finished runs: died or won, like
+        funnel), "best": {"seg", "n", "id"} (fastest segment) or None, "fastest": {"time", "n", "id"} (fastest to the
+        badge) or None, "median" (median segment) or None, "segRuns" (segments timed), "pb": {"time", "seg"} or None,
+        "sob" (sum of best segments up to here) or None, "medianCum" (sum of median segments) or None,
+        "cmp": {"pb", "best", "sob", "median"} (the time to the badge each comparison expects, or None),
+        "gap" (pb seg - best seg) or None}] for badges 1..cap,
+     "shown" (badges with any time, plus the next one, at most cap: what a table of your splits lists),
+     "sumOfBest": {"badge", "time"} (the deepest badge every segment up to has a best for) or None,
+     "possible": {"badge", "fastest", "sob", "save", "n"} (fastest to that badge against the sum of best) or None,
+     "biggestGap": {"badge", "label", "pb", "best", "n", "gap"} (the segment your PB run loses the most time in,
+        SPLIT_GAP_MIN or more) or None,
+     "run": {"id", "n", "status", "badges", "playtime", "splits": [{"badge", "time", "seg", "delta": {comparison:
+        seconds, minus is ahead}, "segDelta" (against the best segment), "gold" (beat every earlier segment),
+        "first" (no earlier time to beat)}], "current": {"badge", "seg" (time on it so far), "best", "cmp",
+        "over": {comparison: seconds past it, or None}} or None} or None,
+     "generated"}. None when there's nothing to go on (no attempts in that game and mode)."""
+    now = now or time.time()
+    if run:
+        key = pb_group(run)
+    else:
+        pool = [r for r in rows if (not game or r.get("game") == game)
+                and (not ruleset or ruleset in (pb_group(r)[1], base_ruleset(r.get("ruleset"))))]
+        anchor = max(pool, key=_last_active, default=None)
+        if not anchor:
+            return None
+        key = pb_group(anchor)
+    mine = [r for r in chrono(rows) if pb_group(r) == key]
+    if not mine:
+        return None
+    others = [r for r in mine if not run or r.get("id") != run.get("id")]
+    head = mine[-1]
+    g = key[0]
+    cap = _split_cap(mine, g)
+    leaders = LEADERS.get(g) or []
+    done = [r for r in mine if r.get("status") in ("Died", "Won")]
+    got = [cap if r["status"] == "Won" else min(r.get("badges") or 0, cap) for r in done]
+    pb = split_pb_run(others)
+    out_badges, sob, med_cum, deepest_sob = [], 0, 0, None
+    for k in range(1, cap + 1):
+        segs = [(segment_time(r, k), r) for r in others]
+        segs = [(s, r) for s, r in segs if s is not None]
+        tos = [(split_time(r, k), r) for r in others]
+        tos = [(t, r) for t, r in tos if t is not None]
+        best = min(segs, key=lambda x: (x[0], x[1].get("started") or 0, x[1].get("n") or 0), default=None)
+        fast = min(tos, key=lambda x: (x[0], x[1].get("started") or 0, x[1].get("n") or 0), default=None)
+        med = _median([s for s, _ in segs])
+        sob = sob + best[0] if sob is not None and best else None
+        med_cum = med_cum + med if med_cum is not None and med is not None else None
+        if sob is not None:
+            deepest_sob = (k, sob)
+        pb_t, pb_s = (split_time(pb, k), segment_time(pb, k)) if pb else (None, None)
+        leader = leaders[k - 1] if k <= len(leaders) else None
+        arrived, reached = sum(x >= k - 1 for x in got), sum(x >= k for x in got)
+        out_badges.append({
+            "badge": k, "leader": leader, "label": f"Badge {k}" + (f" ({leader})" if leader else ""),
+            "arrived": arrived, "reached": reached, "passRate": round(reached / arrived, 4) if arrived else None,
+            "best": {"seg": best[0], "n": best[1].get("n"), "id": best[1].get("id")} if best else None,
+            "fastest": {"time": fast[0], "n": fast[1].get("n"), "id": fast[1].get("id")} if fast else None,
+            "median": med, "segRuns": len(segs),
+            "pb": {"time": pb_t, "seg": pb_s} if pb_t is not None else None,
+            "sob": sob, "medianCum": med_cum,
+            "cmp": {"pb": pb_t, "best": fast[0] if fast else None, "sob": sob, "median": med_cum},
+            "gap": pb_s - best[0] if pb_s is not None and best else None})
+    timed_to = max([x["badge"] for x in out_badges if x["fastest"]] or [0])
+    # a run that's into new ground lists its own badges too
+    run_to = (run.get("badges") or 0) if run else 0
+    shown = min(cap, max(timed_to, run_to) + 1)
+    possible = None
+    if deepest_sob:
+        k, s = deepest_sob
+        f = out_badges[k - 1]["fastest"]
+        if f:
+            possible = {"badge": k, "fastest": f["time"], "sob": s, "save": f["time"] - s, "n": f["n"]}
+    gaps = [x for x in out_badges if x["gap"] is not None and x["gap"] >= SPLIT_GAP_MIN]
+    big = max(gaps, key=lambda x: (x["gap"], -x["badge"]), default=None)
+    out = {"game": g, "gameName": head.get("gameName"), "ruleset": key[1],
+           "rulesetName": head.get("rulesetName") if head.get("setup") else logdata_name(key[1]),
+           "setup": head.get("setup"), "cap": cap, "attempts": len(mine),
+           "timed": sum(1 for r in mine if any(split_time(r, k) is not None for k in range(1, cap + 1))),
+           "pbRun": {"id": pb.get("id"), "n": pb.get("n"), "status": pb.get("status"), "badges": pb.get("badges"),
+                     "time": split_time(pb, pb["badges"])} if pb else None,
+           "badges": out_badges, "shown": shown,
+           "sumOfBest": {"badge": deepest_sob[0], "time": deepest_sob[1]} if deepest_sob else None,
+           "possible": possible,
+           "biggestGap": {"badge": big["badge"], "label": big["label"], "pb": big["pb"]["seg"],
+                          "best": big["best"]["seg"], "n": big["best"]["n"], "gap": big["gap"]} if big else None,
+           "run": None, "generated": int(now)}
+    if run:
+        have = min(run.get("badges") or 0, cap)
+        rs = []
+        for k in range(1, have + 1):
+            t, s = split_time(run, k), segment_time(run, k)
+            if t is None:
+                continue
+            row = out_badges[k - 1]
+            bs = row["best"]["seg"] if row["best"] else None
+            rs.append({"badge": k, "time": t, "seg": s,
+                       "delta": {c: (t - row["cmp"][c]) if row["cmp"][c] is not None else None for c in SPLIT_COMPARE},
+                       "segDelta": s - bs if s is not None and bs is not None else None,
+                       "gold": bool(s is not None and bs is not None and s < bs),
+                       "first": bool(s is not None and bs is None)})
+        cur = None
+        pt = run.get("playtime")
+        base = 0 if have == 0 else split_time(run, have)
+        if run.get("status") == "Running" and have < cap and isinstance(pt, (int, float)) and base is not None \
+                and pt >= base:
+            row = out_badges[have]
+            cur = {"badge": have + 1, "seg": pt - base, "best": row["best"]["seg"] if row["best"] else None,
+                   "cmp": row["cmp"],
+                   "over": {c: (pt - row["cmp"][c]) if row["cmp"][c] is not None and pt > row["cmp"][c] else None
+                            for c in SPLIT_COMPARE}}
+        out["run"] = {"id": run.get("id"), "n": run.get("n"), "status": run.get("status"), "badges": have,
+                      "playtime": pt, "splits": rs, "current": cur}
+    return out
+
+
+def splits_card(rows, run=None, game=None, ruleset=None, now=None):
+    """The stream overlay's Splits card (?show=splits): splits() for the game and mode the overlay follows (run, from
+    pick_run) unless game (and ruleset) pin one, with the run put against them while it's going or for PB_RECENT
+    after it ends; otherwise the card shows your PB run's splits. None with no attempts."""
+    now = now or time.time()
+    if game and not (run and run.get("game") == game
+                     and (not ruleset or ruleset in (pb_group(run)[1], base_ruleset(run.get("ruleset"))))):
+        run = None
+    subject = run if run and (run.get("status") == "Running"
+                              or (run.get("ended") and now - run["ended"] <= PB_RECENT)) else None
+    if subject:
+        return splits(rows, subject, now=now)
+    if run and not game:
+        game, ruleset = pb_group(run)
+    return splits(rows, None, game=game, ruleset=ruleset, now=now)
+
+
+def splits_table(rows, now=None):
+    """splits() for every game and mode in rows that has a badge time, the most played first (the Stats tab)."""
+    keys = {}
+    for r in rows:
+        keys.setdefault(pb_group(r), []).append(r)
+    out = []
+    for (g, rs), items in sorted(keys.items(), key=lambda kv: -len(kv[1])):
+        if any(split_time(r, k) is not None for r in items for k in range(1, SPLIT_MAX + 1)):
+            s = splits(items, None, game=g, ruleset=rs, now=now)
+            if s:
+                out.append(s)
     return out
 
 

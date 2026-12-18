@@ -8,7 +8,9 @@ Import), holding an "Ironmon" scene with:
   - the Stream recap card (the overlay's ?show=stream: the latest stretch of play), hidden in the middle of the screen
     for an ending scene: tick it on when you wrap up;
   - the Personal bests card (?show=pb, with the tag and game the builder picked), hidden at the top left: tick it on
-    for a "my PBs" moment.
+    for a "my PBs" moment;
+  - the Splits card (?show=splits, compared with what the builder picked), hidden at the top left under it: tick it on
+    for a scene that races the clock.
 No obs-websocket: that needs OBS's own password, which the launcher never asks for. Nothing is sent anywhere.
 """
 import json
@@ -105,10 +107,22 @@ def pb_url(overlay_url, pb=""):
     return base + "?" + "&".join(keep + ["show=pb"] + ([picks] if picks else []))
 
 
-def collection(overlay_url, text_files, size=CARD, pb=""):
+SPLIT_VS = ("pb", "best", "sob", "median")   # what the Splits card compares with (?vs=; pb, the default, is left out)
+
+
+def splits_url(overlay_url, vs="pb"):
+    """The Splits card's address from the card's: the same background and size, show=splits and what it compares with
+    (an unknown comparison is the default, your PB run)."""
+    base, _, query = str(overlay_url).partition("?")
+    keep = [p for p in card_query(query).split("&") if p.startswith(("bg=", "scale="))]
+    vs = str(vs or "").strip().lower()
+    return base + "?" + "&".join(keep + ["show=splits"] + ([f"vs={vs}"] if vs in SPLIT_VS and vs != "pb" else []))
+
+
+def collection(overlay_url, text_files, size=CARD, pb="", vs="pb"):
     """The scene collection (a dict). overlay_url: the card's address; text_files: {name: path}; size: the card's.
     The Stream recap and Personal bests cards get the card's background and size, and the height of a card with every
-    line; pb: the PB card's picks (pb_query)."""
+    line; pb: the PB card's picks (pb_query); vs: what the Splits card compares with (splits_url)."""
     W, H = CANVAS
     game = _source("window_capture", "BizHawk (game + tracker)", {
         "window": ":".join([_esc("Pokemon - BizHawk"), "", _esc("EmuHawk.exe")]),
@@ -126,6 +140,9 @@ def collection(overlay_url, text_files, size=CARD, pb=""):
     pbs = _source("browser_source", "Ironmon personal bests", {
         "url": pb_url(overlay_url, pb), "width": rsize[0], "height": rsize[1], "fps": 30, "reroute_audio": False,
         "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
+    spl = _source("browser_source", "Ironmon splits", {
+        "url": splits_url(overlay_url, vs), "width": rsize[0], "height": rsize[1], "fps": 30, "reroute_audio": False,
+        "shutdown": False, "restart_when_active": False, "css": "html, body { background-color: rgba(0,0,0,0); }"})
     texts = []
     for name, path in text_files.items():
         texts.append(_source("text_gdiplus", f"Ironmon {name} (text)", {
@@ -136,25 +153,28 @@ def collection(overlay_url, text_files, size=CARD, pb=""):
         items.append(_item(t, 3 + i, 24, H - 80 - 64 * (len(texts) - 1 - i), 700, 60, visible=False))
     items.append(_item(recap, len(items) + 1, (W - rsize[0]) // 2, (H - rsize[1]) // 2, *rsize, visible=False))
     items.append(_item(pbs, len(items) + 1, 24, 24, *rsize, visible=False))
+    items.append(_item(spl, len(items) + 1, 24, 24, *rsize, visible=False))
     scene = _source("scene", "Ironmon", {"items": items, "id_counter": len(items) + 1, "custom_size": False})
     return {"name": "Ironmon", "current_scene": "Ironmon", "current_program_scene": "Ironmon",
-            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts + [recap, pbs], "groups": [],
+            "scene_order": [{"name": "Ironmon"}], "sources": [scene, game, card] + texts + [recap, pbs, spl], "groups": [],
             "transitions": [], "current_transition": "Fade", "transition_duration": 300, "quick_transitions": [],
             "saved_projectors": [], "preview_locked": False, "scaling_enabled": False, "scaling_level": 0,
             "scaling_off_x": 0.0, "scaling_off_y": 0.0, "modules": {}, "resolution": {"x": W, "y": H}}
 
 
-def write_scene(query=None, pb=None):
+def write_scene(query=None, pb=None, vs=None):
     """Writes the collection to data/stream and returns {path, folder}. query: the overlay options the Stats tab's
-    builder picked (card_query); None keeps the plain ?bg=transparent card. pb: the PB card's picks (pb_query)."""
+    builder picked (card_query); None keeps the plain ?bg=transparent card. pb: the PB card's picks (pb_query).
+    vs: what the Splits card compares with (splits_url)."""
     from . import stream
     st = stream.status()
     files = {k: st["files"][k] for k in ("attempt", "deaths", "best", "next", "cheer", "pace", "pb") if k in st["files"]}
     if query is None:
-        d = collection(st["urls"]["card"], files, pb=pb or "")
+        d = collection(st["urls"]["card"], files, pb=pb or "", vs=vs or "pb")
     else:
         q = card_query(query)
-        d = collection(st["urls"]["card"].split("?")[0] + ("?" + q if q else ""), files, card_size(q), pb=pb or "")
+        d = collection(st["urls"]["card"].split("?")[0] + ("?" + q if q else ""), files, card_size(q), pb=pb or "",
+                       vs=vs or "pb")
     os.makedirs(stream.FOLDER, exist_ok=True)
     for path in files.values():   # OBS shows an error for a missing file: make them now, stream mode fills them
         if not os.path.exists(path):
