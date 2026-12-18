@@ -49,7 +49,7 @@ def between(text, start, end):
 
 
 def node(js):
-    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
+    out = subprocess.run(["node", "-"], input=js, capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
     if out.returncode:
         raise AssertionError(out.stderr)
     return json.loads(out.stdout)

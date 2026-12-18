@@ -64,7 +64,9 @@ def line(text, start):
 
 
 def node(js):
-    out = subprocess.run([shutil.which("node"), "-e", js], capture_output=True, text=True, timeout=60,
+    # the script goes in on stdin: on Windows a command line stops at 32,767 characters, and a script with the stats
+    # in it passed that (Dec 18 desktop CI: "[WinError 206] The filename or extension is too long")
+    out = subprocess.run([shutil.which("node"), "-"], input=js, capture_output=True, text=True, timeout=60,
                          encoding="utf-8", errors="replace")
     if out.returncode:
         raise AssertionError(out.stderr[-2000:])
@@ -163,6 +165,13 @@ def live_js(now, vs, profile="emerald-kaizo"):
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
+class NodeHelper(unittest.TestCase):
+    def test_a_script_longer_than_any_command_line_runs(self):
+        pad = "x" * 200_000   # over Windows' 32,767 and Linux's 131,072 per argument
+        o = node(f"const pad = {json.dumps(pad)}; console.log(JSON.stringify({{n: pad.length}}))")
+        self.assertEqual(o, {"n": 200_000})
+
+
 class Page(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

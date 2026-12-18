@@ -42,7 +42,7 @@ class Address(unittest.TestCase):
     def run_js(self, calls, stored="{}"):
         js = (f"const localStorage = {{getItem: () => {json.dumps(stored)}}};\n" + builder_js()
               + f"\nconsole.log(JSON.stringify([{calls}]));")
-        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
+        out = subprocess.run(["node", "-"], input=js, capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
