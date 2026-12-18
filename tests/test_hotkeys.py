@@ -50,7 +50,7 @@ def keys_block():
 def node(js):
     if not shutil.which("node"):
         raise unittest.SkipTest("needs node")
-    out = subprocess.run(["node", "-e", js], capture_output=True, encoding="utf-8", errors="replace", timeout=30)
+    out = subprocess.run(["node", "-"], input=js, capture_output=True, encoding="utf-8", errors="replace", timeout=30)
     if out.returncode:
         raise AssertionError(out.stderr)
     return json.loads(out.stdout)
