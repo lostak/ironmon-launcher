@@ -99,7 +99,9 @@ def goal_done(goal, rows, d, now=None):
         return any((r.get("badges") or 0) >= target for r in mine)
     if kind == "beat":
         want = target.lower()
-        return any(want in (m or "").lower() for r in mine for m in (r.get("milestones") or []) + [r.get("furthest")])
+        # the log keeps a milestone as {"name", "group", "t"} (attempts.apply_event); a plain name is read too
+        names = lambda r: [m.get("name") if isinstance(m, dict) else m for m in (r.get("milestones") or [])]
+        return any(isinstance(n, str) and want in n.lower() for r in mine for n in names(r) + [r.get("furthest")])
     if kind == "attempts":
         return len(mine) >= target
     if kind == "minutes":
