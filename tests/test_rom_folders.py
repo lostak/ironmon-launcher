@@ -28,7 +28,7 @@ class RomFolders(unittest.TestCase):
         with open(rom, "wb") as f:
             f.write(b"rom")
         old = os.path.join(core.game_folder("emerald"), "PUT_EMERALD_ROM_HERE.txt")
-        with open(old, "w") as f:
+        with open(old, "w", encoding="utf-8") as f:
             f.write("Put your own dumped Pokemon Emerald (USA/English) ROM in this folder")
         core.ensure_rom_folders()
         self.assertEqual(len(catalog.GAMES), 11)
@@ -48,10 +48,10 @@ class RomFolders(unittest.TestCase):
     def test_the_players_own_readme_is_kept(self):
         folder = os.path.join(core.ROMS, "Ruby")
         os.makedirs(folder)
-        with open(os.path.join(folder, "README.txt"), "w") as f:
+        with open(os.path.join(folder, "README.txt"), "w", encoding="utf-8") as f:
             f.write("my notes")
         core.ensure_rom_folders()
-        with open(os.path.join(folder, "README.txt")) as f:
+        with open(os.path.join(folder, "README.txt"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "my notes")
 
     def test_readmes_name_each_games_patches(self):

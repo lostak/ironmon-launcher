@@ -1,4 +1,5 @@
-// The quality pass's layout checks in headless Chromium, at 1280 and 390 px, on a log with a very long furthest run:
+// The quality pass's layout checks in headless Chromium, at 1280 and 390 px, on a log with a very long furthest run,
+// and one row height in every list (pc-setup#44):
 //   node tests/layout_sweep.js <base url>
 // Prints a JSON list of problems ([] when clean). Run by test_quality_pass.py with IRONMON_AXE=1 or IRONMON_BROWSER=1.
 const { chromium } = require('playwright');
@@ -7,9 +8,27 @@ const TABS = ['play', 'log', 'stats', 'dex', 'mods', 'help'];
 const DIALOGS = { ctlDlg: 'openControls()', shareDlg: 'openShare(sel.game,sel.ruleset,sel.run)', cardDlg: 'openCard(logData.rows[0].id)',
   dayDlg: 'openDay()', bkDlg: 'openBackups()', chkDlg: 'openSetupCheck()' };
 const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
+// One row height per list (pc-setup#44): [tab or dialog, what, rows, must have rows]. The log the test makes has short
+// and very long text (furthest run, who ended it, notes, tags), so a row that grew with its text shows up here.
+const LISTS = [
+  ['log', 'attempt rows', '#tbl tbody tr:not(.grp)', true], ['log', 'game headings in the log', '#tbl tbody tr.grp', true],
+  ['log', 'what ended runs', '#log .bars>.bar', true],
+  ['stats', 'best runs', '#sBest .bar', true], ['stats', 'streaks', '#sStreaks .bar', true],
+  ['stats', 'starters', '#sStarters .strow', true], ['stats', 'personal bests', '#sRecords tr:not(.pbsplits):not(:first-child)', true],
+  ['stats', 'badge splits', '#sRecords tr.pbsplits', false], ['stats', 'every game and mode', '#sProfiles .bar', true],
+  ['stats', 'runs', '#sRuns .runrow', false], ['stats', 'friends board', '#sBoard .rectbl tr:not(:first-child)', false],
+  ['help', 'help pages', '#helpNav a.hn', true], ['help', 'on this page', '#helpToc a.hn', false],
+  ['help:search', 'help search results', '#helpNav a.hn', true],
+  ['vodDlg', 'VOD chapters', '#vodList li', true], ['bkDlg', 'backups', '.bklist li', false],
+];
+// a row's height: a table row's cells inside their borders (a collapsed border shared with the header isn't the row's)
+const rowHeights = sel => [...document.querySelectorAll(sel)].filter(r => r.getClientRects().length).map(r => {
+  if (getComputedStyle(r).display === 'table-row') return Math.max(...[...r.children].map(c => c.clientHeight));
+  return Math.round(r.getBoundingClientRect().height * 4) / 4;
+});
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--disable-background-networking', '--disable-component-update'] });   // hermetic (pc-setup#25)
   const found = [];
   try {
     for (const width of [1280, 390]) {
@@ -19,6 +38,11 @@ const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.
       // a missing optional module answers 404 (the sandbox has no modules/mods): only server errors count
       page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) found.push(`${width} ${where.v}: console ${m.text().slice(0, 200)}`); });
       page.on('response', r => { if (r.status() >= 500) found.push(`${width} ${where.v}: HTTP ${r.status()} ${r.url().slice(base.length - 1)}`); });
+      // hermetic (pc-setup#25): the page talks to the launcher only; anything else is a finding and never leaves the PC
+      await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => {
+        found.push(`${width} ${where.v}: tried the internet: ${r.request().url().slice(0, 160)}`);
+        return r.abort();
+      });
       await page.goto(base);
       await page.waitForTimeout(1500);
       await page.evaluate(closeAll);
@@ -82,6 +106,23 @@ const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.
         if (r.closed) { found.push(`${width} ${where.v}: did not open`); continue; }
         if (r.out.length) found.push(`${width} ${where.v}: past the dialog's edge: ${r.out.join(', ')}`);
         if (r.two.length) found.push(`${width} ${where.v}: button label on two lines: ${r.two.join(', ')}`);
+      }
+      // every row of a list as tall as the others
+      for (const [where, what, sel, need] of LISTS) {
+        await page.evaluate(closeAll);
+        const [t, mode] = where.split(':');
+        if (DIALOGS[t] || /Dlg$/.test(t)) {
+          await page.evaluate(() => tab('log'));
+          await page.waitForTimeout(400);
+          await page.evaluate(`(async()=>{await ${DIALOGS[t] || ({ vodDlg: 'openVod()', bkDlg: 'openBackups()' })[t]}})()`).catch(() => {});
+        } else {
+          await page.evaluate(t => tab(t), t);
+          await page.evaluate(mode => { const h = $('helpSearch'); if (h) { h.value = mode === 'search' ? 'the' : ''; h.dispatchEvent(new Event('input')); } }, mode);
+        }
+        await page.waitForTimeout(t === 'stats' ? 1500 : 700);
+        const hs = await page.evaluate(`(${rowHeights})(${JSON.stringify(sel)})`);
+        if (hs.length < 2) { if (need) found.push(`${width} ${what}: only ${hs.length} row(s) to compare (${sel})`); continue; }
+        if (Math.max(...hs) - Math.min(...hs) > 0.5) found.push(`${width} ${what}: rows of different heights ${JSON.stringify([...new Set(hs)])} (${sel})`);
       }
       await page.close();
     }

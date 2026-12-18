@@ -117,7 +117,7 @@ def busy():
     """Why not to start a check now (another BizHawk is running: the launcher may adopt ours as the game), or None."""
     try:
         out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq EmuHawk.exe", "/FO", "CSV", "/NH"],
-                             capture_output=True, text=True, timeout=20).stdout
+                             capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace").stdout
     except (OSError, subprocess.SubprocessError):
         return None
     if "EmuHawk.exe" in out:

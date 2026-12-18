@@ -220,7 +220,7 @@ class GoesBackByItself(Base):
 
     def test_restore_never_writes_outside_the_app(self):
         res = self.install()
-        with open(os.path.join(res["backup"], "files.json"), "w") as f:
+        with open(os.path.join(res["backup"], "files.json"), "w", encoding="utf-8") as f:
             json.dump(["Launcher/data/attempts.json", "../evil.txt", "Launcher/app/core.py"], f)
         bootguard.restore(res["backup"], self.root)
         self.assertEqual(read(self.root, "Launcher/data/attempts.json"), "MY LOG")
@@ -244,7 +244,7 @@ class RealStart(Base):
         bootguard.write_state({"trial": {"version": NEW, "from": OLD, "backup": res["backup"], "starts": 0}},
                               self.state)
         p = subprocess.run([sys.executable, os.path.join(self.root, "Launcher", "ironmon_launcher.pyw")],
-                           capture_output=True, text=True, timeout=60, cwd=self.root)
+                           capture_output=True, text=True, timeout=60, cwd=self.root, encoding="utf-8", errors="replace")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn(f"didn't start on this PC, so it went back to {OLD}", p.stdout)
         for _ in range(100):   # the old version is started again in its own process

@@ -6,6 +6,8 @@ Options:
   -v           list every test
   <pattern>    only test files matching it, e.g.  run_tests.py server
 
+The run is hermetic (tests/hermetic.py): nothing may reach the internet, and the output survives a cp1252 console.
+
 Exit code 0 means everything passed or failed as expected. A known issue (REVIEW.md item) that now
 passes counts as a failure: the fix landed, so delete its @known_issue marker.
 """
@@ -29,6 +31,9 @@ def main(argv):
     if not show_warnings:
         warnings.simplefilter("ignore")
     sys.path.insert(0, HERE)
+    import hermetic
+    hermetic.safe_console()
+    hermetic.offline()
     import sandbox
 
     suite = unittest.defaultTestLoader.discover(HERE, pattern=f"test_*{pattern}*.py" if pattern else "test_*.py", top_level_dir=HERE)
@@ -63,11 +68,12 @@ def run_stats_module(pattern, verbose):
     folder = os.path.join(os.path.dirname(HERE), "modules", "stats")
     if not os.path.isdir(os.path.join(folder, "tests")):
         return True
-    cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", f"test_*{pattern}*.py" if pattern else "test_*.py"]
+    # through hermetic.py: offline and with a safe console, like the launcher's tests
+    cmd = [sys.executable, os.path.join(HERE, "hermetic.py"), "-m", "unittest", "discover", "-s", "tests", "-p", f"test_*{pattern}*.py" if pattern else "test_*.py"]
     if verbose:
         cmd.append("-v")
     print("\nStats module (modules/stats/tests):")
-    done = subprocess.run(cmd, cwd=folder, capture_output=True, text=True)
+    done = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = (done.stdout + done.stderr).strip()
     if done.returncode == 5:  # "no tests ran": the pattern picked only launcher test files
         print("  none match")

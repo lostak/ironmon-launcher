@@ -32,7 +32,7 @@ class Updater(unittest.TestCase):
                                                          "components": {"bizhawk": "2.10"}})}.items():
             p = os.path.join(self.root, *rel.split("/"))
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            with open(p, "w") as f:
+            with open(p, "w", encoding="utf-8") as f:
                 f.write(data)
         self.state = os.path.join(self.root, "update.json")
         for p in (mock.patch.object(updater, "INFO", os.path.join(self.root, "BUILD_INFO.json")),
@@ -48,7 +48,7 @@ class Updater(unittest.TestCase):
         raise updater.UpdateError("offline (test)")
 
     def read(self, rel):
-        with open(os.path.join(self.root, *rel.split("/"))) as f:
+        with open(os.path.join(self.root, *rel.split("/")), encoding="utf-8") as f:
             return f.read()
 
     def release_zip(self):
@@ -74,7 +74,7 @@ class Updater(unittest.TestCase):
         self.assertEqual(self.read("Launcher/data/attempts.json"), "MY LOG")
         self.assertEqual(self.read("ROM/Emerald/Emerald.gba"), "ROM")
         self.assertEqual(self.read("BizHawk/config.ini"), "cfg")
-        with open(self.state, "w") as f:
+        with open(self.state, "w", encoding="utf-8") as f:
             json.dump({"rollback": {"from": "2026.12.4.1", "to": "2026.12.3.1", "backup": res["backup"]}}, f)
         updater.rollback(root=self.root)
         self.assertEqual(self.read("Launcher/app/core.py"), "old core")
@@ -103,7 +103,7 @@ class Updater(unittest.TestCase):
             out = args[args.index("--dir") + 1]
             pattern = args[args.index("--pattern") + 1]
             if pattern == "release.json":
-                with open(os.path.join(out, "release.json"), "w") as f:
+                with open(os.path.join(out, "release.json"), "w", encoding="utf-8") as f:
                     json.dump(manifest, f)
             else:
                 shutil.copy(z, os.path.join(out, pattern))
@@ -125,7 +125,7 @@ class Updater(unittest.TestCase):
         self.assertTrue(updater.status()["rollback"])
 
     def test_components_change_needs_the_full_zip(self):
-        with open(self.state, "w") as f:
+        with open(self.state, "w", encoding="utf-8") as f:
             json.dump({"latest": {"version": "2026.12.5.1", "components": {"bizhawk": "2.11"}}}, f)
         st = updater.status()
         self.assertTrue(st["available"] and st["needsFull"])

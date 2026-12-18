@@ -12,7 +12,7 @@ game, rs = (sys.argv[1:3] if len(sys.argv) > 2 else ("emerald", "standard"))
 
 def speed():
     try:
-        return open(SPEED).read().strip()
+        return open(SPEED, encoding="utf-8").read().strip()
     except OSError:
         return None
 

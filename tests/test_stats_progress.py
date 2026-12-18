@@ -77,7 +77,7 @@ const b=progScale({runs,cap:8},"badges"),l=progScale({runs,cap:8},"level"),few=p
 const g2=progScale({runs:[{status:"Died",badges:11,level:40}],cap:16},"badges");
 console.log(JSON.stringify({b:[b.top,b.val(runs[2]),b.val(runs[1]),b.ticks.map(t=>t[1])],l:[l.top,l.val(runs[2]),l.ticks.map(t=>t[1])],
   few:[few.top,few.ticks.map(t=>t[1])],g2:[g2.top,g2.ticks.map(t=>t[1])]}));"""
-        out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, check=True).stdout)
+        out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, check=True, encoding="utf-8", errors="replace").stdout)
         self.assertEqual(out["b"], [9, 9, 2, ["0", "2", "4", "6", "8", "Won"]])  # a win is drawn on a row of its own
         self.assertEqual(out["l"], [60, 52, ["Lv 0", "Lv 10", "Lv 20", "Lv 30", "Lv 40", "Lv 50", "Lv 60"]])
         self.assertEqual(out["few"], [3, ["0", "1", "2", "3"]])               # one badge past the most earned

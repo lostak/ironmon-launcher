@@ -63,7 +63,7 @@ class LostDeaths(unittest.TestCase):
             db["attempts"][k].pop("continuedAt", None)
         db["attempts"]["emerald-kaizo#3"] = dict(db["attempts"]["emerald-kaizo#3"], status="Reset", edits={"status": "Reset"})
         path = os.path.join(core.DATA, "events", "lost.jsonl")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(json.dumps(e) for e in evs + [ev(3, 900, "game_over", playtime=5, **DIED),
                                                               ev(3, 901, "continued", playtime=5)]) + "\n")
         self.addCleanup(os.remove, path)

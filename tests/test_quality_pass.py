@@ -61,7 +61,7 @@ def between(text, start, end):
 def node(js):
     if not shutil.which("node"):
         raise unittest.SkipTest("needs node")
-    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
     if out.returncode:
         raise AssertionError(out.stderr)
     return json.loads(out.stdout)
@@ -115,15 +115,19 @@ class BestRunTile(unittest.TestCase):
 
 
 class StatsRows(unittest.TestCase):
-    def test_a_long_furthest_run_wraps_on_the_right(self):
+    def test_a_long_furthest_run_is_cut_in_its_row(self):
+        # 2026-12-18 (pc-setup#44, "consistent height between rows - across everything"): it used to wrap on the right,
+        # which made that row taller than the others; now it gets at most half the row, on one line, cut with "…",
+        # and the whole text shows on hover
         h = page()
         line = between(h, "function runLine(b){", "\nfunction renderStats")
         self.assertIn('class="bar bestrow"', line)
-        self.assertIn('class="v far"', line)
+        self.assertIn('class="v far" title="${esc(where)}"', line)
+        self.assertIn('<span title="${esc(`${b.gameName}', line)
         self.assertNotIn("max-content", line)
         self.assertIn(".bar.bestrow{grid-template-columns:minmax(0,1fr) fit-content(50%)", h)
         self.assertIn(".strow{grid-template-columns:max-content minmax(0,1fr) fit-content(45%)", h)
-        self.assertIn(".bar .v.far,.strow .v{width:auto;white-space:normal;overflow-wrap:anywhere}", h)
+        self.assertIn(".bar .v.far,.strow .v{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}", h)
 
 
 class ChartsTitledOnce(unittest.TestCase):
@@ -300,6 +304,16 @@ class LayoutSweep(unittest.TestCase):
                      ended=t + 1500, playtime=1200 + 900 * b, furthest=gyms[b - 1] if b else None,
                      milestones=[{"name": m, "group": "Gym", "t": t + 60 * k} for k, m in enumerate(gyms[:b])],
                      killerTrainer="Leader Norman", cause="Crit")
+            if i % 3 == 0:   # short and very long text side by side: every row the same height anyway (pc-setup#44)
+                r.update(notes=LONG + " " + LONG, tags=["seed of the week", "practice", "race"], location=LONG,
+                         killerTrainer=LONG, killerMon="Exploud", cause="Status (sleep, para, burn, poison)")
+            elif i % 3 == 1:
+                r.update(notes="short", tags=["race"])
+            db["attempts"][r["id"]] = r
+        for i in range(1, 3):   # a second game: two of each heading, Personal bests row and game-and-mode row
+            r = A._new("firered-standard", i, now - 7200 * i)
+            r.update(status="Died", starter="Charmander", badges=1, level=14, ended=now - 7200 * i + 900, playtime=900,
+                     furthest="Leader Brock", killerTrainer="Leader Brock")
             db["attempts"][r["id"]] = r
         r = A._new("emerald-kaizo", 13, now - 3600)
         r.update(status="Died", starter="Mudkip", badges=8, level=58, ended=now - 600, playtime=5400, furthest=LONG,
@@ -308,7 +322,7 @@ class LayoutSweep(unittest.TestCase):
         A.save(db)
         port = box.start_server()
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "layout_sweep.js")
-        out = subprocess.run([node_bin, script, f"http://127.0.0.1:{port}/"], capture_output=True, text=True, timeout=600)
+        out = subprocess.run([node_bin, script, f"http://127.0.0.1:{port}/"], capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace")
         if out.returncode == 2 and "Cannot find module 'playwright'" in out.stderr:
             self.skipTest("needs playwright for node")
         self.assertEqual(out.returncode, 0, out.stderr[-1500:])

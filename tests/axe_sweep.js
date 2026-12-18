@@ -19,12 +19,17 @@ const DIALOGS = {
 const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--disable-background-networking', '--disable-component-update'] });   // hermetic (pc-setup#25)
   const found = [];
   try {
     for (const pal of PALS) for (const width of [1280, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.on('pageerror', e => found.push({ pal, width, where: 'page', id: 'script-error', help: String(e).slice(0, 300) }));
+      // hermetic (pc-setup#25): the page talks to the launcher only; anything else is a finding and never leaves the PC
+      await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => {
+        found.push({ pal, width, where: 'page', id: 'went-online', help: r.request().url().slice(0, 160) });
+        return r.abort();
+      });
       await page.goto(base);
       await page.waitForTimeout(3000);   // "New since you last played" may open by itself after 2.5 s
       await page.evaluate(v => { for (const [k, x] of Object.entries(v)) document.documentElement.style.setProperty(k, x); }, THEMES[pal]);

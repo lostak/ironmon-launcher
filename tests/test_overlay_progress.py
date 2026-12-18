@@ -54,7 +54,7 @@ class Strip(unittest.TestCase):
               f"const PROG_OPT = {json.dumps(opt)}, SHOW_PROG = !['0','off','no','false'].includes(PROG_OPT);\n"
               + block(html, "function progScale(p, by, live) {") + block(html, "function progHtml(p, r, isBest, caption) {")
               + f"const P = {json.dumps(P)};\nconsole.log(JSON.stringify([{calls}]));")
-        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 

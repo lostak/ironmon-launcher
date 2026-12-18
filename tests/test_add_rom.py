@@ -251,7 +251,7 @@ class AddRomPage(unittest.TestCase):
             with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as t:
                 t.write(js)
             self.addCleanup(os.remove, t.name)
-            r = subprocess.run([node, "--check", t.name], capture_output=True, text=True)
+            r = subprocess.run([node, "--check", t.name], capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, f"script {i + 1}: {r.stderr[-600:]}")
 
 

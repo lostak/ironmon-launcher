@@ -804,9 +804,16 @@ class Host:
             # the docked page (Edge, a child of this window) can hold the foreground itself: that's ours too
             ours = fg in (self.game, self.top) or (fg and (fg == self.page or w.user32.GetAncestor(fg, 2) == self.top))
             if ours:
-                f11 = (w.user32.GetAsyncKeyState(full_vk) & 1 if full_vk else 0) or self.pad_pressed(full_pad)
+                full_key = w.user32.GetAsyncKeyState(full_vk) & 1 if full_vk else 0
+                rules_key = w.user32.GetAsyncKeyState(rules_vk) & 1 if rules_vk else 0
+                # a text box on the page has the keyboard: a key that types there isn't a shortcut (pc-setup#44)
+                if fg not in (self.game, self.top) and server.typing():
+                    from . import bindings
+                    full_key = 0 if bindings.types_text(full_vk) else full_key
+                    rules_key = 0 if bindings.types_text(rules_vk) else rules_key
+                f11 = full_key or self.pad_pressed(full_pad)
                 esc = w.user32.GetAsyncKeyState(0x1B) & 1
-                grave = (w.user32.GetAsyncKeyState(rules_vk) & 1 if rules_vk else 0) or self.pad_pressed(rules_pad)
+                grave = rules_key or self.pad_pressed(rules_pad)
                 digits = [w.user32.GetAsyncKeyState(0x31 + i) & 1 for i in range(len(TABS))]  # 1..8, pressed since last poll
                 if server.capturing():  # the Controls panel is reading a key: it's for the binding, not for us
                     f11 = grave = esc = 0
@@ -1463,6 +1470,9 @@ class Host:
             count.configure(text=f"{len(shown)} of {len(rules)} rules" + ("   (type to search, Esc closes)" if not words else ""))
         q.trace_add("write", fill)
         fill()
+        from . import textmenu   # right-click Cut/Copy/Paste/Select all and the editing keys (pc-setup#44)
+        textmenu.attach(ent)
+        textmenu.attach(txt)
         for wdg in (d, ent):
             wdg.bind("<Escape>", lambda e: self.close_rules())
             wdg.bind("<grave>", lambda e: (self.close_rules(), "break")[1])

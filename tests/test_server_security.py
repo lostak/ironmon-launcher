@@ -128,7 +128,7 @@ class ServerSecurity(unittest.TestCase):
         os.makedirs(sibling, exist_ok=True)
         self.addCleanup(shutil.rmtree, sibling, True)
         target = os.path.join(sibling, "evil.bat")
-        with open(target, "w") as f:
+        with open(target, "w", encoding="utf-8") as f:
             f.write("@echo off\n")
         status, _ = self.request("POST", "/api/open", {"path": target})
         self.assertEqual(self.opened, [], "a file outside the Ironmon folder was opened")

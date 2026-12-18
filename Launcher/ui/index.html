@@ -753,6 +753,10 @@ td{overflow-wrap:anywhere}
 #tbl td:last-child{width:1%}#tbl td:last-child .rowbtn{display:block;width:100%;margin:0 0 4px}  /* "Emerald Custom · Random everything" wraps, not widens */
 #tbl td:nth-child(11){min-width:120px}
 #tbl .aw .d2{display:none}   /* the start time kept whole, from 960 px (below); the cards show the plain text */
+/* one height for every attempt row (pc-setup#44): two lines a cell at most, the rest cut with "…" (the whole text on
+   hover); the tags flow inline so they count as a line. Every row is as tall as its Recap / Edit buttons. */
+#tbl .clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-height:calc(2lh + 12px)}
+#tbl .clip .tgs{display:inline}#tbl .clip .tbtn{display:inline-block;margin:0 4px 0 0;vertical-align:baseline}
 /* Attempt table from 960 px: names break only between words and the start time stays whole. td{overflow-wrap:anywhere}
    let a squeezed column break "Wingul / l" or "Zigzagoo / n" and the time "Dec 7, 6:46 / AM"; break-word counts whole
    words as the column's narrowest width, so the table makes room for them. */
@@ -777,7 +781,7 @@ td{overflow-wrap:anywhere}
 /* a furthest run on the right of a Stats row (Best runs, Starters) takes at most about half the row and wraps there: a
    long name ("Elite Four Champion Wallace's ...") used to push the row's left side into one word a line */
 .bar.bestrow{grid-template-columns:minmax(0,1fr) fit-content(50%);align-items:baseline}
-.bar .v.far,.strow .v{width:auto;white-space:normal;overflow-wrap:anywhere}
+.bar .v.far,.strow .v{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strow .sn{grid-area:sn}.strow .sc{grid-area:sc;color:var(--mute);font-size:12px}.strow .v{grid-area:v;width:auto}.strow .star{color:var(--gold)}
 #sStarters{container-type:inline-size}   /* a narrow panel (a phone, or two panels side by side at 800 px): counts under the name */
 @container (max-width:520px){.strow{grid-template-columns:minmax(0,1fr) fit-content(55%);grid-template-areas:"sn v" "sc sc";row-gap:0}}
@@ -821,7 +825,9 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   #tbl .atbl tbody{display:grid;gap:8px}
   #tbl .atbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.5fr) minmax(0,.6fr) minmax(0,.7fr) 104px;
     gap:8px 14px;grid-template-areas:"an as al ab at ax" "ar af af ae ae ax" "aw ao ao ao ao ax";
-    background:var(--panel);border:2px solid var(--line);padding:10px 12px}
+    background:var(--panel);border:2px solid var(--line);padding:10px 12px;
+    --lab:15px;grid-template-rows:calc(var(--lab) + 1lh) calc(var(--lab) + 2lh) calc(var(--lab) + 2lh)}   /* one card height (pc-setup#44) */
+  #tbl .atbl tr:not(.grp) td{overflow:hidden}
   #tbl .atbl tr.best{border-color:var(--gold)}
   #tbl .atbl tr.grp{display:block;background:none;border:0;padding:10px 0 0}
   #tbl .atbl tr.grp td{display:block;padding:8px 10px;border:0}
@@ -843,7 +849,8 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
 }
 @media(max-width:720px){
   #tbl .atbl tr{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px 10px;
-    grid-template-areas:"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax"}
+    grid-template-areas:"an ar aw aw" "as al ab at" "af af ae ae" "ao ao ao ao" "ax ax ax ax";
+    grid-template-rows:1lh calc(var(--lab) + 1lh) calc(var(--lab) + 2lh) calc(var(--lab) + 2lh) auto}
   #tbl .atbl .aw{justify-self:end}
   #tbl .atbl .ax{flex-direction:row;justify-content:flex-end}
   #tbl .atbl .ax .rowbtn{display:inline-block;width:auto;padding:6px 16px}
@@ -851,13 +858,15 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   .boardrow #bName{width:auto}.boardrow #bCode{grid-column:1/-1;min-width:0}.boardrow #bAdd{grid-column:2}
   #sRecords .pbtbl,#sRecords .pbtbl tbody{display:block}
   #sRecords .pbtbl tr:first-child{display:none}
-  #sRecords .pbtbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
-  #sRecords .pbtbl tr:last-child{border-bottom:0}
-  #sRecords .pbtbl tr:has(+ tr.pbsplits){border-bottom:0;padding-bottom:4px}#sRecords .pbtbl tr.pbsplits{padding-top:0}
+  #sRecords .pbtbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0 6px;border-bottom:1px dashed var(--line)}
+  #sRecords .pbtbl tr:last-child{border-bottom-color:transparent}
+  #sRecords .pbtbl tr:has(+ tr.pbsplits){border-bottom-color:transparent}#sRecords .pbtbl tr.pbsplits{padding:0 0 10px}   /* one card height, splits or not */
   #sRecords .pbtbl tr.pbsplits td{padding:0}
   #sRecords .pbtbl td{display:block;padding:0;border:0}
   #sRecords .pbtbl td:nth-child(-n+2){grid-column:1/-1}
   #sRecords .pbtbl td[data-l]::before{content:attr(data-l);display:block;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  #sRecords .pbtbl tr:not(.pbsplits) td{height:auto}#sRecords .pbtbl tr:not(.pbsplits) td[data-l]{height:calc(15px + 2lh);overflow:hidden}   /* one card height */
+  #sRecords .pbtbl tr.pbsplits td{height:calc(14px + 2 * 26px)}
   .charts{grid-template-columns:minmax(0,1fr)}
   #log .bars>.bar{grid-template-columns:minmax(0,10em) minmax(0,1fr) 2em}   /* every bar starts at the same place */
   .newsin li{grid-template-columns:minmax(0,1fr)}.newsin li button{grid-column:1;grid-row:3;justify-self:start;margin-top:6px}
@@ -868,6 +877,20 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
   #kpis .kpi:nth-child(3){grid-column:1/-1;order:-1}
   #kpis .kpi:last-child{grid-column:1/-1}
 }
+/* One row height per list (pc-setup#44, the owner, 2026-12-18: "lets keep consistent height between rows - across
+   everything"). Every row of a list is as tall as the others: a long name or note is cut with "…" inside its row (the
+   whole text on hover) instead of making that row taller. Checked in tests/layout_sweep.js with short and very long
+   text at 1280 and 390 px. Cards and instructions (Play's cards, the Setup check's fixes, achievements) aren't rows. */
+#sBest .bar>span,#sStreaks .bar>span:first-child,#log .bars>.bar>span:first-child,#sRuns .runrow>span:first-child,
+#sStarters .strow>*,#sProfiles .bar>span:first-child,.vod .vodlist li span,.bklist .t b,.bklist .d,a.hn,a.hn b,a.hn small{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.hn b,a.hn small{display:block}
+#sRecords table{table-layout:fixed}#sRecords th:first-child{width:14%}#sRecords th:nth-child(2){width:30%}
+#sRecords tr:not(.pbsplits) td{height:calc(2lh + 8px);vertical-align:top}
+#sRecords .pbv,#sRecords .was{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sRecords tr:not(.pbsplits) td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sRecords tr.pbsplits td{height:calc(14px + 2 * 26px);vertical-align:top}#sRecords .spl{max-height:52px;overflow-y:auto}
+#sBoard .rectbl{table-layout:fixed}#sBoard .rectbl td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1107,7 +1130,7 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
     <div id="shareOut"></div>
     <h4>Play a friend's seed</h4>
     <div class="note">Paste their code, or pick the .ironseed file they sent. You get a new run of your own; your other runs stay as they are.</div>
-    <div class="sharerow"><input id="shareCode" placeholder="IRON1-…" aria-label="Seed code"><label class="filebtn">Pick a file…<input type="file" id="shareFile" accept=".ironseed" hidden></label></div>
+    <div class="sharerow"><input id="shareCode" placeholder="IRON1-…" aria-label="Seed code" data-enter="shareImport"><label class="filebtn">Pick a file…<input type="file" id="shareFile" accept=".ironseed" hidden></label></div>
     <div id="sharePreview" role="status"></div>
     <div class="acts"><button type="button" id="shareClose">Close</button><button type="button" class="pri" id="shareImport" disabled>Make the run</button></div>
   </div>
@@ -2019,7 +2042,7 @@ function renderVod(){
   $("vodFrom").textContent=!s?"":d.liveFrom==="stream"?"Going by when stream mode came on. Change it if you went live at another time.":
     d.liveFrom==="first"?"Going by your first attempt's start. Set when you went live so the times match your VOD.":"Going by the time you set.";
   // no stream at all is an empty state, not an error: one calm line in the list, nothing in red under it
-  $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span>${esc(c.text)}</span></li>`).join("")
+  $("vodList").innerHTML=d.chapters.map(c=>`<li><code>${esc(c.stamp)}</code><span title="${esc(c.text)}">${esc(c.text)}</span></li>`).join("")
     ||`<li><span class="note">${s?"No chapters for this stream.":"No attempts yet. Once you've played a stream, its chapters show here."}</span></li>`;
   $("vodNotes").innerHTML=!s?"":[d.ok?`${d.count} chapters. Paste them in the video's description and YouTube makes them chapters.`:"",
     ...d.notes.map(n=>`<span class="${d.ok?"":"warn"}">${esc(n)}</span>`)].filter(Boolean).map(x=>`<div>${x}</div>`).join("");
@@ -2605,11 +2628,11 @@ function renderLog(){
   const rows=[...d.rows].sort((a,b)=>a.gameName.localeCompare(b.gameName)||a.rulesetName.localeCompare(b.rulesetName)||logGroup(a).localeCompare(logGroup(b))||LOG_SORTS[logSort](a,b));
   const groupHead=(r,i)=>i===0||logGroup(rows[i-1])!==logGroup(r)?`<tr class="grp"><td colspan="12">${esc(r.gameName)} ${esc(r.rulesetName)} <span class="note">${(n=>n+(n===1?" attempt":" attempts"))(rows.filter(x=>logGroup(x)===logGroup(r)).length)}</span></td></tr>`:"";
   $("tbl").innerHTML=d.rows.length?`<table class="atbl"><thead><tr><th>#</th><th>Game</th><th>Started</th><th>Result</th><th>Starter</th><th>Lv</th><th>Badges</th><th>Furthest</th><th>Ended by</th><th>Time</th><th>Notes</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${rows.map((r,i)=>groupHead(r,i)+`<tr class="${r.id===s.best?"best":""}">
-    <td class="num an">${r.n}</td><td class="ag">${esc(r.gameName)} ${esc(r.rulesetName)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
+    <td class="num an">${r.n}</td><td class="ag">${clip(`${esc(r.gameName)} ${esc(r.rulesetName)}`,`${r.gameName} ${r.rulesetName}`)}</td><td class="num aw">${r.started?`<span class="d1">${fmtDate(r.started)}</span><span class="d2">${dateTime(r.started)}</span>`:""}</td>
     <td class="ar"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td class="as" data-l="Starter">${starterCell(r.starter)}</td><td class="num al" data-l="Lv">${esc(r.level||"")}</td><td class="num ab" data-l="Badges">${esc(r.badges||0)}</td>
-    <td class="af" data-l="Furthest">${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}</td>
-    <td class="ae" data-l="Ended by">${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}</td>
-    <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes||(r.tags||[]).length?"Notes":""}">${tagCell(r.tags)}${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}</td>
+    <td class="af" data-l="Furthest">${clip(`${esc(r.furthest||"")}${r.location?`<br><small class="note">${esc(r.location)}</small>`:""}`,[r.furthest,r.location].filter(Boolean).join(" · "))}</td>
+    <td class="ae" data-l="Ended by">${clip(`${r.cause?`<span class="pill" title="${esc(r.cause)}">${esc(r.cause)}</span><br>`:""}${esc([r.killerTrainer,r.killerMon].filter(Boolean).join(": "))}`,[r.cause,[r.killerTrainer,r.killerMon].filter(Boolean).join(": ")].filter(Boolean).join(" · "))}</td>
+    <td class="num at" data-l="Time">${fmtTime(r.playtime)}</td><td class="ao" data-l="${r.notes||(r.tags||[]).length?"Notes":""}">${clip(`${tagCell(r.tags)}${r.notes?`<span class="nt">${esc(r.notes)}</span>`:""}${r.seed?`<br><small class="note seed">Seed ${esc(r.seed)}</small>`:""}`,[r.notes,r.seed&&"Seed "+r.seed].filter(Boolean).join("\n"))}</td>
     <td class="ax" style="white-space:nowrap"><button class="rowbtn" data-recap="${esc(r.id)}">Recap</button><button class="rowbtn" data-e="${esc(r.id)}">${r.status==="Died"&&!r.cause?"Add cause":"Edit"}</button></td></tr>`).join("")}</tbody></table>`
     :logNarrowed()?`<div class="panel empty">No attempts match${logS.q.trim()?` <b>${esc(logS.q.trim())}</b>`:""}${logS.status?` with the result <b>${esc(logS.status==="Running"?"Playing":logS.status)}</b>`:""}${logS.starter?` that started with <b>${esc(logS.starter)}</b>`:""}${logS.tag?` tagged <b>${esc(logS.tag)}</b>`:""}${logS.ended?` ended by <b>${esc(logS.ended)}</b>`:""}. <button type="button" data-st-clear="all">Clear search</button></div>`
     :`<div class="panel empty">No attempts yet. Start one from the Play tab and it's logged automatically: starter, level, badges, who killed you and where.</div>`;
@@ -2632,6 +2655,9 @@ function renderLogTags(d){
     +(more>0||logTagsAll&&list.length>LOG_TAGS?`<button type="button" class="chip ghost" data-tagmore="1" aria-expanded="${logTagsAll}">${logTagsAll?"Fewer":`+ ${more} more`}</button>`:"");
   el.hidden=false;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}
 }
+// One row height for every attempt (pc-setup#44, "consistent height between rows - across everything"): a cell's text
+// takes at most two lines and the rest is cut with "…"; hovering it shows the whole text.
+function clip(html,title){return`<div class="clip"${title?` title="${esc(title)}"`:""}>${html}</div>`}
 function tagCell(tags){if(!tags||!tags.length)return"";
   return `<span class="tgs">${tags.map(t=>{const on=sameName(logS.tag,t);
     return `<button type="button" class="tbtn${on?" on":""}" data-tag="${esc(t)}" aria-pressed="${on}" title="${on?"Show every attempt again":`Show only the attempts tagged ${esc(t)}`}">${esc(t)}</button>`}).join("")}</span>`}
@@ -2746,7 +2772,7 @@ async function loadStats(){
   renderOverlay(await api("/api/overlay"));
 }
 function runLine(b){if(!b)return"";const where=b.status==="Won"?"Won!":(b.furthest||(b.badges?b.badges+" badge"+(b.badges>1?"s":""):"Early game"));
-  return `<div class="bar bestrow"><span><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b> · ${esc(b.lead||b.starter||"?")}${b.level?" Lv "+b.level:""}</span><span class="v far" title="${esc(where)}">${esc(where)}</span></div>`}
+  return `<div class="bar bestrow"><span title="${esc(`${b.gameName} ${b.rulesetName} #${b.n} · ${b.lead||b.starter||"?"}${b.level?" Lv "+b.level:""}`)}"><b>${esc(b.gameName)} ${esc(b.rulesetName)} #${b.n}</b> · ${esc(b.lead||b.starter||"?")}${b.level?" Lv "+b.level:""}</span><span class="v far" title="${esc(where)}">${esc(where)}</span></div>`}
 function renderStats(d){
   const o=d.overall||{}, t=o.time||{};
   const chips=[`<button class="chip ${!statsF.profile?"on":""}" data-p="">All games</button>`].concat((d.options||[]).map(x=>`<button class="chip ${statsF.profile===x.profile?"on":""}" data-p="${esc(x.profile)}">${esc(x.gameName)} ${esc(x.rulesetName)} <small>${x.count}</small></button>`));
@@ -2757,7 +2783,7 @@ function renderStats(d){
   {const n=d.archivedCount||0,el=$("sArchived");el.hidden=!n;  // the same attempts as the Attempt log: archived ones aren't counted
    el.innerHTML=n?`Counts your current attempts, like the Attempt log. ${n} archived attempt${n===1?" is":"s are"} left out (Reset attempts or an archived run): <a href="#" id="sShowArchived">see ${n===1?"it":"them"} in the Attempt log</a>.`:""}
   $("sBest").innerHTML=(o.best||[]).length?(o.best||[]).map(runLine).join(""):`<div class="empty">No progress yet: get a badge!</div>`;
-  const st=o.streaks||{};const row=(k,v)=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span>${k}</span><span class="v" style="width:auto">${v}</span></div>`;
+  const st=o.streaks||{};const row=(k,v)=>`<div class="bar" style="grid-template-columns:minmax(0,1fr) max-content"><span title="${esc(k)}">${k}</span><span class="v" style="width:auto">${v}</span></div>`;
   $("sStreaks").innerHTML=[row("Days played in a row",`${st.playDays?.current??0} (best ${st.playDays?.longest??0})`),row("Wins in a row",`${st.wins?.current??0} (best ${st.wins?.longest??0})`),
     row("Runs reaching the first badge",`${st.firstBadge?.current??0} in a row (best ${st.firstBadge?.longest??0})`),row("Attempts since your best run",st.attemptsSinceBest??0)].join("");
   const dbb=o.deathsByBadges||[];bars($("sBadges"),dbb.map((c,i)=>[i+" badge"+(i===1?"":"s"),c]).filter(x=>x[1]),"No deaths yet");
@@ -3096,8 +3122,8 @@ function renderBoard(){
   const tables=d.boards.map(g=>`<div class="rungroup"><div class="k">${esc(g.gameName)} ${esc(g.rulesetName)}</div>
     <table class="rectbl"><tr><th>#</th><th>Player</th><th>Best run</th><th>Attempts</th></tr>${g.rows.map(r=>`<tr${r.me?' style="font-weight:700"':""}><td>${r.place}</td><td>${esc(r.name)}${r.me?" (you)":""}</td><td>${esc(r.text)}</td><td>${r.attempts||""}</td></tr>`).join("")}</table></div>`).join("");
   el.innerHTML=`<p>Swap codes with friends to compare best runs, game by game. No account and no server: a code holds only your name and your bests.</p>
-    <div class="boardrow"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name"><button id="bMake">Copy my code</button>
-      <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code"><button id="bAdd" class="pri">Add</button></div>
+    <div class="boardrow"><input id="bName" value="${esc(d.me)}" placeholder="Your name" aria-label="Your name" data-enter="bMake"><button id="bMake">Copy my code</button>
+      <input id="bCode" placeholder="Paste a friend's IRONPB1- code" aria-label="Friend's code" data-enter="bAdd"><button id="bAdd" class="pri">Add</button></div>
     ${boardCode?`<div class="note" style="word-break:break-all;margin-top:6px"><code style="user-select:all">${esc(boardCode)}</code></div>`:""}
     ${boardErr?`<div class="note" style="color:var(--hotink);margin-top:6px">${esc(boardErr)}</div>`:""}
     ${d.friends.length?`<div class="note" style="margin-top:6px">Friends: ${d.friends.map(n=>`${esc(n)} <a href="#" data-unfriend="${esc(n)}" title="Remove from the board">✕</a>`).join(" · ")}</div>`:""}
@@ -3271,13 +3297,13 @@ function renderHelpNav(q){
       const score=words.reduce((a,w)=>a+(hay.includes(w)?1:0)+(p.title.toLowerCase().includes(w)?2:0),0);
       return {id,p,score,ok:words.every(w=>hay.includes(w))};
     }).filter(x=>x.ok).sort((a,b)=>b.score-a.score);
-    html=hits.length?hits.map(x=>`<a href="#" class="hn ${x.id===helpPage?"on":""}" onclick="showHelp('${x.id}');return false"><b>${esc(x.p.title)}</b><small>${esc((x.p.summary||"").slice(0,110))}…</small></a>`).join("")
+    html=hits.length?hits.map(x=>`<a href="#" class="hn ${x.id===helpPage?"on":""}" title="${esc(x.p.title)}" onclick="showHelp('${x.id}');return false"><b>${esc(x.p.title)}</b><small>${esc((x.p.summary||"").slice(0,110))}…</small></a>`).join("")
       :`<div class="note">Nothing matches "${esc(q)}".</div>`;
   }else{
     for(const s of HELP.sections){
       html+=`<div class="hs">${esc(s.title)}</div>`;
       for(const id of s.pages){const p=HELP.pages[id];if(!p)continue;
-        html+=`<a href="#" class="hn ${id===helpPage?"on":""}" onclick="showHelp('${id}');return false">${esc(p.title)}${p.status==="preview"?` <span class="pill">Coming soon</span>`:""}</a>`}
+        html+=`<a href="#" class="hn ${id===helpPage?"on":""}" title="${esc(p.title)}" onclick="showHelp('${id}');return false">${esc(p.title)}${p.status==="preview"?` <span class="pill">Coming soon</span>`:""}</a>`}
     }
   }
   $("helpNav").innerHTML=html;
@@ -3293,7 +3319,7 @@ async function showHelp(id,anchor){
   const toc=(p.headings||[]).filter(h=>h.level===2);
   $("helpBody").innerHTML=(p.status==="preview"?`<div class="banner"><div class="grow">This part of the app is still being built.</div></div>`:"")+md(j.text||"")
     +(toc.length>2?"":"");
-  $("helpToc").innerHTML=toc.length>1?`<div class="hs">On this page</div>`+toc.map(h=>`<a href="#" class="hn sm" onclick="helpJump('${h.id}');return false">${esc(h.title)}</a>`).join(""):"";
+  $("helpToc").innerHTML=toc.length>1?`<div class="hs">On this page</div>`+toc.map(h=>`<a href="#" class="hn sm" title="${esc(h.title)}" onclick="helpJump('${h.id}');return false">${esc(h.title)}</a>`).join(""):"";
   if(anchor)helpJump(anchor);else $("helpBody").scrollIntoView({block:"start"});
 }
 function helpJump(a){const el=document.getElementById("h-"+a);if(el){el.scrollIntoView({block:"start",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}}
@@ -3491,6 +3517,74 @@ document.addEventListener("keydown",e=>{
   const next=all[(i+step+all.length)%all.length];if(next){e.preventDefault();next.focus()}
 });
 {const t=new URLSearchParams(location.search).get("tab");if(["play","log","stats","mods","help"].includes(t))setTimeout(()=>tab(t,true),0)}
+// ---------------------------------------------------------------- standard keys (pc-setup#44, 2026-12-18)
+// Ctrl+R and F5 refresh the open tab's data where it is: the tab, filters, search text, scroll and keyboard focus stay
+// (Ctrl+Shift+R and Ctrl+F5 still reload the whole page). Ctrl+F goes to the open tab's search box (Attempt log,
+// Pokédex, Help); elsewhere the browser's own Find opens. Esc closes the open dialog (the browser does it) or the
+// message bar. Enter in a one-line box with data-enter presses its button. None of these fire while typing in a box:
+// there the box keeps its own keys, and Cut/Copy/Paste/Select all/Undo/Redo and the right-click menu are the browser's.
+function isTyping(el=document.activeElement){
+  if(!el||el===document.body||el.disabled)return false;
+  if(el.isContentEditable||el.tagName==="TEXTAREA"||el.tagName==="SELECT")return true;
+  return el.tagName==="INPUT"&&!/^(button|submit|reset|checkbox|radio|file|range|color|image|hidden)$/i.test(el.type);
+}
+const TAB_SEARCH={log:"logSearch",dex:"dexSearch",help:"helpSearch"};
+const DLG_LOAD={bkDlg:()=>loadBackups(),chkDlg:()=>loadSetupCheck()};
+let REFRESH=null,refreshCount=0;
+// what's scrolled (the page, and any box inside the open tab or dialog), to put back once the new data is drawn
+function scrollPlaces(){
+  const out=[{el:null,x:scrollX,y:scrollY}],root=document.querySelector("dialog[open]")||$(curTab);
+  for(const el of root?root.querySelectorAll("*"):[])if(el.scrollTop||el.scrollLeft){const k=focusKey(el);if(k)out.push({k,x:el.scrollLeft,y:el.scrollTop})}
+  return out;
+}
+function putScroll(list){for(const p of list){
+  if(!p.k){scrollTo(p.x,p.y);continue}
+  const all=document.querySelectorAll(p.k.q),el=all[p.k.i]||all[0];if(el){el.scrollLeft=p.x;el.scrollTop=p.y}}}
+async function refreshTab(){
+  const t=curTab,dlg=document.querySelector("dialog[open]");
+  const jobs=[];
+  if(t==="log")jobs.push(loadLog());
+  else if(t==="stats")jobs.push(loadStats(),loadBoard(),loadDiscord());
+  else if(t==="dex"){const g=dexGame;jobs.push(g?api("/api/dex?game="+encodeURIComponent(g)).then(d=>{if(d&&!d.error&&dexGame===g){d.gameId=g;DEX=d;renderDex()}}):loadDex())}
+  else if(t==="mods")jobs.push(loadMods());
+  else if(t==="help"){HELP=null;jobs.push(loadHelpIndex().then(()=>helpPage?showHelp(helpPage):null))}
+  else jobs.push(loadGames(),loadToday(),loadSetup(),pollNow(),loadPicks());
+  if(dlg&&DLG_LOAD[dlg.id])jobs.push(DLG_LOAD[dlg.id]());
+  await Promise.allSettled(jobs);
+}
+// one refresh at a time; a second press while one is going waits for it
+function refreshData(){
+  if(REFRESH)return REFRESH;
+  const places=scrollPlaces();
+  REFRESH=keepFocus(refreshTab)().finally(()=>{putScroll(places);requestAnimationFrame(()=>putScroll(places));
+    REFRESH=null;document.documentElement.dataset.refreshed=String(++refreshCount)});
+  return REFRESH;
+}
+document.addEventListener("keydown",e=>{
+  if(e.defaultPrevented||e.isComposing)return;
+  const k=e.key,ctrl=e.ctrlKey||e.metaKey,plain=!e.shiftKey&&!e.altKey,typing=isTyping(e.target);
+  if((k==="F5"&&!ctrl&&plain)||(ctrl&&plain&&(k==="r"||k==="R"))){
+    e.preventDefault();   // never the page reload that loses your place, typing or not
+    if(!typing)refreshData();
+    return;
+  }
+  if(ctrl&&plain&&(k==="f"||k==="F")){
+    const box=$(TAB_SEARCH[curTab]);
+    if(typing||document.querySelector("dialog[open]")||!box||!box.getClientRects().length)return;   // the browser's Find
+    e.preventDefault();box.focus();box.select();return;
+  }
+  if(k==="Escape"&&!typing&&!document.querySelector("dialog[open]")&&$("msgbar").classList.contains("on")){e.preventDefault();hideMsg();return}
+  if(k==="Enter"&&!ctrl&&plain&&e.target.dataset&&e.target.dataset.enter&&e.target.tagName==="INPUT"){
+    const b=$(e.target.dataset.enter);e.preventDefault();if(b&&!b.disabled)b.click();
+  }
+});
+// The Ironmon window's own keys (the Rules panel, fullscreen) stand down while a box here has the keyboard, so typing
+// a ` or the letter you bound doesn't open the Rules over what you're writing (host.py reads /api/typing).
+let typingSent=null,typingAt=0;
+function sendTyping(){const on=isTyping();if(on===typingSent&&(!on||Date.now()-typingAt<30000))return;typingSent=on;typingAt=Date.now();
+  fetch("/api/typing",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({on}),keepalive:true}).catch(()=>{})}
+document.addEventListener("focusin",sendTyping);document.addEventListener("focusout",()=>setTimeout(sendTyping,0));
+document.addEventListener("input",sendTyping);
 </script>
 </body>
 </html>

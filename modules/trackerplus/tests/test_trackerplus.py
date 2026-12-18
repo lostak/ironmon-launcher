@@ -575,7 +575,7 @@ class TestCatalog(unittest.TestCase):
                 base = os.path.join(d, os.path.basename(e["bundle_dir"]))
                 self.assertTrue(os.path.exists(os.path.join(base, "LICENSE")))
                 self.assertTrue(os.path.exists(os.path.join(base, "files", e["extension"]["key"] + ".lua")))
-            open(os.path.join(written[0], "other.txt"), "w").close()
+            open(os.path.join(written[0], "other.txt"), "w", encoding="utf-8").close()
             with self.assertRaises(SystemExit):
                 export_for_mods.export(d)
 

@@ -269,7 +269,7 @@ class PeriodRecapPage(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as t:
             t.write(script)
         self.addCleanup(os.remove, t.name)
-        out = subprocess.run([node, t.name], capture_output=True, text=True).stdout.split()
+        out = subprocess.run([node, t.name], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.split()
         self.assertEqual(out, ["2026", "2026", "2026", "2026", "0", "0", "0"])
         self.assertIn('id="yearOpen"', html[html.index("function renderToday(){"):])
         self.assertIn('if(id==="yearOpen"){openPeriod("year",String(reviewYear()));return}', html)

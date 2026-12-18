@@ -59,7 +59,7 @@ class SeedPipeline(unittest.TestCase):
         self.assertEqual(out, core.current_rom("emerald", "standard"))
         self.assert_emerald_seed(out, src)
         self.assertTrue(os.path.exists(out + ".log"), "no randomizer log next to the seed")
-        with open(core.attempts_file("emerald", "standard")) as f:
+        with open(core.attempts_file("emerald", "standard"), encoding="utf-8") as f:
             self.assertEqual(f.read().strip(), "1")
         prof = core.state()["profiles"]["emerald-standard"]
         self.assertEqual((prof["attempt"], prof["rom"]), (1, out))

@@ -372,10 +372,10 @@ class TestFilesAndSession(unittest.TestCase):
             self.assertEqual(types(s.poll()), ["level_up"])
             lines = _read(os.path.join(d, "events.jsonl")).splitlines()
             self.assertEqual([json.loads(x)["type"] for x in lines], ["session", "level_up"])
-            with open(os.path.join(d, "requests.jsonl"), "a") as f:
+            with open(os.path.join(d, "requests.jsonl"), "a", encoding="utf-8") as f:
                 f.write('{"type":"roll","t":1}\n{"type":"ro')
             self.assertEqual(s.requests(), [{"type": "roll", "t": 1}])
-            with open(os.path.join(d, "requests.jsonl"), "a") as f:
+            with open(os.path.join(d, "requests.jsonl"), "a", encoding="utf-8") as f:
                 f.write('ll","t":2}\n')
             self.assertEqual(s.requests(), [{"type": "roll", "t": 2}])
             s.set_overlay("Attempt 3")
@@ -762,7 +762,7 @@ end
     def test_new_seed_opens_with_a_blank_save_and_keeps_every_old_one(self):
         with tempfile.TemporaryDirectory() as d:
             save = os.path.join(d, "seed.SaveRAM")
-            with open(save + ".previous", "w") as f:
+            with open(save + ".previous", "w", encoding="utf-8") as f:
                 f.write("save of an older attempt")
             Session(d).load_rom(os.path.join(d, "seed.gbc"))
             calls = self.run_save_bridge(d, 70, cart=False)

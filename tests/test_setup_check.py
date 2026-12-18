@@ -147,7 +147,7 @@ class SetupCheck(unittest.TestCase):
         it = self.items()
         self.assertNotIn("action", {k: v for k, v in it["bizhawk"].items() if v})
         self.assertIn("build.py", it["bizhawk"]["fix"])
-        open(core.SETUP_BAT, "w").close()
+        open(core.SETUP_BAT, "w", encoding="utf-8").close()
         self.made.append(core.SETUP_BAT)
         with mock.patch.object(core, "java_path", lambda: None):
             it = self.items()
@@ -245,7 +245,7 @@ class SetupCheckServer(unittest.TestCase):
         code, d = self.call("POST", "/api/setup/run", {})
         self.assertEqual(code, 404)
         self.assertEqual(self.opened, [])
-        open(core.SETUP_BAT, "w").close()
+        open(core.SETUP_BAT, "w", encoding="utf-8").close()
         self.addCleanup(os.remove, core.SETUP_BAT)
         code, d = self.call("POST", "/api/setup/run", {})
         self.assertEqual((code, d), (200, {"ok": True}))

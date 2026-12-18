@@ -76,7 +76,7 @@ class Nightly(unittest.TestCase):
         with open(save, "wb") as f:
             f.write(b"\x01" * 128)
         os.makedirs(core.DATA, exist_ok=True)
-        with open(os.path.join(core.DATA, "bindings.json"), "w") as f:
+        with open(os.path.join(core.DATA, "bindings.json"), "w", encoding="utf-8") as f:
             f.write("{}")
         path = backup.nightly(force=True)
         self.assertTrue(path and path.endswith(time.strftime("ironmon-%Y-%m-%d.zip")))
@@ -92,7 +92,7 @@ class Nightly(unittest.TestCase):
         for d in range(1, 21):
             open(os.path.join(folder, f"ironmon-2020-01-{d:02d}.zip"), "wb").close()
         os.makedirs(core.DATA, exist_ok=True)
-        with open(os.path.join(core.DATA, "runs.json"), "w") as f:
+        with open(os.path.join(core.DATA, "runs.json"), "w", encoding="utf-8") as f:
             f.write("{}")
         self.assertTrue(backup.nightly(force=True))
         self.assertEqual(len([f for f in os.listdir(folder) if f.endswith(".zip")]), backup.KEEP_NIGHTLY)

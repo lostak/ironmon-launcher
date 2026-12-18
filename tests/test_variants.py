@@ -52,7 +52,7 @@ class Variants(unittest.TestCase):
         with self.assertRaises(variants.VariantLocked):
             variants.choose("emerald", "kaizoplus@r2", "")
         variants.lock("emerald", "kaizo")   # no variants: nothing stored
-        with open(variants.STORE) as f:
+        with open(variants.STORE, encoding="utf-8") as f:
             self.assertNotIn("emerald-kaizo", json.load(f)["runs"])
 
     def test_attempt_records_its_variant(self):

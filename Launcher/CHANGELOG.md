@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18: standard keys, right-click menus, one row height, and tests that run the same everywhere
+
+- **Ctrl+R and F5 refresh the tab where you are.** They used to reload the whole page, back to the Play tab with your search and scroll gone. Now they fetch the open tab's data again and keep the tab, the filters, the search text, the scroll and the box you were in (Ctrl+Shift+R still reloads the page).
+- **Ctrl+F** goes to the open tab's search box (Attempt log, Pokédex, Help); **Esc** closes the open dialog or the message bar; **Enter** in a one-line box saves the form (the attempt you're editing) or presses its button (a friend's code: Add; a seed code: Make the run).
+- **Typing is never a shortcut.** While a box on the page has the keyboard, the window's own keys stand down: typing a ` (or a letter you bound to the Rules panel) in the log's search no longer opens the Rules over it. F5 and Ctrl+R leave a box you're typing in alone.
+- **Right-click Cut, Copy, Paste and Select all** in the window's own boxes too: the Rules panel's search and rules, and the Console's line and output, greyed out when there's nothing to do, with Ctrl+Z / Ctrl+Y undo and redo even in one-line boxes. The pages keep the browser's own menu (nothing blocks it).
+- **One row height per list.** Every attempt in the log is as tall as the others (table and cards): a long furthest run, cause, killer or note is cut with "…" after two lines, the whole text on hover. The same for Stats' Best runs, Streaks, Starters, Personal bests and the friends board, the Help tab's page list, VOD timestamps and Backups.
+- **The tests run the same on every PC** (the release builder skipped the Dec 16 build): no test can reach the internet any more (and the test server no longer checks for updates in the background), refused requests are answered after their body is read (Windows reset the connection otherwise), and every file and program output is read as UTF-8 or the system code page on purpose, so a "·" reads back as "·" on a cp1252 console.
+
 ## 2026-12-15: a quality pass
 
 Not a new feature: every tab (Play, Attempt log, Stats, Pokédex, Mods, Help), every dialog and the stream overlay's cards were driven in Playwright at 1280 and 390 px in three states (a busy made-up log of 186 attempts with tags, notes, a run going and a best run with a very long name; a brand-new install with nothing set up; and errors: no BizHawk, Tracker, randomizer or ROM, and the update server down), and every screenshot was looked at. What it found and fixed:

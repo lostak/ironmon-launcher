@@ -76,7 +76,7 @@ class SeedFiles(unittest.TestCase):
         os.makedirs(os.path.dirname(rom), exist_ok=True)
         with open(rom, "wb") as f:
             f.write(seeded)
-        with open(rom + ".log", "w") as f:
+        with open(rom + ".log", "w", encoding="utf-8") as f:
             f.write("Random Seed: 424242\n")
         with mock.patch.object(share, "_vanilla_bytes", lambda g: clean):
             out = share.export_seed("emerald", "kaizo")
