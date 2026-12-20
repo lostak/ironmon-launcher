@@ -311,6 +311,23 @@ class NamedEncodings(unittest.TestCase):
         self.assertEqual("3 badges · Lv".encode("utf-8").decode("cp1252"), "3 badges Â· Lv")
 
 
+# the test modules re-run in a cp1252 child: every one with at least DOT_HEAVY "·" in it (CP1252_MODS_COVER_DOTS)
+CP1252_MODS = ["test_vod_timestamps", "test_day_recap", "test_discord", "test_board", "test_stream_recap",
+               "test_overlay_pb", "test_live_session", "test_helpers_accuracy", "test_period_recap", "test_quality_pass"]
+DOT_HEAVY = 5
+
+
+def dot_heavy_modules(folder=HERE, at_least=DOT_HEAVY):
+    """The tests/test_*.py modules (by name) with at least `at_least` "·" in their text, sorted."""
+    out = []
+    for f in sorted(os.listdir(folder)):
+        if f.startswith("test_") and f.endswith(".py"):
+            with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                if fh.read().count("·") >= at_least:
+                    out.append(f[:-3])
+    return out
+
+
 class Cp1252Console(unittest.TestCase):
     def test_safe_console_prints_what_cp1252_cannot_hold(self):
         plain = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
@@ -329,8 +346,7 @@ class Cp1252Console(unittest.TestCase):
         and which treats every open() or child-process read without an encoding as an error."""
         if sys.version_info < (3, 10):
             self.skipTest("needs Python 3.10's EncodingWarning")
-        mods = ["test_vod_timestamps", "test_day_recap", "test_discord", "test_board", "test_stream_recap",
-                "test_overlay_pb", "test_hermetic.Cp1252Console.test_safe_console_prints_what_cp1252_cannot_hold"]
+        mods = CP1252_MODS + ["test_hermetic.Cp1252Console.test_safe_console_prints_what_cp1252_cannot_hold"]
         env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0", IRONMON_FAST="1")
         env.pop("IRONMON_KEEP_SANDBOX", None)
         p = subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
@@ -340,6 +356,22 @@ class Cp1252Console(unittest.TestCase):
         self.assertEqual(p.returncode, 0, err[-3000:])
         self.assertRegex(err, r"\nOK( \(skipped=\d+\))?\s*$")
         self.assertNotIn("EncodingWarning", err)
+
+    def test_cp1252_mods_cover_every_dot_heavy_module(self):
+        """A new test module full of "·" checks (like the overlay Session card's) joins the cp1252 child run."""
+        missing = [m for m in dot_heavy_modules() if m not in CP1252_MODS and m != "test_hermetic"]
+        self.assertEqual(missing, [], "add these to CP1252_MODS in tests/test_hermetic.py")
+        self.assertEqual([m for m in CP1252_MODS if not os.path.isfile(os.path.join(HERE, m + ".py"))], [])
+
+    def test_dot_heavy_counts_the_middle_dot_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (("test_a.py", "x = '1 · 2 · 3 · 4 · 5 · 6'\n"), ("test_b.py", "x = '· · · ·'\n"),
+                               ("test_c.py", "x = '&middot; . . . . . • • • • •'\n"),
+                               ("helper_d.py", "x = '· · · · · ·'\n"), ("test_e.txt", "· · · · · ·")):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            self.assertEqual(dot_heavy_modules(d), ["test_a"])
+            self.assertEqual(dot_heavy_modules(d, at_least=4), ["test_a", "test_b"])
 
 
 if __name__ == "__main__":
