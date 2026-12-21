@@ -3,6 +3,7 @@ Every Win32 call and the process handle are faked, and STATE points at a temp fo
 import json
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -10,7 +11,16 @@ from unittest import mock
 import sandbox
 
 box = sandbox.get()
+# app.winutil needs ctypes.windll as soon as it is imported. Every test here swaps it for FakeW, so off Windows (the
+# hosted CI) an empty stand-in is enough to import the watchdog; it is taken out again for the other test files.
+_stub = sys.platform != "win32" and "app.winutil" not in sys.modules
+if _stub:
+    import types
+    import app
+    sys.modules["app.winutil"] = app.winutil = types.ModuleType("app.winutil")
 from app import watchdog  # noqa: E402
+if _stub:
+    del sys.modules["app.winutil"], app.winutil
 
 BORDERLESS = 0x80000000          # WS_POPUP, no WS_CAPTION
 SAVED = [BORDERLESS, 0x1234, 0x5678]
