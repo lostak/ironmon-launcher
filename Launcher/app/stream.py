@@ -80,12 +80,16 @@ def _write(on, now=None):
 
 
 def set_on(on, now=None):
+    """The paths are hidden and the text files written even when the overlay can't start; status()["overlay"]["error"] says why."""
     _write(on, now)
-    statslink.set_overlay(bool(on))
+    why = (statslink.set_overlay(bool(on)) or {}).get("error")
     if on:
         _last.clear()
         tick()
-    return status()
+    st = status()
+    if why:
+        st["overlay"] = dict(st["overlay"], error=why)
+    return st
 
 
 def restore():

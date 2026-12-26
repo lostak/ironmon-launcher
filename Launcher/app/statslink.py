@@ -84,7 +84,12 @@ def set_overlay(on):
     if on and not _overlay:
         import ironstats
         srv = ironstats.OverlayServer(s)
-        srv.start()
+        try:
+            srv.start()
+        except OSError as e:   # its port is taken: said in plain words, never "Something went wrong" (Dec 26 2026)
+            core._log(f"overlay: port {srv.port} can't be opened: {e}")
+            return dict(overlay_status(), error=f"The overlay can't start: another program on this PC is using its address (port {srv.port}). "
+                                                "Close that program, or a second launcher, then turn it on again.")
         _overlay = srv
     elif not on and _overlay:
         try:
