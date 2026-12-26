@@ -70,6 +70,18 @@ def clean():
 
 # ---------------------------------------------------------------- the made-up stream: tracker events, S0 = session start
 S0 = int(time.time()) - 6000
+_real_time = time.time
+
+
+def setUpModule():
+    """These tests start 6000 s after S0, whenever the suite gets to them. S0 is read when the files are loaded: on a busy
+    PC this file came 11 minutes later and the session read 1h 51m (Dec 26 2026)."""
+    late = _real_time() - (S0 + 6000)
+    time.time = lambda: _real_time() - late
+
+
+def tearDownModule():
+    time.time = _real_time
 
 
 def ev(n, t, typ="status", **kw):
@@ -361,16 +373,19 @@ class StreamAndObs(unittest.TestCase):
         self.addCleanup(stream.set_on, False)
         with open(st["files"]["session"], encoding="utf-8") as f:
             self.assertEqual(f.read(), "")                                     # no session going
+        clock = mock.patch.object(time, "time", lambda: S0 + 6000.0)     # to the minute, however slow the PC
+        clock.start()
+        self.addCleanup(clock.stop)
         store_session(ended=False)
         stream.tick()
         with open(st["files"]["session"], encoding="utf-8") as f:
             got = f.read()
         # started 6000 s ago (1h 40m): #1 died, #2 and #3 are going; #1's badge is the best
-        self.assertRegex(got, r"^Session 1h 4\dm - 3 attempts, 1 death - Best: 1 badge$")
+        self.assertEqual(got, "Session 1h 40m - 3 attempts, 1 death - Best: 1 badge")
         L.take_break()
         stream.tick()
         with open(st["files"]["session"], encoding="utf-8") as f:
-            self.assertTrue(f.read().startswith("On a break - Session 1h 4"))
+            self.assertTrue(f.read().startswith("On a break - Session 1h 40m"))
 
     def test_the_obs_scene(self):
         self.assertEqual(obs.session_url("http://127.0.0.1:47920/?bg=transparent&scale=1.5&next=0"),
