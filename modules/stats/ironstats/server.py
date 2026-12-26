@@ -286,6 +286,13 @@ def make_handler(stats):
     return H
 
 
+class OverlayHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    # On Windows "reuse" lets two programs hold one port at once and either may get OBS's request: there a taken port is
+    # refused, as it is everywhere else.
+    allow_reuse_address = os.name != "nt"
+
+
 class OverlayServer:
     """server = OverlayServer(); url = server.start(); ...; server.stop()"""
 
@@ -296,8 +303,7 @@ class OverlayServer:
         self.thread = None
 
     def start(self):
-        self.httpd = ThreadingHTTPServer((self.host, self.port), make_handler(self.stats))
-        self.httpd.daemon_threads = True
+        self.httpd = OverlayHTTPServer((self.host, self.port), make_handler(self.stats))
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=self.httpd.serve_forever, name="stats-overlay", daemon=True)
         self.thread.start()

@@ -2694,6 +2694,7 @@ async function setStream(on){
   const d=await api("/api/stream",{on});if(d.error){alert(d.error);return}
   STREAM=d;applyStream();if(!$("stats").hidden)renderOverlay(d.overlay);
   if(!on)location.reload();   // put the real paths back
+  else if(d.overlay&&d.overlay.error)showJob(`<div class="grow"><b>Stream mode is on, without the overlay.</b> Your folder paths are hidden. ${esc(d.overlay.error)}</div><button onclick="showJob('')">OK</button>`,"warn");
   else showJob(`<div class="grow"><b>Stream mode is on.</b> Your folder paths are hidden and the overlay is running. The OBS addresses are on the Stats tab.</div><button onclick="tab('stats');showJob('')">Show me</button><button onclick="showJob('')">OK</button>`,"ok");
 }
 $("streamBtn").onclick=()=>setStream(!(STREAM&&STREAM.on));
@@ -3471,6 +3472,9 @@ function renderOverlay(o){
   const stream=!!(STREAM&&STREAM.on),base=(stream&&STREAM.overlay&&STREAM.overlay.url)||o.url||"";
   // the Stats tab reloads on every filter click: keep the panel (and the preview) as it is when nothing it shows changed
   const key=JSON.stringify([stream,o.on,base,!!OBS_DONE]);if(key===ovShown&&$("ovB"))return;ovShown=key;
+  if(stream&&!o.on){   // its port was taken: never show (or preview) whatever else answers there
+    $("sOverlay").innerHTML=`<p><b>Stream mode is on, without the overlay.</b> Another program on this PC is using the overlay's address. Close that program, or a second launcher, then try again.</p>
+      <button class="pri" onclick="setStream(true)">Try again</button> <button onclick="setStream(false)">Turn stream mode off</button>`+obsBlock();ovFit();return}
   if(stream){const f=STREAM.files;
     $("sOverlay").innerHTML=`<p><b>Stream mode is on.</b> Pick what the overlay shows, then copy its address into a <b>Browser Source</b> in OBS:</p>
       ${overlayBuilder(base)}
@@ -3529,7 +3533,7 @@ function obsBlock(){return `<div style="margin-top:12px;border-top:1px dotted va
   ${OBS_DONE?`<div class="note" style="margin-top:6px">Saved <a href="#" data-folder="${esc(OBS_DONE.folder)}">Ironmon OBS scene.json</a>. In OBS: <b>Scene Collection → Import</b>, pick that file, then <b>Scene Collection → Ironmon</b>. It has BizHawk (game and tracker), the overlay card with what you picked above (turn stream mode on for it), the counters as text, the Stream recap card for your ending scene, the Personal bests card and the Splits card (all hidden: tick them on).</div>`
   :`<span class="note"> A ready-made OBS scene: BizHawk, the overlay card, the counters, the Stream recap, your Personal bests and your Splits.</span>`}</div>`}
 async function makeObs(){const r=await api("/api/obs/scene",{query:ovQuery(ovOpts,true),pb:ovPbQuery(ovOpts),vs:ovOpts.spVs});if(r.error){alert(r.error);return}OBS_DONE=r;loadStats()}
-async function setOverlay(on){renderOverlay(await api("/api/overlay",{on}))}
+async function setOverlay(on){const o=await api("/api/overlay",{on});if(o.error)alert(o.error);if("on" in o)renderOverlay(o)}
 $("sArchived").onclick=e=>{if(e.target.id!=="sShowArchived")return;e.preventDefault();
   logF=statsF.profile?{archived:"1",profile:statsF.profile}:{archived:"1"};logS={q:"",status:"",ended:"",starter:"",tag:""};$("logSearch").value="";tab("log");scrollTo(0,0)};
 $("sFilters").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;statsF=b.dataset.p?{profile:b.dataset.p}:{};loadStats()};

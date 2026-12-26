@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: the overlay's address taken by another program
+
+- **Stream mode and Turn on the overlay say what is wrong** when another program (or a second launcher) holds port 47920. It said "Something went wrong" while stream mode was saved as on, and the Stats tab then offered the other program's address for OBS. Now stream mode still hides your paths and writes the text files, says why there is no overlay, and the Stats tab has **Try again**. On Windows two programs could hold the port at once without a word; the overlay now takes it alone or not at all.
+- Tests: test_overlay_port_taken (3, new), with real sockets and the real server.
+
 ## 2026-12-18: stream sessions
 
 - **A session for each stream.** The Day recap, the overlay's Stream recap card and VOD timestamps all guess a stream from the log (play with no gap over 2 hours). A streamer knows when they went live: **Start session** on the Play tab (a title if you like, and a break reminder every 30-120 minutes or off) and the launcher counts from that moment, an attempt still going at Start included. `app/livesession.py` keeps the session going and the last 200 ended ones in `data/livesession.json` (nightly backups and Settings backups keep it); `compute.live_session` works out the numbers in one place for the page, the recap, the overlay and session.txt.
