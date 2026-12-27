@@ -8,6 +8,13 @@ plain words, what it does for them, and the tab where it lives.
 from . import core
 
 ENTRIES = [
+    {"id": "2026-12-27-stats-jumps", "title": "New since you last played", "items": [
+        {"title": "Get around the Stats tab",
+         "text": "The Stats tab has a row of its parts at the top: one press takes you to Bosses, What ends runs, "
+                 "Personal bests, Splits or the stream overlay. The row stays in view while you scroll and shows "
+                 "where you are.",
+         "tab": "stats"},
+    ]},
     {"id": "2026-12-18-stream-session", "title": "New since you last played", "items": [
         {"title": "Stream sessions",
          "text": "Press Start session on the Play tab when you go live: a clock, this session's attempts, deaths, wins "

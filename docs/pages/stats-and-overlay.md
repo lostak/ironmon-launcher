@@ -142,6 +142,8 @@ Under it, **Pace** compares the run with your badge times: when you earn a badge
 - **Runs:** every run you have going, grouped by game and mode, with its attempt number, when you last played it and a **Continue** button. **Show archived runs** lists the ones you archived, each with **Restore**.
 - **Every game and mode:** attempts, wins and best run for each game and ruleset. Extra runs are listed by name ("Kaizo · Run 4K2Q").
 
+The row under the filters jumps to a part of the page (**Best runs**, **Progress**, **Bosses**, **Personal bests**, **Overlay**...). It stays at the top while you scroll and lights the part you're at.
+
 Use the filters at the top to look at one game, mode or run (each Custom setup has its own). The Stats tab counts the same attempts as the Attempt log: archived ones (**Reset attempts**, an archived run) leave the totals, and a line under the numbers says how many it leaves out, with a link to them under **Archived** on the Attempt log. A starter, a cause or a trainer typed in another case or with accents ("mudkip", "Flabébé") counts as one, the way the log's filters match it, so clicking one always shows as many runs as the panel says.
 
 ## Stream overlay

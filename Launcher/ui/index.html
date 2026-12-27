@@ -144,10 +144,16 @@ kbd{font:12px Consolas,monospace;background:var(--panel);border:1px solid var(--
 @media(max-width:640px){.ecols{grid-template-columns:minmax(0,1fr)}.etip{grid-template-columns:max-content minmax(0,1fr)}
   .etip button{grid-column:2;justify-self:start}.bar.erow{grid-template-columns:minmax(0,1fr) minmax(24px,20%) 2em 4.2em}
   .ecol h4 span:last-child{width:4.2em}.etl{gap:3px}.etl button{height:28px;font-size:9px}}
+/* Stats, the row of jumps: the page is long (13 screens on a phone), so its parts are one tap away wherever you are. One line that
+   scrolls sideways, stuck to the top, the part you're looking at lit. */
+.sjump{position:sticky;top:0;z-index:20;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:12px 0 0;padding:8px 0;background:var(--bg)}
+.sjump::-webkit-scrollbar{display:none}
+.sjump .chip{flex:none;padding:3px 8px;font-size:12px}
+@media (pointer:coarse){.sjump .chip{min-height:44px}}
 /* Stats, Boss record: each big fight in the order you meet it, your wins and losses and a win-rate bar coloured like an
    HP bar (green from 50%, yellow from 25%, red under). Two columns when the panel has room, one on a phone. */
 .bosscols{columns:2 340px;column-gap:32px}
-.bosscols>.bar{break-inside:avoid;margin-bottom:7px}
+.bosscols>.bar{break-inside:avoid;margin-bottom:7px!important}   /* the rows you can click are buttons, whose margin is 0 elsewhere: without this they sat closer than the others */
 .bar.boss{grid-template-columns:minmax(0,13em) minmax(0,1fr) max-content 3.2em}
 .bar.boss .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar.boss .bn small{color:var(--mute);font-size:11px;margin-left:6px}
 .bar.boss .wl{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
@@ -730,7 +736,7 @@ dialog.chk,dialog.bk{width:min(720px,96vw)}
 .today .goal select,.today .goal input{width:auto;padding:4px 7px;font-size:13px}
 .today .goal input{width:150px}
 .today button{padding:3px 10px;font-size:12px}
-.today .trow .dayopen{margin-left:auto;align-self:center}.today .trow .dayopen.yr{margin-left:0}
+.today .trow .dayopens{margin-left:auto;align-self:center;display:flex;gap:8px;flex-wrap:wrap}
 /* Day recap (Play tab, Today strip): one day's play to look back on or paste in a chat (session.day_recap) */
 dialog.dayrecap{width:min(600px,94vw)}.dayrecap .cardin{max-height:88vh;overflow:auto}.dayrecap .cardhead{gap:8px}.dayrecap .cardhead h3{text-align:center}.dayrecap .cardhead h3 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .dayrecap .daynav{padding:4px 10px;font-size:13px}.dayrecap .daynav:disabled{visibility:hidden}
@@ -1107,6 +1113,7 @@ a.hn b,a.hn small{display:block}
   </section>
   <section id="stats" hidden>
     <div class="filters" id="sFilters"></div>
+    <div class="sjump" id="sJump" role="navigation" aria-label="Go to a part of this page"></div>
     <div class="kpis" id="sKpis"></div>
     <p class="note" id="sArchived" hidden></p>
     <div class="cols" style="margin-top:16px">
@@ -2028,7 +2035,7 @@ function renderToday(){
     <span><span class="k">${t.playing?"This session":"Last session"}</span><span class="v">${fmtDur(t.session)}</span></span>
     <span><span class="k">This week</span><span class="v">${fmtDur(t.week)}</span></span>
     <span><span class="k">Attempts today</span><span class="v">${t.attemptsToday}</span></span>
-    <button type="button" class="dayopen" id="dayOpen" title="Today's attempts, deaths, best run and new personal bests, to look back on or share. Month and Year are in the same window">Day recap</button>${reviewYear()?`<button type="button" class="dayopen yr" id="yearOpen" title="Your year of Ironmon: attempts, best run, new PBs, bosses beaten, your nemesis, to look back on or share">Your ${reviewYear()}</button>`:""}</div>
+    <span class="dayopens"><button type="button" class="dayopen" id="dayOpen" title="Today's attempts, deaths, best run and new personal bests, to look back on or share. Month and Year are in the same window">Day recap</button>${reviewYear()?`<button type="button" class="dayopen yr" id="yearOpen" title="Your year of Ironmon: attempts, best run, new PBs, bosses beaten, your nemesis, to look back on or share">Your ${reviewYear()}</button>`:""}</span></div>
     <div class="goal ${t.goal&&t.goal.met?"met":""}">${goal}</div>`;renderNoteBox();
   if(todayEdit){const k=$("gKind"),i=$("gTarget");const ph=()=>{i.type=["badges","attempts","minutes"].includes(k.value)?"number":"text";
     i.placeholder={beat:"e.g. Roxanne",text:"anything",badges:"badges",attempts:"attempts",minutes:"minutes"}[k.value]};
@@ -3059,8 +3066,9 @@ let statsF={};
 async function loadStats(){
   const q=new URLSearchParams(Object.entries(statsF).filter(([k,v])=>v)).toString();
   const r=await fetch("/api/stats"+(q?"?"+q:""));
-  if(!r.ok){$("sKpis").innerHTML=`<div class="empty">The stats module isn't installed (modules\stats).</div>`;return}
+  if(!r.ok){$("sKpis").innerHTML=`<div class="empty">The stats module isn't installed (modules\\stats).</div>`;return}
   renderStats(await r.json());
+  renderJumps();
   renderStatsExtras();
   loadRuns().catch(()=>{});
   renderOverlay(await api("/api/overlay"));
@@ -3167,6 +3175,27 @@ function renderProgress(d){
 }
 $("sProg").onclick=e=>{const c=e.target.closest("[data-progby]");if(c){progBy=c.dataset.progby;localStorage.setItem("ironmon.progBy",progBy);if(progD)renderProgress(progD);return}
   const b=e.target.closest("[data-card]");if(b)openCard(b.dataset.card)};
+// The jumps on the Stats tab: a chip per part, in the page's order; one that isn't on the page (hidden, or a module that is
+// missing) gets none. The part at the top of the window is lit, and the row keeps its chip in view.
+const S_PARTS=[["Best runs","sBest"],["How far","sFunnel"],["Progress","sProg"],["Bosses","sBosses"],["What ends runs","sEnds"],["Starters","sStarters"],["Personal bests","sRecords"],["Splits","sSplits"],["When you play","sHeat"],["Achievements","sAch"],["Runs","sRuns"],["Overlay","sOverlay"],["Friends","sBoard"]];
+const sPanel=id=>{const e=$(id);return e&&e.closest(".panel")};
+function renderJumps(){
+  $("sJump").innerHTML=S_PARTS.filter(([,id])=>{const p=sPanel(id);return p&&p.getClientRects().length}).map(([t,id])=>`<button type="button" class="chip" data-part="${id}">${t}</button>`).join("");
+  sJumpAt=null;lightJump()}
+let sJumpAt=null,sJumpHold=0;
+function lightJump(id){
+  const nav=$("sJump");if(curTab!=="stats"||!nav.children.length)return;
+  if(!id){if(Date.now()<sJumpHold)return;
+    const line=nav.getBoundingClientRect().bottom+40;id="";
+    for(const b of nav.children){if(sPanel(b.dataset.part).getBoundingClientRect().top<=line)id=b.dataset.part}
+    if(innerHeight+scrollY>=document.documentElement.scrollHeight-2&&scrollY>0)id=nav.lastElementChild.dataset.part}
+  if(id===sJumpAt)return;sJumpAt=id;
+  for(const b of nav.children){const on=b.dataset.part===id;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","true");nav.scrollLeft=b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2}else b.removeAttribute("aria-current")}}
+$("sJump").addEventListener("click",e=>{const b=e.target.closest("[data-part]");if(!b)return;
+  const p=sPanel(b.dataset.part),smooth=!matchMedia("(prefers-reduced-motion:reduce)").matches;
+  sJumpHold=Date.now()+(smooth?900:100);lightJump(b.dataset.part);   // on the way there the parts passed don't light up
+  scrollTo({top:scrollY+p.getBoundingClientRect().top-$("sJump").offsetHeight-8,behavior:smooth?"smooth":"auto"})});
+addEventListener("scroll",()=>lightJump(),{passive:true});
 // Boss record (compute.bosses): your wins and losses against each big fight, in the order you meet them. Bosses differ
 // by game, so with several games or modes in view it shows the most played one, like How far runs get. A boss that
 // has ended runs is a button: it opens the Attempt log on those deaths (Died + "Ended by"), the same count as "lost".

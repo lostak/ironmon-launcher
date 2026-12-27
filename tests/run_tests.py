@@ -12,6 +12,7 @@ Exit code 0 means everything passed or failed as expected. A known issue (REVIEW
 passes counts as a failure: the fix landed, so delete its @known_issue marker.
 """
 import os
+import re
 import subprocess
 import sys
 import time
@@ -25,7 +26,7 @@ def main(argv):
     fast = "--fast" in argv
     verbose = "-v" in argv
     show_warnings = "--warnings" in argv
-    pattern = next((a for a in argv if not a.startswith("-")), None)
+    pattern = next((re.sub(r"^test_|\.py$", "", os.path.basename(a)) for a in argv if not a.startswith("-")), None)   # a file's whole name does too
     if fast:
         os.environ["IRONMON_FAST"] = "1"
     if not show_warnings:
@@ -59,7 +60,10 @@ def main(argv):
     print(f"\n{'FAILED' if bad or result.unexpectedSuccesses else 'OK'}: {result.testsRun} tests, {bad} failing, "
           f"{len(result.expectedFailures)} known issues, {len(result.unexpectedSuccesses)} newly fixed")
     stats_ok = run_stats_module(pattern, verbose)
-    return 0 if result.wasSuccessful() and stats_ok else 1
+    if pattern and not result.testsRun and stats_ok is None:   # a slip in the name must not read as "OK: 0 tests"
+        print(f"\nNo test file has {pattern!r} in its name.")
+        return 1
+    return 0 if result.wasSuccessful() and stats_ok is not False else 1
 
 
 def run_stats_module(pattern, verbose):
@@ -77,7 +81,7 @@ def run_stats_module(pattern, verbose):
     out = (done.stdout + done.stderr).strip()
     if done.returncode == 5:  # "no tests ran": the pattern picked only launcher test files
         print("  none match")
-        return True
+        return None
     lines = out.splitlines()
     print(out if verbose or done.returncode else "  " + "  ".join(l for l in lines if l.startswith(("Ran ", "OK"))))
     return done.returncode == 0

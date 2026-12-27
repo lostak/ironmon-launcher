@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: jumps on the Stats tab
+
+- **A row of jumps on the Stats tab.** The page grew to five screens (thirteen on a phone). Its 13 parts are now a row of chips under the filters: one press goes there, the row sticks to the top, and the part you're at is lit. A part that isn't on the page gets no chip.
+- **Boss record's rows are evenly spaced.** The rows you can click (a boss that ended a run) sat closer to the next one than the others, so the two columns didn't line up.
+- **Day recap and Your 2026 stay side by side** on the Play tab; the second fell onto a line of its own.
+- Tests: the layout sweep presses every jump at 1280 and 390 px and compares the row gaps. The live session sweep waits for the tracker's event instead of a fixed 0.4 s (it failed on a busy PC), and `run_tests.py <name>` takes a file's whole name and fails when nothing matches (it said "OK: 0 tests").
+
 ## 2026-12-27: presets under "Your seed" leave the mods alone
 
 - **Pressing a preset under Your seed** ("Nothing random") also went looking for a mod preset: an error behind the page, and a mod preset of the same name would have been switched on or off. Each page now hears only its own presets.
