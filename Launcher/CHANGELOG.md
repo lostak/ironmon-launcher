@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27: picking favorites says what to do
+
+- **Pick them (favorites and nemesis) opens with what to do** instead of a line that read like a refusal ("... can't be a favorite"). When a pick breaks a rule, the message names the Pokemon and says what to change. (Found by the app testers, pc-setup #273.)
+
 ## 2026-12-27: jumps on the Stats tab
 
 - **A row of jumps on the Stats tab.** The page grew to five screens (thirteen on a phone). Its 13 parts are now a row of chips under the filters: one press goes there, the row sticks to the top, and the part you're at is lit. A part that isn't on the page gets no chip.

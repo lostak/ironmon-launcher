@@ -2324,11 +2324,11 @@ function renderPicks(){
   if(picksEdit){
     const f=p.favorites.map(s=>s.name);while(f.length<p.max)f.push("");
     el.innerHTML=`<datalist id="speciesList">${p.species.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+      <div class="note" id="pHint">Type up to ${p.max} favorites and a nemesis, then press Save. Empty boxes are fine. One favorite may be a legendary (base stats under ${p.legendaryCap} in total). The nemesis must be a different Pokemon.</div>
       <div class="prow"><span class="k">Favorites</span>${f.map((n,i)=>`<input list="speciesList" id="pf${i}" aria-label="Favorite ${i+1}" value="${esc(n)}" placeholder="Favorite ${i+1}">`).join("")}</div>
       <div class="prow"><span class="k">Nemesis</span><input list="speciesList" id="pn" aria-label="Nemesis" value="${esc(p.nemesis?p.nemesis.name:"")}" placeholder="Nemesis">
       <button id="pSave" class="pri">Save</button><button id="pCancel">Cancel</button></div>
-      ${picksErr?`<div class="err">${esc(picksErr)}</div>`:""}
-      <div class="note" style="font-size:12px">At most one legendary favorite, under ${p.legendaryCap} BST. Your nemesis can't be a favorite.</div>`;
+      ${picksErr?`<div class="err">${esc(picksErr)}</div>`:""}`;
     return}
   const none=!p.favorites.length&&!p.nemesis;
   el.innerHTML=`<div class="prow"><span class="k">Favorites</span>${p.favorites.length?p.favorites.map(s=>chip(s)).join(""):`<span class="note">None picked.</span>`}</div>

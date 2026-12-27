@@ -63,28 +63,28 @@ def check(favorites, nemesis):
             continue
         s = find(raw)
         if not s:
-            probs.append(f"{raw} isn't a Gen 1-3 Pokemon.")
+            probs.append(f"{raw} isn't a Gen 1-3 Pokemon: choose a name from the list.")
         elif s["name"] in favs:
-            probs.append(f"{s['name']} is on the list twice.")
+            probs.append(f"{s['name']} is on the list twice: change one of the two.")
         else:
             favs.append(s["name"])
     if len(favs) > MAX_FAVORITES:
-        probs.append(f"Only {MAX_FAVORITES} favorites are allowed.")
+        probs.append(f"Only {MAX_FAVORITES} favorites are allowed: empty a box.")
     legs = [find(n) for n in favs if find(n).get("legendary")]
     if len(legs) > 1:
-        probs.append("Only one favorite may be a legendary (" + ", ".join(s["name"] for s in legs) + ").")
+        probs.append("Only one favorite may be a legendary (" + ", ".join(s["name"] for s in legs) + "): keep one of them.")
     for s in legs:
         if s["bst"] >= LEGENDARY_BST_CAP:
-            probs.append(f"A legendary favorite must be under {LEGENDARY_BST_CAP} BST: {s['name']} has {s['bst']}.")
+            probs.append(f"A legendary favorite must be under {LEGENDARY_BST_CAP} BST: {s['name']} has {s['bst']}. Choose another one.")
     nem = str(nemesis or "").strip()
     if nem:
         s = find(nem)
         if not s:
-            probs.append(f"{nem} isn't a Gen 1-3 Pokemon.")
+            probs.append(f"{nem} isn't a Gen 1-3 Pokemon: choose a name from the list.")
         else:
             nem = s["name"]
             if nem in favs:
-                probs.append(f"{nem} can't be a favorite and your nemesis.")
+                probs.append(f"{nem} is both a favorite and your nemesis: change one of them.")
     return favs, nem, probs
 
 
