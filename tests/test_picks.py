@@ -27,13 +27,19 @@ class Picks(unittest.TestCase):
     def test_rules(self):
         favs, nem, probs = picks.check(["mudkip", "", "Ralts", "Gible"], "zubat")
         self.assertEqual((favs, nem), (["Mudkip", "Ralts"], "Zubat"))
-        self.assertIn("Gible isn't a Gen 1-3 Pokemon.", probs)
+        self.assertIn("Gible isn't a Gen 1-3 Pokemon: choose a name from the list.", probs)
         self.assertIn("one favorite may be a legendary", picks.check(["Raikou", "Entei"], "")[2][0])
         self.assertIn("under 600 BST: Mew has 600", " ".join(picks.check(["Mew"], "")[2]))
         self.assertEqual(picks.check(["Raikou", "Mudkip"], "")[2], [])       # one legendary under 600: fine
         self.assertIn("favorite and your nemesis", picks.check(["Zubat"], "zubat")[2][0])
         self.assertIn("Only 3", " ".join(picks.check(["Mudkip", "Ralts", "Abra", "Eevee"], "")[2]))
         self.assertIn("twice", picks.check(["Mudkip", "mudkip"], "")[2][0])
+
+    def test_every_refusal_says_what_to_do(self):
+        for favs, nem in ((["Gible"], ""), (["Mudkip", "mudkip"], ""), (["Mudkip", "Ralts", "Abra", "Eevee"], ""),
+                          (["Raikou", "Entei"], ""), (["Mew"], ""), ([], "Gible"), (["Zubat"], "zubat")):
+            for said in picks.check(favs, nem)[2]:
+                self.assertRegex(said, r"(?i)\b(choose|change|empty|keep)\b", said)
 
     def test_save_load_and_summary(self):
         self.assertEqual(picks.summary(), "")

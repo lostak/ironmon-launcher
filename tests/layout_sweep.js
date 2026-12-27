@@ -82,6 +82,18 @@ const rowHeights = sel => [...document.querySelectorAll(sel)].filter(r => r.getC
       }));
       if (!rows.length) found.push(`${width} ${where.v}: no rows`);
       for (const r of rows) if (r.over || r.tall.length) found.push(`${width} ${where.v}: ${JSON.stringify(r)}`);
+      // Favorites and nemesis: opening it says what to do and nothing that reads like a refusal, a broken rule names
+      // the Pokemon and the fix, and what was typed stays (pc-setup#273)
+      where.v = 'picks';
+      await page.evaluate(closeAll); await page.evaluate(() => tab('play')); await page.waitForTimeout(600); await page.evaluate(closeAll);
+      await page.click('#pEdit');
+      const said = await page.textContent('#picks');
+      if (!/press Save/.test(said) || /can't|cannot|not allowed/i.test(said)) found.push(`${width} ${where.v}: opens with ${said.slice(0, 300)}`);
+      await page.fill('#pf0', 'Ralts'); await page.fill('#pn', 'Ralts'); await page.click('#pSave');
+      const why = await page.textContent('#picks .err', { timeout: 5000 }).catch(() => 'nothing');
+      if (!/Ralts is both.*change one/.test(why) || await page.inputValue('#pn') !== 'Ralts') found.push(`${width} ${where.v}: a broken rule says ${why}`);
+      await page.click('#pCancel');
+      await page.evaluate(() => tab('stats')); await page.waitForTimeout(600);
       // Stats: every jump puts its part's heading right under the row, and lights its own chip (Dec 27 2026)
       where.v = 'stats jumps';
       const parts = await page.evaluate(() => S_PARTS.length), chips = await page.$$eval('#sJump [data-part]', l => l.map(b => b.dataset.part));
