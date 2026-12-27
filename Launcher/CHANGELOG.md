@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27: presets under "Your seed" leave the mods alone
+
+- **Pressing a preset under Your seed** ("Nothing random") also went looking for a mod preset: an error behind the page, and a mod preset of the same name would have been switched on or off. Each page now hears only its own presets.
+- Tests: test_two_presets (2, new), with the page's own code.
+
 ## 2026-12-26: a damaged file no longer costs you your setups
 
 - **Favorites and nemesis, controls, custom setups, friends, variants, ROM hacks, stream sessions, Discord, your runs and the attempt counters come back by themselves** when their file is damaged (a power cut, a bad spot on the drive). The attempt log already did. The others were read as empty, and the next save wrote that over them. Now the damaged file is kept as `<name>.broken-<time>.json`, what it held at the last good nightly snapshot takes its place, and `launcher.log` says so.
