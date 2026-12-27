@@ -108,9 +108,11 @@ const LONG = 'Road to the Elite Four with a title long enough to run past any ph
       play({ attempt: att, type: 'status', badges: 0, playtime: 20, lead: { species: 'Torchic', level: 5 }, location: 'Route 101' });
       play({ attempt: att, type: 'game_over', result: 'lost', playtime: 300, location: 'Route 102',
         battle: { wild: true, enemy: { species: 'Poochyena', level: 4 } } });
-      await page.evaluate(() => loadLive());
-      await page.waitForTimeout(400);
-      p = await panel();
+      for (let k = 0; k < 25; k++) {   // the tracker's file is read on the server's own clock: up to 5 s on a busy PC
+        await page.evaluate(() => loadLive()); await page.waitForTimeout(200);
+        p = await panel();
+        if (p.facts[0] === '1Attempts' && p.facts[1] === '1Deaths') break;
+      }
       if (p.facts[0] !== '1Attempts' || p.facts[1] !== '1Deaths') bad(width, 'an attempt played', p.facts);
 
       // long content and the reminder falling due (the panel's data, made longer): one height a row, nothing past

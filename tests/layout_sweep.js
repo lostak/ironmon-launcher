@@ -82,6 +82,30 @@ const rowHeights = sel => [...document.querySelectorAll(sel)].filter(r => r.getC
       }));
       if (!rows.length) found.push(`${width} ${where.v}: no rows`);
       for (const r of rows) if (r.over || r.tall.length) found.push(`${width} ${where.v}: ${JSON.stringify(r)}`);
+      // Stats: every jump puts its part's heading right under the row, and lights its own chip (Dec 27 2026)
+      where.v = 'stats jumps';
+      const parts = await page.evaluate(() => S_PARTS.length), chips = await page.$$eval('#sJump [data-part]', l => l.map(b => b.dataset.part));
+      if (chips.length !== parts) found.push(`${width} ${where.v}: ${chips.length} chips for ${parts} parts`);
+      if (await page.evaluate(() => document.getElementById('sJump').offsetHeight) > 60) found.push(`${width} ${where.v}: the row is more than a line`);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(closeAll);   // What's new opens again after a tab change
+      for (const id of [...chips].reverse()) {
+        await page.click(`#sJump [data-part="${id}"]`);
+        await page.waitForTimeout(200);
+        const r = await page.evaluate(id => { const nav = document.getElementById('sJump'), n = nav.getBoundingClientRect(), h = sPanel(id).querySelector('h3').getBoundingClientRect(), on = [...nav.querySelectorAll('.on')], c = on[0] && on[0].getBoundingClientRect();
+          return { on: on.map(b => b.dataset.part), top: Math.round(h.top - n.bottom), end: innerHeight + scrollY >= document.documentElement.scrollHeight - 2, stuck: Math.round(n.top), low: h.bottom > innerHeight, seen: c && c.left >= n.left - 1 && c.right <= n.right + 1 }; }, id);
+        if (r.on.join() !== id || r.stuck !== 0 || r.top < 0 || r.low || (r.top > 60 && !r.end) || !r.seen) found.push(`${width} ${where.v}: ${id} ${JSON.stringify(r)}`);
+      }
+      // ... and scrolling by hand lights the part you're at
+      await page.evaluate(() => scrollTo(0, scrollY + sPanel('sEnds').getBoundingClientRect().top - 60)); await page.waitForTimeout(300);
+      const lit = await page.$$eval('#sJump .on', l => l.map(b => b.dataset.part).join());
+      if (lit !== 'sEnds') found.push(`${width} ${where.v}: at What ends my runs it lights ${lit}`);
+      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(150);
+      if (await page.$('#sJump .on')) found.push(`${width} ${where.v}: lit at the top of the page`);
+      // Boss record: the rows you can click stand as far apart as the others
+      where.v = 'boss rows';
+      const gaps = await page.evaluate(() => { const r = [...document.querySelectorAll('.bosscols>.bar')].map(e => e.getBoundingClientRect()); return r.slice(1).map((b, i) => (Math.abs(b.left - r[i].left) < 2 ? Math.round(b.top - r[i].bottom) : null)).filter(g => g !== null); });
+      if (!gaps.length || new Set(gaps).size > 1) found.push(`${width} ${where.v}: uneven ${JSON.stringify(gaps)}`);
       // dialogs: nothing past the dialog's right edge, and each button's label on one line
       await page.evaluate(() => tab('log'));
       await page.waitForTimeout(600);
