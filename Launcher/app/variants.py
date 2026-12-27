@@ -9,7 +9,6 @@ comparable; to play another variant, start a new run. Stored in data/variants.js
 
 catalog.ruleset swaps in the variant's settings (recipe), rulebook.rules its rules mode (rules_mode); the game-over
 check stays the Tracker's default, LeadPokemonFaints."""
-import json
 import os
 import threading
 import time
@@ -26,21 +25,15 @@ class VariantLocked(ValueError):
 
 
 def _load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict) and isinstance(d.get("runs"), dict):
-            return d
-    except (OSError, ValueError):
-        pass
-    return {"version": 1, "runs": {}}
+    from . import core
+    return core.load_store(STORE, {"version": 1, "runs": {}},
+                           valid=lambda d: isinstance(d, dict) and isinstance(d.get("runs"), dict))
 
 
 def _save(d):
     os.makedirs(DATA, exist_ok=True)
-    with open(STORE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1)
-    os.replace(STORE + ".tmp", STORE)
+    from . import core
+    core.save_json(STORE, d)
 
 
 def listed(game_id, rs_id):

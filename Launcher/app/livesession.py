@@ -41,13 +41,7 @@ def _num(x):
 
 def load():
     with _lock:
-        try:
-            with open(STORE, encoding="utf-8") as f:
-                d = json.load(f)
-        except (OSError, ValueError):
-            d = None
-        if not isinstance(d, dict):
-            d = {}
+        d = core.load_store(STORE, {})
         cur = d.get("current")
         d["current"] = cur if isinstance(cur, dict) and _num(cur.get("start")) else None
         d["history"] = [h for h in d.get("history") or [] if isinstance(h, dict) and _num(h.get("start"))

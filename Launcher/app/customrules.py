@@ -402,25 +402,19 @@ def build(game_id, picks):
 
 # ---------------------------------------------------------------- storage
 def _load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict):
-            d.setdefault("picks", {})
-            d.setdefault("presets", {})
-            d.setdefault("setups", {})
-            return d
-    except (OSError, ValueError):
-        pass
-    return {"version": 1, "picks": {}, "presets": {}, "setups": {}, "last": None}
+    from . import core
+    parts = ("picks", "presets", "setups")
+    d = core.load_store(STORE, {"version": 1, "last": None},
+                        valid=lambda d: isinstance(d, dict) and all(isinstance(d.get(k, {}), dict) for k in parts))
+    for k in parts:
+        d.setdefault(k, {})
+    return d
 
 
 def _save(d):
     os.makedirs(DATA, exist_ok=True)
-    tmp = STORE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1)
-    os.replace(tmp, STORE)
+    from . import core
+    core.save_json(STORE, d)
 
 
 def picks_for(game_id, rs_id):

@@ -9,7 +9,6 @@ empty with no run going or no time to compare), pb.txt (your furthest run, or "N
 has broken a record) and session.txt (the stream session going now: its time, attempts, deaths and best, empty with
 none; livesession.obs_line). Stays on across restarts until turned off.
 """
-import json
 import os
 import threading
 import time
@@ -27,12 +26,7 @@ _last = {}
 
 
 def load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return core.load_store(STORE, {})
 
 
 def is_on():
@@ -73,10 +67,7 @@ def _write(on, now=None):
         times = on_times()
         if on:
             times = (times + [int(time.time() if now is None else now)])[-ON_TIMES_KEPT:]
-        tmp = STORE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"on": bool(on), "onTimes": times}, f)
-        os.replace(tmp, STORE)
+        core.save_json(STORE, {"on": bool(on), "onTimes": times})
 
 
 def set_on(on, now=None):

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: a damaged file no longer costs you your setups
+
+- **Favorites and nemesis, controls, custom setups, friends, variants, ROM hacks, stream sessions, Discord, your runs and the attempt counters come back by themselves** when their file is damaged (a power cut, a bad spot on the drive). The attempt log already did. The others were read as empty, and the next save wrote that over them. Now the damaged file is kept as `<name>.broken-<time>.json`, what it held at the last good nightly snapshot takes its place, and `launcher.log` says so.
+- Saving waits up to half a second for a file that antivirus or a backup program holds open, and every one of these files is flushed to disk before it replaces the old one.
+- Tests: test_log_safety (4 new): all 11 files, damaged four ways each, with and without a snapshot.
+
 ## 2026-12-26: the overlay's address taken by another program
 
 - **Stream mode and Turn on the overlay say what is wrong** when another program (or a second launcher) holds port 47920. It said "Something went wrong" while stream mode was saved as on, and the Stats tab then offered the other program's address for OBS. Now stream mode still hides your paths and writes the text files, says why there is no overlay, and the Stats tab has **Try again**. On Windows two programs could hold the port at once without a word; the overlay now takes it alone or not at all.

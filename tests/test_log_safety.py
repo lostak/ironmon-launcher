@@ -123,6 +123,82 @@ class OtherDataFiles(Isolated):
         self.assertEqual(len(broken_copies(core.STATE_FILE)), 1)
         self.assertFalse(os.path.exists(core.STATE_FILE))
 
+    # file -> (what it holds, how the launcher reads it)
+    def stores(self):
+        from app import bindings, board, customrules, discord, hacks, livesession, picks, stream, variants
+        keys = bindings.defaults()
+        keys["buttons"]["Up"]["key"] = "Number7"
+        return {
+            "picks.json": ({"favorites": ["Mudkip"], "nemesis": "Zubat", "set": 5}, picks.load),
+            "friends.json": ({"me": "Ash", "friends": {"gary": {"name": "Gary", "t": 1, "boards": []}}}, board.load),
+            "stream.json": ({"on": True, "onTimes": [10]}, stream.load),
+            "discord.json": ({"on": True, "client_id": "12345678901234567"}, discord.load),
+            "livesession.json": ({"current": None, "history": [{"start": 1, "end": 2}]}, livesession.load),
+            "hacks.json": ({"version": 1, "hacks": {"unbound": {"name": "Unbound"}}}, hacks._load),
+            "variants.json": ({"version": 1, "runs": {"emerald-kaizo": {"id": "x"}}}, variants._load),
+            "custom_rules.json": ({"version": 1, "picks": {}, "presets": {"mine": {"a": 1}}, "setups": {}, "last": None},
+                                  customrules._load),
+            "bindings.json": (keys, bindings.load),
+            "state.json": ({"profiles": {"emerald-kaizo": {"attempt": 412}}, "last": None}, core.state),
+            "runs.json": ({"version": 1, "runs": {"r1": {"id": "r1"}}}, core._runs_db),
+        }
+
+    def nightly(self, day, files):
+        path = os.path.join(self.dest, "nightly", f"ironmon-{day}.zip")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with zipfile.ZipFile(path, "w") as z:
+            for name, text in files.items():
+                z.writestr("data/" + name, text)
+
+    def test_every_file_the_player_fills_in_comes_back_from_the_nightly_snapshot(self):
+        stores = self.stores()
+        self.nightly("2026-12-24", {n: json.dumps(v[0]) for n, v in stores.items()})
+        self.nightly("2026-12-25", {n: "" for n in stores})                  # taken after the damage: passed over
+        with open(os.path.join(self.dest, "nightly", "ironmon-2026-12-26.zip"), "w", encoding="utf-8") as f:
+            f.write("not a zip")
+        for name, (held, read) in stores.items():
+            path = os.path.join(core.DATA, name)
+            self.addCleanup(lambda p=path: os.path.exists(p) and os.remove(p))
+            for damage in ("", '{"favor', "[]", "\0" * 200):
+                with self.subTest(name, damage=damage[:8]):
+                    write(path, damage)
+                    self.assertEqual(read(), held)
+                    self.assertEqual(len(broken_copies(path)), 1, "the damaged one is kept")
+                    with open(path, encoding="utf-8") as f:
+                        self.assertEqual(json.load(f), held, "and the file is whole again")
+                    self.clean_broken()
+
+    def test_without_a_snapshot_the_damaged_file_is_still_kept(self):
+        for name, (held, read) in self.stores().items():
+            path = os.path.join(core.DATA, name)
+            self.addCleanup(lambda p=path: os.path.exists(p) and os.remove(p))
+            with self.subTest(name):
+                write(path, '{"half')
+                self.assertIsNotNone(read())
+                self.assertNotEqual(read(), held)
+                self.assertEqual(len(broken_copies(path)), 1)
+
+    def test_all_of_them_are_in_the_nightly_snapshot(self):
+        self.assertEqual(set(self.stores()) - set(backup.NIGHTLY_DATA), set())
+
+    def test_saving_waits_for_a_file_that_is_held_open(self):
+        path, real, tries = os.path.join(core.DATA, "save-test.json"), os.replace, []
+        self.addCleanup(os.remove, path)
+
+        def busy(a, b):
+            tries.append(1)
+            if len(tries) < 3:
+                raise PermissionError(13, "in use")
+            real(a, b)
+        with mock.patch.object(core.os, "replace", busy), mock.patch.object(core.time, "sleep", lambda s: None):
+            core.save_json(path, {"a": 2})
+        self.assertEqual(core.load_json(path, None), {"a": 2})
+        with mock.patch.object(core.os, "replace", mock.Mock(side_effect=PermissionError(13, "in use"))), \
+                mock.patch.object(core.time, "sleep", lambda s: None), self.assertRaises(PermissionError):
+            core.save_json(path, {"a": 3})
+        self.assertEqual(core.load_json(path, None), {"a": 2})
+        os.remove(path + ".tmp")
+
     def test_missing_file_is_just_the_default(self):
         self.assertEqual(core.load_json(os.path.join(core.DATA, "nope.json"), {"x": 1}), {"x": 1})
         self.assertEqual(broken_copies(os.path.join(core.DATA, "nope.json")), [])
