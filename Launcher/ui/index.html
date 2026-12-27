@@ -3769,12 +3769,12 @@ function presetRow(ps){
   let h=`<div class="presets"><span class="plabel">Presets</span>${ps.map(p=>{
     const need=p.mods.filter(m=>!m.available).length;
     const tip=p.description+"\n\n"+p.mods.map(m=>`${m.enabled?"✓":m.available?"○":"↓"} ${m.name}`).join("\n")+(need?`\n\n↓ = not downloaded yet`:"");
-    return `<button type="button" class="pchip ${p.on?"on":""}" data-preset="${esc(p.id)}" aria-pressed="${p.on?"true":"false"}" title="${esc(tip)}">${p.on?"✓ ":""}${esc(p.name)}${need?` <span class="pneed">${need} to get</span>`:""}</button>`}).join("")}</div>`;
+    return `<button type="button" class="pchip ${p.on?"on":""}" data-modpreset="${esc(p.id)}" aria-pressed="${p.on?"true":"false"}" title="${esc(tip)}">${p.on?"✓ ":""}${esc(p.name)}${need?` <span class="pneed">${need} to get</span>`:""}</button>`}).join("")}</div>`;
   if(PRESET_MISSING&&PRESET_MISSING.mods.length){
     h+=`<div class="banner"><div class="grow"><b>${esc(PRESET_MISSING.name)}</b>: turned on what you have. ${PRESET_MISSING.mods.length===1?"This one needs":"These need"} downloading first, then pick the preset again:
       ${PRESET_MISSING.mods.map(m=>`<div class="pmiss"><span>${esc(m.name||modName(m.id))}</span>${m.make?makeBtn(m):getCmdBtn(m)}${(m.get_it&&m.get_it.release_page)||m.download?`<button class="ghost rowbtn" data-url="${esc((m.get_it&&m.get_it.release_page)||m.download)}" onclick="openUrl(this.dataset.url)">Page ↗</button>`:""}</div>`).join("")}</div>
       <button class="ghost rowbtn" onclick="PRESET_MISSING=null;renderMods()">Dismiss</button></div>`}
-  else if(rec&&noneOn&&!rec.on)h+=`<div class="banner"><div class="grow"><b>No mods on yet.</b> ${esc(rec.description||"")} Start with <b>${esc(rec.name)}</b>?</div><button class="pri rowbtn" data-preset="${esc(rec.id)}">Turn on ${esc(rec.name)}</button></div>`;
+  else if(rec&&noneOn&&!rec.on)h+=`<div class="banner"><div class="grow"><b>No mods on yet.</b> ${esc(rec.description||"")} Start with <b>${esc(rec.name)}</b>?</div><button class="pri rowbtn" data-modpreset="${esc(rec.id)}">Turn on ${esc(rec.name)}</button></div>`;
   return h;
 }
 async function applyPreset(id){
@@ -3784,7 +3784,8 @@ async function applyPreset(id){
   PRESET_MISSING=!p.on&&r&&r.missing&&r.missing.length?{name:p.name,mods:r.missing}:null;
   await loadMods();
 }
-document.addEventListener("click",e=>{const b=e.target.closest("button[data-preset]");if(b)applyPreset(b.dataset.preset)});
+// (a name of its own: "Your seed" has presets too, and pressing one there also went off here, on the mods)
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-modpreset]");if(b)applyPreset(b.dataset.modpreset)});
 function modCard(m){
   const targetPick=m.source==="user"&&m.kind==="rom_patch"&&!(m.target&&m.target.game)?`<label class="inl">For<select onchange="modTarget('${m.id}',this.value)"><option value="">pick the game…</option>${G.games.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>`:"";
   return `<div class="mcard"><div class="grow"><b>${esc(m.name)}</b> ${modBadge(m)}${m.version?` <span class="note">v${esc(m.version)}</span>`:""}
