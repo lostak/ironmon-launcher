@@ -113,11 +113,31 @@ def save_json(path, data):
         json.dump(data, f, indent=1)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, path)
+    for i in range(5):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:   # Windows: antivirus or a reader has the old file open for a moment
+            if i == 4:
+                raise
+            time.sleep(0.1)
+
+
+def load_store(path, default, valid=lambda d: isinstance(d, dict)):
+    """load_json for the small files the player fills in (picks, controls, custom setups, friends...). A damaged one is
+    kept aside, and what it held at the last good nightly snapshot is put back in its place."""
+    def from_nightly():
+        from . import backup
+        got, when = backup.nightly_json(os.path.basename(path), valid)
+        if got is not None:
+            save_json(path, got)
+            _log(f"{os.path.basename(path)} was put back from the snapshot of {when}.")
+        return got
+    return load_json(path, default, valid=valid, recover=from_nightly)
 
 
 def state():
-    return load_json(STATE_FILE, {"profiles": {}, "last": None},
+    return load_store(STATE_FILE, {"profiles": {}, "last": None},
                      valid=lambda d: isinstance(d, dict) and isinstance(d.get("profiles", {}), dict))
 
 
@@ -1790,7 +1810,7 @@ _runs_lock = threading.RLock()
 
 
 def _runs_db():
-    db = load_json(RUNS_FILE, {"version": 1, "runs": {}},
+    db = load_store(RUNS_FILE, {"version": 1, "runs": {}},
                    valid=lambda d: isinstance(d, dict) and isinstance(d.get("runs", {}), dict))
     db.setdefault("runs", {})
     return db

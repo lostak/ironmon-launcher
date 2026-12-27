@@ -122,6 +122,19 @@ def latest_log():
     return None, None
 
 
+def nightly_json(name, valid):
+    """(what Launcher/data/<name> held, the day) in the newest nightly snapshot that has a good one, or (None, None)."""
+    for path in sorted(glob.glob(os.path.join(DEST, "nightly", "ironmon-*.zip")), reverse=True):
+        try:
+            with zipfile.ZipFile(path) as z:
+                got = json.loads(z.read("data/" + name).decode("utf-8-sig"))
+            if valid(got):
+                return got, os.path.basename(path)[len("ironmon-"):-len(".zip")]
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile, zlib.error):
+            continue
+    return None, None
+
+
 def soon():
     """Schedules a backup a few seconds from now (repeated calls are merged)."""
     global _timer

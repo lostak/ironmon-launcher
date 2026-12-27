@@ -46,16 +46,11 @@ def find(name):
 
 def load():
     with _lock:
-        try:
-            with open(STORE, encoding="utf-8") as f:
-                d = json.load(f)
-            if isinstance(d, dict):
-                return {"favorites": [x for x in d.get("favorites") or [] if isinstance(x, str)][:MAX_FAVORITES],
-                        "nemesis": d.get("nemesis") if isinstance(d.get("nemesis"), str) else "",
-                        "set": d.get("set")}
-        except (OSError, ValueError):
-            pass
-        return {"favorites": [], "nemesis": "", "set": None}
+        d = core.load_store(STORE, {})
+        favs = d.get("favorites") if isinstance(d.get("favorites"), list) else []
+        return {"favorites": [x for x in favs if isinstance(x, str)][:MAX_FAVORITES],
+                "nemesis": d.get("nemesis") if isinstance(d.get("nemesis"), str) else "",
+                "set": d.get("set")}
 
 
 def check(favorites, nemesis):
@@ -101,10 +96,7 @@ def save(favorites, nemesis, now=None):
     d = {"favorites": favs, "nemesis": nem, "set": now if now is not None else time.time()}
     with _lock:
         os.makedirs(os.path.dirname(STORE), exist_ok=True)
-        tmp = STORE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, indent=1)
-        os.replace(tmp, STORE)
+        core.save_json(STORE, d)
     return d
 
 

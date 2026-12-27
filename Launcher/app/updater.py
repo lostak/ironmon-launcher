@@ -68,10 +68,7 @@ def _state():
 
 def _save_state(d):
     os.makedirs(core.DATA, exist_ok=True)
-    tmp = STATE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1)
-    os.replace(tmp, STATE)
+    core.save_json(STATE, d)   # flushed: a cut-off file would forget that a new version is on trial
 
 
 def gh_path():

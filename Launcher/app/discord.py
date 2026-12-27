@@ -23,14 +23,8 @@ _state = {"pipe": None, "sent": None, "error": "", "connected": False, "next_try
 
 
 def load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict):
-            return {"on": bool(d.get("on")), "client_id": str(d.get("client_id") or "")}
-    except (OSError, ValueError):
-        pass
-    return {"on": False, "client_id": ""}
+    d = core.load_store(STORE, {})
+    return {"on": bool(d.get("on")), "client_id": str(d.get("client_id") or "")}
 
 
 def valid_id(cid):
@@ -45,10 +39,7 @@ def save(on, client_id):
         raise ValueError("Paste your Discord Application ID first.")
     with _lock:
         os.makedirs(core.DATA, exist_ok=True)
-        tmp = STORE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"on": bool(on), "client_id": cid}, f)
-        os.replace(tmp, STORE)
+        core.save_json(STORE, {"on": bool(on), "client_id": cid})
         _close()
         _state.update(sent=None, error="", next_try=0.0)
     return status()

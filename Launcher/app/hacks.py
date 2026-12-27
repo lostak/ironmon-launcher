@@ -16,7 +16,6 @@ What a hack can't do, said plainly in the UI:
   says "FireRed"), so the Tracker would read the wrong places. Hacks open with no Tracker or bridge.
 So a hack is played as it is, with its own save. New attempt sets the old save aside (never deleted) and counts.
 Attempts are counted in data/hacks.json; dying is the player's call (there is no tracker to see it)."""
-import json
 import os
 import re
 import threading
@@ -227,21 +226,13 @@ def _write_readme(path, text):
 
 # ---------------------------------------------------------------- the list
 def _load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict) and isinstance(d.get("hacks"), dict):
-            return d
-    except (OSError, ValueError):
-        pass
-    return {"version": 1, "hacks": {}}
+    return core.load_store(STORE, {"version": 1, "hacks": {}},
+                           valid=lambda d: isinstance(d, dict) and isinstance(d.get("hacks"), dict))
 
 
 def _save(d):
     os.makedirs(core.DATA, exist_ok=True)
-    with open(STORE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1)
-    os.replace(STORE + ".tmp", STORE)
+    core.save_json(STORE, d)
 
 
 def _files(folder):

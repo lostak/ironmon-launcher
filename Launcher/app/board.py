@@ -27,23 +27,14 @@ class BoardError(ValueError):
 
 
 def load():
-    try:
-        with open(STORE, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict):
-            return {"me": str(d.get("me") or ""), "friends": d.get("friends") if isinstance(d.get("friends"), dict) else {}}
-    except (OSError, ValueError):
-        pass
-    return {"me": "", "friends": {}}
+    d = core.load_store(STORE, {})
+    return {"me": str(d.get("me") or ""), "friends": d.get("friends") if isinstance(d.get("friends"), dict) else {}}
 
 
 def _save(d):
     with _lock:
         os.makedirs(core.DATA, exist_ok=True)
-        tmp = STORE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, indent=1)
-        os.replace(tmp, STORE)
+        core.save_json(STORE, d)
 
 
 def clean_name(name):

@@ -12,7 +12,6 @@ One place holds every binding, saved in data/bindings.json:
 Keys use BizHawk's key names ("W", "Enter", "Number1", "Backtick", "LeftBracket", "Keypad8"); hotkeys may add
 modifiers ("Shift+R"). Controller buttons use BizHawk's XInput names ("X1 A", "X1 DpadUp")."""
 import copy
-import json
 import os
 import threading
 
@@ -124,11 +123,9 @@ def label(section, key):
 
 def load():
     with _lock:
-        try:
-            with open(STORE, encoding="utf-8") as f:
-                return clean(json.load(f))
-        except (OSError, ValueError):
-            return defaults()
+        from . import core
+        d = core.load_store(STORE, None)
+        return defaults() if d is None else clean(d)
 
 
 def save(b, bizhawk_hotkeys=None):
@@ -138,10 +135,8 @@ def save(b, bizhawk_hotkeys=None):
         raise ValueError(problems[0]["text"])
     with _lock:
         os.makedirs(DATA, exist_ok=True)
-        tmp = STORE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(b, f, indent=1)
-        os.replace(tmp, STORE)
+        from . import core
+        core.save_json(STORE, b)
     return b
 
 
