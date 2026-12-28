@@ -864,6 +864,8 @@ details.mdet .mdoc{margin:0 10px 10px;padding:4px 16px 10px;box-shadow:none;bord
 @media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 td{overflow-wrap:anywhere}
+/* the help tables make room for whole words ("Sapphir / e"): break-word counts them as the column's narrowest width */
+.helpbody td{overflow-wrap:break-word}
 /* attempt table: scroll sideways when narrow instead of squeezing names letter by letter (QA V1) */
 #tbl{overflow-x:auto}
 #tbl table{min-width:900px}
@@ -931,7 +933,8 @@ header>.streambtn{margin-left:-22px;flex:none;border:0;padding:8px 14px;backgrou
 @media(max-width:720px){
   .helpwrap{grid-template-columns:minmax(0,1fr);gap:14px}
   .helpside{position:static;max-height:min(280px,42vh)}
-  .helpbody{padding:4px 16px 20px}
+  .helpbody{padding:4px 12px 20px}
+  .helpbody table.mdt td,.helpbody table.mdt th{padding:6px 4px;font-size:13px;letter-spacing:0}.helpbody table.mdt{display:block;overflow-x:auto}   /* whole words; what still doesn't fit slides */
 }
 /* Attempt log and Stats on a mid-size window (under 960 px) or a phone: each attempt is a card instead of a table row
    that scrolled sideways. Mid-size: number, result and date down the left; starter, level, badges and time across the

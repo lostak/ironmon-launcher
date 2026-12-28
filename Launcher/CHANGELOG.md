@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27: help tables keep words whole
+
+- **The tables in Help no longer break words in two** ("Sapphir / e", "LeafGr / een"). 11 pages had it, worst in a narrow window. A column now makes room for its longest word.
+- Tests: the layout sweep reads every table on every tab and all help pages at 1280 and 390 px.
+
 ## 2026-12-27: picking favorites says what to do
 
 - **Pick them (favorites and nemesis) opens with what to do** instead of a line that read like a refusal ("... can't be a favorite"). When a pick breaks a rule, the message names the Pokemon and says what to change. (Found by the app testers, pc-setup #273.)
