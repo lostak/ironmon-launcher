@@ -144,6 +144,33 @@ const rowHeights = sel => [...document.querySelectorAll(sel)].filter(r => r.getC
         if (r.out.length) found.push(`${width} ${where.v}: past the dialog's edge: ${r.out.join(', ')}`);
         if (r.two.length) found.push(`${width} ${where.v}: button label on two lines: ${r.two.join(', ')}`);
       }
+      // a table makes room for whole words ("Sapphir / e" in the help pages): only a word longer than 24 letters may break
+      const halves = sel => page.evaluate(sel => {
+        const out = [], rg = document.createRange();
+        for (const c of document.querySelectorAll(sel)) {
+          if (!c.getClientRects().length) continue;
+          const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) for (const m of n.data.matchAll(/[\p{L}\d']{2,24}/gu)) {
+            rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const q = [...rg.getClientRects()];
+            if (q.length > 1 && q.at(-1).top > q[0].top + q[0].height * 0.6) out.push(m[0]);
+          }
+        }
+        return [...new Set(out)];
+      }, sel);
+      await page.evaluate(closeAll);
+      for (const t of TABS.filter(t => t !== 'help')) {
+        await page.evaluate(t => tab(t), t); await page.waitForTimeout(t === 'stats' ? 1500 : 500);
+        const w = await halves(`#${t} td, #${t} th`); if (w.length) found.push(`${width} tab ${t}: words broken in two in a table: ${w.join(', ')}`);
+      }
+      await page.evaluate(() => tab('help')); await page.waitForTimeout(600);
+      const pages = await page.evaluate(() => Object.keys((HELP || { pages: {} }).pages));
+      if (pages.length < 5) found.push(`${width} help: only ${pages.length} page(s) to read`);
+      for (const id of pages) {
+        await page.evaluate(id => showHelp(id), id); await page.waitForTimeout(80);
+        const w = await halves('#helpBody td, #helpBody th'); if (w.length) found.push(`${width} help page ${id}: words broken in two in a table: ${w.join(', ')}`);
+        const by = await page.evaluate(() => { const b = document.getElementById('helpBody').getBoundingClientRect(); return Math.round(Math.max(0, ...[...document.querySelectorAll('#helpBody table')].map(t => Math.max(t.getBoundingClientRect().right - b.right, t.scrollWidth - t.clientWidth - 40)))); });
+        if (by > 0) found.push(`${width} help page ${id}: a table is ${by}px too wide`);
+      }
       // every row of a list as tall as the others
       for (const [where, what, sel, need] of LISTS) {
         await page.evaluate(closeAll);
