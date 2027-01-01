@@ -1577,7 +1577,10 @@ function ctlCheck(){  // the same checks the server makes, so a clash shows the 
   for(const [k,who] of Object.entries(uses)){const w=[...new Set(who)];if(w.length>1)
     out.push({level:"error",kind:k[0]==="k"?"key":"pad",name:k.slice(2),text:`${w.join(" and ")} are both on ${k[0]==="k"?"the "+prettyKey(k.slice(2))+" key":"controller "+prettyKey(k.slice(2))}.`})}
   // BizHawk's other hotkeys: warnings from the server's last look, still true if the key is still used
-  for(const c of (CTL.d.conflicts||[]))if(c.level==="warn"&&uses["k|"+c.name])out.push(c);
+  const gone=CTL.d.catalog.taken||{};
+  for(const c of (CTL.d.conflicts||[]))if(c.level==="warn"&&uses["k|"+c.name]&&!gone[c.name])out.push(c);
+  // a combo Windows, this launcher or another app has first (app/bindings.py TAKEN)
+  for(const [n,t] of Object.entries(gone))if(uses["k|"+n])out.push({level:t.level,kind:"key",name:n,text:t.text});
   return out;
 }
 function renderControls(){

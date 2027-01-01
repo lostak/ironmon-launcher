@@ -193,6 +193,18 @@ const [base] = process.argv.slice(2);
     const added = page.waitForRequest(r => r.url().endsWith('/api/board') && r.method() === 'POST', { timeout: 4000 }).then(r => JSON.parse(r.postData()), () => null);
     await page.keyboard.press('Enter');
     eq('Enter in the friend code box presses Add', await added, { action: 'add', code: 'not a code' });
+    // ---------------------------------------------------------------- Controls: a combo another program has first
+    await page.evaluate(() => openControls());
+    await page.waitForTimeout(400);
+    const bind = async keys => {
+      await page.click('#ctlBody .bind[data-sec="hotkeys"][data-id="speedUp"]');
+      await page.keyboard.press(keys);
+      return page.evaluate(() => [$('ctlMsg').textContent, $('ctlSave').disabled]);
+    };
+    eq('a speed key on Ctrl+2 is refused', await bind('Control+Digit2'), ['✕ Ctrl+2 belongs to this launcher (it switches tabs). Pick another key.', true]);
+    eq('a speed key on Ctrl+Alt+Space is warned about', await bind('Control+Alt+Space'), ['! Ctrl+Alt+Space is also used by the Claude app: on a PC that has it, the press may not reach the game.', false]);
+    eq('a speed key on Ctrl+= is fine', await bind('Control+Equal'), ['', false]);
+    await page.evaluate(() => $('ctlDlg').close());
     await page.close();
     await ctx.close();
   } finally {

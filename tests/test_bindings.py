@@ -49,6 +49,40 @@ class Bindings(unittest.TestCase):
         b["buttons"]["B"]["pad"] = ["X1 A"]
         self.assertTrue(any(x["level"] == "error" and x["kind"] == "pad" for x in bindings.conflicts(b)))
 
+    def test_a_combo_another_program_takes(self):
+        """Bradley, 2027-01-01: "for any hotkeys moving forward - in any app - lets make sure they are actually usable
+        and not overridden"."""
+        def with_key(key):
+            b = bindings.defaults()
+            b["hotkeys"]["speedUp"]["key"] = key
+            return b
+        for key, who in (("Alt+Tab", "Windows"), ("Alt+F4", "Windows"), ("Ctrl+Number1", "this launcher"),
+                         ("Ctrl+Number8", "this launcher"), ("Alt+Ctrl+Delete", "Windows")):
+            c = bindings.conflicts(with_key(key))
+            self.assertEqual([x["level"] for x in c], ["error"], key)
+            self.assertIn(who, c[0]["text"])
+            with self.assertRaises(ValueError, msg=key):
+                bindings.save(with_key(key))
+        for key, who in (("Ctrl+Alt+Space", "Claude"), ("Alt+Z", "NVIDIA")):   # only where that app runs: said, not refused
+            c = bindings.conflicts(with_key(key))
+            self.assertEqual([x["level"] for x in c], ["warn"], key)
+            self.assertIn(who, c[0]["text"])
+            bindings.save(with_key(key))
+        for key in ("Ctrl+Equals", "Shift+R", "Ctrl+Number9", "Alt+Number1", "F4"):
+            self.assertEqual(bindings.conflicts(with_key(key)), [], key)
+            self.assertIsNone(bindings.taken(key), key)
+        # no default is one of them, each can be pressed in the Controls panel, and the page gets the same list and words
+        d = bindings.defaults()
+        for sec in ("buttons", "hotkeys", "launcher"):
+            for v in d[sec].values():
+                self.assertIsNone(bindings.taken(v["key"]), v["key"])
+        sent = bindings.catalog_for_ui()["taken"]
+        for level, keys in bindings.TAKEN.items():
+            for k, who in keys.items():
+                self.assertTrue(bindings.valid_key(k, modifiers=True), k)
+                self.assertEqual(bindings.taken(k), (level, who), k)     # written in the order the panel writes them
+                self.assertEqual(sent[k], {"level": level, "text": bindings.taken_text(k, who, level)})
+
     def test_junk_is_refused(self):
         for bad in ({"buttons": {"A": {"key": "Escape"}}}, {"buttons": {"A": {"key": "Ctrl+K"}}},
                     {"launcher": {"rules": {"key": "Nope"}}}, {"buttons": {"A": {"pad": ["Q"]}}},

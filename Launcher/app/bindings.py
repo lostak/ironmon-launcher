@@ -59,6 +59,38 @@ VK.update({f"Keypad{i}": 0x60 + i for i in range(10)})
 VK.update({f"F{i}": 0x6F + i for i in range(1, 25)})
 # keys the launcher keeps for itself: Esc leaves fullscreen, Ctrl+1..7 switch tabs
 RESERVED = {"Escape"}
+# Combos that never reach the game, or do something else as well (Bradley, 2027-01-01: "lets make sure they are actually
+# usable and not overridden"). Modifiers in the order the Controls panel writes them: Ctrl, Shift, Alt.
+TAKEN = {
+    "error": {
+        **{k: "Windows" for k in ("Alt+Tab", "Shift+Alt+Tab", "Ctrl+Alt+Tab", "Ctrl+Shift+Alt+Tab", "Alt+F4", "Alt+Space",
+                                  "Ctrl+Alt+Delete", "Ctrl+Shift+Alt+Delete")},
+        **{f"Ctrl+{'Shift+' if s else ''}{'Alt+' if a else ''}Number{i}": "this launcher (it switches tabs)"
+           for i in range(1, 9) for s in (0, 1) for a in (0, 1)},
+    },
+    "warn": {
+        "Ctrl+Alt+Space": "the Claude app",
+        **{k: "the NVIDIA app" for k in ("Alt+Z", "Alt+R", "Alt+F1", "Alt+F9", "Alt+F10", "Ctrl+Shift+Alt+F10")},
+    },
+}
+
+
+def taken_text(name, who, level):
+    """What the player reads beside such a key."""
+    return (f"{pretty(name)} belongs to {who}. Pick another key." if level == "error" else
+            f"{pretty(name)} is also used by {who}: on a PC that has it, the press may not reach the game.")
+
+
+def taken(name):
+    """(level, who) when another program has this combo first, else None."""
+    parts = name.split("+")
+    name = "+".join([m for m in ("Ctrl", "Shift", "Alt") if m in parts[:-1]] + parts[-1:])
+    for level, keys in TAKEN.items():
+        if name in keys:
+            return level, keys[name]
+    return None
+
+
 # XInput button masks, for controller bindings of the launcher's own keys
 XINPUT = {"X1 DpadUp": 0x1, "X1 DpadDown": 0x2, "X1 DpadLeft": 0x4, "X1 DpadRight": 0x8, "X1 Start": 0x10,
           "X1 Back": 0x20, "X1 LeftThumb": 0x40, "X1 RightThumb": 0x80, "X1 LeftShoulder": 0x100,
@@ -173,6 +205,11 @@ def conflicts(b, bizhawk_hotkeys=None):
             what = f"the {pretty(name)} key" if kind == "key" else f"controller {pretty(name)}"
             out.append({"level": "error", "kind": kind, "name": name, "who": who,
                         "text": f"{' and '.join(who)} are both on {what}."})
+    for (kind, name), who in sorted(uses.items()):
+        t = taken(name) if kind == "key" else None
+        if t:
+            out.append({"level": t[0], "kind": "key", "name": name, "who": list(dict.fromkeys(who)),
+                        "text": taken_text(name, t[1], t[0])})
     ours = {"Fast Forward", "Increase Speed", "Decrease Speed"}
     for hk, key in (bizhawk_hotkeys or {}).items():
         if hk in ours or not key:
@@ -298,7 +335,10 @@ def catalog_for_ui():
     return {"buttons": [{"id": i, "label": l} for i, l, _, _ in BUTTONS],
             "hotkeys": [{"id": i, "label": l} for i, l, _, _ in HOTKEYS],
             "launcher": [{"id": i, "label": l} for i, l, _ in LAUNCHER],
-            "pad": PAD_NAMES, "keys": sorted(VK, key=lambda k: (len(k) > 1, k))}
+            "pad": PAD_NAMES, "keys": sorted(VK, key=lambda k: (len(k) > 1, k)),
+            # combo -> {level, text}: the page says it the moment the key is pressed
+            "taken": {k: {"level": level, "text": taken_text(k, who, level)}
+                      for level, keys in TAKEN.items() for k, who in keys.items()}}
 
 
 def copy_of(b):
