@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01: speed keys that really arrive
+
+- **The Controls panel says when a key combo belongs to something else.** Alt+Tab and Alt+F4 are Windows' own and Ctrl+1 to Ctrl+8 switch the launcher's tabs, so they can't be a speed key. Ctrl+Alt+Space (the Claude app) and the NVIDIA app's Alt+Z, Alt+R, Alt+F1, Alt+F9 and Alt+F10 can, with a warning.
+- Tests: test_bindings (1 new), and the page's own check in the keys sweep.
+
 ## 2026-12-27: help tables keep words whole
 
 - **The tables in Help no longer break words in two** ("Sapphir / e", "LeafGr / een"). 11 pages had it, worst in a narrow window. A column now makes room for its longest word.
